@@ -48,11 +48,6 @@ describe("useDashboardStats", () => {
   });
   afterAll(() => vi.useRealTimers());
 
-  it("returns gajianRecent limited to 5 items", () => {
-    const { result } = renderHook(() => useDashboardStats());
-    expect(result.current.gajianRecent).toHaveLength(5);
-  });
-
   it("returns pettycashSaldo (all-time)", () => {
     const { result } = renderHook(() => useDashboardStats());
     expect(result.current.pettycashSaldo).toBe(300000);
@@ -98,9 +93,11 @@ describe("useDashboardStats — minggu ini dan perlu tindakan", () => {
     expect(result.current.gajianLalu!.id).toBe("g2");
   });
 
-  it("lists the unlocked gajian as an action", () => {
+  it("lists older unlocked gajian as an action, not this week's", () => {
     const { result } = renderHook(() => useDashboardStats());
-    expect(result.current.perluTindakan.map((t) => t.key)).toContain("draft-g1");
+    const keys = result.current.perluTindakan.map((t) => t.key);
+    expect(keys).toContain("draft-g3");
+    expect(keys).not.toContain("draft-g1");
   });
 });
 

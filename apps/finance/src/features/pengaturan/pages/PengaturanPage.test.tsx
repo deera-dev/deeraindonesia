@@ -14,17 +14,19 @@ const mockNavigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mockNavigate }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../../../shared/components/FinanceLayout", () => ({
-  default: ({ children, title, onBack }) => (
+  default: ({ children, title, onBack, headerAction }) => (
     <div>
       <h1>{title}</h1>
       <button type="button" onClick={onBack}>
         Kembali
       </button>
+      {headerAction}
       {children}
     </div>
   ),
 }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
@@ -98,9 +100,13 @@ describe("PengaturanPage", () => {
     expect(screen.getByText(/Video Kreatif/)).toBeInTheDocument();
   });
 
-  it("Simpan Perubahan button is disabled when no dirty fields", () => {
+  it("Simpan Perubahan only shows after a change, with how many", () => {
     render(<PengaturanPage />);
-    expect(screen.getByText("Simpan Perubahan").closest("button")).toBeDisabled();
+    expect(screen.queryByText("Simpan Perubahan")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Tarif QC/), { target: { value: "2000" } });
+    fireEvent.change(screen.getByLabelText(/Video Kreatif/), { target: { value: "70000" } });
+    expect(screen.getByRole("status")).toHaveTextContent("2 tarif diubah");
+    expect(screen.getByText("Simpan Perubahan")).toBeInTheDocument();
   });
 
   it("calls saveConfig on dirty field submit", async () => {
@@ -125,14 +131,18 @@ describe("PengaturanPage", () => {
 
   it("calls saveConfig with default values on reset confirmed", async () => {
     render(<PengaturanPage />);
-    fireEvent.click(screen.getByText("Reset Default"));
-    await waitFor(() => expect(mockSaveConfig).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    fireEvent.click(screen.getByText("Kembalikan ke tarif awal"));
+    await waitFor(() => expect(mockSaveConfig).toHaveBeenCalledTimes(2));
+    expect(mockSaveConfig).toHaveBeenCalledWith("tarif_qc", 1000);
+    expect(mockSaveConfig).toHaveBeenCalledWith("tarif_video", 50000);
   });
 
   it("does not reset when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<PengaturanPage />);
-    fireEvent.click(screen.getByText("Reset Default"));
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    fireEvent.click(screen.getByText("Kembalikan ke tarif awal"));
     await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockSaveConfig).not.toHaveBeenCalled();
   });
@@ -142,26 +152,28 @@ describe("PengaturanPage — additional branches", () => {
   it("shows error toast when reset throws", async () => {
     mockSaveConfig.mockRejectedValueOnce(new Error("reset fail"));
     render(<PengaturanPage />);
-    fireEvent.click(screen.getByText("Reset Default"));
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    fireEvent.click(screen.getByText("Kembalikan ke tarif awal"));
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Tarif belum di-reset. reset fail"),
     );
   });
 
-  it("fmtRp(0) shown when config value is 0 (Number(val)||0 branch)", async () => {
+  it("a rate of 0 shows as 0, with the first rate beside it", async () => {
     vi.mocked(hooksModule.useFinanceConfig).mockReturnValue({
       config: { tarif_qc: 0, tarif_video: 0 } as never,
       loading: false,
     } as never);
     render(<PengaturanPage />);
-    await waitFor(() => expect(screen.getAllByText("Rp0").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByLabelText(/Tarif QC/)).toHaveValue("0"));
+    expect(screen.getByText("awalnya Rp1000")).toBeInTheDocument();
   });
 
-  it("UBAH badge shown for dirty field", async () => {
+  it("a changed rate is marked until it is saved", async () => {
     render(<PengaturanPage />);
     const inputs = screen.getAllByRole("textbox");
     fireEvent.change(inputs[0], { target: { value: "9999" } });
-    await waitFor(() => expect(screen.getByText("UBAH")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Belum disimpan")).toBeInTheDocument());
   });
 
   it("val ?? DEFAULT branch: missing key falls back to DEFAULT", async () => {
@@ -170,7 +182,7 @@ describe("PengaturanPage — additional branches", () => {
       loading: false,
     } as never);
     render(<PengaturanPage />);
-    await waitFor(() => expect(screen.getAllByText("Rp1000").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getByLabelText("Tarif QC")).toHaveValue("1.000"));
   });
 });
 

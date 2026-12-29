@@ -4,12 +4,11 @@ import { buildPerluTindakan, gajianSebelum } from "./utils";
 const SABTU = "2026-07-04";
 
 describe("buildPerluTindakan", () => {
-  it("asks to create this week's gajian when it does not exist", () => {
-    const items = buildPerluTindakan([], SABTU, 100000);
-    expect(items).toEqual([{ key: "baru-2026-07-04", kind: "gajian-baru", tanggal: SABTU }]);
+  it("leaves this week to its own card", () => {
+    expect(buildPerluTindakan([], SABTU, 100000)).toEqual([]);
   });
 
-  it("lists every gajian that is not locked yet", () => {
+  it("lists every older gajian that is not locked yet", () => {
     const items = buildPerluTindakan(
       [
         { id: "g1", tanggal_sabtu: SABTU, status: "draft" },
@@ -19,7 +18,7 @@ describe("buildPerluTindakan", () => {
       SABTU,
       100000,
     );
-    expect(items.map((i) => i.key)).toEqual(["draft-g1", "draft-g3"]);
+    expect(items.map((i) => i.key)).toEqual(["draft-g3"]);
   });
 
   it("warns when petty cash is empty or below zero", () => {

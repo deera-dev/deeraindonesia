@@ -23,7 +23,7 @@ export function AutoKodeSummary({
       </div>
       <div className="px-3 py-2 space-y-0.5">
         {state.rows.map((r, i) => (
-          <div key={i} className="flex justify-between gap-2 text-xs text-aurum-text">
+          <div key={i} className="flex justify-between gap-2 text-sm text-aurum-text">
             <span className="min-w-0 truncate">
               {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna}
             </span>
@@ -32,7 +32,7 @@ export function AutoKodeSummary({
             </span>
           </div>
         ))}
-        <p className="text-[11px] text-aurum-text-muted pt-1">
+        <p className="text-sm text-aurum-text-muted pt-1">
           Kartu {state.cardsSum} pcs = Finance {state.jumlahFinance} pcs · tambah Gudang {tambah}{" "}
           pcs
         </p>

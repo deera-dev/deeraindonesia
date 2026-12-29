@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggal: vi.fn((v) => v || ""),
 }));

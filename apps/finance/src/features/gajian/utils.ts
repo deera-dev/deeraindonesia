@@ -6,6 +6,7 @@ import type {
   CmtSetoranFull,
   FinishingItem,
   GajianMinggu,
+  GajianRequestPayload,
   GajianTotals,
   GajiCmt,
   GajiFinishing,
@@ -41,7 +42,7 @@ type KasbonForDeduction = {
 type KasbonDeds = Record<string, NumLike>;
 
 export type TimKey = "Potong" | "Jahit" | "Finishing" | "QC" | "Kreatif" | "CMT";
-export type GajianSection = TimKey | "Tambahan" | "Ringkasan";
+export type GajianSection = TimKey | "Cek";
 
 export const TIM_LIST: TimKey[] = ["Potong", "Jahit", "Finishing", "QC", "Kreatif", "CMT"];
 
@@ -275,6 +276,25 @@ export function sumFinishingItemsJumlah(items: FinishingItem[] = []): number {
 export function autoSelectIfSingle<T>(options: (T | null | undefined)[] | null = []): T | "" {
   const valid = (options ?? []).filter((o): o is T => Boolean(o));
   return valid.length === 1 ? (valid[0] as T) : "";
+}
+
+/** The team's only member, so the form can start with that name chosen. */
+export function onlyMember(list: { id: string; tim?: string | null }[], tim: string): string {
+  return autoSelectIfSingle(list.filter((k) => k.tim === tim).map((k) => k.id));
+}
+
+/** Wages seen this week and in waiting deposits, the chosen vendor's own when there are any. */
+export function cmtRates(
+  vendor: string,
+  rows: Pick<GajiCmt, "nama_vendor" | "harga_upah">[],
+  pending: Pick<PendingCmtGroup, "namaVendor" | "hargaUpah">[],
+): number[] {
+  const seen = [
+    ...pending.map((g) => ({ vendor: g.namaVendor, rate: g.hargaUpah })),
+    ...rows.map((r) => ({ vendor: r.nama_vendor, rate: Number(r.harga_upah) || 0 })),
+  ].filter((r) => r.rate > 0);
+  const own = seen.filter((r) => r.vendor === vendor);
+  return [...new Set((own.length > 0 ? own : seen).map((r) => r.rate))].sort((a, b) => a - b);
 }
 
 export function calcUpahKreatif(
@@ -566,18 +586,20 @@ export function calcTotalRequest({
   );
 }
 
-export function buildRequestBreakdown(g: Partial<GajianMinggu> = {}) {
-  const gaji = Number(g.total_gaji) || 0;
-  const pettycash = Number(g.pettycash) || 0;
-  const tambahan = sumTambahan(g.tambahan ?? []);
-  const kasbon = (g.kasbon_deductions ?? []).reduce((s, k) => s + (Number(k.jumlah) || 0), 0);
-  const request = Number(g.total_request) || 0;
-  const parts = [
-    { key: "pettycash", label: "Petty Cash", sign: "+", value: pettycash },
-    { key: "tambahan", label: "Tambahan", sign: "+", value: tambahan },
-    { key: "kasbon", label: "Potongan Kasbon", sign: "−", value: kasbon },
-  ].filter((p) => p.value > 0);
-  return { gaji, pettycash, tambahan, kasbon, request, parts, selisih: request - gaji };
+/** What autosave and locking send for a week. */
+export function buildRequestPayload(input: {
+  totalGaji: number;
+  pettycash: NumLike;
+  tambahan: TambahanItem[];
+  kasbon: KasbonForDeduction[];
+  kasbonDeds: KasbonDeds;
+}): GajianRequestPayload {
+  return {
+    pettycash: Number(input.pettycash) || 0,
+    tambahan: cleanTambahan(input.tambahan),
+    kasbonDeductions: buildKasbonDeductionsPayload(input.kasbon, input.kasbonDeds),
+    totalRequest: calcTotalRequest(input),
+  };
 }
 
 export function generateWAText({

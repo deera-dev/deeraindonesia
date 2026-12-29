@@ -1,35 +1,40 @@
-import { Modal, NumberField } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import InfoTip from "../../../shared/components/InfoTip";
 import { errorText } from "../../../shared/lib/errors";
-import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
+import { fmtRp, labelCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
-import { useKancingHppMap, useProdukList, useProduksiTotalMap, useSaveFinishing } from "../hooks";
-import type { FinishingItem, GajiFinishing, NumLike } from "../schema";
+import {
+  deriveItem,
+  draftsFromFinishing,
+  type FinishingDraft,
+  isBlankProduk,
+} from "../finishingDraft";
+import {
+  useJahit,
+  useKancingHppMap,
+  useProdukList,
+  useProduksiTotalMap,
+  useSaveFinishing,
+} from "../hooks";
+import { pcsPerKode } from "../jahitDraft";
+import type { FinishingItem, GajiFinishing } from "../schema";
 import {
   calcFinishingPerPcs,
-  calcKancingQty,
-  calcLubangQty,
   calcSavedManual,
   calcUpahFinishing,
-  deriveKancingPerPcs,
   newProduk,
+  onlyMember,
   resolveManual,
   summarizeFinishingItems,
 } from "../utils";
-import ManualTersimpan from "./ManualTersimpan";
+import FinishingHitungan from "./FinishingHitungan";
+import KaryawanSelect from "./KaryawanSelect";
+import ManualSection from "./ManualSection";
 import { ModalFooter } from "./ModalFooter";
-import TotalBar from "./TotalBar";
-
-interface FinishingDraft {
-  _o?: FinishingItem;
-  kode_produk: string;
-  jumlah: string;
-  kancing_per_pcs: string;
-  pakai_lubang: boolean;
-  lubang_per_pcs: string;
-}
+import ProdukFinishing from "./ProdukFinishing";
 
 interface FinishingFormProps {
   gajianId: string;
@@ -37,27 +42,6 @@ interface FinishingFormProps {
   karyawanList: Karyawan[];
   onSave: (result: { items: FinishingItem[]; gajianFinishingId: string | null }) => void;
   onClose: () => void;
-}
-
-function deriveItem(it: FinishingDraft, kancingHppByKode: Record<string, NumLike> = {}) {
-  const jumlah = it.jumlah !== "" ? Number(it.jumlah) || 0 : Number(it._o?.jumlah) || 0;
-  const kode = it.kode_produk || it._o?.kode_produk || "";
-  const kancingPerPcs =
-    it.kancing_per_pcs !== ""
-      ? Number(it.kancing_per_pcs) || 0
-      : deriveKancingPerPcs(it._o) || Number(kancingHppByKode[kode]) || 0;
-  const pakaiLubang = it.pakai_lubang ?? false;
-  const lubangPerPcsRaw =
-    it.lubang_per_pcs !== "" ? Number(it.lubang_per_pcs) || 0 : Number(it._o?.lubang_per_pcs) || 0;
-  return {
-    kode_produk: kode,
-    jumlah,
-    kancing_per_pcs: kancingPerPcs,
-    kancing_qty: calcKancingQty(jumlah, kancingPerPcs),
-    pakai_lubang: pakaiLubang,
-    lubang_per_pcs: pakaiLubang ? lubangPerPcsRaw : 0,
-    lubang_qty: calcLubangQty(jumlah, lubangPerPcsRaw, pakaiLubang),
-  };
 }
 
 export default function FinishingForm({
@@ -72,38 +56,53 @@ export default function FinishingForm({
   const saveFinishing = useSaveFinishing();
   const { produksiTotalByKode } = useProduksiTotalMap();
   const { kancingHppByKode } = useKancingHppMap();
+  const sewn = pcsPerKode(useJahit(gajianId).rows);
 
-  const finishingKaryawan = karyawanList.filter((k) => k.tim === "finishing");
-  const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
-
-  const [items, setItems] = useState<FinishingDraft[]>(
-    initial?.items?.length
-      ? initial.items.map((it) => ({
-          _o: it,
-          kode_produk: it.kode_produk ?? "",
-          jumlah: "",
-          kancing_per_pcs: "",
-          pakai_lubang: it.pakai_lubang ?? false,
-          lubang_per_pcs: "",
-        }))
-      : [newProduk()],
-  );
+  const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
+  const karyawanId = picked || (initial ? "" : onlyMember(karyawanList, "finishing"));
+  const [items, setItems] = useState<FinishingDraft[]>(() => draftsFromFinishing(initial));
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [manualJumlah, setManualJumlah] = useState("");
-  const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const setItem = <K extends keyof FinishingDraft>(i: number, k: K, v: FinishingDraft[K]) =>
-    setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
+  const setItem = (i: number, patch: Partial<FinishingDraft>) =>
+    setItems((p) => p.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
 
-  const perPcs = calcFinishingPerPcs(cfg);
   const derivedItems = items.map((it) => deriveItem(it, kancingHppByKode));
-  const sistemFinishing = calcUpahFinishing(derivedItems, cfg);
   const manualTersimpan = calcSavedManual(initial, calcUpahFinishing(initial?.items ?? [], cfg));
   const manual = resolveManual(manualJumlah, manualTersimpan);
   const manualOpen = showManual ?? manualTersimpan !== 0;
-  const total = sistemFinishing + manual;
-  const breakdown = summarizeFinishingItems(derivedItems, cfg);
+  const total = calcUpahFinishing(derivedItems, cfg) + manual;
+
+  const onlyBlank = items.length === 1 && isBlankProduk(items[0] as FinishingDraft);
+  const hideBlank = onlyBlank && sewn.length > 0 && openIndex === null;
+  const usedKode = derivedItems.map((d) => d.kode_produk);
+
+  function toggleSewn(kode: string) {
+    const saved = items.findIndex((it) => it._o && (it.kode_produk || it._o.kode_produk) === kode);
+    if (saved >= 0) {
+      setOpenIndex(saved);
+      return;
+    }
+    const pcs = sewn.find((s) => s.kode === kode)?.pcs ?? 0;
+    setOpenIndex(null);
+    setItems((p) => {
+      const rest = p.filter((it) => (it.kode_produk || it._o?.kode_produk) !== kode);
+      if (rest.length < p.length) return rest.length > 0 ? rest : [newProduk()];
+      const added = { ...newProduk(), kode_produk: kode, jumlah: String(pcs) };
+      return onlyBlank ? [added] : [...p, added];
+    });
+  }
+
+  function addOther() {
+    if (onlyBlank) {
+      setOpenIndex(0);
+      return;
+    }
+    setItems((p) => [...p, newProduk()]);
+    setOpenIndex(items.length);
+  }
 
   function toggleManual() {
     if (manualOpen) setManualJumlah(manualTersimpan !== 0 ? "0" : "");
@@ -142,248 +141,84 @@ export default function FinishingForm({
       title={initial ? "Edit Finishing" : "Input Finishing"}
       onClose={onClose}
       size="wide"
-      footer={<ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} />}
+      compact
+      closeOnBack
+      footer={
+        <ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} total={total} />
+      }
     >
-      <form onSubmit={handleSubmit} id="finishing-form" className="space-y-4">
-        <div className="space-y-1">
-          <label className={labelCls}>Karyawan *</label>
-          <select
-            value={karyawanId}
-            onChange={(e) => setKaryawanId(e.target.value)}
-            className={inputCls}
-            required
-          >
-            <option value="">— Pilih karyawan —</option>
-            {finishingKaryawan.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.nama}
-              </option>
-            ))}
-          </select>
-        </div>
+      <form onSubmit={handleSubmit} id="finishing-form" className="space-y-5">
+        <KaryawanSelect
+          value={karyawanId}
+          onChange={setPicked}
+          list={karyawanList}
+          timFilter="finishing"
+        />
 
-        <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
-          <span>Gosok</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_gosok)}</span>
-          <span>Lipat</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lipat)}</span>
-          <span>Buang Benang</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_buang_benang)}</span>
-          <span>Pasang Pin</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_pasang_pin)}</span>
-          <span>Hangtag</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_hangtag)}</span>
-          <span>Kode + Seri</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_seri)}</span>
-          <span className="font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1">
-            Total / pcs
-          </span>
-          <span className="font-body tabular-nums font-semibold text-aurum-text border-t border-aurum-border mt-1 pt-1 text-right">
-            {fmtRp(perPcs)}
-          </span>
-          <span>Harga Kancing</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_kancing)}</span>
-          <span>Harga Lubang</span>
-          <span className="font-body tabular-nums text-right">{fmtRp(cfg.tarif_lubang)}</span>
-        </div>
+        {sewn.length > 0 && (
+          <ChoiceChips
+            label="Dari Jahit minggu ini"
+            options={sewn.map((s) => ({ value: s.kode, label: `${s.kode}, ${s.pcs} pcs` }))}
+            value={sewn.filter((s) => usedKode.includes(s.kode)).map((s) => s.kode)}
+            onToggle={toggleSewn}
+          />
+        )}
 
-        <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
-          {items.map((it, i) => {
-            const d = derivedItems[i]!;
-            const subtotal =
-              d.jumlah * perPcs +
-              d.kancing_qty * cfg.tarif_kancing +
-              d.lubang_qty * (cfg.tarif_lubang || 0);
-            return (
-              <div key={i} className="bg-aurum-surface-raised p-3 space-y-2">
-                <div className="space-y-1">
-                  <label className={labelCls}>Produk</label>
-                  <input
-                    type="text"
-                    list={`produk-datalist-${i}`}
-                    data-testid={`produk-input-${i}`}
-                    value={it.kode_produk}
-                    onChange={(e) => setItem(i, "kode_produk", e.target.value)}
-                    placeholder={
-                      it._o?.kode_produk ? `↩ ${it._o.kode_produk}` : "— Pilih/cari produk —"
+        <section>
+          {!hideBlank && <h3 className={labelCls}>Jumlah per kode</h3>}
+          <div className="divide-y divide-aurum-border">
+            {!hideBlank &&
+              items.map((it, i) => {
+                const d = derivedItems[i] as (typeof derivedItems)[number];
+                return (
+                  <ProdukFinishing
+                    key={i}
+                    it={it}
+                    index={i}
+                    kode={d.kode_produk}
+                    kancingPerPcs={d.kancing_per_pcs}
+                    subtotal={calcUpahFinishing([d], cfg)}
+                    open={openIndex === i || isBlankProduk(it)}
+                    onOpen={() => setOpenIndex((p) => (p === i ? null : i))}
+                    onChange={(patch) => {
+                      if (isBlankProduk(it)) setOpenIndex(i);
+                      setItem(i, patch);
+                    }}
+                    onRemove={
+                      items.length > 1
+                        ? () => {
+                            setItems((p) => p.filter((_, idx) => idx !== i));
+                            setOpenIndex(null);
+                          }
+                        : undefined
                     }
-                    className={inputCls}
-                    autoComplete="off"
+                    produkList={produkList}
+                    produksiPcs={produksiTotalByKode[d.kode_produk] ?? 0}
+                    kancingHpp={kancingHppByKode[d.kode_produk]}
                   />
-                  <datalist id={`produk-datalist-${i}`}>
-                    {produkList.map((p) => (
-                      <option key={p.kode} value={p.kode} />
-                    ))}
-                  </datalist>
-                  {d.kode_produk && (
-                    <p className="text-[11px] text-aurum-text-muted/70 font-body">
-                      Acuan: Produksi{" "}
-                      <span className="font-body tabular-nums text-aurum-text-muted">
-                        {produksiTotalByKode[d.kode_produk] ?? 0} pcs
-                      </span>
-                      {kancingHppByKode[d.kode_produk] != null && (
-                        <>
-                          {" "}
-                          · HPP Kancing{" "}
-                          <span className="font-body tabular-nums text-aurum-text-muted">
-                            {kancingHppByKode[d.kode_produk]}/pcs
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className={labelCls}>Jumlah (pcs)</label>
-                    <NumberField
-                      kind="integer"
-                      min={0}
-                      value={it.jumlah}
-                      onChange={(v) => setItem(i, "jumlah", v)}
-                      placeholder={it._o?.jumlah != null ? String(it._o.jumlah) : "0"}
-                      className={inputCls}
-                    />
-                    {d.jumlah > 0 && (
-                      <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                        = {fmtRp(d.jumlah * perPcs)}
-                      </p>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <label className={labelCls}>Kancing / pcs</label>
-                    <NumberField
-                      kind="integer"
-                      min={0}
-                      data-testid={`kancing-per-pcs-${i}`}
-                      value={it.kancing_per_pcs}
-                      onChange={(v) => setItem(i, "kancing_per_pcs", v)}
-                      placeholder={String(
-                        deriveKancingPerPcs(it._o) || Number(kancingHppByKode[d.kode_produk]) || 0,
-                      )}
-                      className={inputCls}
-                    />
-                    {d.kancing_qty > 0 && (
-                      <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                        = {d.jumlah} × {d.kancing_per_pcs} = {d.kancing_qty} kancing →{" "}
-                        {fmtRp(d.kancing_qty * cfg.tarif_kancing)}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                );
+              })}
+          </div>
+          <Button variant="outline" size="sm" className="mt-2" onClick={addOther}>
+            + Kode lain
+          </Button>
+        </section>
 
-                <div className="space-y-1.5 pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 accent-aurum-accent"
-                      checked={it.pakai_lubang}
-                      onChange={(e) => setItem(i, "pakai_lubang", e.target.checked)}
-                    />
-                    <span className={labelCls + " mb-0"}>Pakai Lubang?</span>
-                  </label>
-                  {it.pakai_lubang && (
-                    <div className="space-y-1">
-                      <label className={labelCls}>Lubang / pcs</label>
-                      <NumberField
-                        kind="integer"
-                        min={0}
-                        data-testid={`lubang-per-pcs-${i}`}
-                        value={it.lubang_per_pcs}
-                        onChange={(v) => setItem(i, "lubang_per_pcs", v)}
-                        placeholder={
-                          it._o?.lubang_per_pcs != null ? String(it._o.lubang_per_pcs) : "0"
-                        }
-                        className={inputCls}
-                      />
-                      {d.lubang_qty > 0 && (
-                        <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-                          = {d.jumlah} × {d.lubang_per_pcs} = {d.lubang_qty} lubang →{" "}
-                          {fmtRp(d.lubang_qty * (cfg.tarif_lubang || 0))}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {subtotal > 0 && (
-                  <p className="font-body text-xs text-aurum-text-muted text-right border-t border-aurum-border pt-1.5">
-                    Subtotal: <span className="font-body tabular-nums">{fmtRp(subtotal)}</span>
-                  </p>
-                )}
-                {items.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setItems((p) => p.filter((_, idx) => idx !== i))}
-                    className="text-xs font-body text-aurum-danger"
-                  >
-                    − Hapus produk
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={() => setItems((p) => [...p, newProduk()])}
-          className="font-body text-xs text-aurum-accent hover:text-aurum-accent transition"
-        >
-          + Tambah Produk
-        </button>
-
-        <div className="border-t border-aurum-border pt-3">
-          <button
-            type="button"
-            onClick={toggleManual}
-            className="font-body text-[10px] tracking-[0.2em] uppercase text-aurum-accent hover:text-aurum-accent transition"
-          >
-            {manualOpen ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
-          </button>
-          {manualOpen && (
-            <div className="mt-3 space-y-3">
-              <div className="space-y-1">
-                <label className={labelCls}>Nominal (Rp)</label>
-                <NumberField
-                  kind="money"
-                  min={0}
-                  value={manualJumlah}
-                  onChange={setManualJumlah}
-                  placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "0"}
-                  className={inputCls}
-                />
-                <ManualTersimpan jumlah={manualTersimpan} />
-              </div>
-              <div className="space-y-1">
-                <label className={labelCls}>Keterangan</label>
-                <input
-                  type="text"
-                  value={manualCatatan}
-                  onChange={(e) => setManualCatatan(e.target.value)}
-                  placeholder="Alasan tambahan manual"
-                  className={inputCls}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="bg-aurum-surface-raised p-3 grid grid-cols-2 gap-y-1 text-xs font-body text-aurum-text-muted">
-          <span>Total Finishing</span>
-          <span className="font-body tabular-nums text-right">
-            {fmtRp(breakdown.totalFinishingBiaya)}
-          </span>
-          <span>Total Kancing ({breakdown.totalKancingQty} buah)</span>
-          <span className="font-body tabular-nums text-right">
-            {fmtRp(breakdown.totalKancingBiaya)}
-          </span>
-          <span>Total Lubang ({breakdown.totalLubangQty} buah)</span>
-          <span className="font-body tabular-nums text-right">
-            {fmtRp(breakdown.totalLubangBiaya)}
-          </span>
-        </div>
-
-        <TotalBar label="Total Upah" value={total} />
+        <InfoTip title={`Upah ${fmtRp(calcFinishingPerPcs(cfg))} per pcs`}>
+          Gosok {fmtRp(cfg.tarif_gosok)}, lipat {fmtRp(cfg.tarif_lipat)}, buang benang{" "}
+          {fmtRp(cfg.tarif_buang_benang)}, pasang pin {fmtRp(cfg.tarif_pasang_pin)}, hangtag{" "}
+          {fmtRp(cfg.tarif_hangtag)}, kode dan seri {fmtRp(cfg.tarif_seri)}. Kancing{" "}
+          {fmtRp(cfg.tarif_kancing)} dan lubang {fmtRp(cfg.tarif_lubang)} per buah.
+        </InfoTip>
+        <FinishingHitungan breakdown={summarizeFinishingItems(derivedItems, cfg)} />
+        <ManualSection
+          open={manualOpen}
+          onToggle={toggleManual}
+          value={manualJumlah}
+          onChange={setManualJumlah}
+          saved={manualTersimpan}
+          cancelable
+        />
       </form>
     </Modal>
   );

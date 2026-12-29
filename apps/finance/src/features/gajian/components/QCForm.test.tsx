@@ -3,13 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   inputCls: "",
   labelCls: "",
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => <div data-testid="total-bar">{value}</div>,
 }));
 vi.mock("../../pengaturan/hooks", () => ({
   useFinanceConfig: vi.fn(() => ({ config: { tarif_qc: 1500 } })),
@@ -20,9 +18,10 @@ vi.mock("../hooks", () => ({
   useSaveQC: vi.fn(() => mockSaveQC),
   useFinishing: vi.fn(() => ({ record: null, loading: false })),
   useCmt: vi.fn(() => ({ rows: [], loading: false })),
+  useQC: vi.fn(() => ({ rows: [], loading: false, failed: false })),
 }));
 
-import { useCmt, useFinishing } from "../hooks";
+import { useCmt, useFinishing, useQC } from "../hooks";
 import QCForm from "./QCForm";
 
 beforeEach(() => {
@@ -30,6 +29,7 @@ beforeEach(() => {
   mockSaveQC.mockResolvedValue(undefined);
   vi.mocked(useFinishing).mockReturnValue({ record: null, loading: false });
   vi.mocked(useCmt).mockReturnValue({ rows: [], loading: false });
+  vi.mocked(useQC).mockReturnValue({ rows: [], loading: false, failed: false });
 });
 
 describe("QCForm", () => {
@@ -54,9 +54,7 @@ describe("QCForm", () => {
         onClose={vi.fn()}
       />,
     );
-    const qcSelects = document.querySelectorAll("select");
-    const karyawanSelect = [...qcSelects].find((s) => s.innerHTML.includes("RINI"));
-    if (karyawanSelect) fireEvent.change(karyawanSelect, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     expect(onSave).toHaveBeenCalled();
@@ -71,12 +69,41 @@ describe("QCForm", () => {
         onClose={vi.fn()}
       />,
     );
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    if (karyawanSelect) fireEvent.change(karyawanSelect, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Entri QC disimpan."));
+  });
+});
+
+describe("QCForm: siapa yang QC", () => {
+  const two = [
+    { id: "k1", nama: "RINI", tim: "qc" },
+    { id: "k2", nama: "DEWI", tim: "qc" },
+  ];
+  it("starts with the only QC person chosen", async () => {
+    render(
+      <QCForm
+        gajianId="g1"
+        karyawanList={[two[0]] as never}
+        onSave={vi.fn()}
+        onSaveNext={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Simpan & Lanjut")).not.toBeInTheDocument();
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
+    expect(mockSaveQC.mock.calls[0][0].payload.karyawan_id).toBe("k1");
+  });
+
+  it("asks who when there are two", async () => {
+    render(<QCForm gajianId="g1" karyawanList={two as never} onSave={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Pilih karyawan."));
+    fireEvent.click(screen.getByRole("button", { name: "DEWI" }));
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
+    expect(mockSaveQC.mock.calls[0][0].payload.karyawan_id).toBe("k2");
   });
 });
 
@@ -90,11 +117,9 @@ describe("QCForm — pilih produk by kode", () => {
         onClose={vi.fn()}
       />,
     );
-    const selects = document.querySelectorAll("select");
-    const produkSelect = [...selects].find((s) => s.innerHTML.includes("D-07-OSK"));
-    const karyawanSelect = [...selects].find((s) => s.innerHTML.includes("RINI"));
-    fireEvent.change(produkSelect as never, { target: { value: "D-07-OSK" } });
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    fireEvent.change(screen.getByLabelText("Kode"), { target: { value: "D-07-OSK" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
@@ -102,10 +127,29 @@ describe("QCForm — pilih produk by kode", () => {
     expect(payload).not.toHaveProperty("nama_produk");
   });
 
-  it("shows only the kode in the produk select", () => {
+  it("offers only the kode, without a product name", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByRole("option", { name: "D-07-OSK" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    expect(document.querySelector("datalist option[value='D-07-OSK']")).not.toBeNull();
     expect(screen.queryByText(/Gamis/)).not.toBeInTheDocument();
+  });
+
+  it("does not save a half-typed kode", async () => {
+    render(
+      <QCForm
+        gajianId="g1"
+        karyawanList={[{ id: "k1", nama: "RINI", tim: "qc" } as never]}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Kode dan catatan"));
+    fireEvent.change(screen.getByLabelText("Kode"), { target: { value: "D-07" } });
+    fireEvent.submit(document.querySelector("form") as never);
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining("D-07 tidak ada")),
+    );
+    expect(mockSaveQC).not.toHaveBeenCalled();
   });
 });
 
@@ -144,10 +188,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
     expect((qtyInput as HTMLInputElement).value).toBe("20");
     fireEvent.change(qtyInput, { target: { value: "18" } });
     expect((qtyInput as HTMLInputElement).value).toBe("18");
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
@@ -193,10 +234,7 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
         onClose={vi.fn()}
       />,
     );
-    const karyawanSelect = [...document.querySelectorAll("select")].find((s) =>
-      s.innerHTML.includes("RINI"),
-    );
-    fireEvent.change(karyawanSelect as never, { target: { value: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
     fireEvent.submit(document.querySelector("form") as never);
     await waitFor(() => expect(mockSaveQC).toHaveBeenCalled());
     const { payload } = mockSaveQC.mock.calls[0][0];
@@ -220,5 +258,73 @@ describe("QCForm — auto-isi Jumlah QC dari total Finishing (permintaan Denny 2
   it("hides the CMT info when the period has no CMT setoran", () => {
     render(<QCForm gajianId="g1" karyawanList={[]} onSave={vi.fn()} onClose={vi.fn()} />);
     expect(screen.queryByText(/Setoran CMT:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("QCForm: someone who already has an entry this week", () => {
+  const rini = { id: "k1", nama: "RINI", tim: "qc" };
+  const dewi = { id: "k2", nama: "DEWI", tim: "qc" };
+  const count = () => screen.getByLabelText("Jumlah QC (pcs)");
+  const submit = () => fireEvent.submit(document.querySelector("form") as never);
+  function open(karyawanList: unknown[], props = {}) {
+    render(
+      <QCForm
+        gajianId="g1"
+        karyawanList={karyawanList as never}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+        {...props}
+      />,
+    );
+  }
+  beforeEach(() => {
+    vi.mocked(useFinishing).mockReturnValue({
+      record: { id: "f1", items: [{ kode_produk: "D-01", jumlah: 35 }] } as never,
+      loading: false,
+    });
+    vi.mocked(useQC).mockReturnValue({
+      rows: [{ id: "q1", karyawan_id: "k1", jumlah_pcs: 35 }] as never,
+      loading: false,
+      failed: false,
+    });
+  });
+
+  it("warns and leaves the count empty, so a second entry is never one tap", async () => {
+    open([rini]);
+    expect(screen.getByText(/sudah punya entri minggu ini/)).toBeInTheDocument();
+    expect(count()).toHaveValue("");
+    submit();
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith("Isi dulu jumlah QC buat entri kedua ini."),
+    );
+    expect(mockSaveQC).not.toHaveBeenCalled();
+    fireEvent.change(count(), { target: { value: "5" } });
+    submit();
+    await waitFor(() => expect(mockSaveQC).toHaveBeenCalledTimes(1));
+    expect(mockSaveQC.mock.calls[0][0].payload).toMatchObject({
+      karyawan_id: "k1",
+      jumlah_pcs: 5,
+      total_upah: 7500,
+    });
+  });
+
+  it("still fills in the count for a colleague without an entry", () => {
+    open([rini, dewi]);
+    fireEvent.click(screen.getByRole("button", { name: "DEWI" }));
+    expect(count()).toHaveValue("35");
+    expect(screen.queryByText(/sudah punya entri/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "RINI" }));
+    expect(count()).toHaveValue("");
+  });
+
+  it("does not warn when the entry itself is being changed", () => {
+    open([rini], { initial: { id: "q1", karyawan_id: "k1", jumlah_pcs: 35, total_upah: 52500 } });
+    expect(screen.queryByText(/sudah punya entri/)).not.toBeInTheDocument();
+  });
+
+  it("fills in nothing while this week's entries are unknown", () => {
+    vi.mocked(useQC).mockReturnValue({ rows: [], loading: true, failed: false });
+    open([rini]);
+    expect(count()).toHaveValue("");
   });
 });

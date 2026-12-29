@@ -27,6 +27,9 @@ vi.mock("../hooks", () => ({
   useKancingHppMap: () => ({ kancingHppByKode: {} }),
   useFinishing: () => ({ record: null }),
   useCmt: () => ({ rows: [] }),
+  useQC: () => ({ rows: [] }),
+  useJahit: () => ({ rows: [] }),
+  usePendingCmtSetoran: () => ({ groups: [] }),
 }));
 
 import { DEFAULT_FINANCE_CONFIG } from "../../pengaturan/utils";
@@ -172,6 +175,14 @@ describe.each(forms)(
     });
   },
 );
+
+describe.each(forms)("%s form", (_tim, Form, sistem, fields) => {
+  it("has no note field for the manual amount, because the note is not saved", () => {
+    openForm(Form, fields, sistem + EXTRA);
+    expect(screen.queryByPlaceholderText("Catatan (opsional)")).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Alasan tambahan manual")).not.toBeInTheDocument();
+  });
+});
 
 describe("Tambahan Manual with other edits", () => {
   it("adds the kept amount to the new work total", async () => {

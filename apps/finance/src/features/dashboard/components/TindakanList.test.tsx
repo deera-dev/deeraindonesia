@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
@@ -9,22 +10,14 @@ vi.mock("../../../shared/lib/format", () => ({
 import TindakanList from "./TindakanList";
 
 function renderList(items) {
-  const handlers = { onBuatGajian: vi.fn(), onBukaGajian: vi.fn(), onPettycash: vi.fn() };
-  render(<TindakanList items={items} {...handlers} />);
-  return handlers;
+  const handlers = { onBukaGajian: vi.fn(), onPettycash: vi.fn() };
+  const { container } = render(<TindakanList items={items} {...handlers} />);
+  return { ...handlers, container };
 }
 
 describe("TindakanList", () => {
-  it("says nothing needs doing when the list is empty", () => {
-    renderList([]);
-    expect(screen.getByText("Tidak ada yang perlu dikerjakan sekarang.")).toBeInTheDocument();
-  });
-
-  it("shows a missing gajian with a Buat button", () => {
-    const h = renderList([{ key: "a", kind: "gajian-baru", tanggal: "2026-07-04" }]);
-    expect(screen.getByText("Gajian Sabtu 2026-07-04 belum dibuat.")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Buat"));
-    expect(h.onBuatGajian).toHaveBeenCalled();
+  it("takes no space when nothing needs doing", () => {
+    expect(renderList([]).container).toBeEmptyDOMElement();
   });
 
   it("shows an unlocked gajian with a Buka button", () => {
@@ -39,7 +32,7 @@ describe("TindakanList", () => {
   it("shows empty and negative petty cash", () => {
     const h = renderList([{ key: "c", kind: "pettycash-habis", saldo: 0 }]);
     expect(screen.getByText("Saldo Petty Cash habis.")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Isi Ulang"));
+    fireEvent.click(screen.getByText("Isi ulang"));
     expect(h.onPettycash).toHaveBeenCalled();
   });
 

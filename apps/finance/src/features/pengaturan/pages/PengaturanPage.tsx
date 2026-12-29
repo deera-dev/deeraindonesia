@@ -1,12 +1,13 @@
-import { Button, NumberField } from "@deera/shared/components/aurum";
+import { Button, GroupLabel, OverflowMenu } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import BarPage from "../../../shared/components/BarPage";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
-import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import FinanceConfigError from "../components/FinanceConfigError";
+import TarifRow from "../components/TarifRow";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
 import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
 
@@ -80,76 +81,63 @@ export default function PengaturanPage() {
   const groups = [...new Set(FINANCE_CONFIG_META.map((m) => m.group))];
   const hasDirty = Object.values(dirty).some(Boolean);
 
+  const changed = Object.values(dirty).filter(Boolean).length;
+  const ready = !loading && !failed;
+
   return (
-    <FinanceLayout title="Pengaturan Tarif" onBack={() => navigate({ to: "/" })}>
+    <FinanceLayout
+      title="Pengaturan Tarif"
+      onBack={() => navigate({ to: "/" })}
+      headerAction={
+        ready && (
+          <OverflowMenu
+            items={[
+              {
+                key: "reset",
+                label: "Kembalikan ke tarif awal",
+                destructive: true,
+                onClick: handleReset,
+              },
+            ]}
+          />
+        )
+      }
+    >
       {loading ? (
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : failed ? (
         <FinanceConfigError />
       ) : (
-        <div className="space-y-6 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-8 md:items-start">
-          {groups.map((group) => (
-            <div key={group}>
-              <p className="font-body text-[10px] tracking-[0.22em] uppercase text-aurum-text-muted mb-3">
-                {group}
-              </p>
-              <div className="space-y-3">
-                {FINANCE_CONFIG_META.filter((m) => m.group === group).map(({ key, label }) => {
-                  const val = values[key] ?? DEFAULT_FINANCE_CONFIG[key];
-                  const isDirty = !!dirty[key];
-                  return (
-                    <div key={key} className="bg-aurum-surface border border-transparent p-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <label className={`${labelCls} flex items-center gap-2`}>
-                            {label}
-                            {isDirty && (
-                              <span className="text-[9px] px-1.5 py-0.5 border border-aurum-warning/50 text-aurum-warning tracking-wide">
-                                UBAH
-                              </span>
-                            )}
-                          </label>
-                          <NumberField
-                            kind="money"
-                            min={0}
-                            value={val}
-                            onChange={(v) => handleChange(key, v)}
-                            className={inputCls}
-                          />
-                        </div>
-                        <div className="shrink-0 text-right pt-6">
-                          <p className="font-body tabular-nums text-aurum-accent text-base leading-none">
-                            {fmtRp(Number(val) || 0)}
-                          </p>
-                          <p className="font-body text-[10px] text-aurum-text-muted/70 mt-0.5">
-                            default:{" "}
-                            <span className="font-body tabular-nums">
-                              {fmtRp(DEFAULT_FINANCE_CONFIG[key])}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          <div className="flex gap-2 pt-2">
-            <Button variant="outline" onClick={handleReset} disabled={saving}>
-              Reset Default
-            </Button>
-            <Button
-              className="flex-1"
-              onClick={handleSave}
-              loading={saving}
-              disabled={saving || !hasDirty}
-            >
-              {saving ? "Menyimpan..." : "Simpan Perubahan"}
-            </Button>
+        <BarPage
+          summary={hasDirty ? `${changed} tarif diubah` : undefined}
+          bar={
+            hasDirty && (
+              <Button variant="highlight" onClick={handleSave} loading={saving}>
+                {saving ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            )
+          }
+        >
+          <div className="md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-x-6 md:items-start">
+            {groups.map((group) => (
+              <section key={group}>
+                <GroupLabel>{group}</GroupLabel>
+                <div className="rounded-[22px] bg-aurum-surface px-4 divide-y divide-aurum-border">
+                  {FINANCE_CONFIG_META.filter((m) => m.group === group).map(({ key, label }) => (
+                    <TarifRow
+                      key={key}
+                      label={label}
+                      value={values[key] ?? DEFAULT_FINANCE_CONFIG[key]}
+                      initial={DEFAULT_FINANCE_CONFIG[key]}
+                      changed={!!dirty[key]}
+                      onChange={(v) => handleChange(key, v)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
-        </div>
+        </BarPage>
       )}
     </FinanceLayout>
   );

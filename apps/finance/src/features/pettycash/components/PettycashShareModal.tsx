@@ -1,6 +1,7 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import { useRef, useState } from "react";
+import { inputCls, labelCls } from "../../../shared/lib/format";
 import type { Pettycash } from "../schema";
 import PettycashShareCard from "./PettycashShareCard";
 
@@ -86,30 +87,30 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
         </>
       }
     >
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <label className="font-body text-[10px] uppercase tracking-[0.15em] text-aurum-text-muted shrink-0">
-          Dari
+      <div className="grid grid-cols-2 gap-2 mb-3">
+        <label className="space-y-1.5">
+          <span className={labelCls}>Dari</span>
+          <input
+            type="date"
+            value={fromDate}
+            max={toDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className={inputCls}
+          />
         </label>
-        <input
-          type="date"
-          value={fromDate}
-          max={toDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="bg-aurum-surface border border-aurum-border text-aurum-text px-2 py-1.5 font-body text-xs outline-none focus:border-aurum-accent transition flex-1 min-w-0"
-        />
-        <label className="font-body text-[10px] uppercase tracking-[0.15em] text-aurum-text-muted shrink-0">
-          s/d
+        <label className="space-y-1.5">
+          <span className={labelCls}>Sampai</span>
+          <input
+            type="date"
+            value={toDate}
+            min={fromDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className={inputCls}
+          />
         </label>
-        <input
-          type="date"
-          value={toDate}
-          min={fromDate}
-          onChange={(e) => setToDate(e.target.value)}
-          className="bg-aurum-surface border border-aurum-border text-aurum-text px-2 py-1.5 font-body text-xs outline-none focus:border-aurum-accent transition flex-1 min-w-0"
-        />
       </div>
 
-      <p className="font-body text-[10px] text-aurum-text-muted mb-4">
+      <p className="font-body text-sm font-semibold text-aurum-text-muted mb-4">
         {filtered.length} transaksi ditemukan
       </p>
 

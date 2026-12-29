@@ -12,6 +12,7 @@ export {
   useFinishing,
   useGajianDetail,
   useGajianList,
+  useGajianTimProgress,
   useGajianTotals,
   useJahit,
   useKaryawanIdsInGajian,

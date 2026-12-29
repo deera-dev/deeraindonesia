@@ -1,4 +1,10 @@
-import { Button, EmptyState, OneLineChips } from "@deera/shared/components/aurum";
+import {
+  Button,
+  EmptyState,
+  GroupLabel,
+  OneLineChips,
+  RowList,
+} from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
@@ -72,7 +78,7 @@ export default function KaryawanPage() {
 
   return (
     <FinanceLayout title="Karyawan" headerAction={headerAction}>
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2">
         <div className="flex-1 min-w-0">
           <OneLineChips
             mode="pressed"
@@ -83,9 +89,10 @@ export default function KaryawanPage() {
           />
         </div>
         <button
+          type="button"
           onClick={() => setShowNonAktif((v) => !v)}
           aria-pressed={showNonAktif}
-          className={`flex-none min-h-10 px-3 rounded-full font-body text-sm font-semibold whitespace-nowrap border transition ${
+          className={`flex-none min-h-11 px-3 rounded-full font-body text-sm font-semibold whitespace-nowrap border transition ${
             showNonAktif
               ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
               : "border-aurum-border text-aurum-text-muted"
@@ -100,13 +107,11 @@ export default function KaryawanPage() {
       ) : filtered.length === 0 ? (
         <EmptyState message="Tidak ada karyawan." />
       ) : (
-        <div className="space-y-5">
+        <div>
           {Object.entries(byTim).map(([tim, list]) => (
-            <div key={tim}>
-              <p className="font-body text-[10px] tracking-[0.22em] uppercase text-aurum-text-muted mb-2">
-                {timLabel(tim)} · {list.length} orang
-              </p>
-              <div className="space-y-2 md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 md:gap-2 md:space-y-0">
+            <section key={tim}>
+              <GroupLabel aside={`${list.length} orang`}>{timLabel(tim)}</GroupLabel>
+              <RowList>
                 {list.map((k) => (
                   <KaryawanCard
                     key={k.id}
@@ -115,8 +120,8 @@ export default function KaryawanPage() {
                     onToggleAktif={handleToggleAktif}
                   />
                 ))}
-              </div>
-            </div>
+              </RowList>
+            </section>
           ))}
         </div>
       )}

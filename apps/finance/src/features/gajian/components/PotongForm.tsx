@@ -7,12 +7,11 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSavePotong } from "../hooks";
 import type { GajiPotong } from "../schema";
-import { calcSavedManual, calcUpahPotong, resolveManual } from "../utils";
+import { calcSavedManual, calcUpahPotong, onlyMember, resolveManual } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import ManualTersimpan from "./ManualTersimpan";
+import ManualSection from "./ManualSection";
 import { ModalFooter, wantsNext } from "./ModalFooter";
-import RangeSlider from "./RangeSlider";
-import TotalBar from "./TotalBar";
+import UpahChips from "./UpahChips";
 
 interface PotongFormProps {
   gajianId: string;
@@ -35,13 +34,14 @@ export default function PotongForm({
   const { config: cfg } = useFinanceConfig();
   const savePotong = useSavePotong();
 
-  const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
+  const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
+  const single = onlyMember(karyawanList, "potong");
+  const karyawanId = picked || (isEdit ? "" : single);
   const [pola, setPola] = useState("");
   const [sampel, setSampel] = useState("");
   const [qty, setQty] = useState("");
   const [tarif, setTarif] = useState<number>(initial?.tarif_potongan ?? 4000);
   const [manualJumlah, setManualJumlah] = useState("");
-  const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -68,6 +68,12 @@ export default function PotongForm({
   const manual = resolveManual(manualJumlah, manualTersimpan);
   const manualOpen = showManual ?? manualTersimpan !== 0;
   const total = sistemUpah + manual;
+
+  const fields = [
+    ["Pola", pola, setPola, initial?.jumlah_pola, cfg.tarif_pola],
+    ["Sampel", sampel, setSampel, initial?.jumlah_sampel, cfg.tarif_sampel],
+    ["Potongan", qty, setQty, initial?.qty_potongan, tarif],
+  ] as const;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -105,123 +111,61 @@ export default function PotongForm({
       title={isEdit ? "Edit Potong" : "Tambah Potong"}
       onClose={onClose}
       size="wide"
+      compact
+      closeOnBack
       footer={
         <ModalFooter
           formId="potong-form"
           onCancel={onClose}
           saving={saving}
-          withNext={!isEdit && !!onSaveNext}
+          withNext={!isEdit && !!onSaveNext && !single}
+          total={total}
         />
       }
     >
-      <form
-        onSubmit={handleSubmit}
-        id="potong-form"
-        className="space-y-4 md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-4 md:space-y-0 md:items-start"
-      >
-        <div className="space-y-1.5 md:col-span-2">
-          <label className={labelCls}>Karyawan *</label>
-          <KaryawanSelect
-            value={karyawanId}
-            onChange={setKaryawanId}
-            list={karyawanList}
-            timFilter="potong"
-          />
-        </div>
+      <form onSubmit={handleSubmit} id="potong-form" className="space-y-5">
+        <KaryawanSelect
+          value={karyawanId}
+          onChange={setPicked}
+          list={karyawanList}
+          timFilter="potong"
+        />
 
-        <div className="grid grid-cols-3 gap-2 md:col-span-2">
-          <div className="space-y-1.5">
-            <label className={labelCls}>Pola</label>
-            <NumberField
-              kind="integer"
-              min={0}
-              value={pola}
-              onChange={setPola}
-              placeholder={String(initial?.jumlah_pola ?? 0)}
-              className={inputCls}
-            />
-            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-              ×{fmtRp(cfg.tarif_pola)}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <label className={labelCls}>Sampel</label>
-            <NumberField
-              kind="integer"
-              min={0}
-              value={sampel}
-              onChange={setSampel}
-              placeholder={String(initial?.jumlah_sampel ?? 0)}
-              className={inputCls}
-            />
-            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-              ×{fmtRp(cfg.tarif_sampel)}
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <label className={labelCls}>Potongan</label>
-            <NumberField
-              kind="integer"
-              min={0}
-              value={qty}
-              onChange={setQty}
-              placeholder={String(initial?.qty_potongan ?? 0)}
-              className={inputCls}
-            />
-            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-              ×{fmtRp(tarif)}
-            </p>
-          </div>
-        </div>
-
-        <div className="md:col-span-2">
-          <RangeSlider
-            label="Tarif per Pcs Potongan"
-            value={tarif}
-            min={4000}
-            max={6000}
-            step={100}
-            marks={[4000, 4500, 5000, 5500, 6000]}
-            onChange={setTarif}
-          />
-        </div>
-
-        <div className="border border-aurum-border md:col-span-2">
-          <button
-            type="button"
-            onClick={() => setShowManual(!manualOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
-          >
-            Tambahan Manual
-            <span>{manualOpen ? "−" : "+"}</span>
-          </button>
-          {manualOpen && (
-            <div className="px-3 pb-3 space-y-2">
+        <div className="grid grid-cols-3 gap-2">
+          {fields.map(([label, value, setValue, saved, rate]) => (
+            <label key={label} className="space-y-1.5">
+              <span className={labelCls}>{label}</span>
               <NumberField
-                kind="money"
-                allowNegative
-                value={manualJumlah}
-                onChange={setManualJumlah}
-                placeholder={
-                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
-                }
+                kind="integer"
+                min={0}
+                value={value}
+                onChange={setValue}
+                placeholder={String(saved ?? 0)}
                 className={inputCls}
               />
-              <ManualTersimpan jumlah={manualTersimpan} />
-              <input
-                type="text"
-                value={manualCatatan}
-                onChange={(e) => setManualCatatan(e.target.value)}
-                placeholder="Catatan (opsional)"
-                className={inputCls}
-              />
-            </div>
-          )}
+              <span className="block font-body text-sm tabular-nums text-aurum-text-muted">
+                x {fmtRp(rate)}
+              </span>
+            </label>
+          ))}
         </div>
 
-        <div className="md:col-span-2">
-          <TotalBar label="Total Upah" value={total} />
-        </div>
+        <UpahChips
+          label="Upah potong per pcs"
+          value={tarif}
+          marks={[4000, 4500, 5000, 5500, 6000]}
+          min={4000}
+          max={6000}
+          onChange={(v) => setTarif(v)}
+        />
+
+        <ManualSection
+          open={manualOpen}
+          onToggle={() => setShowManual(!manualOpen)}
+          value={manualJumlah}
+          onChange={setManualJumlah}
+          saved={manualTersimpan}
+        />
       </form>
     </Modal>
   );

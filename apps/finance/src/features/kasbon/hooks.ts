@@ -24,9 +24,12 @@ export function useKasbonList(): { rows: Kasbon[]; loading: boolean; loadError: 
 export function useKasbonBelumLunasByKaryawanIds(ids: string[] | null | undefined): {
   kasbon: KasbonBelumLunas[];
   loading: boolean;
+  /** Could not be loaded, so an empty list says nothing. */
+  failed: boolean;
 } {
-  const { data, isLoading } = useKasbonBelumLunasByKaryawanIdsQuery(ids);
-  return { kasbon: data ?? [], loading: isLoading };
+  const { data, isError } = useKasbonBelumLunasByKaryawanIdsQuery(ids);
+  const unknown = !!ids?.length && data === undefined;
+  return { kasbon: data ?? [], loading: unknown && !isError, failed: unknown && isError };
 }
 
 export function useCreateOrAccumulateKasbon() {

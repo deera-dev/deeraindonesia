@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./FinanceBottomNav", () => ({ default: () => <div data-testid="bottom-nav" /> }));
 vi.mock("./FinanceSidebar", () => ({ default: () => <div data-testid="sidebar" /> }));
 vi.mock("./ProfileMenu", () => ({ default: () => <button type="button">Akun</button> }));
-vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 
+import BarPage from "./BarPage";
 import FinanceLayout from "./FinanceLayout";
 
 describe("FinanceLayout", () => {
@@ -59,5 +59,19 @@ describe("FinanceLayout", () => {
     );
     fireEvent.click(screen.getByLabelText("Kembali"));
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it("lifts the button to scroll up above a page's bottom bar", () => {
+    const up = () => screen.getByLabelText("Kembali ke atas");
+    render(
+      <FinanceLayout title="Kasbon">
+        <BarPage total="Rp 5">isi</BarPage>
+      </FinanceLayout>,
+    );
+    // The rule needs the bar page inside the button's earlier sibling.
+    expect(up().className).toContain("peer-has-[[data-bar-page=true]]:!bottom-");
+    const before = up().previousElementSibling as HTMLElement;
+    expect(before).toHaveClass("peer");
+    expect(before.querySelector("[data-bar-page=true]")).not.toBeNull();
   });
 });

@@ -6,22 +6,9 @@ vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfi
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
-}));
-vi.mock("./TabHeader", () => ({
-  default: ({ title }) => (
-    <div>
-      <span>{title}</span>
-    </div>
-  ),
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => (
-    <div data-testid="total-bar">
-      {label}:{value}
-    </div>
-  ),
 }));
 vi.mock("./FinishingForm", () => ({
   default: ({ onClose, onSave }) => (
@@ -90,9 +77,10 @@ beforeEach(() => {
 });
 
 describe("TabFinishing", () => {
-  it("renders Finishing title", () => {
+  it("shows who did it and keeps the pay in view", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.getByText("Finishing")).toBeInTheDocument();
+    expect(screen.getByText("Siti Finishing")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Rp250000");
   });
 
   it("shows loading state", () => {
@@ -115,7 +103,8 @@ describe("TabFinishing", () => {
 
   it("renders record data when exists", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.getByText(/D-07-OSK — 20 pcs finishing/)).toBeInTheDocument();
+    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+    expect(screen.getByText("20 pcs, 40 kancing")).toBeInTheDocument();
     expect(screen.queryByText(/Gamis Lama/)).not.toBeInTheDocument();
   });
 
@@ -161,14 +150,15 @@ describe("TabFinishing", () => {
     expect(screen.queryByText(/lubang/)).not.toBeInTheDocument();
   });
 
-  it("opens form on Edit click", () => {
+  it("opens form on a tap on the row", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Ubah"));
     expect(screen.getByTestId("finishing-form")).toBeInTheDocument();
   });
 
   it("calls deleteFinishing on Hapus with confirm", async () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Menu Siti Finishing" }));
     fireEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(mockDeleteFinishing).toHaveBeenCalledWith("f1"));
     expect(mockToast.success).toHaveBeenCalled();
@@ -177,6 +167,7 @@ describe("TabFinishing", () => {
   it("shows an error when delete fails", async () => {
     mockDeleteFinishing.mockRejectedValueOnce(new Error("DB error"));
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Menu Siti Finishing" }));
     fireEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(mockDeleteFinishing).toHaveBeenCalledWith("f1"));
     expect(mockToast.error).toHaveBeenCalledWith("Data finishing belum terhapus. DB error");
@@ -186,6 +177,7 @@ describe("TabFinishing", () => {
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Menu Siti Finishing" }));
     fireEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDeleteFinishing).not.toHaveBeenCalled();
@@ -211,7 +203,7 @@ describe("TabFinishing — stok Gudang tidak berubah diam-diam (keputusan F3)", 
 
   it("menampilkan ringkasan dan tombol jelas untuk memasukkan ke Stok Gudang", () => {
     render(<TabFinishing gajianId="g1" karyawanList={financeKaryawanList as never} />);
-    expect(screen.getByText(/produk · \d+ pcs/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("1 kode, 20 pcs");
     expect(screen.getByText("Masukkan ke Stok Gudang")).toBeInTheDocument();
   });
 

@@ -6,15 +6,15 @@ import { fmtTanggalPendek } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan";
 import type { Karyawan } from "../../karyawan/schema";
 import { FinanceConfigError } from "../../pengaturan";
+import CekKunci from "../components/CekKunci";
 import GajianLangkah from "../components/GajianLangkah";
+import { RingkasanPanel } from "../components/RingkasanTotals";
 import TabCmt from "../components/TabCmt";
 import TabFinishing from "../components/TabFinishing";
 import TabJahit from "../components/TabJahit";
 import TabKreatif from "../components/TabKreatif";
 import TabPotong from "../components/TabPotong";
 import TabQC from "../components/TabQC";
-import TabRingkasan from "../components/TabRingkasan";
-import TabTambahan from "../components/TabTambahan";
 import TimQuickForm from "../components/TimQuickForm";
 import { useGajianDetail } from "../hooks";
 import type { GajianMinggu } from "../schema";
@@ -24,6 +24,7 @@ interface TabProps {
   gajianId: string;
   karyawanList: Karyawan[];
   gajian: GajianMinggu;
+  onOpen: (section: GajianSection) => void;
 }
 
 const SECTION_COMPONENTS: Record<GajianSection, ComponentType<TabProps>> = {
@@ -33,9 +34,15 @@ const SECTION_COMPONENTS: Record<GajianSection, ComponentType<TabProps>> = {
   QC: TabQC,
   Kreatif: TabKreatif,
   CMT: TabCmt,
-  Tambahan: TabTambahan,
-  Ringkasan: TabRingkasan,
+  Cek: CekKunci,
 };
+
+/** Old addresses, from before both pages became one. */
+const OLD_SECTIONS: Record<string, GajianSection> = { Tambahan: "Cek", Ringkasan: "Cek" };
+
+/** These teams start from cards or deposits, so + opens their list and not an empty form. */
+type ListFirst = "Jahit" | "CMT";
+const isListFirst = (tim: TimKey): tim is ListFirst => tim === "Jahit" || tim === "CMT";
 
 export default function GajianDetailPage() {
   const { id } = useParams({ from: "/app/gajian/$id" });
@@ -44,9 +51,10 @@ export default function GajianDetailPage() {
   const { karyawan: karyawanList } = useKaryawanAktif();
   const router = useRouter();
   const { bagian } = useSearch({ strict: false }) as { bagian?: string };
-  const section = bagian && bagian in SECTION_COMPONENTS ? (bagian as GajianSection) : null;
+  const wanted = bagian ? (OLD_SECTIONS[bagian] ?? bagian) : null;
+  const section = wanted && wanted in SECTION_COMPONENTS ? (wanted as GajianSection) : null;
   const openedHere = useRef(false);
-  const [quickTim, setQuickTim] = useState<TimKey | null>(null);
+  const [quickTim, setQuickTim] = useState<Exclude<TimKey, ListFirst> | null>(null);
   const openSection = (next: GajianSection) => {
     openedHere.current = true;
     navigate({ to: "/gajian/$id", params: { id }, search: { bagian: next } });
@@ -78,15 +86,15 @@ export default function GajianDetailPage() {
   );
   const periode = `Sabtu ${fmtTanggalPendek(gajian.tanggal_sabtu)}`;
   const SectionComponent = section ? SECTION_COMPONENTS[section] : null;
-  const showRingkasanPanel = section !== "Ringkasan" && section !== "Tambahan";
+  const showRingkasanPanel = section !== "Cek";
 
   return (
     <FinanceLayout
       onBack={() => (section ? closeSection() : navigate({ to: "/gajian" }))}
       title={
         section
-          ? section === "Tambahan" || section === "Ringkasan"
-            ? section
+          ? section === "Cek"
+            ? "Cek dan kunci"
             : `Tim ${section}`
           : `Gajian ${fmtTanggalPendek(gajian.tanggal_sabtu)}`
       }
@@ -101,19 +109,29 @@ export default function GajianDetailPage() {
       >
         <div className="min-w-0">
           {SectionComponent ? (
-            <SectionComponent gajianId={id} karyawanList={karyawanList} gajian={gajian} />
+            <SectionComponent
+              gajianId={id}
+              karyawanList={karyawanList}
+              gajian={gajian}
+              onOpen={openSection}
+            />
           ) : (
             <GajianLangkah
               gajianId={id}
+              gajian={gajian}
               onOpen={openSection}
-              onAdd={isFinal ? undefined : setQuickTim}
+              onAdd={
+                isFinal
+                  ? undefined
+                  : (tim) => (isListFirst(tim) ? openSection(tim) : setQuickTim(tim))
+              }
             />
           )}
         </div>
 
         {showRingkasanPanel && (
           <div className="hidden md:block md:sticky md:top-20">
-            <TabRingkasan gajianId={id} gajian={gajian} compact />
+            <RingkasanPanel gajianId={id} gajian={gajian} />
           </div>
         )}
       </div>

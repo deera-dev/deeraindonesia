@@ -1,11 +1,16 @@
-import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
+import TanggalField from "../../../shared/components/TanggalField";
 import { errorText } from "../../../shared/lib/errors";
-import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
+import { fmtRp, inputCls, labelCls, linkCls, localDateStr } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useCreateOrAccumulateKasbon, useUpdateKasbonJumlah } from "../hooks";
 import type { Kasbon } from "../schema";
+import { urutKaryawan } from "../utils";
+import JumlahCepat from "./JumlahCepat";
+
+const JUMLAH_CEPAT = [100_000, 200_000, 300_000, 500_000, 1_000_000];
 
 interface KasbonFormProps {
   initial?: Kasbon | null;
@@ -31,6 +36,9 @@ export default function KasbonForm({
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const [choosing, setChoosing] = useState(!initial?.karyawan_id);
+  const nama =
+    karyawanList.find((k) => k.id === karyawanId)?.nama ?? initial?.karyawan?.nama ?? "—";
   const jumlahPlaceholder = isEdit ? String(initial!.jumlah) : "0";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -99,83 +107,90 @@ export default function KasbonForm({
       open
       title={isEdit ? "Edit Kasbon" : "Kasbon Baru"}
       onClose={onClose}
+      compact
+      closeOnBack
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" form="kasbon-form" className="flex-1" loading={saving}>
-            {saving ? "Menyimpan..." : "Simpan"}
+          <Button
+            type="submit"
+            form="kasbon-form"
+            variant="highlight"
+            className="flex-[1.6]"
+            loading={saving}
+          >
+            {saving ? "Menyimpan..." : jumlah ? `Simpan ${fmtRp(Number(jumlah) || 0)}` : "Simpan"}
           </Button>
         </>
       }
     >
-      <form id="kasbon-form" onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <label className={labelCls}>Karyawan *</label>
-          <select
-            value={karyawanId}
-            onChange={(e) => setKaryawanId(e.target.value)}
-            className={inputCls}
-            required
-            disabled={isEdit}
-          >
-            <option value="">— Pilih karyawan —</option>
-            {karyawanList.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.nama}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <label className={labelCls}>Tanggal Pinjam</label>
-          <input
-            type="date"
-            value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            required
-            className={inputCls}
+      <form id="kasbon-form" onSubmit={handleSubmit} className="space-y-5">
+        {choosing ? (
+          <ChoiceChips
+            label="Siapa?"
+            options={urutKaryawan(karyawanList, existingRows ?? []).map((k) => ({
+              value: k.id,
+              label: k.nama,
+            }))}
+            value={[karyawanId]}
+            onToggle={(id) => {
+              setKaryawanId(id);
+              setChoosing(false);
+            }}
           />
-        </div>
-        <div className="space-y-1.5">
-          <label className={labelCls}>Jumlah Pinjam (Rp)</label>
-          <NumberField
-            kind="money"
-            min={1}
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-body text-lg font-extrabold text-aurum-text">{nama}</p>
+            {!isEdit && (
+              <button
+                type="button"
+                onClick={() => setChoosing(true)}
+                className={`${linkCls} min-h-11 px-1`}
+              >
+                Ganti orang
+              </button>
+            )}
+          </div>
+        )}
+        {!isEdit &&
+          karyawanId &&
+          (existingRows ?? []).some(
+            (r) => r.karyawan_id === karyawanId && r.status === "belum",
+          ) && (
+            <p className="font-body text-sm font-semibold text-aurum-warning">
+              Sudah ada kasbon belum lunas, jumlahnya ditambahkan ke kasbon itu.
+            </p>
+          )}
+
+        <div className="space-y-2">
+          <JumlahCepat
+            id="kasbon-jumlah"
+            label="Jumlah pinjam"
             value={jumlah}
             onChange={setJumlah}
+            amounts={JUMLAH_CEPAT}
             placeholder={jumlahPlaceholder}
-            className={inputCls}
           />
           {isEdit && (
-            <p className="font-body text-[11px] text-aurum-text-muted/70">
-              Kosong = tetap{" "}
-              <span className="font-body tabular-nums">{fmtRp(initial!.jumlah)}</span>
+            <p className="font-body text-sm font-semibold text-aurum-text-muted">
+              Kosong berarti tetap {fmtRp(initial!.jumlah)}
             </p>
           )}
-          {!isEdit && jumlah && (
-            <p className="font-body tabular-nums text-xs text-aurum-text-muted">
-              {fmtRp(Number(jumlah) || 0)}
-            </p>
-          )}
-          {!isEdit &&
-            karyawanId &&
-            (existingRows ?? []).some(
-              (r) => r.karyawan_id === karyawanId && r.status === "belum",
-            ) && (
-              <p className="font-body text-[11px] text-aurum-warning">
-                Sudah ada kasbon belum lunas, jumlahnya ditambahkan ke kasbon itu.
-              </p>
-            )}
         </div>
+
+        <TanggalField label="Tanggal pinjam" value={tanggal} onChange={setTanggal} />
         <div className="space-y-1.5">
-          <label className={labelCls}>Keterangan</label>
+          <label htmlFor="kasbon-keterangan" className={labelCls}>
+            Keterangan, boleh kosong
+          </label>
           <input
+            id="kasbon-keterangan"
             type="text"
             value={keterangan}
             onChange={(e) => setKeterangan(e.target.value)}
-            placeholder={initial?.keterangan || "Opsional"}
+            placeholder={initial?.keterangan || "Buat apa?"}
             className={inputCls}
           />
         </div>

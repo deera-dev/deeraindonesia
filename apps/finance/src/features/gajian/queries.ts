@@ -1,4 +1,10 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   applyFinishingStockIntake,
   createGajianPeriode,
@@ -64,6 +70,7 @@ export const gajianKeys = {
   karyawanIds: (id: GajianId) => ["gajian", "karyawan-ids", id] as const,
   potong: (id: GajianId) => ["gajian", "potong", id] as const,
   jahit: (id: GajianId) => ["gajian", "jahit", id] as const,
+  jahitSetoran: (karyawanId: string) => ["gajian", "jahit-setoran", karyawanId] as const,
   finishing: (id: GajianId) => ["gajian", "finishing", id] as const,
   qc: (id: GajianId) => ["gajian", "qc", id] as const,
   kreatif: (id: GajianId) => ["gajian", "kreatif", id] as const,
@@ -121,6 +128,26 @@ export function useSaveGajianRequestMutation() {
       saveGajianRequest(gajianId, payload),
     onSuccess: () => invalidateGajian(queryClient),
   });
+}
+
+/** Waits until the week on screen holds what was just saved. False when it could not load. */
+export function useRefreshGajian(gajianId: string) {
+  const queryClient = useQueryClient();
+  return async () => {
+    const queryKey = gajianKeys.detail(gajianId);
+    // Joins the load that the save itself started.
+    await queryClient.refetchQueries({ queryKey, exact: true }, { cancelRefetch: false });
+    // Screens get the new data one tick after the cache does.
+    await new Promise((done) => setTimeout(done));
+    return !queryClient.getQueryState(queryKey)?.isInvalidated;
+  };
+}
+
+/** Loads everything on screen that failed once more. */
+export function useRetryFailedLoads() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.refetchQueries({ type: "active", predicate: (q) => q.state.status === "error" });
 }
 
 export function useFinalizeGajianMutation() {
@@ -221,6 +248,29 @@ export function useJahitQuery(gajianId: GajianId) {
     enabled: !!gajianId,
   });
 }
+export function useRefreshJahit(gajianId: GajianId) {
+  const queryClient = useQueryClient();
+  return () => queryClient.refetchQueries({ queryKey: gajianKeys.jahit(gajianId) });
+}
+/** Loads again even when the cache looks new, and throws when that fails. */
+export function useFreshJahit(gajianId: string) {
+  const queryClient = useQueryClient();
+  return {
+    rows: () =>
+      queryClient.fetchQuery({
+        queryKey: gajianKeys.jahit(gajianId),
+        queryFn: () => fetchJahit(gajianId),
+        staleTime: 0,
+      }),
+    setoran: (karyawanId: string) =>
+      queryClient.fetchQuery({
+        queryKey: gajianKeys.jahitSetoran(karyawanId),
+        queryFn: () => fetchJahitSetoran(karyawanId),
+        staleTime: 0,
+      }),
+    card: fetchJahitCardById,
+  };
+}
 export function useSaveJahitMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -242,6 +292,15 @@ export function useLookupJahitCardMutation() {
 
 export function useJahitSetoranMutation() {
   return useMutation({ mutationFn: fetchJahitSetoran });
+}
+export function useJahitSetoranQueries(karyawanIds: string[]) {
+  return useQueries({
+    queries: karyawanIds.map((id) => ({
+      queryKey: gajianKeys.jahitSetoran(id),
+      queryFn: () => fetchJahitSetoran(id),
+      staleTime: 0,
+    })),
+  });
 }
 
 export function useFinishingQuery(gajianId: GajianId) {

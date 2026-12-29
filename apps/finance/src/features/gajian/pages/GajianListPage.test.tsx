@@ -16,7 +16,8 @@ vi.mock("../../../shared/components/FinanceLayout", () => ({
     </div>
   ),
 }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
   fmtTanggalPendek: vi.fn((v) => v || ""),
 }));
@@ -72,6 +73,12 @@ function renderPage() {
   return { navigate };
 }
 
+function openDelete() {
+  expect(screen.queryByText("Hapus periode")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Menu gajian Sabtu, 2026-07-04" }));
+  fireEvent.click(screen.getByText("Hapus periode"));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockDeleteGajianPeriode.mockResolvedValue(undefined);
@@ -103,16 +110,36 @@ describe("GajianListPage", () => {
     expect(screen.getByText(/2026-06-27/)).toBeInTheDocument();
   });
 
-  it("renders status badges", () => {
+  it("says per week whether it is locked", () => {
     renderPage();
-    expect(screen.getByText("Draf")).toBeInTheDocument();
+    expect(screen.getByText("Draf, belum dikunci")).toBeInTheDocument();
     expect(screen.getByText("Final")).toBeInTheDocument();
   });
 
   it("navigates to detail on row click", () => {
     const { navigate } = renderPage();
-    fireEvent.click(screen.getByText(/2026-07-04/).closest("div[class*='cursor-pointer']")!);
+    fireEvent.click(screen.getByRole("button", { name: "Buka gajian Sabtu, 2026-07-04" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/gajian/$id", params: { id: "g1" } });
+  });
+
+  it("shows only the weekly total, a week without one shows a dash", () => {
+    vi.mocked(useGajianList).mockReturnValueOnce({
+      gajianList: [
+        {
+          id: "g1",
+          tanggal_sabtu: "2026-07-04",
+          status: "draft",
+          total_gaji: 5,
+          total_request: 48,
+        },
+        { id: "g3", tanggal_sabtu: "2026-07-11", status: "draft", total_request: null },
+      ] as never,
+      loading: false,
+    });
+    renderPage();
+    expect(screen.getByText("Rp48")).toBeInTheDocument();
+    expect(screen.queryByText("Rp5")).toBeNull();
+    expect(screen.getByText("—")).toBeInTheDocument();
   });
 
   it("opens BuatPeriodeModal on + Periode Baru click", () => {
@@ -130,8 +157,7 @@ describe("GajianListPage", () => {
 
   it("calls deleteGajianPeriode on Hapus with confirm", async () => {
     renderPage();
-    fireEvent.click(screen.getAllByText("Hapus")[0]);
-    expect(screen.getAllByText("Hapus")[0].closest("button")).toHaveClass("aurum-btn--danger");
+    openDelete();
     await waitFor(() => expect(mockDeleteGajianPeriode).toHaveBeenCalledWith("g1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
@@ -139,7 +165,7 @@ describe("GajianListPage", () => {
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     renderPage();
-    fireEvent.click(screen.getAllByText("Hapus")[0]);
+    openDelete();
     await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
   });
@@ -147,7 +173,7 @@ describe("GajianListPage", () => {
   it("shows error toast when delete fails", async () => {
     mockDeleteGajianPeriode.mockRejectedValueOnce(new Error("delete fail"));
     renderPage();
-    fireEvent.click(screen.getAllByText("Hapus")[0]);
+    openDelete();
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Periode belum terhapus. delete fail"),
     );

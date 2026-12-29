@@ -18,12 +18,14 @@ import {
   useFinalizeGajianMutation,
   useFinishingForRincianQuery,
   useFinishingQuery,
+  useFreshJahit,
   useGajianDetailQuery,
   useGajianListQuery,
   useGajianTotalsQuery,
   useJahitForRincianQuery,
   useJahitQuery,
   useJahitSetoranMutation,
+  useJahitSetoranQueries,
   useKancingHppMapQuery,
   useKaryawanIdsInGajianQuery,
   useKreatifForRincianQuery,
@@ -37,6 +39,9 @@ import {
   useProduksiTotalMapQuery,
   useQCForRincianQuery,
   useQCQuery,
+  useRefreshGajian,
+  useRefreshJahit,
+  useRetryFailedLoads,
   useSaveCmtMutation,
   useSaveFinishingMutation,
   useSaveGajianRequestMutation,
@@ -67,6 +72,7 @@ import {
   BELI_GAS_LABEL,
   buildKasbonDeductionsPayload,
   buildPerKaryawanMap,
+  buildRequestPayload,
   buildTambahanPayload,
   buildTimProgress,
   calcTotalRequest,
@@ -78,6 +84,10 @@ import {
   sumKasbonDeduction,
   sumTambahan,
 } from "./utils";
+
+export { useAutosaveTambahan } from "./autosaveTambahan";
+export { useJahitTeam } from "./jahitTeam";
+export { useFreshJahit, useRefreshGajian, useRefreshJahit, useRetryFailedLoads };
 
 type GajianId = string | undefined;
 type SetDraft<T> = (next: T | ((prev: T) => T)) => void;
@@ -113,9 +123,9 @@ export function useGajianTotals(id: GajianId) {
 }
 
 export function usePettycashTerpakai() {
-  const { saldo, loading } = usePettycashAll();
+  const { saldo, loading, rows, loadError } = usePettycashAll();
   const total = useMemo(() => pettycashTerpakaiFromSaldo(saldo), [saldo]);
-  return { total, loading };
+  return { total, loading, failed: !!loadError && rows.length === 0 };
 }
 
 export function useKaryawanIdsInGajian(id: GajianId) {
@@ -124,8 +134,14 @@ export function useKaryawanIdsInGajian(id: GajianId) {
 }
 
 export function useKasbonForGajian(gajianId: GajianId) {
-  const ids = useKaryawanIdsInGajian(gajianId);
-  return useKasbonBelumLunasByKaryawanIds(ids);
+  const { data: ids, isError } = useKaryawanIdsInGajianQuery(gajianId);
+  const { kasbon, loading, failed } = useKasbonBelumLunasByKaryawanIds(ids);
+  return {
+    kasbon,
+    loading: (!ids && !isError) || loading,
+    /** An empty list then means "not known", never "no kasbon". */
+    failed: (!ids && isError) || failed,
+  };
 }
 
 export function useFinalizeGajian() {
@@ -193,8 +209,8 @@ export function useDeletePotong() {
 }
 
 export function useJahit(gajianId: GajianId) {
-  const { data, isLoading } = useJahitQuery(gajianId);
-  return { rows: data ?? [], loading: isLoading };
+  const { data, isLoading, isError } = useJahitQuery(gajianId);
+  return { rows: data ?? [], loading: isLoading, failed: isError };
 }
 export function useSaveJahit() {
   const { mutateAsync } = useSaveJahitMutation();
@@ -211,6 +227,18 @@ export function useLookupJahitCard() {
 export function useJahitSetoran() {
   const { mutateAsync, isPending } = useJahitSetoranMutation();
   return { ambilSetoran: mutateAsync, mengambil: isPending };
+}
+
+export function useJahitSetoranTim(karyawanIds: string[]) {
+  const results = useJahitSetoranQueries(karyawanIds);
+  return {
+    byKaryawan: Object.fromEntries(karyawanIds.map((id, i) => [id, results[i]?.data ?? []])),
+    loading: results.some((r) => r.isLoading),
+    failedIds: karyawanIds.filter((_, i) => results[i]?.isError),
+    retry: () => {
+      for (const r of results) if (r.isError) void r.refetch();
+    },
+  };
 }
 
 export function useFinishing(gajianId: GajianId) {
@@ -254,8 +282,8 @@ export function useApplyFinishingStockIntake() {
 }
 
 export function useQC(gajianId: GajianId) {
-  const { data, isLoading } = useQCQuery(gajianId);
-  return { rows: data ?? [], loading: isLoading };
+  const { data, isLoading, isError } = useQCQuery(gajianId);
+  return { rows: data ?? [], loading: isLoading, failed: isError };
 }
 export function useSaveQC() {
   const { mutateAsync } = useSaveQCMutation();
@@ -378,7 +406,9 @@ export function useRingkasanDraftMeta(gajianId: string) {
   const clearDraftIfUnchanged = useCallback(
     (snapshot: unknown) => {
       const st = useRingkasanDraftStore.getState();
-      if (st.drafts[gajianId] === snapshot) st.clear(gajianId);
+      const unchanged = st.drafts[gajianId] === snapshot;
+      if (unchanged) st.clear(gajianId);
+      return unchanged;
     },
     [gajianId],
   );
@@ -388,9 +418,17 @@ export function useRingkasanDraftMeta(gajianId: string) {
 export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
   const isFinal = gajian.status === "final";
   const { totals, loading: loadingTotals } = useGajianTotals(gajianId);
-  const { kasbon } = useKasbonForGajian(gajianId);
-  const { total: pettycashTerpakai, loading: loadingPettycashTerpakai } = usePettycashTerpakai();
+  const { kasbon, loading: loadingKasbon, failed: kasbonFailed } = useKasbonForGajian(gajianId);
+  const {
+    total: pettycashTerpakai,
+    loading: loadingPettycashTerpakai,
+    failed: pettycashFailed,
+  } = usePettycashTerpakai();
   const tersimpan = gajian.tambahan ?? [];
+  const savedGas = !!findTambahanByLabel(tersimpan, BELI_GAS_LABEL);
+  const savedDeds = Object.fromEntries(
+    (gajian.kasbon_deductions ?? []).map((d) => [d.kasbon_id, String(d.jumlah)]),
+  );
 
   const [pettycashEnabled, setPettycashEnabled] = useRingkasanDraftField(
     gajianId,
@@ -405,15 +443,13 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
   const [beliGasEnabled, setBeliGasEnabled] = useRingkasanDraftField(
     gajianId,
     "beliGasEnabled",
-    !!findTambahanByLabel(tersimpan, BELI_GAS_LABEL),
+    savedGas,
   );
   const [atkInput, setAtkInput] = useRingkasanDraftField<string>(gajianId, "atkInput", "");
   const [kasbonDeds, setKasbonDeds] = useRingkasanDraftField<Record<string, string>>(
     gajianId,
     "kasbonDeds",
-    Object.fromEntries(
-      (gajian.kasbon_deductions ?? []).map((d) => [d.kasbon_id, String(d.jumlah)]),
-    ),
+    savedDeds,
   );
   const { hasDraft, clearDraft, draftSnapshot, clearDraftIfUnchanged } =
     useRingkasanDraftMeta(gajianId);
@@ -433,10 +469,35 @@ export function useRingkasanValues(gajianId: string, gajian: GajianMinggu) {
     ? (gajian.kasbon_deductions ?? [])
     : buildKasbonDeductionsPayload(kasbon, kasbonDeds);
 
+  const loadFailed =
+    !isFinal && (kasbonFailed || pettycashFailed || (!loadingTotals && totals === null));
+
   return {
     isFinal,
     totals,
     loadingTotals,
+    /** Everything the weekly total needs is known. Without it nothing may be saved or locked. */
+    ready: !loadFailed && !!totals && !loadingTotals && !loadingPettycashTerpakai && !loadingKasbon,
+    loadFailed,
+    /** What is on the server; without a draft the screen shows exactly this. */
+    savedRequest: buildRequestPayload({
+      totalGaji,
+      pettycash: pettycashTerpakai,
+      tambahan: buildTambahanPayload({
+        otherItems: otherTambahan(tersimpan),
+        beliGasEnabled: savedGas,
+        atkJumlah: atkPrevJumlah,
+      }),
+      kasbon,
+      kasbonDeds: savedDeds,
+    }),
+    request: buildRequestPayload({
+      totalGaji,
+      pettycash,
+      tambahan: fullTambahan,
+      kasbon,
+      kasbonDeds,
+    }),
     kasbon,
     pettycashTerpakai,
     loadingPettycashTerpakai,

@@ -93,7 +93,7 @@ export default function RiwayatEditModal({
             className={inputCls}
           />
           {jumlah && (
-            <p className="font-body tabular-nums text-xs text-aurum-text-muted">
+            <p className="font-body tabular-nums text-sm text-aurum-text-muted">
               {fmtRp(Number(jumlah) || 0)}
             </p>
           )}

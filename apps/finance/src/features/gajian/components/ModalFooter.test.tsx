@@ -25,6 +25,11 @@ describe("ModalFooter", () => {
     expect(screen.getByText("Batal").closest("button")).toBeDisabled();
   });
 
+  it("keeps the pay in view above the buttons", () => {
+    render(<ModalFooter formId="f" onCancel={vi.fn()} saving={false} total={1240000} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Total upahRp 1.240.000");
+  });
+
   it("swaps Batal for Simpan & Lanjut when withNext is set", () => {
     render(<ModalFooter formId="f" onCancel={vi.fn()} saving={false} withNext />);
     expect(screen.queryByText("Batal")).toBeNull();

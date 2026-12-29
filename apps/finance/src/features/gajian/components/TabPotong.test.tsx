@@ -6,16 +6,9 @@ vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfi
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
-}));
-vi.mock("./TabHeader", () => ({
-  default: ({ title, onAdd }) => (
-    <div>
-      <span>{title}</span>
-      {onAdd && <button onClick={onAdd}>+ Tambah</button>}
-    </div>
-  ),
 }));
 vi.mock("./EntryCard", () => ({
   default: ({ nama, amount, onEdit, onDelete }) => (
@@ -23,13 +16,6 @@ vi.mock("./EntryCard", () => ({
       <span>{nama}</span>
       <button onClick={onEdit}>Edit</button>
       <button onClick={onDelete}>Del</button>
-    </div>
-  ),
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => (
-    <div data-testid="total-bar">
-      {label}:{value}
     </div>
   ),
 }));
@@ -70,11 +56,6 @@ beforeEach(() => {
 });
 
 describe("TabPotong", () => {
-  it("renders Tim Potong title", () => {
-    render(<TabPotong gajianId="g1" karyawanList={[]} />);
-    expect(screen.getByText("Tim Potong")).toBeInTheDocument();
-  });
-
   it("shows loading state", () => {
     vi.mocked(usePotong).mockReturnValueOnce({ rows: [], loading: true });
     render(<TabPotong gajianId="g1" karyawanList={[]} />);
@@ -92,9 +73,9 @@ describe("TabPotong", () => {
     expect(screen.getByTestId("entry-BUDI")).toBeInTheDocument();
   });
 
-  it("shows total bar when rows > 0", () => {
+  it("keeps the team total in view when there are rows", () => {
     render(<TabPotong gajianId="g1" karyawanList={[]} />);
-    expect(screen.getByTestId("total-bar")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Total Tim PotongRp50000");
   });
 
   it("opens PotongForm on + Tambah", () => {

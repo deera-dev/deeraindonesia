@@ -7,11 +7,10 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSaveKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
-import { calcSavedManual, calcUpahKreatif, resolveManual } from "../utils";
+import { calcSavedManual, calcUpahKreatif, onlyMember, resolveManual } from "../utils";
 import KaryawanSelect from "./KaryawanSelect";
-import ManualTersimpan from "./ManualTersimpan";
+import ManualSection from "./ManualSection";
 import { ModalFooter, wantsNext } from "./ModalFooter";
-import TotalBar from "./TotalBar";
 
 interface KreatifFormProps {
   gajianId: string;
@@ -34,12 +33,13 @@ export default function KreatifForm({
   const { config: cfg } = useFinanceConfig();
   const saveKreatif = useSaveKreatif();
 
-  const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
+  const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
+  const single = onlyMember(karyawanList, "kreatif");
+  const karyawanId = picked || (isEdit ? "" : single);
   const [video, setVideo] = useState("");
   const [foto, setFoto] = useState("");
   const [logo, setLogo] = useState("");
   const [manualJumlah, setManualJumlah] = useState("");
-  const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -106,30 +106,30 @@ export default function KreatifForm({
       title={isEdit ? "Edit Kreatif" : "Tambah Kreatif"}
       onClose={onClose}
       size="wide"
+      compact
+      closeOnBack
       footer={
         <ModalFooter
           formId="kreatif-form"
           onCancel={onClose}
           saving={saving}
-          withNext={!isEdit && !!onSaveNext}
+          withNext={!isEdit && !!onSaveNext && !single}
+          total={total}
         />
       }
     >
       <form onSubmit={handleSubmit} id="kreatif-form" className="space-y-4">
-        <div className="space-y-1.5">
-          <label className={labelCls}>Karyawan *</label>
-          <KaryawanSelect
-            value={karyawanId}
-            onChange={setKaryawanId}
-            list={karyawanList}
-            timFilter="kreatif"
-          />
-        </div>
+        <KaryawanSelect
+          value={karyawanId}
+          onChange={setPicked}
+          list={karyawanList}
+          timFilter="kreatif"
+        />
 
         <div className="grid grid-cols-3 md:gap-4 gap-2">
           {fields.map(([label, val, setVal, hint, placeholder]) => (
-            <div key={label} className="space-y-1.5">
-              <label className={labelCls}>{label}</label>
+            <label key={label} className="space-y-1.5">
+              <span className={labelCls}>{label}</span>
               <NumberField
                 kind="integer"
                 min={0}
@@ -138,45 +138,20 @@ export default function KreatifForm({
                 placeholder={placeholder}
                 className={inputCls}
               />
-              <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">{hint}</p>
-            </div>
+              <span className="block font-body text-sm tabular-nums text-aurum-text-muted">
+                {hint}
+              </span>
+            </label>
           ))}
         </div>
 
-        <div className="border border-aurum-border">
-          <button
-            type="button"
-            onClick={() => setShowManual(!manualOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
-          >
-            Tambahan Manual
-            <span>{manualOpen ? "−" : "+"}</span>
-          </button>
-          {manualOpen && (
-            <div className="px-3 pb-3 space-y-2">
-              <NumberField
-                kind="money"
-                allowNegative
-                value={manualJumlah}
-                onChange={setManualJumlah}
-                placeholder={
-                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
-                }
-                className={inputCls}
-              />
-              <ManualTersimpan jumlah={manualTersimpan} />
-              <input
-                type="text"
-                value={manualCatatan}
-                onChange={(e) => setManualCatatan(e.target.value)}
-                placeholder="Catatan (opsional)"
-                className={inputCls}
-              />
-            </div>
-          )}
-        </div>
-
-        <TotalBar label="Total Upah" value={total} />
+        <ManualSection
+          open={manualOpen}
+          onToggle={() => setShowManual(!manualOpen)}
+          value={manualJumlah}
+          onChange={setManualJumlah}
+          saved={manualTersimpan}
+        />
       </form>
     </Modal>
   );

@@ -1,14 +1,13 @@
-import { Modal, NumberField } from "@deera/shared/components/aurum";
+import { ChoiceChips, Fold, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
-import { useCmtVendorList, useSaveCmt } from "../hooks";
+import { useCmt, useCmtVendorList, usePendingCmtSetoran, useSaveCmt } from "../hooks";
 import type { GajiCmt } from "../schema";
-import { calcSavedManual, resolveManual } from "../utils";
-import ManualTersimpan from "./ManualTersimpan";
+import { calcSavedManual, cmtRates, resolveManual } from "../utils";
+import ManualSection from "./ManualSection";
 import { ModalFooter, wantsNext } from "./ModalFooter";
-import TotalBar from "./TotalBar";
 
 interface CmtFormProps {
   gajianId: string;
@@ -22,6 +21,8 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
   const isEdit = !!initial?.id;
   const saveCmt = useSaveCmt();
   const { vendorList } = useCmtVendorList();
+  const { rows: weekRows } = useCmt(gajianId);
+  const { groups: pending } = usePendingCmtSetoran();
 
   const [f, setF] = useState({
     nama_vendor: "",
@@ -33,7 +34,6 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
     catatan: "",
   });
   const [manualJumlah, setManualJumlah] = useState("");
-  const [manualCatatan, setManualCatatan] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -44,6 +44,7 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
   const rStr = (k: Field) => (f[k] !== "" ? f[k] : String(init[k] ?? ""));
 
   const sistemCmt = rNum("jumlah_terima") * rNum("harga_upah");
+  const rates = cmtRates(rStr("nama_vendor"), weekRows, pending);
   const manualTersimpan = calcSavedManual(
     initial,
     (Number(initial?.jumlah_terima) || 0) * (Number(initial?.harga_upah) || 0),
@@ -85,61 +86,46 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
       title={isEdit ? "Edit CMT" : "Tambah CMT"}
       onClose={onClose}
       size="wide"
+      compact
+      closeOnBack
       footer={
         <ModalFooter
           formId="cmt-form"
           onCancel={onClose}
           saving={saving}
           withNext={!isEdit && !!onSaveNext}
+          total={total}
         />
       }
     >
       <form onSubmit={handleSubmit} id="cmt-form" className="space-y-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor="cmt-nama-vendor" className={labelCls}>
             Nama Vendor
           </label>
+          {vendorList.length > 0 && (
+            <ChoiceChips
+              label="Pilih vendor"
+              hideLabel
+              options={vendorList.map((nama) => ({ value: nama, label: nama }))}
+              value={[rStr("nama_vendor")]}
+              onToggle={(nama) => set("nama_vendor", nama)}
+            />
+          )}
           <input
             id="cmt-nama-vendor"
             type="text"
             value={f.nama_vendor}
             onChange={(e) => set("nama_vendor", e.target.value)}
-            placeholder={initial?.nama_vendor || "Pilih atau ketik nama vendor"}
+            placeholder={initial?.nama_vendor || "Atau ketik nama vendor"}
             className={inputCls}
-            list="cmt-vendor-list"
             autoComplete="off"
           />
-          <datalist id="cmt-vendor-list">
-            {vendorList.map((nama) => (
-              <option key={nama} value={nama} />
-            ))}
-          </datalist>
         </div>
 
-        <div className="grid grid-cols-2 md:gap-4 gap-2">
-          <div className="space-y-1.5">
-            <label className={labelCls}>Tanggal Kirim</label>
-            <input
-              type="date"
-              value={f.tanggal_kirim}
-              onChange={(e) => set("tanggal_kirim", e.target.value)}
-              className={inputCls}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className={labelCls}>Tanggal Terima</label>
-            <input
-              type="date"
-              value={f.tanggal_terima}
-              onChange={(e) => set("tanggal_terima", e.target.value)}
-              className={inputCls}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 md:gap-4 gap-2">
-          <div className="space-y-1.5">
-            <label className={labelCls}>Jumlah Kirim</label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1.5">
+            <span className={labelCls}>Jumlah kirim</span>
             <NumberField
               kind="integer"
               min={0}
@@ -148,9 +134,9 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
               placeholder={String(initial?.jumlah_kirim ?? 0)}
               className={inputCls}
             />
-          </div>
-          <div className="space-y-1.5">
-            <label className={labelCls}>Jumlah Terima</label>
+          </label>
+          <label className="space-y-1.5">
+            <span className={labelCls}>Jumlah terima</span>
             <NumberField
               kind="integer"
               min={0}
@@ -159,12 +145,27 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
               placeholder={String(initial?.jumlah_terima ?? 0)}
               className={inputCls}
             />
-          </div>
+          </label>
         </div>
 
-        <div className="space-y-1.5">
-          <label className={labelCls}>Upah / pcs</label>
+        <div className="space-y-2">
+          <label htmlFor="cmt-harga-upah" className={labelCls}>
+            Upah per pcs
+          </label>
+          {rates.length > 0 && (
+            <ChoiceChips
+              label="Upah yang pernah dipakai"
+              hideLabel
+              options={rates.map((r) => ({
+                value: String(r),
+                label: r.toLocaleString("id-ID"),
+              }))}
+              value={[String(rNum("harga_upah"))]}
+              onToggle={(v) => set("harga_upah", v)}
+            />
+          )}
           <NumberField
+            id="cmt-harga-upah"
             kind="money"
             min={0}
             value={f.harga_upah}
@@ -173,57 +174,56 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
             className={inputCls}
           />
           {sistemCmt > 0 && (
-            <p className="font-body tabular-nums text-[11px] text-aurum-text-muted/70">
-              = {fmtRp(sistemCmt)}
+            <p className="font-body text-sm font-semibold tabular-nums text-aurum-text-muted">
+              {rNum("jumlah_terima")} pcs diterima = {fmtRp(sistemCmt)}
             </p>
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <label className={labelCls}>Catatan</label>
-          <input
-            type="text"
-            value={f.catatan}
-            onChange={(e) => set("catatan", e.target.value)}
-            placeholder={initial?.catatan || "Opsional"}
-            className={inputCls}
-          />
-        </div>
-
-        <div className="border border-aurum-border">
-          <button
-            type="button"
-            onClick={() => setShowManual(!manualOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 font-body text-xs text-aurum-text-muted"
-          >
-            Tambahan Manual
-            <span>{manualOpen ? "−" : "+"}</span>
-          </button>
-          {manualOpen && (
-            <div className="px-3 pb-3 space-y-2">
-              <NumberField
-                kind="money"
-                allowNegative
-                value={manualJumlah}
-                onChange={setManualJumlah}
-                placeholder={
-                  manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"
-                }
-                className={inputCls}
-              />
-              <ManualTersimpan jumlah={manualTersimpan} />
+        <ManualSection
+          open={manualOpen}
+          onToggle={() => setShowManual(!manualOpen)}
+          value={manualJumlah}
+          onChange={setManualJumlah}
+          saved={manualTersimpan}
+        />
+        <Fold
+          title="Tanggal dan catatan"
+          summary={f.tanggal_terima || f.tanggal_kirim || rStr("catatan") || "Boleh kosong"}
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1.5">
+                <span className={labelCls}>Tanggal kirim</span>
+                <input
+                  type="date"
+                  value={f.tanggal_kirim}
+                  onChange={(e) => set("tanggal_kirim", e.target.value)}
+                  className={inputCls}
+                />
+              </label>
+              <label className="space-y-1.5">
+                <span className={labelCls}>Tanggal terima</span>
+                <input
+                  type="date"
+                  value={f.tanggal_terima}
+                  onChange={(e) => set("tanggal_terima", e.target.value)}
+                  className={inputCls}
+                />
+              </label>
+            </div>
+            <label className="block space-y-1.5">
+              <span className={labelCls}>Catatan</span>
               <input
                 type="text"
-                value={manualCatatan}
-                onChange={(e) => setManualCatatan(e.target.value)}
-                placeholder="Catatan (opsional)"
+                value={f.catatan}
+                onChange={(e) => set("catatan", e.target.value)}
+                placeholder={initial?.catatan || "Boleh kosong"}
                 className={inputCls}
               />
-            </div>
-          )}
-        </div>
-
-        <TotalBar label="Total Upah" value={total} />
+            </label>
+          </div>
+        </Fold>
       </form>
     </Modal>
   );

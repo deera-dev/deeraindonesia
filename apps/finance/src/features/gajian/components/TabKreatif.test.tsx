@@ -6,16 +6,9 @@ vi.mock("../../../shared/confirm/hooks", () => ({ useConfirm: () => mockAskConfi
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-vi.mock("../../../shared/lib/format", () => ({
+vi.mock("../../../shared/lib/format", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../shared/lib/format")>()),
   fmtRp: vi.fn((v) => `Rp${v}`),
-}));
-vi.mock("./TabHeader", () => ({
-  default: ({ title, onAdd }) => (
-    <div>
-      <span>{title}</span>
-      {onAdd && <button onClick={onAdd}>+ Tambah</button>}
-    </div>
-  ),
 }));
 vi.mock("./EntryCard", () => ({
   default: ({ nama, amount, onEdit, onDelete }) => (
@@ -23,13 +16,6 @@ vi.mock("./EntryCard", () => ({
       <span>{nama}</span>
       <button onClick={onEdit}>Edit</button>
       <button onClick={onDelete}>Del</button>
-    </div>
-  ),
-}));
-vi.mock("./TotalBar", () => ({
-  default: ({ label, value }) => (
-    <div data-testid="total-bar">
-      {label}:{value}
     </div>
   ),
 }));
@@ -69,9 +55,9 @@ beforeEach(() => {
 });
 
 describe("TabKreatif", () => {
-  it("renders Tim Kreatif title", () => {
+  it("keeps the team total in view", () => {
     render(<TabKreatif gajianId="g1" karyawanList={[]} />);
-    expect(screen.getByText("Tim Kreatif")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Total Tim Kreatif");
   });
 
   it("shows loading state", () => {
