@@ -1,7 +1,7 @@
 import { toast } from "@deera/shared/features/toast/hooks";
-import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { friendlyMediaErrorMessage } from "@deera/shared/lib/mediaUpload";
 import { useState } from "react";
+import { batchErrorText, lostPriceText } from "../produksi-record";
 import {
   useApproveRepeatMutation,
   useDeleteSampelMutation,
@@ -46,7 +46,7 @@ export function usePlanActions() {
     try {
       return await action();
     } catch (err) {
-      toast.error(friendlyError(what, err));
+      toast.error(batchErrorText(what, err));
       return null;
     } finally {
       setBusyId(null);
@@ -100,6 +100,7 @@ export function usePlanActions() {
       const r = await cutPlan(s, input);
       toast.success(`${r.kode} dipotong, ${r.total} pcs`);
       if (r.cardsFailed) toast.warn("Kartu jahitnya belum jadi. Buka batch-nya, simpan ulang.");
+      if (r.lostPrices?.length) toast.warn(lostPriceText(r.lostPrices));
       if (r.noHpp) toast.warn(`HPP ${r.kode} belum ada. Isi biar pemakaian bahannya kecatat.`);
       if (r.notMarked) toast.warn("Batch-nya udah jadi. Tandai sudah dipotong lewat menu.");
       return true;

@@ -4,6 +4,19 @@ const invoke = vi.fn();
 vi.mock("@deera/shared/lib/edgeFunction", () => ({
   invokeEdgeFunction: (...a: any[]) => (invoke as any)(...a),
 }));
+const table = vi.hoisted(() => ({ read: vi.fn(), update: vi.fn() }));
+vi.mock("@deera/shared/lib/supabase", () => ({
+  supabase: {
+    from: (name: string) => ({
+      select: (columns: string) => ({
+        eq: (_: string, kode: string) => ({ maybeSingle: () => table.read(name, columns, kode) }),
+      }),
+      update: (values: unknown) => ({
+        eq: (_: string, kode: string) => ({ select: () => table.update(name, values, kode) }),
+      }),
+    }),
+  },
+}));
 vi.mock("../produk/api", () => ({ deleteProductCascade: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../produksi-jahit/api", () => ({
   createJahitCardsForBatch: vi.fn().mockResolvedValue([]),
@@ -25,10 +38,13 @@ import {
   resyncBahanDipakai,
   updateBatch,
 } from "./api";
+import { batchErrorText, PartialBatchError } from "./utils";
 
 beforeEach(() => {
   vi.clearAllMocks();
   invoke.mockReset();
+  table.read.mockReset().mockResolvedValue({ data: null, error: null });
+  table.update.mockReset().mockResolvedValue({ data: [{ kode: "x" }], error: null });
 });
 
 describe("baca batch lewat admin-produksi", () => {
@@ -507,5 +523,151 @@ describe("updateBatch", () => {
       batchId: "b1",
       kode: "D-02-OSK",
     });
+  });
+});
+
+describe("cutting a code that already exists", () => {
+  const cut = (o = {}) => ({
+    kode: "D-01-OSK",
+    bahan: "",
+    activeVariants: [
+      { size: "Midi", ld: 110, pb: 130 },
+      { size: "Gamis", ld: 110, pb: 140 },
+    ],
+    warnaList: ["HITAM", "NAVY"],
+    sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }],
+    totalKain: 5,
+    template: null as never,
+    upahJahit: 25000,
+    ...o,
+  });
+  const shared = { batchNo: "PROD-1", tanggal: "2026-12-29" };
+  const product = {
+    bahan: "Oskelin",
+    hpp: 85000,
+    variants: [
+      { size: "Super Jumbo", harga: 300000, ld: 130, pb: 140 },
+      { size: "Midi", harga: 250000, ld: 111, pb: 131 },
+    ],
+    warna: ["MERAH", "HITAM"],
+  };
+  const variants = [
+    { size: "Midi", harga: 250000, ld: 111, pb: 131 },
+    { size: "Gamis", harga: 0, ld: 110, pb: 140 },
+    { size: "Super Jumbo", harga: 300000, ld: 130, pb: 140 },
+  ];
+  const sent = (n = 0) =>
+    invoke.mock.calls.filter((c) => c[1] === "batch-create")[n]?.[2] as Record<string, unknown>;
+
+  beforeEach(() => {
+    invoke.mockResolvedValue({ id: "b1" });
+    table.read.mockResolvedValue({ data: product, error: null });
+  });
+
+  it("keeps its prices, sizes, colors, fabric and HPP", async () => {
+    const result = await createBatches([cut()], shared);
+    expect(table.read).toHaveBeenCalledWith("products", expect.any(String), "D-01-OSK");
+    expect(sent()).toMatchObject({
+      bahan: "Oskelin",
+      activeVariants: variants,
+      warnaList: ["MERAH", "HITAM", "NAVY"],
+      totalKain: 5,
+      upahJahit: 25000,
+      sizes: cut().sizes,
+      template: null,
+    });
+    expect(table.update).toHaveBeenCalledTimes(1);
+    expect(table.update).toHaveBeenCalledWith(
+      "products",
+      { bahan: "Oskelin", hpp: 85000, variants, warna: ["MERAH", "HITAM", "NAVY"] },
+      "D-01-OSK",
+    );
+    expect(result).toEqual({ failures: [] });
+  });
+
+  it("reads the product right before the batch is saved, for every code again", async () => {
+    await createBatches([cut(), cut({ kode: "D-02-OSK" })], shared);
+    const [firstRead, secondRead] = table.read.mock.invocationCallOrder as [number, number];
+    const saves = invoke.mock.calls.flatMap((c, i) =>
+      c[1] === "batch-create" ? [invoke.mock.invocationCallOrder[i]!] : [],
+    );
+    expect(firstRead).toBeLessThan(saves[0]!);
+    expect(secondRead).toBeGreaterThan(saves[0]!);
+    expect(secondRead).toBeLessThan(saves[1]!);
+  });
+
+  it("a new fabric and a filled HPP replace the old ones", async () => {
+    const template = { total_hpp: 90000, bahan_items: [] };
+    await createBatches([cut({ bahan: "Rayon", template })], shared);
+    expect(table.update.mock.calls[0]![1]).toMatchObject({ bahan: "Rayon", hpp: 90000, variants });
+  });
+
+  it("an HPP with only fabrics recorded does not wipe the known HPP", async () => {
+    await createBatches([cut({ template: { total_hpp: 0, bahan_items: [] } })], shared);
+    expect(table.update.mock.calls[0]![1]).toMatchObject({ hpp: 85000 });
+  });
+
+  it("writes nothing extra when there was no price or HPP yet", async () => {
+    table.read.mockResolvedValue({
+      data: { bahan: null, hpp: 0, variants: [], warna: null },
+      error: null,
+    });
+    await createBatches([cut()], shared);
+    expect(sent()).toMatchObject({ warnaList: ["HITAM", "NAVY"] });
+    expect(table.update).not.toHaveBeenCalled();
+  });
+
+  it("a new code sends exactly what it always sent", async () => {
+    table.read.mockResolvedValue({ data: null, error: null });
+    await createBatches([cut()], shared);
+    expect(sent()).toEqual({ ...cut(), ...shared });
+    expect(sent().activeVariants).toEqual(cut().activeVariants);
+    expect(table.update).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when the product can't be read", async () => {
+    table.read.mockResolvedValue({ data: null, error: new Error("Failed to fetch") });
+    const err = await createBatches([cut()], shared).catch((e: unknown) => e);
+    expect(batchErrorText("menyimpan batch", err)).toMatch(/Data D-01-OSK .* belum disimpan/);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(table.update).not.toHaveBeenCalled();
+  });
+
+  it("tries again to put prices back, then says which ones are lost", async () => {
+    vi.useFakeTimers();
+    try {
+      table.update.mockResolvedValueOnce({ data: null, error: new Error("offline") });
+      const ok = createBatches([cut()], shared);
+      await vi.runAllTimersAsync();
+      expect(await ok).toEqual({ failures: [] });
+      expect(table.update).toHaveBeenCalledTimes(2);
+
+      table.update.mockResolvedValue({ data: [], error: null });
+      const lost = createBatches([cut()], shared);
+      await vi.runAllTimersAsync();
+      expect(await lost).toEqual({
+        failures: [],
+        lostPrices: [
+          expect.stringMatching(/^D-01-OSK: Midi Rp\s250\.000, Super Jumbo Rp\s300\.000, HPP/),
+        ],
+      });
+      expect(table.update).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("codes added while editing a batch are kept the same way", async () => {
+    const payload = { initial: { id: "b9", kode_produk: "D-09-OSK" }, kode: "D-09-OSK", sizes: [] };
+    await updateBatch(payload as never, [cut()], shared);
+    expect(table.update.mock.calls[0]![1]).toMatchObject({ variants, hpp: 85000 });
+  });
+
+  it("says how many codes were saved when a later one fails", async () => {
+    invoke.mockResolvedValueOnce({ id: "b1" }).mockRejectedValueOnce(new Error("Failed to fetch"));
+    const err = await createBatches([cut(), cut({ kode: "D-02-OSK" })], shared).catch((e) => e);
+    expect(err).toBeInstanceOf(PartialBatchError);
+    expect(err).toMatchObject({ saved: 1, result: { failures: [] } });
+    expect(batchErrorText("menyimpan batch", err)).toContain("Periksa internet");
   });
 });

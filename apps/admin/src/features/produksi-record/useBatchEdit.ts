@@ -1,17 +1,19 @@
 import { useInvalidateProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useState } from "react";
 import { fetchHppTemplate } from "./api";
+import { warnBatchResult } from "./batchToasts";
 import { useUpdateBatchMutation } from "./queries";
 import type { BatchEntryInput, HppTemplate, ProduksiBatch } from "./schema";
 import { type ProductKode, useBatchEntries, useWarna } from "./useBatchEntries";
 import { useBatchInfo } from "./useBatchInfo";
 import {
+  batchErrorText,
   buildKode,
   initQtyMap,
   initVariants,
   initWarnaList,
+  PartialBatchError,
   parseKode,
   type QtyMap,
   sizesTotal,
@@ -41,6 +43,8 @@ export function useBatchEdit({
   const [upah, setUpah] = useState((initial.upah_jahit ?? 0) > 0 ? String(initial.upah_jahit) : "");
   const [template, setTemplate] = useState<HppTemplate | null>(null);
   const [loadingTemplate, setLoadingTemplate] = useState(false);
+  // Differs from the batch we opened once the rename is saved but an added code failed.
+  const [savedKode, setSavedKode] = useState(initial.kode_produk);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -93,32 +97,38 @@ export function useBatchEdit({
       setError((e as Error).message);
       return;
     }
+    const keys = extra.entries.map((e) => e._key);
     setSaving(true);
     try {
-      const { jahitCardsError, extraFailures } = await updateBatch({
+      const { jahitCardsError, extraFailures, lostPrices } = await updateBatch({
         payload: {
-          initial,
+          initial: { ...initial, kode_produk: savedKode },
           kode,
           totalKain: total,
           sizes,
           bahanDipakai: usedFabric(),
           upahJahit: Number(upah) || 0,
+          catatan: initial.catatan ?? null,
           ...info.fields,
         },
         extraEntries,
         shared: { ...info.fields, bahanList: extra.bahanList },
       });
       invalidateProducts();
-      const failed = [...(jahitCardsError ? [kode] : []), ...(extraFailures ?? [])];
-      if (failed.length > 0) {
-        toast.warn(
-          `Batch ${info.batchNo} kesimpan, tapi kartu jahit ${failed.join(", ")} gagal dibuat. Buka lagi batchnya lalu Simpan buat coba ulang.`,
-        );
-      }
+      const failures = [...(jahitCardsError ? [kode] : []), ...(extraFailures ?? [])];
+      warnBatchResult(info.batchNo, { failures, lostPrices });
       toast.success(`Batch ${info.batchNo} kesimpan.`);
       await onSaved();
     } catch (e) {
-      const message = friendlyError("menyimpan batch", e);
+      let message = batchErrorText("menyimpan batch", e);
+      if (e instanceof PartialBatchError) {
+        const saved = [kode, ...extraEntries.slice(0, e.saved).map((x) => x.kode)];
+        message = `${saved.join(", ")} udah kesimpan, kode tambahan yang masih di sini belum. ${message}`;
+        setSavedKode(kode);
+        extra.dropSaved(keys.slice(0, e.saved));
+        invalidateProducts();
+        warnBatchResult(info.batchNo, e.result);
+      }
       setError(message);
       toast.error(message);
     } finally {

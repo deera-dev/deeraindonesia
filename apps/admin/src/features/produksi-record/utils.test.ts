@@ -3,6 +3,7 @@ import { DEFAULT_BATCH_FILTER } from "./store";
 import {
   activeBatchFilters,
   buildKode,
+  cleanAngka,
   entryTotalKain,
   filterAndSortBatches,
   fmtDate,
@@ -12,6 +13,7 @@ import {
   initVariants,
   initWarnaList,
   inputCls,
+  isBahanUnsynced,
   labelCls,
   newEntry,
   newestWage,
@@ -371,5 +373,37 @@ describe("activeBatchFilters", () => {
       { sort: "terbaru" },
       { potongMin: "", potongMax: "" },
     ]);
+  });
+});
+
+describe("isBahanUnsynced", () => {
+  const batch = (jumlah: number[]) =>
+    ({
+      bahan_dipakai: jumlah.map((n) => ({
+        nama_bahan: "A",
+        kode_bahan: "",
+        satuan: "m",
+        jumlah: n,
+      })),
+    }) as never;
+
+  it("fabrics that all count 0 are the same as no fabric", () => {
+    expect(isBahanUnsynced(batch([]))).toBe(true);
+    expect(isBahanUnsynced(batch([0, 0]))).toBe(true);
+    expect(isBahanUnsynced(batch([0, 2]))).toBe(false);
+  });
+
+  it("the filter follows it", () => {
+    const list = (bahanStatus: string) =>
+      filterAndSortBatches([batch([0]), batch([3])], { ...DEFAULT_BATCH_FILTER, bahanStatus });
+    expect(list("belum")).toEqual([batch([0])]);
+    expect(list("sinkron")).toEqual([batch([3])]);
+  });
+});
+
+describe("cleanAngka", () => {
+  it("keeps digits and letters, in capitals", () => {
+    expect(cleanAngka(" 118a-")).toBe("118A");
+    expect(cleanAngka("007")).toBe("007");
   });
 });

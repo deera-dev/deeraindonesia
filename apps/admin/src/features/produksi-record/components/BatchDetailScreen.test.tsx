@@ -18,6 +18,7 @@ vi.mock("../../produksi-hpp", async () => ({
 }));
 vi.mock("../../produksi-sampel/hooks", async () => import("../../produksi-sampel/utils"));
 
+import { PartialBatchError } from "../utils";
 import BatchDetailScreen from "./BatchDetailScreen";
 
 const batch = {
@@ -103,6 +104,7 @@ describe("BatchDetailScreen", () => {
       sizes: batch.sizes,
       bahanDipakai: batch.bahan_dipakai,
       upahJahit: 25000,
+      catatan: "Potong pagi",
       ...info,
     });
     expect(extra).toEqual([]);
@@ -245,6 +247,50 @@ describe("BatchDetailScreen", () => {
     await press("Simpan 8 pcs");
     expect(await screen.findByRole("alert")).toHaveTextContent("Periksa internet");
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("keeps the cutter who no longer works here", async () => {
+    open({ tukang_potong_id: "k9", tukang_potong_nama: "Pak Lama" });
+    await screen.findByRole("button", { name: "Pak Udin" });
+    expect(screen.getByRole("button", { name: "Pak Lama" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await press("Simpan 8 pcs");
+    expect((await saved())[0]).toMatchObject({
+      tukangPotongId: "k9",
+      tukangPotongNama: "Pak Lama",
+    });
+  });
+
+  it("a retry after an added code failed neither renames nor saves again", async () => {
+    api.updateBatch.mockRejectedValueOnce(
+      new PartialBatchError(new Error("Failed to fetch"), 1, { failures: [] }),
+    );
+    open();
+    await press(/Kode, nomor, tanggal/);
+    await user.clear(field("Nomor kode"));
+    await user.type(field("Nomor kode"), "08");
+    await menu("Tambah kode ke batch ini");
+    await press("+ Kode lain");
+    await user.type(field("Huruf bahan 1"), "SFN");
+    for (const [i, angka] of [
+      [1, "91"],
+      [2, "92"],
+    ] as const) {
+      await user.type(field(`Nomor kode ${i}`), angka);
+      const card = within(screen.getByRole("region", { name: `D-${angka}-SFN` }));
+      await user.click(card.getByRole("button", { name: "Midi" }));
+      await user.type(card.getByLabelText(`D-${angka}-SFN Midi`), "2");
+    }
+    await press("Simpan 12 pcs");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/D-08-OSK, D-91-SFN udah kesimpan/);
+    await press("Simpan 10 pcs");
+    await waitFor(() => expect(api.updateBatch).toHaveBeenCalledTimes(2));
+    const [payload, extra] = api.updateBatch.mock.calls[1] as [object, object[]];
+    expect(payload).toMatchObject({ kode: "D-08-OSK", initial: { kode_produk: "D-08-OSK" } });
+    expect(extra).toMatchObject([{ kode: "D-92-SFN", totalKain: 2 }]);
+    expect(extra).toHaveLength(1);
   });
 
   it("deletes only from the menu", async () => {

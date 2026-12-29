@@ -35,7 +35,7 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
   useProducts: () => ({ products: [{ kode: "D-07-OSK", image: "oskelin.jpg" }] }),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
 const mockDeleteBatch = vi.fn();
@@ -274,6 +274,17 @@ describe("ProduksiRecordPage", () => {
     await openRow(user);
     await user.click(screen.getByText("SaveBatch"));
     expect(screen.queryByText("Detail PROD-001")).not.toBeInTheDocument();
+  });
+
+  it("a count that stays 0 says the HPP is still empty", async () => {
+    mockResyncBahanDipakai.mockResolvedValue([{ nama_bahan: "Sifon", jumlah: 0 }]);
+    const user = userEvent.setup();
+    render(<ProduksiRecordPage />);
+    await user.click(screen.getByRole("button", { name: "Hitung bahan" }));
+    await waitFor(() =>
+      expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("D-07-OSK")),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("a failed count says so", async () => {

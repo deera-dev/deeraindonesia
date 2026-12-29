@@ -3,10 +3,9 @@ import {
   ChoiceChips,
   fieldInputClass,
   fieldLabelClass,
-  NumberField,
 } from "@deera/shared/components/aurum";
 import type { BatchEntries, ProductKode } from "../hooks";
-import { buildKode, type DraftEntry, fmtRp } from "../utils";
+import { buildKode, cleanAngka, type DraftEntry, fmtRp } from "../utils";
 import { cardCls, UpahField } from "./BatchFields";
 import QtyGrid from "./QtyGrid";
 
@@ -89,12 +88,14 @@ export default function EntryCard({
         </div>
         <div className="flex items-center gap-2 font-body font-bold">
           <span>D</span>
-          <NumberField
-            kind="digits"
+          <input
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
             value={entry.kodeAngka}
             aria-label={`Nomor kode ${index + 1}`}
             placeholder="118"
-            onChange={(v) => update({ kodeAngka: v, templateFetched: "" })}
+            onChange={(e) => update({ kodeAngka: cleanAngka(e.target.value), templateFetched: "" })}
             className={`${fieldInputClass} !w-24`}
           />
           <input
