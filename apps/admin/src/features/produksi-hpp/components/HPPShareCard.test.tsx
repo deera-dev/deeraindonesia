@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
+import { mergeSpreads } from "../extraSpread";
 import HPPShareCard from "./HPPShareCard";
 
 const baseTpl = {
@@ -95,6 +96,24 @@ describe("HPPShareCard", () => {
     render(<HPPShareCard tpl={tplMixedSatuan as never} produk={null} />);
     expect(screen.getByText(/yard\/baju/)).toBeInTheDocument();
     expect(screen.queryByText(/cm\/baju/)).not.toBeInTheDocument();
+  });
+
+  it("gelar tambahan satu kode punya baris sendiri, bahan gelar bersama tetap apa adanya", () => {
+    const wolfis = { ...baseTpl.bahan_items[0]!, qty_dipakai: 40, untuk_n_baju: 20 };
+    const extra = { ...wolfis, qty_dipakai: 20, qty_per_baju: 1, subtotal: 15000 };
+    const tpl = {
+      ...baseTpl,
+      total_hpp: 127300,
+      bahan_items: mergeSpreads([{ ...wolfis, subtotal: 30000 }], [extra]),
+    };
+    render(<HPPShareCard tpl={tpl as never} produk={null} />);
+    expect(screen.getByText("Wolfis").nextSibling).toHaveTextContent(
+      "2 yard/baju × Rp 15.000/yard",
+    );
+    expect(screen.getByText("Wolfis, gelar tambahan").nextSibling).toHaveTextContent(
+      "1 yard/baju × Rp 15.000/yard",
+    );
+    expect(screen.getByText("Total Biaya Bahan").nextSibling).toHaveTextContent("Rp 45.000");
   });
 
   it("menampilkan catatan jika ada", () => {

@@ -388,8 +388,9 @@ export function avgPemakaianBahan(
   };
   for (const t of templates ?? []) {
     for (const raw of t.bahan_items ?? []) {
+      if (raw.is_extra_spread) continue;
       const b = normItem(raw);
-      const qty = Number(raw.qty_per_baju);
+      const qty = raw.extra_spreads ? calcQtyPerBaju(raw) : Number(raw.qty_per_baju);
       if (b.satuan !== "yard" || !(qty > 0)) continue;
       acc[b.jenis === "motif" ? "motif" : "polos"].push({
         qty,

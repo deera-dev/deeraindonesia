@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { wolfis } from "./components/hppTestKit";
+import { mergeSpreads } from "./extraSpread";
 import { DEFAULT_HPP_FILTER } from "./store";
 import {
   avgBiayaTetapTemplate,
@@ -538,6 +540,16 @@ describe("Kalkulator harga maksimal bahan", () => {
     expect(r.polos).toMatchObject({ n: 1, avg: 2, avgHarga: 20000 });
     expect(avgPemakaianBahan([])).toEqual({ motif: null, polos: null });
     expect(avgPemakaianBahan(null)).toEqual({ motif: null, polos: null });
+  });
+
+  it("avgPemakaianBahan: gelar tambahan satu kode nggak ikut dihitung", () => {
+    const item = { ...wolfis, qty_per_baju: 0.75 };
+    const extra = { ...wolfis, qty_dipakai: 4, untuk_n_baju: 2, qty_per_baju: 2, subtotal: 30000 };
+    const other = { ...extra, nama_bahan: "Katun" };
+    const withExtra = [{ bahan_items: mergeSpreads([item], [extra, other]) }];
+    expect(avgPemakaianBahan(withExtra as never)).toEqual(
+      avgPemakaianBahan([{ bahan_items: [item] }] as never),
+    );
   });
 
   it("avgBiayaTetapTemplate: rata-rata kancing & studio; default tanpa template", () => {

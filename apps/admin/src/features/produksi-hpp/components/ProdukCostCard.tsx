@@ -115,6 +115,13 @@ export default function ProdukCostCard({
           {form.bahanItems.map((b, i) => (
             <MoneyLine key={i} label={b.nama_bahan} value={fmtRp(b.subtotal)} />
           ))}
+          {produk.extra_bahan.map((b, i) => (
+            <MoneyLine
+              key={`extra-${i}`}
+              label={`${b.nama_bahan}, gelar tambahan`}
+              value={fmtRp(b.subtotal)}
+            />
+          ))}
           {breakdown
             .filter((row) => row.val > 0)
             .map((row) => (

@@ -1,3 +1,4 @@
+import { mergeSpreads, splitSpreads } from "./extraSpread";
 import type {
   BahanItem,
   BahanOption,
@@ -22,7 +23,7 @@ export interface KancingExtraDraft {
   satuan?: string;
 }
 
-/** Costs that belong to one code. The fabrics are shared by every code in the form. */
+/** What belongs to one code. The other fabrics are shared by every code in the form. */
 export interface ProdukEntry {
   kode: string;
   upah_jahit: number;
@@ -30,6 +31,8 @@ export interface ProdukEntry {
   jumlah_baju_studio: string;
   kancing_qty: number;
   kancing_extra: KancingExtraDraft[];
+  /** Spreads cut for this code only, on top of the shared one. */
+  extra_bahan: BahanDraft[];
 }
 
 /** `priceFrom` names the code a price was copied from. It is never saved. */
@@ -45,6 +48,7 @@ export const newProdukEntry = (kode: string): ProdukEntry => ({
   jumlah_baju_studio: "",
   kancing_qty: DEFAULT_KANCING_QTY,
   kancing_extra: [],
+  extra_bahan: [],
 });
 
 /** Before cutting, an unknown count is saved as 1 without studio cost. That is not a real 1. */
@@ -61,6 +65,7 @@ export const entryFromTemplate = (tpl: HppTemplate): ProdukEntry => ({
   jumlah_baju_studio: savedStudioCount(tpl),
   kancing_qty: tpl.kancing_qty ?? 0,
   kancing_extra: tpl.kancing_extra ?? [],
+  extra_bahan: splitSpreads(tpl.bahan_items).extras.map(normItem),
 });
 
 export const sumWarnaQty = (rows: WarnaQty[] | undefined) =>
@@ -109,6 +114,15 @@ export function bahanFromOption(opt: BahanOption, isFirst: boolean, warnas: stri
   });
 }
 
+/** A shared fabric used once more for one code: same price, usage still to fill in. */
+export const emptySpreadOf = (b: BahanDraft, warnas: string[]): BahanDraft =>
+  recompute({
+    ...b,
+    qty_dipakai: "",
+    untuk_n_baju: "",
+    warna_qtys: b.jenis === "motif" ? emptyRows(warnas) : [],
+  });
+
 export function setJenis(b: BahanDraft, jenis: "motif" | "tambahan", warnas: string[]): BahanDraft {
   if (b.jenis === jenis) return b;
   return recompute({
@@ -132,7 +146,7 @@ export const studioPerBaju = (
 
 export const entryTotal = (p: ProdukEntry, input: HppCalcInput) =>
   calcTotal({
-    bahanItems: input.bahanItems,
+    bahanItems: [...input.bahanItems, ...p.extra_bahan],
     upah_jahit: p.upah_jahit,
     bordir: p.bordir,
     kancing_qty: p.kancing_qty,
@@ -163,10 +177,13 @@ export function buildHppPayloads(
   produkList: ProdukEntry[],
   input: HppCalcInput,
 ): SaveHppTemplatePayload[] {
-  const bahan_items = input.bahanItems.map(cleanBahan);
+  const shared = input.bahanItems.map(cleanBahan);
   return produkList.map((p) => ({
     kode_produk: p.kode,
-    bahan_items,
+    bahan_items: mergeSpreads(
+      shared,
+      p.extra_bahan.filter((b) => calcQtyPerBaju(b) > 0).map(cleanBahan),
+    ),
     upah_jahit: Number(p.upah_jahit) || 0,
     bordir: Number(p.bordir) || 0,
     biaya_studio: studioPerBaju(p, input),
@@ -182,5 +199,31 @@ export function buildHppPayloads(
   }));
 }
 
+/** The shared fabrics of a saved HPP. */
 export const draftBahan = (items: BahanItem[] | null | undefined): BahanDraft[] =>
-  (items ?? []).map(normItem);
+  splitSpreads(items).shared.map(normItem);
+
+/** Edits to one fabric, whether it is shared or belongs to one code. */
+export function bahanActions(
+  edit: (change: (b: BahanDraft) => BahanDraft) => void,
+  remove: () => void,
+  warnas: string[],
+) {
+  return {
+    remove,
+    patch: (patch: Partial<BahanDraft>) =>
+      edit((b) =>
+        recompute({ ...b, ...("harga_satuan" in patch && { priceFrom: undefined }), ...patch }),
+      ),
+    setJenis: (jenis: "motif" | "tambahan") => edit((b) => setJenis(b, jenis, warnas)),
+    setWarnaQty: (wIdx: number, qty: string) =>
+      edit((b) =>
+        withWarnaQtys(
+          b,
+          (b.warna_qtys ?? []).map((w, i) => (i === wIdx ? { ...w, qty } : w)),
+        ),
+      ),
+  };
+}
+
+export type BahanActions = ReturnType<typeof bahanActions>;

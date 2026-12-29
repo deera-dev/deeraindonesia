@@ -6,16 +6,24 @@ import {
   fieldLabelClass,
   NumberField,
 } from "@deera/shared/components/aurum";
-import { type BahanDraft, subtotalOf, sumWarnaQty } from "../formUtils";
-import type { HppFormState } from "../hooks";
+import { type BahanActions, type BahanDraft, subtotalOf, sumWarnaQty } from "../formUtils";
+import type { BahanOption } from "../schema";
 import { calcQtyPerBaju, fmt4, fmtRp, satuanUkurOptions } from "../utils";
 import { cardCls, Field, headingCls, MoneyLine, mutedCls } from "./fields";
 
 const MAX_PRICES = 4;
 
 /** Other prices this fabric was bought at, each as a chip. */
-function PriceChips({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form: HppFormState }) {
-  const same = form.bahanOptions.filter(
+function PriceChips({
+  bahan,
+  options,
+  actions,
+}: {
+  bahan: BahanDraft;
+  options: BahanOption[];
+  actions: BahanActions;
+}) {
+  const same = options.filter(
     (o) =>
       o.nama_bahan === bahan.nama_bahan &&
       (o.kode_bahan ?? "") === (bahan.kode_bahan ?? "") &&
@@ -36,7 +44,7 @@ function PriceChips({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form
               type="button"
               aria-pressed={on}
               onClick={() =>
-                form.patchBahan(idx, {
+                actions.patch({
                   harga_satuan: o.harga_satuan,
                   bahan_id: o.id,
                   bahan_type: o._type,
@@ -53,7 +61,7 @@ function PriceChips({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form
   );
 }
 
-function Usage({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form: HppFormState }) {
+function Usage({ bahan, actions }: { bahan: BahanDraft; actions: BahanActions }) {
   const unit = bahan.satuan_ukur || bahan.satuan;
   const rows = bahan.warna_qtys ?? [];
   if (bahan.jenis !== "motif") {
@@ -66,7 +74,7 @@ function Usage({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form: Hpp
             min={0}
             placeholder="0"
             value={bahan.qty_dipakai}
-            onChange={(qty_dipakai) => form.patchBahan(idx, { qty_dipakai })}
+            onChange={(qty_dipakai) => actions.patch({ qty_dipakai })}
             className={fieldInputClass}
           />
         )}
@@ -95,7 +103,7 @@ function Usage({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form: Hpp
                 min={0}
                 placeholder="0"
                 value={w.qty}
-                onChange={(v) => form.setWarnaQty(idx, i, v)}
+                onChange={(v) => actions.setWarnaQty(i, v)}
                 className={fieldInputClass}
               />
             </span>
@@ -112,18 +120,22 @@ function Usage({ bahan, idx, form }: { bahan: BahanDraft; idx: number; form: Hpp
 /** One fabric: price, how much was used, and what that costs per piece. */
 export default function BahanCostCard({
   bahan,
-  idx,
-  form,
+  options,
+  actions,
+  extraFor,
 }: {
   bahan: BahanDraft;
-  idx: number;
-  form: HppFormState;
+  options: BahanOption[];
+  actions: BahanActions;
+  /** The one code this spread is cut for, and how many of it were cut so far. */
+  extraFor?: { kode: string; made: number };
 }) {
   const perBaju = calcQtyPerBaju(bahan);
   const units = satuanUkurOptions(bahan.satuan);
+  const name = extraFor ? `Gelar tambahan ${extraFor.kode}, ${bahan.nama_bahan}` : bahan.nama_bahan;
 
   return (
-    <section aria-label={bahan.nama_bahan} className={cardCls}>
+    <section aria-label={name} className={cardCls}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className={headingCls}>{bahan.nama_bahan}</h3>
@@ -136,8 +148,8 @@ export default function BahanCostCard({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Hapus ${bahan.nama_bahan}`}
-          onClick={() => form.removeBahan(idx)}
+          aria-label={`Hapus ${name}`}
+          onClick={() => actions.remove()}
         >
           Hapus
         </Button>
@@ -156,12 +168,12 @@ export default function BahanCostCard({
             kind="money"
             min={0}
             value={bahan.harga_satuan}
-            onChange={(harga_satuan) => form.patchBahan(idx, { harga_satuan })}
+            onChange={(harga_satuan) => actions.patch({ harga_satuan })}
             className={fieldInputClass}
           />
         )}
       </Field>
-      <PriceChips bahan={bahan} idx={idx} form={form} />
+      <PriceChips bahan={bahan} options={options} actions={actions} />
       <ChoiceChips<"motif" | "tambahan">
         label="Dihitung"
         options={[
@@ -169,18 +181,23 @@ export default function BahanCostCard({
           { value: "tambahan", label: "Total aja" },
         ]}
         value={[bahan.jenis === "motif" ? "motif" : "tambahan"]}
-        onToggle={(jenis) => form.setBahanJenis(idx, jenis)}
+        onToggle={(jenis) => actions.setJenis(jenis)}
       />
       {units.length > 1 && (
         <ChoiceChips
           label="Ukurannya"
           options={units.map((u) => ({ value: u, label: u }))}
           value={[bahan.satuan_ukur || bahan.satuan]}
-          onToggle={(satuan_ukur) => form.patchBahan(idx, { satuan_ukur })}
+          onToggle={(satuan_ukur) => actions.patch({ satuan_ukur })}
         />
       )}
-      <Usage bahan={bahan} idx={idx} form={form} />
-      <Field label="Buat berapa baju">
+      <Usage bahan={bahan} actions={actions} />
+      <Field
+        label={extraFor ? `Buat berapa baju ${extraFor.kode}` : "Buat berapa baju"}
+        hint={
+          extraFor && extraFor.made > 0 && `${extraFor.kode} udah dipotong ${extraFor.made} baju.`
+        }
+      >
         {(id) => (
           <NumberField
             id={id}
@@ -188,13 +205,13 @@ export default function BahanCostCard({
             min={1}
             placeholder="1"
             value={bahan.untuk_n_baju}
-            onChange={(untuk_n_baju) => form.patchBahan(idx, { untuk_n_baju })}
+            onChange={(untuk_n_baju) => actions.patch({ untuk_n_baju })}
             className={fieldInputClass}
           />
         )}
       </Field>
       <MoneyLine
-        label={`Per baju ${perBaju > 0 ? `${fmt4(perBaju)} ${bahan.satuan}` : "belum diisi"}`}
+        label={`${extraFor ? "Tambahan per baju" : "Per baju"} ${perBaju > 0 ? `${fmt4(perBaju)} ${bahan.satuan}` : "belum diisi"}`}
         value={fmtRp(subtotalOf(bahan))}
       />
     </section>
