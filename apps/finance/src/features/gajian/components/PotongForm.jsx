@@ -3,10 +3,11 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import { useSavePotong } from "../hooks";
-import { calcUpahPotong } from "../utils";
+import { calcSavedManual, calcUpahPotong, resolveManual } from "../utils";
 import { Modal, ModalFooter } from "./Modal";
 import KaryawanSelect from "./KaryawanSelect";
 import RangeSlider from "./RangeSlider";
+import ManualTersimpan from "./ManualTersimpan";
 import TotalBar from "./TotalBar";
 
 export default function PotongForm({ gajianId, initial, karyawanList, onSave, onClose }) {
@@ -21,7 +22,7 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
   const [tarif, setTarif] = useState(initial?.tarif_potongan ?? 4000);
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const rPola = pola !== "" ? Number(pola) : (initial?.jumlah_pola ?? 0);
@@ -29,7 +30,10 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
   const rQty = qty !== "" ? Number(qty) : (initial?.qty_potongan ?? 0);
 
   const sistemUpah = calcUpahPotong({ jumlah_pola: rPola, jumlah_sampel: rSampel, qty_potongan: rQty, tarif_potongan: tarif }, cfg);
-  const total = sistemUpah + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(initial, calcUpahPotong(initial ?? {}, cfg));
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = sistemUpah + manual;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -98,15 +102,16 @@ export default function PotongForm({ gajianId, initial, karyawanList, onSave, on
           <div className="border border-skin-bdr md:col-span-2">
             <button
               type="button"
-              onClick={() => setShowManual((v) => !v)}
+              onClick={() => setShowManual(!manualOpen)}
               className="w-full flex items-center justify-between px-3 py-2.5 font-editorial text-xs tracking-[0.12em] uppercase text-skin-text3"
             >
               Tambahan Manual
-              <span>{showManual ? "−" : "+"}</span>
+              <span>{manualOpen ? "−" : "+"}</span>
             </button>
-            {showManual && (
+            {manualOpen && (
               <div className="px-3 pb-3 space-y-2">
-                <input type="number" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder="Jumlah tambahan (Rp)" className={inputCls} />
+                <input type="number" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"} className={inputCls} />
+                <ManualTersimpan jumlah={manualTersimpan} />
                 <input type="text" value={manualCatatan} onChange={(e) => setManualCatatan(e.target.value)} placeholder="Catatan (opsional)" className={inputCls} />
               </div>
             )}

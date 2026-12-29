@@ -7,12 +7,15 @@ import {
   calcFinishingPerPcs,
   calcKancingQty,
   calcLubangQty,
+  calcSavedManual,
   calcUpahFinishing,
   deriveKancingPerPcs,
   newProduk,
+  resolveManual,
   summarizeFinishingItems,
 } from "../utils";
 import { Modal, ModalFooter } from "./Modal";
+import ManualTersimpan from "./ManualTersimpan";
 import TotalBar from "./TotalBar";
 
 function deriveItem(it, kancingHppByKode = {}) {
@@ -62,7 +65,7 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
   );
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const setItem = (i, k, v) => setItems((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
@@ -70,8 +73,16 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
   const perPcs = calcFinishingPerPcs(cfg);
   const derivedItems = items.map((it) => deriveItem(it, kancingHppByKode));
   const sistemFinishing = calcUpahFinishing(derivedItems, cfg);
-  const total = sistemFinishing + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(initial, calcUpahFinishing(initial?.items ?? [], cfg));
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = sistemFinishing + manual;
   const breakdown = summarizeFinishingItems(derivedItems, cfg);
+
+  function toggleManual() {
+    if (manualOpen) setManualJumlah(manualTersimpan !== 0 ? "0" : "");
+    setShowManual(!manualOpen);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -255,16 +266,17 @@ export default function FinishingForm({ gajianId, initial, karyawanList, onSave,
           <div className="border-t border-skin-bdr-lt pt-3">
             <button
               type="button"
-              onClick={() => setShowManual((v) => !v)}
+              onClick={toggleManual}
               className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
             >
-              {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
+              {manualOpen ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
             </button>
-            {showManual && (
+            {manualOpen && (
               <div className="mt-3 space-y-3">
                 <div className="space-y-1">
                   <label className={labelCls}>Nominal (Rp)</label>
-                  <input type="number" min="0" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder="0" className={inputCls} />
+                  <input type="number" min="0" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "0"} className={inputCls} />
+                  <ManualTersimpan jumlah={manualTersimpan} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelCls}>Keterangan</label>

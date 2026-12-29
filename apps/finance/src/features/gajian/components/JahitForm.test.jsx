@@ -71,7 +71,8 @@ vi.mock("../hooks", () => ({
   useLookupJahitCard: vi.fn(() => ({ lookup: mockLookupJahitCard, looking: false })),
 }));
 
-vi.mock("../utils", () => ({
+vi.mock("../utils", async (importOriginal) => ({
+  ...(await importOriginal()),
   JAHIT_MARKS: [20000, 35000],
   newKartu: () => ({ kode: "", warna: "", ukuran: "", jumlah: "", upah: 20000 }),
   newPermak: () => ({ keterangan: "", jumlah: "", upah: "" }),

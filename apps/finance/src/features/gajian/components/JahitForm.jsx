@@ -3,10 +3,20 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useLookupJahitCard, useProdukList, useSaveJahit, useUpahJahitMap, useUpahJahitHistoryMap } from "../hooks";
-import { isBlankKartu, JAHIT_MARKS, newKartu, newPermak, parseJahitQr } from "../utils";
+import {
+  calcSavedManual,
+  calcUpahJahit,
+  isBlankKartu,
+  JAHIT_MARKS,
+  newKartu,
+  newPermak,
+  parseJahitQr,
+  resolveManual,
+} from "../utils";
 import { Modal, ModalFooter } from "./Modal";
 import KaryawanSelect from "./KaryawanSelect";
 import RangeSlider from "./RangeSlider";
+import ManualTersimpan from "./ManualTersimpan";
 import TotalBar from "./TotalBar";
 
 export default function JahitForm({ gajianId, initial, karyawanList, onSave, onClose }) {
@@ -32,7 +42,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
   const [saving, setSaving] = useState(false);
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(null);
 
   const setKartu = (i, k, v) =>
     setKartus((p) =>
@@ -91,7 +101,15 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
 
   const totalKartu = kartus.reduce((s, it) => s + rKartuNum(it, "jumlah") * (Number(it.upah) || 0), 0);
   const totalPermak = permaks.reduce((s, it) => s + rPermakNum(it, "jumlah") * rPermakNum(it, "upah"), 0);
-  const total = totalKartu + totalPermak + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(initial, calcUpahJahit(initial ?? {}));
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = totalKartu + totalPermak + manual;
+
+  function toggleManual() {
+    if (manualOpen) setManualJumlah(manualTersimpan !== 0 ? "0" : "");
+    setShowManual(!manualOpen);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -118,7 +136,7 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
             jumlah: rPermakNum(it, "jumlah"),
             upah: rPermakNum(it, "upah"),
           })),
-        total_upah: totalKartu + totalPermak + (Number(manualJumlah) || 0),
+        total_upah: total,
       };
       await saveJahit({ payload, editingId: initial?.id });
       onSave();
@@ -279,16 +297,17 @@ export default function JahitForm({ gajianId, initial, karyawanList, onSave, onC
           <div className="border-t border-skin-bdr-lt pt-3">
             <button
               type="button"
-              onClick={() => setShowManual((v) => !v)}
+              onClick={toggleManual}
               className="font-editorial text-[10px] tracking-[0.2em] uppercase text-skin-accent-text hover:text-skin-accent-text transition"
             >
-              {showManual ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
+              {manualOpen ? "− Batalkan Tambahan Manual" : "+ Tambahan Manual"}
             </button>
-            {showManual && (
+            {manualOpen && (
               <div className="mt-3 space-y-3">
                 <div className="space-y-1">
                   <label className={labelCls}>Nominal (Rp)</label>
-                  <input type="number" min="0" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder="0" className={inputCls} />
+                  <input type="number" min="0" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "0"} className={inputCls} />
+                  <ManualTersimpan jumlah={manualTersimpan} />
                 </div>
                 <div className="space-y-1">
                   <label className={labelCls}>Keterangan</label>

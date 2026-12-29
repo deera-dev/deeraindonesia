@@ -42,7 +42,7 @@ vi.mock("../../pengaturan/hooks", () => ({
 }));
 const mockSaveKreatif = vi.fn().mockResolvedValue(undefined);
 vi.mock("../hooks", () => ({ useSaveKreatif: vi.fn(() => mockSaveKreatif) }));
-vi.mock("../utils", () => ({ calcUpahKreatif: vi.fn(() => 150000) }));
+vi.mock("../utils", async (importOriginal) => ({ ...(await importOriginal()), calcUpahKreatif: vi.fn(() => 150000) }));
 
 import KreatifForm from "./KreatifForm";
 

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { fmtRp, inputCls, labelCls } from "../../../shared/lib/format";
 import { useSaveCmt } from "../hooks";
+import { calcSavedManual, resolveManual } from "../utils";
 import { Modal, ModalFooter } from "./Modal";
+import ManualTersimpan from "./ManualTersimpan";
 import TotalBar from "./TotalBar";
 
 export default function CmtForm({ gajianId, initial, onSave, onClose }) {
@@ -20,7 +22,7 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }) {
   });
   const [manualJumlah, setManualJumlah] = useState("");
   const [manualCatatan, setManualCatatan] = useState("");
-  const [showManual, setShowManual] = useState(false);
+  const [showManual, setShowManual] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -28,7 +30,10 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }) {
   const rStr = (k) => (f[k] !== "" ? f[k] : (initial?.[k] ?? ""));
 
   const sistemCmt = rNum("jumlah_terima") * rNum("harga_upah");
-  const total = sistemCmt + (Number(manualJumlah) || 0);
+  const manualTersimpan = calcSavedManual(initial, (Number(initial?.jumlah_terima) || 0) * (Number(initial?.harga_upah) || 0));
+  const manual = resolveManual(manualJumlah, manualTersimpan);
+  const manualOpen = showManual ?? manualTersimpan !== 0;
+  const total = sistemCmt + manual;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -100,15 +105,16 @@ export default function CmtForm({ gajianId, initial, onSave, onClose }) {
           <div className="border border-skin-bdr">
             <button
               type="button"
-              onClick={() => setShowManual((v) => !v)}
+              onClick={() => setShowManual(!manualOpen)}
               className="w-full flex items-center justify-between px-3 py-2.5 font-editorial text-xs tracking-[0.12em] uppercase text-skin-text3"
             >
               Tambahan Manual
-              <span>{showManual ? "−" : "+"}</span>
+              <span>{manualOpen ? "−" : "+"}</span>
             </button>
-            {showManual && (
+            {manualOpen && (
               <div className="px-3 pb-3 space-y-2">
-                <input type="number" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder="Jumlah tambahan (Rp)" className={inputCls} />
+                <input type="number" value={manualJumlah} onChange={(e) => setManualJumlah(e.target.value)} placeholder={manualTersimpan !== 0 ? `↩ ${manualTersimpan}` : "Jumlah tambahan (Rp)"} className={inputCls} />
+                <ManualTersimpan jumlah={manualTersimpan} />
                 <input type="text" value={manualCatatan} onChange={(e) => setManualCatatan(e.target.value)} placeholder="Catatan (opsional)" className={inputCls} />
               </div>
             )}
