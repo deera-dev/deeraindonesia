@@ -65,21 +65,21 @@ export default function SuratJalan({
         <div className="flex-shrink-0 border-t-2 border-aurum-border flex">
           <button
             onClick={onClose}
-            className="py-4 px-5 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
+            className="py-4 px-5 text-sm font-semibold text-aurum-text-muted hover:text-aurum-text transition border-r border-aurum-border"
           >
             Tutup
           </button>
           <button
             onClick={() => run(downloadTransferSuratJalan)}
             disabled={busy}
-            className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-accent border-r border-aurum-border hover:bg-aurum-accent/10 transition disabled:opacity-40"
+            className="flex-1 py-4 text-sm font-semibold text-aurum-accent border-r border-aurum-border hover:bg-aurum-accent/10 transition disabled:opacity-40"
           >
             {busy ? "Memproses..." : "Unduh PDF"}
           </button>
           <button
             onClick={() => run(shareTransferSuratJalan)}
             disabled={busy}
-            className="flex-1 py-4 text-sm tracking-[0.1em] uppercase font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition disabled:opacity-40"
+            className="flex-1 py-4 text-sm font-semibold text-aurum-accent hover:bg-aurum-accent/10 transition disabled:opacity-40"
           >
             {busy ? "Memproses..." : "Bagikan PDF"}
           </button>

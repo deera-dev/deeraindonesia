@@ -1,85 +1,52 @@
-import { Button, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
+import { Button, PageHeader, PhotoGrid } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
-import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useKeepQtyByKode } from "@deera/shared/features/keep/hooks";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
-import { supabase } from "@deera/shared/lib/supabase";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Download, Filter, Plus, Share2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
-import { logHistory } from "../../history/hooks";
-import {
-  useDeleteProductCascade,
-  useKodeBelumKePasar,
-  useProductBadges,
-  useProductFilter,
-  usePushNotification,
-  useSoldQtyMap,
-  useStokMap,
-  useToggleProductDiscontinued,
-} from "../hooks";
-import { BADGE_META, BADGE_ORDER, filterAndSortProducts, shareProductViaWA } from "../utils";
-import BulkSaveImageModal from "./BulkSaveImageModal";
-import BulkShareModal from "./BulkShareModal";
+import { usePushNotification, useStokMap, useToggleProductDiscontinued } from "../hooks";
+import { useProductList } from "../useProductList";
+import { useSelectMode } from "../useSelectMode";
+import DeleteProductDialog from "./DeleteProductDialog";
 import ProductCard from "./ProductCard";
 import ProductDetailModal from "./ProductDetailModal";
 import ProductFilterModal from "./ProductFilterModal";
 import ProductForm from "./ProductForm";
-
-interface TransferNotif {
-  created_by: string;
-  created_by_name: string;
-  status: string;
-  from_location: string;
-  to_location: string;
-  items: Array<{ qty: number }>;
-}
+import ProductToolbar from "./ProductToolbar";
+import SelectBar from "./SelectBar";
+import TransferNotice from "./TransferNotice";
 
 const EMPTY_STOK = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
+const NO_PRODUCTS: Product[] = [];
 
 export default function AdminPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { products, loading, error } = useProducts();
+  const all = products ?? NO_PRODUCTS;
   const invalidateProducts = useInvalidateProducts();
   usePushNotification();
 
   const { stokMap, reload: reloadStok } = useStokMap();
-  const belumKePasarMap = useKodeBelumKePasar();
   const keepQtyMap = useKeepQtyByKode() as Record<string, number>;
-  const soldQtyMap = useSoldQtyMap();
-  const badges = useProductBadges();
-  const deleteProductCascade = useDeleteProductCascade();
   const toggleProductDiscontinued = useToggleProductDiscontinued();
-  const {
-    applied: appliedFilter,
-    draft: draftFilter,
-    isModalOpen,
-    openModal,
-    closeModal,
-    setDraft,
-    applyDraft,
-    resetAll: resetFilters,
-    hasActiveFilter,
-  } = useProductFilter();
 
-  const [editing, setEditing] = useState<Product | "new" | null>(null);
+  const [editing, setEditing] = useState<Product | null>(null);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
+
   const routeQ = (useLocation().search as { q?: unknown }).q;
-  const [search, setSearch] = useState(typeof routeQ === "string" ? routeQ : "");
-  const [transferNotif, setTransferNotif] = useState<TransferNotif | null>(null);
-  const [bulkShareOpen, setBulkShareOpen] = useState(false);
-  const [bulkSaveImageOpen, setBulkSaveImageOpen] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const list = useProductList(all, stokMap, {
+    initialSearch: typeof routeQ === "string" ? routeQ : "",
+    needsKolase: selecting,
+  });
+  const select = useSelectMode(all, list.kolaseByKode, selecting, setSelecting);
 
   useSearchTarget(
     "/stok/produk",
@@ -87,125 +54,34 @@ export default function AdminPage() {
     !!products,
   );
 
-  useBackButtonClose(!!deleteTarget, () => !deleting && setDeleteTarget(null));
-
-  useEffect(() => {
-    const channel = supabase
-      .channel("admin-transfer-notif")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "transfers" },
-        (payload: { new: TransferNotif }) => {
-          const t = payload.new;
-          if (t.status === "pending" && t.created_by !== user?.email) {
-            setTransferNotif(t);
-            setTimeout(() => setTransferNotif(null), 12000);
-          }
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user?.email]);
-
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    const kode = deleteTarget.kode;
-    setDeleting(true);
-    try {
-      await deleteProductCascade(kode);
-      await logHistory({
-        action: "hapus",
-        category: "produk",
-        kode: deleteTarget.kode,
-        nama: deleteTarget.kode,
-        snapshot: deleteTarget,
-        before: deleteTarget,
-      });
-      invalidateProducts();
-      setDeleteTarget(null);
-      reloadStok();
-      toast.success(`${kode} berhasil dihapus.`);
-    } catch (e: unknown) {
-      toast.error(`Gagal hapus produk: ${(e as Error)?.message}`);
-    } finally {
-      setDeleting(false);
-    }
-  }
-
   async function handleToggleDiscontinued(product: Product, nextDiscontinued: boolean) {
     await toggleProductDiscontinued(product.kode, nextDiscontinued);
     invalidateProducts();
     setEditing(null);
     toast.success(
       nextDiscontinued
-        ? `${product.kode} ditandai sold out permanen — disembunyikan dari list aktif.`
+        ? `${product.kode} ditandai sold out permanen, disembunyikan dari daftar aktif.`
         : `${product.kode} diaktifkan kembali.`,
     );
   }
 
-  async function handleShareWA(product: Product) {
-    try {
-      const { method } = await shareProductViaWA(product);
-      if (method === "share-file" || method === "share-text") {
-        setCopied(product.kode);
-        setTimeout(() => setCopied(null), 3000);
-      }
-    } catch {}
-  }
-
-  function handleBulkShared(count: number) {
-    toast.success(`${count} produk berhasil dibagikan.`);
-  }
-
-  function handleBulkImagesSaved(count: number) {
-    toast.success(`${count} gambar berhasil diunduh.`);
-  }
-
-  const allWarna = useMemo(() => {
-    const set = new Set<string>();
-    (products ?? []).forEach((p) => (p.warna ?? []).forEach((w) => set.add(w)));
-    return [...set].sort();
-  }, [products]);
-
-  const [badgeFilter, setBadgeFilter] = useState<string | null>(null);
-  const sortedAll = useMemo(
-    () =>
-      filterAndSortProducts(products ?? [], appliedFilter, {
-        stokMap,
-        soldQtyMap,
-        search,
-        belumKePasarMap,
-      }),
-    [products, appliedFilter, stokMap, soldQtyMap, search, belumKePasarMap],
-  );
-  const sorted = useMemo(() => {
-    if (!badgeFilter) return sortedAll;
-    return sortedAll.filter((p) =>
-      badgeFilter === "any" ? !!badges[p.kode] : badges[p.kode] === badgeFilter,
-    );
-  }, [sortedAll, badgeFilter, badges]);
-
-  const previewCount = useMemo(
-    () =>
-      isModalOpen
-        ? filterAndSortProducts(products ?? [], draftFilter, {
-            stokMap,
-            soldQtyMap,
-            search,
-            belumKePasarMap,
-          }).length
-        : 0,
-    [isModalOpen, products, draftFilter, stokMap, soldQtyMap, search, belumKePasarMap],
-  );
+  const allWarna = useMemo(() => [...new Set(all.flatMap((p) => p.warna ?? []))].sort(), [all]);
+  const cardData = (p: Product) => ({
+    product: p,
+    stok: stokMap[p.kode] ?? EMPTY_STOK,
+    hasStok: Object.hasOwn(stokMap, p.kode),
+    belumKePasar: list.belumKePasarMap[p.kode] ?? [],
+    badge: list.badges[p.kode] ?? null,
+    keepQty: keepQtyMap[p.kode] ?? 0,
+  });
+  const ready = !loading && !error;
 
   return (
-    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+    <main className="min-h-screen flex flex-col bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-bg">
         <PageHeader
           title="Produk"
-          count={products?.length ?? 0}
+          count={all.length}
           action={
             <Button onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}>
               <Plus size={18} aria-hidden />
@@ -221,228 +97,74 @@ export default function AdminPage() {
         <GroupChips />
       </header>
 
-      <div className="px-3 py-4 md:px-8 md:py-6">
+      <div className="flex-1 px-3 pt-2 pb-4 md:px-8 md:pb-6">
         {loading && (
-          <p className="font-body text-base text-aurum-text-muted text-center py-20">
+          <p className="py-20 text-center font-body text-base text-aurum-text-muted">
             Memuat produk...
           </p>
         )}
         {error && (
-          <p className="font-body text-base text-aurum-danger py-10">
+          <p className="py-10 font-body text-base text-aurum-danger">
             Gagal memuat produk. Periksa internet, lalu muat ulang halaman.
           </p>
         )}
 
-        {!loading && !error && (
+        {ready && all.length === 0 && (
+          <div className="py-20 text-center">
+            <p className="mb-6 font-body text-lg text-aurum-text-muted">Belum ada produk</p>
+            <Link to="/produksi/batch" className="aurum-btn aurum-btn--primary aurum-btn--md">
+              Tambah Produk Pertama
+            </Link>
+          </div>
+        )}
+
+        {ready && all.length > 0 && (
           <>
-            {(products?.length ?? 0) > 0 && (
-              <div className="mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={openModal}
-                      aria-label={hasActiveFilter ? `Filter (${sorted.length})` : "Filter"}
-                      title="Filter"
-                      className={`relative flex-shrink-0 w-11 h-11 flex items-center justify-center border-2 transition ${
-                        hasActiveFilter
-                          ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                          : "bg-aurum-surface border-aurum-border text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent"
-                      }`}
-                    >
-                      <Filter size={20} aria-hidden />
-                      {hasActiveFilter && (
-                        <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-aurum-surface border-2 border-aurum-accent text-aurum-accent text-[10px] font-bold flex items-center justify-center">
-                          {sorted.length}
-                        </span>
-                      )}
-                    </button>
-                    {hasActiveFilter && (
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="text-xs font-body text-aurum-text-muted hover:text-aurum-danger underline"
-                      >
-                        Hapus Filter
-                      </button>
-                    )}
-                  </div>
-
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari kode atau bahan..."
-                    className="flex-1 min-w-0 h-11 bg-aurum-surface border border-aurum-border px-4 text-base text-aurum-text focus:outline-none focus:border-aurum-accent transition font-body placeholder:text-aurum-text-muted/70"
-                  />
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBulkShareOpen(true)}
-                      aria-label="Bagikan"
-                      title="Bagikan"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
-                    >
-                      <Share2 size={20} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBulkSaveImageOpen(true)}
-                      aria-label="Unduh"
-                      title="Unduh"
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition"
-                    >
-                      <Download size={20} aria-hidden />
-                    </button>
-                  </div>
-                </div>
-                {search.trim() && (
-                  <p className="mt-2 text-sm text-aurum-text-muted font-body">
-                    {sorted.length} produk &middot; &ldquo;{search}&rdquo;
-                  </p>
-                )}
-                <div className="mt-3" data-testid="badge-legend">
-                  <OneLineChips
-                    mode="pressed"
-                    label="Lencana produk"
-                    value={badgeFilter}
-                    onChange={(k) => setBadgeFilter((v) => (v === k ? null : k))}
-                    items={[
-                      { value: "any", label: "Istimewa" },
-                      ...BADGE_ORDER.filter((k) => Object.values(badges).includes(k)).map((k) => ({
-                        value: k,
-                        label: BADGE_META[k]!.label,
-                        icon: (
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d={BADGE_META[k]!.icon} />
-                          </svg>
-                        ),
-                      })),
-                    ]}
-                  />
-                </div>
-              </div>
-            )}
-
-            {products?.length === 0 && (
-              <div className="text-center py-20">
-                <p className="font-body text-lg text-aurum-text-muted">Belum ada produk</p>
-                <Link
-                  to="/produksi/batch"
-                  className="mt-6 inline-block px-8 py-4 bg-aurum-accent text-aurum-on-accent font-body text-base hover:bg-aurum-accent-hover transition"
-                >
-                  Tambah Produk Pertama
-                </Link>
-              </div>
-            )}
-            {sorted.length === 0 && (products?.length ?? 0) > 0 && (
-              <p className="text-center text-base text-aurum-text-muted/70 py-16 font-body">
+            <ProductToolbar list={list} select={select} />
+            {list.shown.length === 0 && (
+              <p className="py-16 text-center font-body text-base text-aurum-text-muted">
                 Tidak ada produk yang cocok
               </p>
             )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
-              {sorted.map((p) => (
+            <PhotoGrid>
+              {list.shown.map((p) => (
                 <ProductCard
                   key={p.kode}
-                  product={p}
-                  stok={stokMap[p.kode] ?? EMPTY_STOK}
-                  hasStok={Object.prototype.hasOwnProperty.call(stokMap, p.kode)}
-                  belumKePasar={belumKePasarMap[p.kode] ?? []}
-                  badge={badges[p.kode] ?? null}
-                  keepQty={keepQtyMap[p.kode] ?? 0}
-                  onTap={() => setDetailProduct(p)}
-                  onCopyWA={() => handleShareWA(p)}
-                  isCopied={copied === p.kode}
+                  {...cardData(p)}
+                  kolase={list.kolaseByKode[p.kode]?.thumb}
+                  selecting={select.on}
+                  selected={select.selection.has(p.kode)}
+                  onTap={() =>
+                    select.on
+                      ? !select.busy && select.selection.toggle(p.kode)
+                      : setDetailProduct(p)
+                  }
                 />
               ))}
-            </div>
+            </PhotoGrid>
           </>
         )}
       </div>
 
-      {isModalOpen && (
+      {select.on && <SelectBar select={select} />}
+
+      {list.filter.isModalOpen && (
         <ProductFilterModal
-          draft={draftFilter}
-          onChange={setDraft}
+          draft={list.filter.draft}
+          onChange={list.filter.setDraft}
           allWarna={allWarna}
-          previewCount={previewCount}
-          onApply={applyDraft}
-          onReset={resetFilters}
-          onClose={closeModal}
+          previewCount={list.preview}
+          onApply={list.filter.applyDraft}
+          onReset={list.clear}
+          onClose={list.filter.closeModal}
         />
       )}
 
-      {bulkShareOpen && (
-        <BulkShareModal
-          products={products ?? []}
-          stokMap={stokMap}
-          soldQtyMap={soldQtyMap}
-          onClose={() => setBulkShareOpen(false)}
-          onShared={handleBulkShared}
-        />
-      )}
-
-      {bulkSaveImageOpen && (
-        <BulkSaveImageModal
-          products={products ?? []}
-          stokMap={stokMap}
-          soldQtyMap={soldQtyMap}
-          onClose={() => setBulkSaveImageOpen(false)}
-          onSaved={handleBulkImagesSaved}
-        />
-      )}
-
-      {transferNotif && (
-        <div className="fixed top-4 right-4 z-50 bg-aurum-surface border-2 border-aurum-warning shadow-2xl w-80 max-w-[calc(100vw-2rem)]">
-          <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-2">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-aurum-warning">Transfer Baru</p>
-              <p className="text-sm text-aurum-text font-semibold mt-0.5 truncate">
-                {transferNotif.created_by_name}
-              </p>
-              <p className="text-xs text-aurum-text-muted mt-0.5">
-                {(LOCATION_LABELS as Record<string, string>)[transferNotif.from_location]} &rarr;{" "}
-                {(LOCATION_LABELS as Record<string, string>)[transferNotif.to_location]} &middot;{" "}
-                {(transferNotif.items ?? []).reduce((s, i) => s + i.qty, 0)} pcs
-              </p>
-            </div>
-            <button
-              onClick={() => setTransferNotif(null)}
-              className="flex-shrink-0 text-aurum-text-muted hover:text-aurum-text text-xl w-8 h-8 flex items-center justify-center"
-            >
-              X
-            </button>
-          </div>
-          <div className="px-4 pb-4">
-            <Link
-              to="/stok/transfer"
-              onClick={() => setTransferNotif(null)}
-              className="block text-center py-2 bg-aurum-warning hover:bg-aurum-warning text-white text-xs font-semibold transition"
-            >
-              Lihat Transfer
-            </Link>
-          </div>
-        </div>
-      )}
+      <TransferNotice />
 
       {detailProduct && (
         <ProductDetailModal
-          product={detailProduct}
-          stok={stokMap[detailProduct.kode] ?? EMPTY_STOK}
-          hasStok={Object.prototype.hasOwnProperty.call(stokMap, detailProduct.kode)}
-          belumKePasar={belumKePasarMap[detailProduct.kode] ?? []}
-          badge={badges[detailProduct.kode] ?? null}
-          keepQty={keepQtyMap[detailProduct.kode] ?? 0}
+          {...cardData(detailProduct)}
           onClose={() => setDetailProduct(null)}
           onEdit={() => setEditing(detailProduct)}
         />
@@ -450,19 +172,13 @@ export default function AdminPage() {
 
       {editing && (
         <ProductForm
-          product={editing === "new" ? null : editing}
+          product={editing}
           onClose={() => setEditing(null)}
-          onDelete={
-            editing !== "new"
-              ? () => {
-                  setDeleteTarget(editing);
-                  setEditing(null);
-                }
-              : undefined
-          }
-          onToggleDiscontinued={
-            editing !== "new" ? (next) => handleToggleDiscontinued(editing, next) : undefined
-          }
+          onDelete={() => {
+            setDeleteTarget(editing);
+            setEditing(null);
+          }}
+          onToggleDiscontinued={(next) => handleToggleDiscontinued(editing, next)}
           onSaved={(msg) => {
             setEditing(null);
             invalidateProducts();
@@ -473,42 +189,16 @@ export default function AdminPage() {
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="absolute inset-0" onClick={() => !deleting && setDeleteTarget(null)} />
-          <div className="relative bg-aurum-surface border-2 border-aurum-danger/40 p-6 w-full max-w-sm space-y-4">
-            <p className="font-body text-sm text-aurum-danger">Hapus Produk</p>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-aurum-text">{deleteTarget.kode}</p>
-              <p className="text-xs text-aurum-text-muted">Tindakan ini akan menghapus permanen:</p>
-              <ul className="text-xs text-aurum-text-muted space-y-0.5 pl-3 list-disc">
-                <li>Data produk</li>
-                <li>Stok (semua lokasi)</li>
-                <li>Template HPP</li>
-                <li>Expected stok / buku potongan</li>
-                <li>Semua catatan batch produksi</li>
-              </ul>
-              <p className="text-xs text-aurum-danger pt-1 font-semibold">Tidak bisa dibatalkan.</p>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleting}
-                className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition disabled:opacity-60"
-              >
-                Batal
-              </button>
-              <button
-                onClick={confirmDelete}
-                disabled={deleting}
-                className="flex-1 py-3 font-body text-sm text-white bg-aurum-danger hover:bg-aurum-danger transition disabled:opacity-60"
-              >
-                {deleting ? "Menghapus..." : "Hapus Semua"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteProductDialog
+          product={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={() => {
+            setDeleteTarget(null);
+            reloadStok();
+          }}
+        />
       )}
-      <BackToTop />
+      <BackToTop offsetPx={select.on ? 160 : undefined} />
     </main>
   );
 }

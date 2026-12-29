@@ -47,7 +47,7 @@ beforeEach(() => {
 describe("KoreksiStokModal", () => {
   it("menampilkan ringkasan stok tercatat, seharusnya, & yang akan dikurangi", () => {
     renderModal();
-    expect(screen.getByText("Koreksi Stok — Midi")).toBeInTheDocument();
+    expect(screen.getByText("Benarkan stok Midi")).toBeInTheDocument();
     expect(screen.getByText("19")).toBeInTheDocument();
     expect(screen.getByText("9")).toBeInTheDocument();
     expect(screen.getByText("10")).toBeInTheDocument(); // deficit = 19-9
@@ -55,10 +55,10 @@ describe("KoreksiStokModal", () => {
 
   it("menampilkan rencana potong rata antar warna (gudang dulu, lalu lokasi lain)", () => {
     renderModal();
-    expect(screen.getByText("PUTIH · Gudang")).toBeInTheDocument();
-    expect(screen.getByText("HITAM · Gudang")).toBeInTheDocument();
-    expect(screen.getByText("HITAM · Cideng")).toBeInTheDocument();
-    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
+    expect(screen.getByText("Putih, Gudang")).toBeInTheDocument();
+    expect(screen.getByText("Hitam, Gudang")).toBeInTheDocument();
+    expect(screen.getByText("Hitam, Cideng")).toBeInTheDocument();
+    expect(screen.getByText("Putih, Tegalgubug")).toBeInTheDocument();
     expect(screen.getByText("5 → 2")).toBeInTheDocument();
     expect(screen.getByText("4 → 1")).toBeInTheDocument();
     expect(screen.getByText(/Buku Potongan ukuran ini belum lengkap/)).toBeInTheDocument();
@@ -79,9 +79,9 @@ describe("KoreksiStokModal", () => {
     renderModal({ currentTotal: 13, target: 7 });
     expect(usePolaBukuPotongan).toHaveBeenCalledWith("D-07-OSK");
     expect(screen.getByText(/Pembagian mengikuti Buku Potongan/)).toBeInTheDocument();
-    expect(screen.queryByText("HITAM · Gudang")).not.toBeInTheDocument();
-    expect(screen.getByText("PUTIH · Gudang")).toBeInTheDocument();
-    expect(screen.getByText("PUTIH · Tegalgubug")).toBeInTheDocument();
+    expect(screen.queryByText("Hitam, Gudang")).not.toBeInTheDocument();
+    expect(screen.getByText("Putih, Gudang")).toBeInTheDocument();
+    expect(screen.getByText("Putih, Tegalgubug")).toBeInTheDocument();
   });
 
   it("memuat data stok -> tampil pesan loading, tombol Terapkan nonaktif", () => {
@@ -116,8 +116,8 @@ describe("KoreksiStokModal", () => {
 
   it("klik area luar (backdrop) memanggil onClose", () => {
     const onClose = vi.fn();
-    const { container } = renderModal({ onClose });
-    fireEvent.click(container.querySelector(".absolute.inset-0") as never);
+    renderModal({ onClose });
+    fireEvent.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onClose).toHaveBeenCalled();
   });
 

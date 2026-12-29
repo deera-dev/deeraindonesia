@@ -58,16 +58,16 @@ describe("rowKey", () => {
 });
 
 describe("selisihCls", () => {
-  it("0 → green (sesuai)", () => {
-    expect(selisihCls(0)).toContain("green");
+  it("0 → success (sesuai)", () => {
+    expect(selisihCls(0)).toContain("success");
   });
 
-  it("> 0 → amber (kelebihan)", () => {
-    expect(selisihCls(5)).toContain("amber");
+  it("> 0 → warning (kelebihan)", () => {
+    expect(selisihCls(5)).toContain("warning");
   });
 
-  it("< 0 → red (kekurangan)", () => {
-    expect(selisihCls(-3)).toContain("red");
+  it("< 0 → danger (kekurangan)", () => {
+    expect(selisihCls(-3)).toContain("danger");
   });
 });
 

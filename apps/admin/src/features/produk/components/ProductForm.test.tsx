@@ -108,8 +108,12 @@ const EDIT_PRODUCT = {
   detail: ["d1.jpg"],
 };
 
+const formOf = (name: string) => (screen.getByRole("button", { name }) as HTMLButtonElement).form!;
+const openMenu = () => fireEvent.click(screen.getByRole("button", { name: "Menu produk" }));
+
+// The form lives in a dialog outside the render container.
 function renderForm(props = {}) {
-  return render(
+  const view = render(
     <ProductForm
       product={NEW_PRODUCT}
       onClose={vi.fn()}
@@ -118,6 +122,7 @@ function renderForm(props = {}) {
       {...props}
     />,
   );
+  return { ...view, container: document.body };
 }
 
 beforeEach(() => {
@@ -163,7 +168,7 @@ describe("ProductForm", () => {
 
     it("tombol hapus produk TIDAK muncul saat onDelete undefined", () => {
       renderForm();
-      expect(screen.queryByText(/Hapus Produk/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Menu produk" })).toBeNull();
     });
   });
 
@@ -196,15 +201,18 @@ describe("ProductForm", () => {
       ).toBe("Ceruti");
     });
 
-    it("tombol hapus produk MUNCUL saat onDelete tersedia", () => {
+    it("hapus produk ada di menu, tidak selalu tampil", () => {
       renderForm({ product: EDIT_PRODUCT, onDelete: vi.fn() });
-      expect(screen.getByText(/Hapus Produk Ini/)).toBeInTheDocument();
+      expect(screen.queryByText("Hapus produk ini")).toBeNull();
+      openMenu();
+      expect(screen.getByRole("menuitem", { name: "Hapus produk ini" })).toBeInTheDocument();
     });
 
     it("klik onDelete memanggil prop onDelete", () => {
       const onDelete = vi.fn();
       renderForm({ product: EDIT_PRODUCT, onDelete });
-      fireEvent.click(screen.getByText(/Hapus Produk Ini/));
+      openMenu();
+      fireEvent.click(screen.getByText("Hapus produk ini"));
       expect(onDelete).toHaveBeenCalled();
     });
   });
@@ -215,20 +223,22 @@ describe("ProductForm", () => {
   // dilihat, bisa dengan filter".
   describe("sold out permanen (discontinued)", () => {
     it("tombol toggle TIDAK muncul saat onToggleDiscontinued undefined", () => {
-      renderForm({ product: EDIT_PRODUCT });
-      expect(screen.queryByText(/Sold Out Permanen/)).toBeNull();
-      expect(screen.queryByText(/Aktifkan Kembali/)).toBeNull();
+      renderForm({ product: EDIT_PRODUCT, onDelete: vi.fn() });
+      openMenu();
+      expect(screen.queryByText(/sold out permanen/i)).toBeNull();
+      expect(screen.queryByText(/Aktifkan kembali/)).toBeNull();
     });
 
     it("tombol toggle TIDAK muncul di mode tambah walau prop dikasih (bukan edit)", () => {
       renderForm({ onToggleDiscontinued: vi.fn() });
-      expect(screen.queryByText(/Tandai Sold Out Permanen/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Menu produk" })).toBeNull();
     });
 
     it("produk aktif: tombol 'Tandai Sold Out Permanen' muncul, klik memanggil onToggleDiscontinued(true)", async () => {
       const onToggleDiscontinued = vi.fn().mockResolvedValue(undefined);
       renderForm({ product: EDIT_PRODUCT, onToggleDiscontinued });
-      const btn = screen.getByText(/Tandai Sold Out Permanen/);
+      openMenu();
+      const btn = screen.getByText("Tandai sold out permanen");
       fireEvent.click(btn);
       expect(onToggleDiscontinued).toHaveBeenCalledWith(true);
       await waitFor(() => expect(screen.queryByText("Memproses...")).toBeNull());
@@ -237,15 +247,17 @@ describe("ProductForm", () => {
     it("produk discontinued: label berbalik jadi 'Aktifkan Kembali', klik memanggil onToggleDiscontinued(false) + badge status tampil di header", () => {
       const onToggleDiscontinued = vi.fn().mockResolvedValue(undefined);
       renderForm({ product: { ...EDIT_PRODUCT, discontinued: true }, onToggleDiscontinued });
-      expect(screen.getByText("Sold Out Permanen")).toBeInTheDocument();
-      fireEvent.click(screen.getByText(/Aktifkan Kembali/));
+      expect(screen.getByText("Sold out permanen")).toBeInTheDocument();
+      openMenu();
+      fireEvent.click(screen.getByText("Aktifkan kembali"));
       expect(onToggleDiscontinued).toHaveBeenCalledWith(false);
     });
 
     it("gagal toggle -> tampilkan pesan error, tidak menutup form", async () => {
       const onToggleDiscontinued = vi.fn().mockRejectedValue(new Error("network down"));
       renderForm({ product: EDIT_PRODUCT, onToggleDiscontinued });
-      fireEvent.click(screen.getByText(/Tandai Sold Out Permanen/));
+      openMenu();
+      fireEvent.click(screen.getByText("Tandai sold out permanen"));
       await waitFor(() =>
         expect(screen.getByText(/Gagal ubah status: network down/)).toBeInTheDocument(),
       );
@@ -368,7 +380,7 @@ describe("ProductForm", () => {
       });
       renderForm({ product: EDIT_PRODUCT });
       fireEvent.click(screen.getByText("rename-hitam-navy"));
-      expect(screen.queryByText(/data stok untuk/i)).toBeNull();
+      expect(screen.queryByText(/ikut dihapus waktu produk disimpan/)).toBeNull();
     });
 
     it("warnaRenames diteruskan ke saveProduct saat submit", async () => {
@@ -378,7 +390,7 @@ describe("ProductForm", () => {
       fireEvent.click(screen.getByText("rename-hitam-navy"));
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
       await waitFor(() => {
@@ -396,7 +408,7 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
       await waitFor(() => {
@@ -414,8 +426,8 @@ describe("ProductForm", () => {
         loading: false,
       });
       renderForm({ product: EDIT_PRODUCT });
-      expect(screen.getByText(/data stok untuk/i)).toBeInTheDocument();
-      expect(screen.getByText(/BIRU/)).toBeInTheDocument();
+      expect(screen.getByText(/ikut dihapus waktu produk disimpan/)).toBeInTheDocument();
+      expect(screen.getByText(/Biru/)).toBeInTheDocument();
     });
 
     it("tidak menampilkan peringatan saat tidak ada orphan", () => {
@@ -424,13 +436,13 @@ describe("ProductForm", () => {
         loading: false,
       });
       renderForm({ product: EDIT_PRODUCT });
-      expect(screen.queryByText(/data stok untuk/i)).toBeNull();
+      expect(screen.queryByText(/ikut dihapus waktu produk disimpan/)).toBeNull();
     });
 
     it("tidak menampilkan peringatan saat stokLoading=true", () => {
       useStokWarnaByKodeMock.mockReturnValue({ stokWarnaMap: {}, loading: true });
       renderForm({ product: EDIT_PRODUCT });
-      expect(screen.queryByText(/data stok untuk/i)).toBeNull();
+      expect(screen.queryByText(/ikut dihapus waktu produk disimpan/)).toBeNull();
     });
   });
 
@@ -447,16 +459,16 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
-      const modal = screen.getByText("Stok Akan Hilang").closest(".relative");
-      expect(within(modal as never).getByText("BIRU")).toBeInTheDocument();
-      expect(within(modal as never).getAllByText(/8 pcs/).length).toBeGreaterThan(0);
+      const modal = screen.getByRole("dialog", { name: "Stoknya ikut hilang" });
+      expect(within(modal).getByText("Biru")).toBeInTheDocument();
+      expect(within(modal).getAllByText(/8 pcs/).length).toBeGreaterThan(0);
       expect(useSaveProductMock).not.toHaveBeenCalled();
     });
 
-    it("klik 'Ya, Hapus & Simpan' di modal baru benar-benar memanggil saveProduct", async () => {
+    it("klik 'Ya, hapus dan simpan' di modal baru benar-benar memanggil saveProduct", async () => {
       useSaveProductMock.mockResolvedValue({});
       useStokWarnaByKodeMock.mockReturnValue({
         stokWarnaMap: { Midi: { BIRU: { gudang: 8, cideng: 0, tegalgubug: 0 } } },
@@ -465,14 +477,14 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
       await act(async () => {
-        fireEvent.click(screen.getByText("Ya, Hapus & Simpan"));
+        fireEvent.click(screen.getByText("Ya, hapus dan simpan"));
       });
 
       expect(useSaveProductMock).toHaveBeenCalled();
-      expect(screen.queryByText("Stok Akan Hilang")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Stoknya ikut hilang" })).toBeNull();
     });
 
     it("klik Batal di modal menutup modal tanpa memanggil saveProduct", async () => {
@@ -483,12 +495,12 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
-      const modal = screen.getByText("Stok Akan Hilang").closest(".relative");
-      fireEvent.click(within(modal as never).getByText("Batal"));
+      const modal = screen.getByRole("dialog", { name: "Stoknya ikut hilang" });
+      fireEvent.click(within(modal).getByText("Batal"));
 
-      expect(screen.queryByText("Stok Akan Hilang")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Stoknya ikut hilang" })).toBeNull();
       expect(useSaveProductMock).not.toHaveBeenCalled();
     });
 
@@ -501,10 +513,10 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
-      expect(screen.queryByText("Stok Akan Hilang")).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Stoknya ikut hilang" })).toBeNull();
       expect(useSaveProductMock).toHaveBeenCalled();
     });
   });
@@ -512,7 +524,7 @@ describe("ProductForm", () => {
   describe("validasi submit", () => {
     it("menampilkan error saat kode kosong (kodeAngka & kodeBahan tidak diisi)", async () => {
       renderForm();
-      fireEvent.submit(screen.getByRole("button", { name: "Tambah Produk" }).closest("form")!);
+      fireEvent.submit(formOf("Tambah Produk"));
       await waitFor(() => {
         expect(screen.getByText(/Kode wajib diisi/)).toBeInTheDocument();
       });
@@ -570,7 +582,7 @@ describe("ProductForm", () => {
       renderForm({ product: EDIT_PRODUCT, onSaved });
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
       await waitFor(() => {
@@ -612,7 +624,7 @@ describe("ProductForm", () => {
       );
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
       await waitFor(() => {
@@ -634,7 +646,7 @@ describe("ProductForm", () => {
       );
 
       await act(async () => {
-        fireEvent.submit(screen.getByRole("button", { name: "Simpan" }).closest("form")!);
+        fireEvent.submit(formOf("Simpan"));
       });
 
       await waitFor(() => {
@@ -691,7 +703,7 @@ describe("ProductForm", () => {
     it("backdrop click memanggil onClose saat tidak saving", () => {
       const onClose = vi.fn();
       const { container } = renderForm({ onClose });
-      const backdrop = container.querySelector(".absolute.inset-0")!;
+      const backdrop = container.querySelector(".aurum-modal-scrim")!;
       fireEvent.click(backdrop);
       expect(onClose).toHaveBeenCalled();
     });

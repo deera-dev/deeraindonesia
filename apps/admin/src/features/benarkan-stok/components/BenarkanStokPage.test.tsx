@@ -77,20 +77,20 @@ describe("BenarkanStokPage", () => {
     renderPage();
     expect(screen.getByText("Perlu dibenarkan (2)")).toBeInTheDocument();
     expect(screen.getByText("Perlu dicek manual (1)")).toBeInTheDocument();
-    expect(screen.getByText("2 ukuran dari 2 produk · kurang 6 pcs")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("2 ukuran, 2 produkKurang 6 pcs");
   });
 
   it("batal pilih satu produk mengubah ringkasan; Pilih semua / Kosongkan", () => {
     renderPage();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih B" }));
-    expect(screen.getByText("1 ukuran dari 1 produk · kurang 4 pcs")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pilih B" }));
+    expect(screen.getByRole("status")).toHaveTextContent("1 ukuran, 1 produkKurang 4 pcs");
     fireEvent.click(screen.getByText("Pilih semua"));
-    expect(screen.getByText("2 ukuran dari 2 produk · kurang 6 pcs")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("2 ukuran, 2 produkKurang 6 pcs");
     fireEvent.click(screen.getByText("Kosongkan pilihan"));
-    expect(screen.getByText("Benarkan Terpilih")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Benarkan" })).toBeDisabled();
   });
 
-  it("Benarkan Terpilih -> modal periksa -> simpan memanggil apply dgn yang terpilih, lalu tampil hasil", async () => {
+  it("Benarkan -> modal periksa -> simpan memanggil apply dgn yang terpilih, lalu tampil hasil", async () => {
     applyMock.mockImplementation(async (items, onProgress) => {
       onProgress(items.length, items.length);
       return items.map((it) => ({
@@ -103,11 +103,11 @@ describe("BenarkanStokPage", () => {
       }));
     });
     renderPage();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Pilih A" }));
-    fireEvent.click(screen.getByText("Benarkan Terpilih"));
-    expect(screen.getByText("Periksa Sebelum Simpan")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Benarkan 1 Ukuran"));
-    await waitFor(() => expect(screen.getByText("Hasil Benarkan Stok")).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Pilih A" }));
+    fireEvent.click(screen.getByRole("button", { name: "Benarkan" }));
+    expect(screen.getByText("Periksa sebelum simpan")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Benarkan 1 ukuran"));
+    await waitFor(() => expect(screen.getByText("Hasil benarkan stok")).toBeInTheDocument());
     expect(applyMock.mock.calls[0][0].map((it) => it.id)).toEqual(["B|Midi"]);
     expect(applyMock.mock.calls[0][2]).toEqual({ hanyaGudang: true });
   });
@@ -141,6 +141,6 @@ describe("BenarkanStokPage", () => {
     Object.assign(listState, { perluDibenarkan: [], perluDicek: [] });
     renderPage();
     expect(screen.getByText(/Semua stok sudah sesuai/)).toBeInTheDocument();
-    expect(screen.queryByText("Benarkan Terpilih")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Benarkan" })).toBeNull();
   });
 });

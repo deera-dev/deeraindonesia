@@ -1,8 +1,10 @@
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
-import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
 import type { SuratJalanRow, SuratJalanSpec } from "@deera/shared/lib/suratJalanPdf";
 
 const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
+
+export const locLabel = (loc: string): string => LOC_LABELS[loc] ?? loc;
 
 type Tone = { label: string; tone: string };
 
@@ -31,6 +33,34 @@ export function formatDateTime(iso: string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+/** "28 Des, 16.20" for lists; the letter keeps the full date. */
+export function formatShort(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  return `${day}, ${d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+export function transferSummary(transfer: Pick<Transfer, "items">) {
+  const items = transfer.items ?? [];
+  return {
+    pcs: items.reduce((s, i) => s + (i.qty ?? 0), 0),
+    kodes: [...new Set(items.map((i) => i.kode))],
+  };
+}
+
+/** Only places with their own stock can send the goods back. */
+export function canDuplicate(transfer: Transfer): boolean {
+  return (
+    transfer.status === "approved" &&
+    LOCATIONS.includes(transfer.from_location) &&
+    LOCATIONS.includes(transfer.to_location)
+  );
+}
+
+export const creatorName = (t: Pick<Transfer, "created_by" | "created_by_name">): string =>
+  t.created_by_name ?? (t.created_by ?? "-").replace("@deera.id", "");
 
 export function warnaLabel(warna: string | null | undefined): string {
   return warna && warna !== "_" ? warna : "—";

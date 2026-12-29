@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PengirimanForm from "./PengirimanForm";
 
@@ -19,6 +18,9 @@ vi.mock("../../pelanggan", () => ({
 function getInputByPlaceholder(placeholder) {
   return screen.getByPlaceholderText(placeholder);
 }
+
+const karung = () => screen.getByLabelText("Jumlah karung");
+const openRest = (user) => user.click(screen.getByRole("button", { name: /Ubah$/ }));
 
 describe("PengirimanForm", () => {
   beforeEach(() => {
@@ -65,9 +67,10 @@ describe("PengirimanForm", () => {
 
     await user.type(getInputByPlaceholder("Nama penerima barang"), "Budi Santoso");
     await user.type(getInputByPlaceholder("08xx-xxxx-xxxx"), "081234567");
-    await user.type(getInputByPlaceholder("mis. 5"), "4");
+    await user.type(karung(), "4");
     await user.type(getInputByPlaceholder("mis. JNE, J&T"), "JNE");
     await user.type(getInputByPlaceholder("mis. Gamis dan mukena campur"), "Gamis dan mukena");
+    await openRest(user);
     await user.click(screen.getByText("Manual"));
     await user.type(getInputByPlaceholder("Nama yang mengirim barang"), "Siti");
 
@@ -87,6 +90,54 @@ describe("PengirimanForm", () => {
     await waitFor(() =>
       expect(onSaved).toHaveBeenCalledWith({ id: "pg-new", pengiriman_no: "KRM-1" }),
     );
+  });
+
+  it("payload lengkap, isian yang terlipat ikut terkirim apa adanya", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 29, 0, 30));
+    const user = userEvent.setup();
+    createPengirimanMock.mockResolvedValue({ id: "pg-new" });
+    render(
+      <PengirimanForm
+        prefillPelanggan={
+          {
+            id: "pel-1",
+            nama: "Budi",
+            no_hp: "0812",
+            alamat: "Jl. A",
+            ekspedisi_biasa: "jne",
+          } as never
+        }
+        onClose={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Tambah karung" }));
+    await user.click(screen.getByRole("button", { name: "Tambah karung" }));
+    await user.click(screen.getByText("Simpan"));
+    await waitFor(() => expect(createPengirimanMock).toHaveBeenCalled());
+    expect(createPengirimanMock).toHaveBeenCalledWith({
+      tanggal: "2026-12-29",
+      namaPenerima: "BUDI",
+      noTelpPenerima: "0812",
+      alamat: "JL. A",
+      pelangganId: "pel-1",
+      jumlahKarung: 2,
+      isiKarung: "",
+      namaEkspedisi: "JNE",
+      namaPengirim: "DEERA",
+    });
+    vi.useRealTimers();
+  });
+
+  it("jumlah karung kosong: ada pesan dan tidak dikirim", async () => {
+    const user = userEvent.setup();
+    render(<PengirimanForm onClose={() => {}} onSaved={() => {}} />);
+    await user.type(getInputByPlaceholder("Nama penerima barang"), "Budi");
+    await user.type(getInputByPlaceholder("mis. JNE, J&T"), "JNE");
+    await user.click(screen.getByText("Simpan"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Isi dulu jumlah karungnya.");
+    expect(createPengirimanMock).not.toHaveBeenCalled();
   });
 
   it("submit mode edit memanggil useUpdatePengiriman, bukan create", async () => {
@@ -127,7 +178,7 @@ describe("PengirimanForm", () => {
 
     render(<PengirimanForm onClose={() => {}} onSaved={onSaved} />);
     await user.type(getInputByPlaceholder("Nama penerima barang"), "Budi");
-    await user.type(getInputByPlaceholder("mis. 5"), "2");
+    await user.type(karung(), "2");
     await user.type(getInputByPlaceholder("mis. JNE, J&T"), "JNE");
 
     await user.click(screen.getByText("Simpan"));
@@ -180,6 +231,7 @@ describe("PengirimanForm", () => {
       );
       await user.type(getInputByPlaceholder("mis. JNE, J&T"), "jne");
       await user.type(getInputByPlaceholder("mis. Gamis dan mukena campur"), "gamis campur");
+      await openRest(user);
       await user.click(screen.getByText("Manual"));
       await user.type(getInputByPlaceholder("Nama yang mengirim barang"), "siti");
 
@@ -231,12 +283,17 @@ describe("PengirimanForm", () => {
       await user.click(screen.getByText("Jl. Mawar No. 1"));
 
       expect(getInputByPlaceholder("Nama penerima barang")).toHaveValue("BUDI SANTOSO");
+      expect(screen.queryByPlaceholderText("08xx-xxxx-xxxx")).toBeNull();
+      expect(screen.getByRole("button", { name: /Ubah$/ })).toHaveTextContent(
+        "Hari ini, DEERA, 081234567, JL. MAWAR NO. 1",
+      );
+      await openRest(user);
       expect(getInputByPlaceholder("08xx-xxxx-xxxx")).toHaveValue("081234567");
       expect(getInputByPlaceholder("Alamat lengkap penerima (opsional)")).toHaveValue(
         "JL. MAWAR NO. 1",
       );
       expect(getInputByPlaceholder("mis. JNE, J&T")).toHaveValue("JNE");
-      expect(screen.getByText("✓ Terhubung ke daftar penerima")).toBeInTheDocument();
+      expect(screen.getByText("Terhubung ke daftar penerima")).toBeInTheDocument();
     });
 
     it("submit setelah pilih saran mengirim pelangganId & alamat ke createPengiriman", async () => {
@@ -251,7 +308,7 @@ describe("PengirimanForm", () => {
       });
       await user.click(screen.getByText("Jl. Mawar No. 1"));
 
-      await user.type(getInputByPlaceholder("mis. 5"), "3");
+      await user.type(karung(), "3");
       await user.click(screen.getByText("Simpan"));
 
       await waitFor(() => expect(createPengirimanMock).toHaveBeenCalledTimes(1));
@@ -276,15 +333,15 @@ describe("PengirimanForm", () => {
         timeout: 2000,
       });
       await user.click(screen.getByText("Jl. Mawar No. 1"));
-      expect(screen.getByText("✓ Terhubung ke daftar penerima")).toBeInTheDocument();
+      expect(screen.getByText("Terhubung ke daftar penerima")).toBeInTheDocument();
 
       searchPelangganMock.mockResolvedValue([]);
       await user.type(getInputByPlaceholder("Nama penerima barang"), " Lain");
 
-      expect(screen.queryByText("✓ Terhubung ke daftar penerima")).not.toBeInTheDocument();
+      expect(screen.queryByText("Terhubung ke daftar penerima")).not.toBeInTheDocument();
     });
 
-    it("mode edit: prefill alamat & badge link dari initialData.pelanggan_id", () => {
+    it("mode edit: prefill alamat & badge link dari initialData.pelanggan_id", async () => {
       render(
         <PengirimanForm
           initialData={
@@ -305,10 +362,11 @@ describe("PengirimanForm", () => {
           onSaved={() => {}}
         />,
       );
+      await openRest(userEvent);
       expect(getInputByPlaceholder("Alamat lengkap penerima (opsional)")).toHaveValue(
         "Jl. Lama No. 9",
       );
-      expect(screen.getByText("✓ Terhubung ke daftar penerima")).toBeInTheDocument();
+      expect(screen.getByText("Terhubung ke daftar penerima")).toBeInTheDocument();
     });
   });
 
@@ -317,8 +375,10 @@ describe("PengirimanForm", () => {
       return el.className.includes("bg-aurum-accent");
     }
 
-    it("mode buat baru: default DEERA aktif, tanpa input teks tambahan", () => {
+    it("mode buat baru: default DEERA aktif, tanpa input teks tambahan", async () => {
       render(<PengirimanForm onClose={() => {}} onSaved={() => {}} />);
+      expect(screen.getByRole("button", { name: /Ubah$/ })).toHaveTextContent("Hari ini, DEERA");
+      await openRest(userEvent);
       expect(isActive(screen.getByText("DEERA"))).toBe(true);
       expect(isActive(screen.getByText("MARYAM"))).toBe(false);
       expect(screen.queryByPlaceholderText("Nama yang mengirim barang")).not.toBeInTheDocument();
@@ -329,6 +389,7 @@ describe("PengirimanForm", () => {
       const user = userEvent.setup();
       render(<PengirimanForm onClose={() => {}} onSaved={() => {}} />);
 
+      await openRest(user);
       await user.click(screen.getByText("MARYAM"));
 
       expect(isActive(screen.getByText("MARYAM"))).toBe(true);
@@ -341,6 +402,7 @@ describe("PengirimanForm", () => {
       const user = userEvent.setup();
       render(<PengirimanForm onClose={() => {}} onSaved={() => {}} />);
 
+      await openRest(user);
       await user.click(screen.getByText("Manual"));
 
       expect(isActive(screen.getByText("Manual"))).toBe(true);
@@ -354,8 +416,9 @@ describe("PengirimanForm", () => {
       render(<PengirimanForm onClose={() => {}} onSaved={() => {}} />);
 
       await user.type(getInputByPlaceholder("Nama penerima barang"), "Budi");
-      await user.type(getInputByPlaceholder("mis. 5"), "2");
+      await user.type(karung(), "2");
       await user.type(getInputByPlaceholder("mis. JNE, J&T"), "JNE");
+      await openRest(user);
       await user.click(screen.getByText("MARYAM"));
       await user.click(screen.getByText("Simpan"));
 
@@ -365,7 +428,7 @@ describe("PengirimanForm", () => {
       );
     });
 
-    it("mode edit dgn nama_pengirim 'MARYAM CIDENG' → tombol MARYAM otomatis aktif, tanpa input manual", () => {
+    it("mode edit dgn nama_pengirim 'MARYAM CIDENG' → tombol MARYAM otomatis aktif, tanpa input manual", async () => {
       render(
         <PengirimanForm
           initialData={
@@ -382,11 +445,12 @@ describe("PengirimanForm", () => {
           onSaved={() => {}}
         />,
       );
+      await openRest(userEvent);
       expect(isActive(screen.getByText("MARYAM"))).toBe(true);
       expect(screen.queryByPlaceholderText("Nama yang mengirim barang")).not.toBeInTheDocument();
     });
 
-    it("mode edit dgn nama_pengirim 'DEERA' → tombol DEERA otomatis aktif, tanpa input manual", () => {
+    it("mode edit dgn nama_pengirim 'DEERA' → tombol DEERA otomatis aktif, tanpa input manual", async () => {
       render(
         <PengirimanForm
           initialData={
@@ -403,11 +467,12 @@ describe("PengirimanForm", () => {
           onSaved={() => {}}
         />,
       );
+      await openRest(userEvent);
       expect(isActive(screen.getByText("DEERA"))).toBe(true);
       expect(screen.queryByPlaceholderText("Nama yang mengirim barang")).not.toBeInTheDocument();
     });
 
-    it("mode edit dgn nama_pengirim custom (bukan DEERA/MARYAM) → otomatis Manual & ter-prefill", () => {
+    it("mode edit dgn nama_pengirim custom (bukan DEERA/MARYAM) → otomatis Manual & ter-prefill", async () => {
       render(
         <PengirimanForm
           initialData={
@@ -424,6 +489,7 @@ describe("PengirimanForm", () => {
           onSaved={() => {}}
         />,
       );
+      await openRest(userEvent);
       expect(isActive(screen.getByText("Manual"))).toBe(true);
       expect(screen.getByPlaceholderText("Nama yang mengirim barang")).toHaveValue("Siti");
     });
@@ -450,14 +516,15 @@ describe("PengirimanForm", () => {
       );
 
       expect(getInputByPlaceholder("Nama penerima barang")).toHaveValue("BUDI LENGKAP");
+      await openRest(user);
       expect(getInputByPlaceholder("08xx-xxxx-xxxx")).toHaveValue("081999999");
       expect(getInputByPlaceholder("Alamat lengkap penerima (opsional)")).toHaveValue(
         "JL. LENGKAP NO. 9",
       );
       expect(getInputByPlaceholder("mis. JNE, J&T")).toHaveValue("JNE");
-      expect(screen.getByText("✓ Terhubung ke daftar penerima")).toBeInTheDocument();
+      expect(screen.getByText("Terhubung ke daftar penerima")).toBeInTheDocument();
 
-      await user.type(getInputByPlaceholder("mis. 5"), "2");
+      await user.type(karung(), "2");
       await user.click(screen.getByText("Simpan"));
 
       await waitFor(() => expect(createPengirimanMock).toHaveBeenCalledTimes(1));

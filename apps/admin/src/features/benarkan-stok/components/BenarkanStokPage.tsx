@@ -1,4 +1,11 @@
-import { InfoTip } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  GroupLabel,
+  InfoTip,
+  RowList,
+  StickyActions,
+} from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -62,119 +69,100 @@ export default function BenarkanStokPage() {
     }
   }
 
+  const card = (it: Parameters<typeof BenarkanStokCard>[0]["item"]) => ({
+    item: it,
+    terbuka: terbuka.has(it.id),
+    onToggleDetail: (id: string) => setTerbuka((s) => toggleSet(s, id)),
+  });
+
   return (
-    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-40 md:pb-28 md:pl-64">
-      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+    <main className="min-h-screen flex flex-col bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-bg">
         <CocokkanStokHeader active="kelebihan" />
       </header>
 
-      <div className="px-4 py-4 md:px-8 xl:px-10 space-y-4 max-w-3xl">
-        <p className="text-sm text-aurum-text flex items-center gap-2">
-          Stok melebihi Produksi − Terjual − Dikirim.
-          <InfoTip text="Stok seharusnya = Produksi − (Terjual − Retur + Dikirim). Cara mengurangi sama seperti tombol Benarkan Stok di detail produk." />
-        </p>
-
+      <div className="flex-1 px-4 pt-3 pb-4 md:px-8 xl:px-10 2xl:px-12">
         {loading ? (
-          <p className="text-sm text-aurum-text-muted py-10 text-center">
+          <p className="py-14 text-center font-body text-base text-aurum-text-muted">
             Menghitung stok seharusnya semua produk...
           </p>
         ) : error ? (
-          <div className="text-sm text-aurum-danger space-y-2">
+          <div className="py-6 space-y-3 font-body text-base text-aurum-danger">
             <p>Gagal memuat data. Periksa internet, lalu coba lagi.</p>
-            <button onClick={() => reload()} className="underline font-semibold">
+            <Button variant="outline" onClick={() => reload()}>
               Coba lagi
-            </button>
+            </Button>
           </div>
         ) : (
           <>
-            <div className="space-y-1.5" data-testid="pilihan-potong">
-              <p className="text-xs font-bold text-aurum-text">Potong stok dari</p>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    [true, "Gudang saja"],
-                    [false, "Gudang, lalu pasar"],
-                  ] as const
-                ).map(([val, label]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={hanyaGudang === val}
-                    onClick={() => setHanyaGudang(val)}
-                    className={`px-3 py-2 text-xs font-semibold border transition ${
-                      hanyaGudang === val
-                        ? "bg-aurum-accent border-aurum-accent text-aurum-on-accent"
-                        : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-aurum-text-muted">
+            <div data-testid="pilihan-potong">
+              <ChoiceChips
+                label="Potong stok dari"
+                options={[
+                  { value: "gudang", label: "Gudang saja" },
+                  { value: "semua", label: "Gudang, lalu pasar" },
+                ]}
+                value={[hanyaGudang ? "gudang" : "semua"]}
+                onToggle={(v) => setHanyaGudang(v === "gudang")}
+              />
+              <p className="mt-2 font-body text-sm text-aurum-text-muted">
                 {hanyaGudang
-                  ? "Stok Cideng, Tegalgubug, dan Ngorder tidak diubah. Kalau Gudang tidak cukup, sisanya ditandai untuk dicek manual."
-                  : "Gudang dipotong dulu, rata antar warna. Kalau kurang, sisanya diambil dari Cideng, Tegalgubug, atau Ngorder."}
+                  ? "Stok pasar dan Ngorder tidak diubah."
+                  : "Gudang dulu, kalau kurang baru Cideng, Tegalgubug, atau Ngorder."}{" "}
+                <InfoTip text="Stok seharusnya = Produksi − (Terjual − Retur + Dikirim). Yang kelebihan dikurangi rata antar warna, caranya sama seperti tombol Benarkan di detail produk." />
               </p>
             </div>
 
-            <section className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold text-aurum-text">
-                  Perlu dibenarkan ({perluDibenarkan.length})
-                </h2>
-                <div className="flex items-center gap-3 text-[11px]">
-                  {refreshing && <span className="text-aurum-text-muted/70">Memuat ulang...</span>}
+            <section>
+              <GroupLabel>Perlu dibenarkan ({perluDibenarkan.length})</GroupLabel>
+              {(bisaDipilih.length > 0 || refreshing) && (
+                <div className="flex items-center justify-between gap-3 px-1 font-body text-sm font-semibold text-aurum-text-muted">
+                  <span>{refreshing ? "Memuat ulang..." : "Tap buat pilih atau batal"}</span>
                   {bisaDipilih.length > 0 && (
                     <button
+                      type="button"
                       onClick={() =>
                         setDikecualikan(
                           semuaTerpilih ? new Set(bisaDipilih.map((it) => it.id)) : new Set(),
                         )
                       }
-                      className="underline text-aurum-text-muted"
+                      className="min-h-11 font-bold text-aurum-text underline underline-offset-4"
                     >
                       {semuaTerpilih ? "Kosongkan pilihan" : "Pilih semua"}
                     </button>
                   )}
                 </div>
-              </div>
+              )}
               {perluDibenarkan.length === 0 ? (
-                <p className="text-sm text-aurum-text-muted py-6 text-center">
+                <p className="py-8 text-center font-body text-base text-aurum-text-muted">
                   Semua stok sudah sesuai dengan produksi. Tidak ada yang perlu dibenarkan.
                 </p>
               ) : (
-                perluDibenarkan.map((it) => (
-                  <BenarkanStokCard
-                    key={it.id}
-                    item={it}
-                    dipilih={it.changes.length > 0 && !dikecualikan.has(it.id)}
-                    onToggle={(id) => setDikecualikan((s) => toggleSet(s, id))}
-                    terbuka={terbuka.has(it.id)}
-                    onToggleDetail={(id) => setTerbuka((s) => toggleSet(s, id))}
-                  />
-                ))
+                <RowList>
+                  {perluDibenarkan.map((it) => (
+                    <BenarkanStokCard
+                      key={it.id}
+                      {...card(it)}
+                      dipilih={it.changes.length > 0 && !dikecualikan.has(it.id)}
+                      onToggle={(id) => setDikecualikan((s) => toggleSet(s, id))}
+                    />
+                  ))}
+                </RowList>
               )}
             </section>
 
             {perluDicek.length > 0 && (
-              <section className="space-y-2">
-                <h2 className="text-xs font-bold text-aurum-text">
-                  Perlu dicek manual ({perluDicek.length})
-                </h2>
-                <p className="text-xs text-aurum-text-muted">
-                  Untuk ukuran ini Terjual + Dikirim sudah melebihi Produksi, jadi kesalahannya
-                  bukan di stok. Tidak ikut dibenarkan.
+              <section>
+                <GroupLabel>Perlu dicek manual ({perluDicek.length})</GroupLabel>
+                <p className="px-1 pb-2 font-body text-sm text-aurum-text-muted">
+                  Yang laku sudah melebihi produksi, jadi salahnya bukan di stok. Tidak ikut
+                  dibenarkan.
                 </p>
-                {perluDicek.map((it) => (
-                  <BenarkanStokCard
-                    key={it.id}
-                    item={it}
-                    mode="cek"
-                    terbuka={terbuka.has(it.id)}
-                    onToggleDetail={(id) => setTerbuka((s) => toggleSet(s, id))}
-                  />
-                ))}
+                <RowList>
+                  {perluDicek.map((it) => (
+                    <BenarkanStokCard key={it.id} {...card(it)} mode="cek" />
+                  ))}
+                </RowList>
               </section>
             )}
           </>
@@ -182,19 +170,18 @@ export default function BenarkanStokPage() {
       </div>
 
       {!loading && bisaDipilih.length > 0 && (
-        <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 md:left-64 z-30 bg-aurum-surface border-t-2 border-aurum-border px-4 py-3 flex items-center gap-3">
-          <p className="flex-1 text-xs text-aurum-text">
-            {ringkasan.ukuran} ukuran dari {ringkasan.produk} produk · kurang{" "}
-            {ringkasan.totalKurang} pcs
-          </p>
-          <button
+        <StickyActions
+          summary={`${ringkasan.ukuran} ukuran, ${ringkasan.produk} produk`}
+          total={`Kurang ${ringkasan.totalKurang} pcs`}
+        >
+          <Button
+            variant="highlight"
             onClick={() => setKonfirmasi(true)}
             disabled={terpilih.length === 0}
-            className="px-4 py-3 text-xs font-semibold text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-40"
           >
-            Benarkan Terpilih
-          </button>
-        </div>
+            Benarkan
+          </Button>
+        </StickyActions>
       )}
 
       {konfirmasi && (
@@ -209,7 +196,7 @@ export default function BenarkanStokPage() {
           onClose={tutupKonfirmasi}
         />
       )}
-      <BackToTop />
+      <BackToTop offsetPx={160} />
     </main>
   );
 }

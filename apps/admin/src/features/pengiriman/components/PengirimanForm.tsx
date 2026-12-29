@@ -1,36 +1,18 @@
-import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useEffect, useRef, useState } from "react";
-import { searchPelanggan } from "../../pelanggan";
+import {
+  Button,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberStepper,
+} from "@deera/shared/components/aurum";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { useState } from "react";
 import type { Pelanggan } from "../../pelanggan/schema";
-import { useCreatePengiriman, useUpdatePengiriman } from "../hooks";
 import type { Pengiriman } from "../schema";
-
-function todayStr(): string {
-  const now = new Date();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${m}-${d}`;
-}
-
-type PengirimMode = "DEERA" | "MARYAM" | "MANUAL";
-
-const PENGIRIM_MODES: PengirimMode[] = ["DEERA", "MARYAM", "MANUAL"];
-const PENGIRIM_MODE_VALUES: Record<"DEERA" | "MARYAM", string> = {
-  DEERA: "DEERA",
-  MARYAM: "MARYAM CIDENG",
-};
-
-function resolvePengirimMode(namaPengirim: string): PengirimMode {
-  if (namaPengirim === PENGIRIM_MODE_VALUES.DEERA) return "DEERA";
-  if (namaPengirim === PENGIRIM_MODE_VALUES.MARYAM) return "MARYAM";
-  return "MANUAL";
-}
-
-const inputCls =
-  "w-full border border-aurum-border bg-aurum-surface text-aurum-text px-3 py-2.5 text-sm focus:outline-none focus:border-aurum-accent";
-const labelCls = "block text-xs font-semibold text-aurum-text-muted tracking-wide mb-1.5";
+import { usePengirimanForm } from "../usePengirimanForm";
+import { fmtDate } from "../utils";
+import PenerimaField from "./PenerimaField";
+import PengirimField from "./PengirimField";
 
 export default function PengirimanForm({
   initialData,
@@ -43,318 +25,145 @@ export default function PengirimanForm({
   onClose: () => void;
   onSaved: (pengiriman: Pengiriman) => void;
 }) {
-  useBackButtonClose(true, onClose);
-  const isEdit = !!initialData;
-  const createPengiriman = useCreatePengiriman();
-  const updatePengiriman = useUpdatePengiriman();
-
-  const [tanggal, setTanggal] = useState(initialData?.tanggal ?? todayStr());
-  const [namaPenerima, setNamaPenerima] = useState(
-    initialData?.nama_penerima ?? (prefillPelanggan?.nama ?? "").toUpperCase(),
-  );
-  const [noTelpPenerima, setNoTelpPenerima] = useState(
-    initialData?.no_telp_penerima ?? (prefillPelanggan?.no_hp ?? "").toUpperCase(),
-  );
-  const [alamat, setAlamat] = useState(
-    initialData?.alamat ?? (prefillPelanggan?.alamat ?? "").toUpperCase(),
-  );
-  const [pelangganId, setPelangganId] = useState<string | null>(
-    initialData?.pelanggan_id ?? prefillPelanggan?.id ?? null,
-  );
-  const [jumlahKarung, setJumlahKarung] = useState(
-    initialData?.jumlah_karung ? String(initialData.jumlah_karung) : "",
-  );
-  const [isiKarung, setIsiKarung] = useState(initialData?.isi_karung ?? "");
-  const [namaEkspedisi, setNamaEkspedisi] = useState(
-    initialData?.nama_ekspedisi ?? (prefillPelanggan?.ekspedisi_biasa ?? "").toUpperCase(),
-  );
-  const [pengirimMode, setPengirimMode] = useState<PengirimMode>(() =>
-    initialData ? resolvePengirimMode(initialData.nama_pengirim ?? "") : "DEERA",
-  );
-  const [namaPengirimManual, setNamaPengirimManual] = useState(() => {
-    const np = initialData?.nama_pengirim ?? "";
-    return resolvePengirimMode(np) === "MANUAL" ? np : "";
-  });
-  const namaPengirim =
-    pengirimMode === "MANUAL" ? namaPengirimManual : PENGIRIM_MODE_VALUES[pengirimMode];
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const [suggestions, setSuggestions] = useState<Pelanggan[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const suppressNextSearchRef = useRef(false);
-  const penerimaWrapperRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (suppressNextSearchRef.current) {
-      suppressNextSearchRef.current = false;
-      return;
-    }
-    const q = namaPenerima.trim();
-    if (!q) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      searchPelanggan(q)
-        .then((res) => {
-          if (cancelled) return;
-          setSuggestions(res);
-          setShowSuggestions(res.length > 0);
-        })
-        .catch(() => {
-          if (!cancelled) setSuggestions([]);
-        });
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [namaPenerima]);
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (!penerimaWrapperRef.current?.contains(e.target as Node)) setShowSuggestions(false);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  function handleNamaPenerimaChange(value: string) {
-    setNamaPenerima(value.toUpperCase());
-    setPelangganId(null);
-  }
-
-  function handlePickPelanggan(p: Pelanggan) {
-    suppressNextSearchRef.current = true;
-    setNamaPenerima((p.nama ?? "").toUpperCase());
-    setNoTelpPenerima((p.no_hp ?? "").toUpperCase());
-    setAlamat((p.alamat ?? "").toUpperCase());
-    if (p.ekspedisi_biasa && !namaEkspedisi.trim()) {
-      setNamaEkspedisi(p.ekspedisi_biasa.toUpperCase());
-    }
-    setPelangganId(p.id);
-    setSuggestions([]);
-    setShowSuggestions(false);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setSaving(true);
-    try {
-      const payload = {
-        tanggal,
-        namaPenerima,
-        noTelpPenerima,
-        alamat,
-        pelangganId,
-        jumlahKarung: Number(jumlahKarung),
-        isiKarung,
-        namaEkspedisi,
-        namaPengirim,
-      };
-      let saved: Pengiriman;
-      if (isEdit && initialData) {
-        await updatePengiriman(initialData, payload);
-        saved = {
-          ...initialData,
-          tanggal: payload.tanggal,
-          nama_penerima: payload.namaPenerima,
-          no_telp_penerima: payload.noTelpPenerima,
-          alamat: payload.alamat,
-          pelanggan_id: payload.pelangganId,
-          jumlah_karung: payload.jumlahKarung,
-          isi_karung: payload.isiKarung,
-          nama_ekspedisi: payload.namaEkspedisi,
-          nama_pengirim: payload.namaPengirim,
-        };
-      } else {
-        saved = await createPengiriman(payload);
-      }
-      onSaved(saved);
-    } catch (err: unknown) {
-      setError(friendlyError("menyimpan pengiriman", err));
-    } finally {
-      setSaving(false);
-    }
-  }
+  const f = usePengirimanForm({ initialData, prefillPelanggan, onSaved });
+  const [showRest, setShowRest] = useState(!f.namaPengirim);
+  // A receiver from the list already has a phone and address, a new one still needs them.
+  const showContact = showRest || !f.pelangganId;
+  const rest = [
+    f.tanggal === localDateStr() ? "Hari ini" : fmtDate(f.tanggal),
+    f.namaPengirim,
+    ...(showContact ? [] : [f.noTelpPenerima || "tanpa no. telp", f.alamat || "tanpa alamat"]),
+  ].filter(Boolean);
 
   return (
     <Modal
       open
-      title={isEdit ? "Edit Pengiriman" : "Pengiriman Baru"}
+      compact
+      closeOnBack
+      title={initialData ? "Edit Pengiriman" : "Pengiriman Baru"}
+      subtitle={initialData?.pengiriman_no}
       onClose={onClose}
       footer={
-        <div className="flex gap-2 w-full">
-          <Button variant="outline" className="flex-1" onClick={onClose}>
+        <>
+          <Button variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="pengiriman-form" className="flex-1" loading={saving}>
+          <Button type="submit" form="pengiriman-form" className="flex-1" loading={f.saving}>
             Simpan
           </Button>
-        </div>
+        </>
       }
     >
-      <form id="pengiriman-form" onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div
-            role="alert"
-            className="bg-aurum-danger-soft border border-aurum-danger/30 text-aurum-danger text-sm px-3 py-2"
-          >
-            {error}
-          </div>
+      <form
+        id="pengiriman-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          f.submit();
+        }}
+        className="space-y-4"
+      >
+        <PenerimaField
+          value={f.namaPenerima}
+          linked={!!f.pelangganId}
+          onType={f.typePenerima}
+          onPick={f.pickPenerima}
+        />
+        {showContact && (
+          <>
+            <label className="block">
+              <span className={fieldLabelClass}>No. telp penerima</span>
+              <input
+                type="tel"
+                value={f.noTelpPenerima ?? ""}
+                onChange={(e) => f.setNoTelpPenerima(e.target.value.toUpperCase())}
+                className={fieldInputClass}
+                placeholder="08xx-xxxx-xxxx"
+              />
+            </label>
+            <label className="block">
+              <span className={fieldLabelClass}>Alamat</span>
+              <textarea
+                value={f.alamat ?? ""}
+                onChange={(e) => f.setAlamat(e.target.value.toUpperCase())}
+                className={`${fieldInputClass} py-3`}
+                rows={2}
+                placeholder="Alamat lengkap penerima (opsional)"
+              />
+            </label>
+          </>
         )}
-
-        <div>
-          <label className={labelCls}>Tanggal</label>
+        <label className="block">
+          <span className={fieldLabelClass}>Ekspedisi</span>
           <input
-            type="date"
-            value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            className={inputCls}
+            type="text"
+            value={f.namaEkspedisi}
+            onChange={(e) => f.setNamaEkspedisi(e.target.value.toUpperCase())}
+            className={fieldInputClass}
+            placeholder="mis. JNE, J&T"
             required
           />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div ref={penerimaWrapperRef} className="relative">
-            <label className={labelCls}>Nama Penerima</label>
-            <input
-              type="text"
-              value={namaPenerima}
-              onChange={(e) => handleNamaPenerimaChange(e.target.value)}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-              className={inputCls}
-              placeholder="Nama penerima barang"
-              autoComplete="off"
-              required
-            />
-            {pelangganId && (
-              <p className="text-[11px] text-aurum-accent mt-1">✓ Terhubung ke daftar penerima</p>
-            )}
-
-            {showSuggestions && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-aurum-surface border border-aurum-border shadow-lg z-20 max-h-56 overflow-y-auto">
-                {suggestions.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handlePickPelanggan(p)}
-                    className="w-full text-left px-3 py-2.5 hover:bg-aurum-accent-soft border-b border-aurum-border last:border-0 transition"
-                  >
-                    <p className="text-sm font-medium text-aurum-text">{p.nama}</p>
-                    {(p.no_hp || p.ekspedisi_biasa) && (
-                      <p className="text-xs text-aurum-text-muted mt-0.5">
-                        {[p.no_hp, p.ekspedisi_biasa ? `biasa: ${p.ekspedisi_biasa}` : null]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    )}
-                    {p.alamat && (
-                      <p className="text-xs text-aurum-text-muted/70 mt-0.5 truncate">{p.alamat}</p>
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div>
-            <label className={labelCls}>No. Telp Penerima</label>
-            <input
-              type="tel"
-              value={noTelpPenerima ?? ""}
-              onChange={(e) => setNoTelpPenerima(e.target.value.toUpperCase())}
-              className={inputCls}
-              placeholder="08xx-xxxx-xxxx"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className={labelCls}>Alamat</label>
-          <textarea
-            value={alamat ?? ""}
-            onChange={(e) => setAlamat(e.target.value.toUpperCase())}
-            className={inputCls}
-            rows={2}
-            placeholder="Alamat lengkap penerima (opsional)"
+        </label>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-body text-base font-bold text-aurum-text">Jumlah karung</span>
+          <NumberStepper
+            label="karung"
+            min={1}
+            value={f.jumlahKarung}
+            onChange={f.setJumlahKarung}
           />
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>Jumlah Karung</label>
-            <NumberField
-              kind="integer"
-              min={1}
-              value={jumlahKarung}
-              onChange={setJumlahKarung}
-              className={inputCls}
-              placeholder="mis. 5"
-              required
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Nama Ekspedisi</label>
-            <input
-              type="text"
-              value={namaEkspedisi}
-              onChange={(e) => setNamaEkspedisi(e.target.value.toUpperCase())}
-              className={inputCls}
-              placeholder="mis. JNE, J&T"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className={labelCls}>Isi Karung</label>
+        <label className="block">
+          <span className={fieldLabelClass}>Isi karung</span>
           <textarea
-            value={isiKarung ?? ""}
-            onChange={(e) => setIsiKarung(e.target.value.toUpperCase())}
-            className={inputCls}
+            value={f.isiKarung ?? ""}
+            onChange={(e) => f.setIsiKarung(e.target.value.toUpperCase())}
+            className={`${fieldInputClass} py-3`}
             rows={2}
             placeholder="mis. Gamis dan mukena campur"
           />
-        </div>
+        </label>
 
-        <div>
-          <label className={labelCls}>Pengirim</label>
-          <div className="flex gap-2 flex-wrap">
-            {PENGIRIM_MODES.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setPengirimMode(mode)}
-                className={`px-3 py-1.5 text-xs font-semibold transition border ${
-                  pengirimMode === mode
-                    ? "bg-aurum-accent text-aurum-on-accent border-aurum-accent"
-                    : "border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent"
-                }`}
-              >
-                {mode === "MANUAL" ? "Manual" : mode}
-              </button>
-            ))}
-          </div>
-          {pengirimMode === "MANUAL" && (
-            <input
-              type="text"
-              value={namaPengirimManual}
-              onChange={(e) => setNamaPengirimManual(e.target.value.toUpperCase())}
-              className={`${inputCls} mt-2`}
-              placeholder="Nama yang mengirim barang"
-              required
+        {showRest ? (
+          <>
+            <label className="block">
+              <span className={fieldLabelClass}>Tanggal</span>
+              <input
+                type="date"
+                value={f.tanggal}
+                onChange={(e) => f.setTanggal(e.target.value)}
+                className={fieldInputClass}
+                required
+              />
+            </label>
+            <PengirimField
+              mode={f.pengirimMode}
+              onMode={f.setPengirimMode}
+              manual={f.pengirimManual}
+              onManual={f.setPengirimManual}
             />
-          )}
-          {pengirimMode !== "MANUAL" && (
-            <p className="text-[11px] text-aurum-text-muted/70 mt-1.5">
-              Logo {pengirimMode === "DEERA" ? "DEERA" : "MARYAM"} akan dipakai di surat jalan.
-            </p>
-          )}
-        </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowRest(true)}
+            className="w-full min-h-14 px-4 py-2 flex items-center justify-between gap-3 rounded-2xl bg-aurum-surface-raised font-body text-left"
+          >
+            <span className="min-w-0 text-sm font-semibold text-aurum-text-muted break-words">
+              {rest.join(", ")}
+            </span>
+            <span className="shrink-0 text-sm font-bold text-aurum-text underline underline-offset-4">
+              Ubah
+            </span>
+          </button>
+        )}
+        {f.error && (
+          <p
+            role="alert"
+            className="p-4 rounded-2xl bg-aurum-danger-soft font-body text-base text-aurum-danger"
+          >
+            {f.error}
+          </p>
+        )}
       </form>
     </Modal>
   );

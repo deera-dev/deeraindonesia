@@ -1,7 +1,6 @@
 import { useSearchDialog } from "@deera/shared/features/search/hooks";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter } from "../../../shared/testing/TestRouter";
 
@@ -25,8 +24,12 @@ const transfersState = { transfers: [] as unknown[], loading: false, reload: vi.
 const approveHook = vi.fn();
 const rejectHook = vi.fn();
 const deleteHook = vi.fn();
+const useTransfersMock = vi.fn(() => transfersState);
+vi.mock("@deera/shared/features/products/hooks", () => ({
+  useProducts: () => ({ products: [] }),
+}));
 vi.mock("@deera/shared/features/transfers/hooks", () => ({
-  useTransfers: () => transfersState,
+  useTransfers: (...a: unknown[]) => (useTransfersMock as any)(...a),
   usePendingTransferCount: () => pendingCountState.count,
   useApproveTransfer: () => approveHook,
   useRejectTransfer: () => rejectHook,
@@ -50,13 +53,11 @@ vi.mock("./TransferForm", () => ({
   },
 }));
 
-let lastCardProps = {};
 vi.mock("./TransferCard", () => ({
   default: (props) => {
-    lastCardProps = props;
     return (
       <div data-testid="transfer-card" data-no={props.transfer.transfer_no}>
-        <button onClick={() => props.onApprove(props.transfer)}>CardApprove</button>
+        <button onClick={() => props.onOpen(props.transfer)}>CardOpen</button>
         <button onClick={() => props.onReject(props.transfer)}>CardReject</button>
         <button onClick={() => props.onDelete(props.transfer)}>CardDelete</button>
         <button onClick={() => props.onEdit(props.transfer)}>CardEdit</button>
@@ -76,11 +77,9 @@ vi.mock("./SuratJalan", () => ({
   ),
 }));
 
-let lastConfirmProps = null;
 vi.mock("./ConfirmModal", () => ({
   default: (props) => {
     if (!props.type) return null;
-    lastConfirmProps = props;
     return (
       <div data-testid="confirm-modal" data-type={props.type}>
         <button onClick={() => props.onConfirm({ reason: "alasan" })}>ConfirmOK</button>
@@ -116,8 +115,6 @@ beforeEach(() => {
   toastErrorMock.mockReset();
   pendingCountState.count = 0;
   lastFormProps = null;
-  lastCardProps = {};
-  lastConfirmProps = null;
 });
 
 describe("TransferPage", () => {
@@ -129,8 +126,8 @@ describe("TransferPage", () => {
 
   it("menampilkan pesan kosong dan tombol buat pertama saat transfers empty", () => {
     render(<TransferPage />);
-    expect(screen.getByText(/belum ada transfer/i)).toBeInTheDocument();
-    expect(screen.getByText(/buat transfer pertama/i)).toBeInTheDocument();
+    expect(screen.getByText(/tidak ada transfer yang menunggu/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat transfer" })).toBeInTheDocument();
   });
 
   it("menampilkan TransferCard untuk setiap transfer", () => {
@@ -177,15 +174,27 @@ describe("TransferPage", () => {
     expect(screen.queryByTestId("surat-jalan")).not.toBeInTheDocument();
   });
 
-  it("CardApprove → ConfirmModal type=approve, ConfirmOK memanggil approveHook + reload", async () => {
+  it("Setujui: isi lengkap terbuka dulu, baru approveHook + reload", async () => {
     transfersState.transfers = [makeTransfer()];
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("CardApprove"));
-    expect(screen.getByTestId("confirm-modal").dataset.type).toBe("approve");
-    await userEvent.click(screen.getByText("ConfirmOK"));
-    await waitFor(() => expect(approveHook).toHaveBeenCalled());
+    await userEvent.click(screen.getByText("CardOpen"));
+    expect(approveHook).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toHaveTextContent("D-01-OSKMidi: Hitam 5");
+    await userEvent.click(screen.getByRole("button", { name: "Setujui 5 pcs" }));
+    await waitFor(() => expect(approveHook).toHaveBeenCalledTimes(1));
+    expect(approveHook).toHaveBeenCalledWith(transfersState.transfers[0]);
     expect(transfersState.reload).toHaveBeenCalled();
     expect(toastSuccessMock).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("menutup isi transfer tidak menyetujui apa pun", async () => {
+    transfersState.transfers = [makeTransfer()];
+    render(<TransferPage />);
+    await userEvent.click(screen.getByText("CardOpen"));
+    await userEvent.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(approveHook).not.toHaveBeenCalled();
   });
 
   it("CardReject → ConfirmModal type=reject, ConfirmOK memanggil rejectHook dengan reason", async () => {
@@ -210,7 +219,7 @@ describe("TransferPage", () => {
   it("ConfirmCancel menutup ConfirmModal", async () => {
     transfersState.transfers = [makeTransfer()];
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("CardApprove"));
+    await userEvent.click(screen.getByText("CardReject"));
     await userEvent.click(screen.getByText("ConfirmCancel"));
     expect(screen.queryByTestId("confirm-modal")).not.toBeInTheDocument();
   });
@@ -276,27 +285,36 @@ describe("TransferPage", () => {
     approveHook.mockRejectedValue(new Error("jaringan error"));
     transfersState.transfers = [makeTransfer()];
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("CardApprove"));
-    await userEvent.click(screen.getByText("ConfirmOK"));
+    await userEvent.click(screen.getByText("CardOpen"));
+    await userEvent.click(screen.getByRole("button", { name: "Setujui 5 pcs" }));
     await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith("jaringan error"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("tab status diubah saat klik tab", async () => {
+  it("Menunggu selalu lengkap tanpa batas tanggal; tanggal hanya di Disetujui dan Ditolak", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Disetujui"));
-    expect(screen.getByText("Disetujui")).toBeInTheDocument();
+    expect(useTransfersMock).toHaveBeenLastCalledWith("pending", null, null);
+    expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Disetujui" }));
+    expect(screen.getByRole("group", { name: "Periode" })).toBeInTheDocument();
+    const [status, from, to] = useTransfersMock.mock.lastCall as unknown as string[];
+    expect(status).toBe("approved");
+    expect(from).toMatch(/-01$/);
+    expect(to! >= from!).toBe(true);
   });
 
-  it("date preset custom: menampilkan input tanggal", async () => {
+  it("Pilih tanggal menampilkan input tanggal", async () => {
     render(<TransferPage />);
-    await userEvent.click(screen.getByText("Custom"));
-    expect(screen.getAllByDisplayValue("")[0]).toHaveAttribute("type", "date");
+    await userEvent.click(screen.getByRole("tab", { name: "Ditolak" }));
+    await userEvent.click(screen.getByText("Pilih tanggal"));
+    expect(screen.getByLabelText("Dari")).toHaveAttribute("type", "date");
+    expect(screen.getByLabelText("Sampai")).toHaveAttribute("type", "date");
   });
 
   it("judul Transfer Stok tanpa tab Pengiriman (sudah jadi halaman Kirim ke Ekspedisi)", () => {
     render(<TransferPage />);
     expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
-    expect(screen.getByText("Belum ada transfer")).toBeInTheDocument();
+    expect(screen.getByText("Tidak ada transfer yang menunggu.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pengiriman" })).not.toBeInTheDocument();
   });
 
@@ -318,7 +336,23 @@ describe("hasil pencarian segalanya", () => {
     );
     render(<TransferPage />, { wrapper: TestRouter });
     expect(screen.getAllByDisplayValue("2026-12-22")).toHaveLength(2);
+    expect(useTransfersMock).toHaveBeenLastCalledWith("approved", "2026-12-22", "2026-12-22");
     act(() => result.current.setTarget({ page: "/stok/transfer", create: true }));
     expect(screen.getByTestId("transfer-form")).toBeInTheDocument();
+  });
+
+  it("Buka transfer dari Persiapan Pasar langsung menampilkan isinya", () => {
+    transfersState.transfers = [makeTransfer({ id: "t9" })];
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/stok/transfer", tab: "pending", open: "t9" }));
+    render(<TransferPage />, { wrapper: TestRouter });
+    expect(screen.getByRole("dialog", { name: "Gudang → Cideng" })).toBeInTheDocument();
+  });
+
+  it("status tanpa tanggal menampilkan semuanya", () => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/stok/transfer", tab: "rejected" }));
+    render(<TransferPage />, { wrapper: TestRouter });
+    expect(useTransfersMock).toHaveBeenLastCalledWith("rejected", null, null);
   });
 });

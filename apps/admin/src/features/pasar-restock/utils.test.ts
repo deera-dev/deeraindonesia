@@ -5,11 +5,17 @@ import {
   isProdukBaru,
   marketLabel,
   PRODUK_BARU_DAYS,
+  pickAll,
+  pickLines,
   RESTOCK_SORTS,
+  restockAlerts,
   restockItemKey,
+  restockPicks,
   restockSortLabel,
   restockTransferQty,
   sortRestockList,
+  togglePick,
+  toggleProduct,
 } from "./utils";
 
 describe("getDefaultTargetMarket", () => {
@@ -101,8 +107,8 @@ describe("isProdukBaru", () => {
 });
 
 describe("restockSortLabel", () => {
-  it("urgensi -> Urgensi, selain itu -> Terbaru", () => {
-    expect(restockSortLabel("urgensi")).toBe("Urgensi");
+  it("urgensi -> Mendesak, selain itu -> Terbaru", () => {
+    expect(restockSortLabel("urgensi")).toBe("Mendesak");
     expect(restockSortLabel("terbaru")).toBe("Terbaru");
     expect(restockSortLabel(undefined as never)).toBe("Terbaru");
   });
@@ -153,5 +159,54 @@ describe("sortRestockList", () => {
   it("list kosong/undefined -> [] , tidak crash", () => {
     expect(sortRestockList([])).toEqual([]);
     expect(sortRestockList(undefined)).toEqual([]);
+  });
+});
+
+describe("choosing what to bring, per product", () => {
+  const d = (o = {}) => ({
+    size: "Midi",
+    warna: "HITAM",
+    butuh: 2,
+    gudangQty: 9,
+    marketQty: 0,
+    menipis: true,
+    hampirHabis: false,
+    total: 9,
+    ...o,
+  });
+  const card = {
+    kode: "D-01-OSK",
+    details: [d(), d({ warna: "NAVY", gudangQty: 1 }), d({ warna: "BIRU", gudangQty: 0 })],
+  };
+  const hitam = { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 };
+  const navy = { kode: "D-01-OSK", size: "Midi", warna: "NAVY", qty: 1 };
+
+  it("brings every color Gudang has, capped to its stock", () => {
+    expect(restockPicks(card)).toEqual([hitam, navy]);
+    expect([...pickAll([card]).values()]).toEqual([hitam, navy]);
+  });
+
+  it("one tap adds the product, the next tap takes it all out", () => {
+    const added = toggleProduct(new Map(), card);
+    expect([...added.values()]).toEqual([hitam, navy]);
+    expect(toggleProduct(added, card).size).toBe(0);
+    expect(toggleProduct(togglePick(added, navy), card).size).toBe(0);
+  });
+
+  it("keeps sizes apart and names only the first colors", () => {
+    const picks = ["A", "B", "C", "D"].map((warna) => ({ ...hitam, warna }));
+    expect(pickLines([...picks, { ...navy, size: "Gamis" }])).toEqual([
+      { size: "Midi", text: "A 2, B 2, C 2, +1 warna" },
+      { size: "Gamis", text: "Navy 1" },
+    ]);
+  });
+
+  it("warns about short stock, almost sold out colors and open transfers", () => {
+    expect(
+      restockAlerts({
+        ...card,
+        details: [...card.details, d({ warna: "UNGU", hampirHabis: true, pendingQty: 3 })],
+      }),
+    ).toEqual({ short: ["Navy 1 dari 2"], almostGone: ["Ungu"], pendingQty: 3 });
   });
 });

@@ -10,6 +10,7 @@ export interface ProductFilter {
   hppMin: string;
   hppMax: string;
   belumKePasar: string;
+  foto: string;
   sort: string;
   statusProduk: string;
 }
@@ -26,6 +27,7 @@ export const DEFAULT_PRODUCT_FILTER: ProductFilter = {
   // "semua" | "cideng" | "tegalgubug" -- filter kode yg BELUM PERNAH
   // dibawa ke pasar itu (lihat `belumKePasarMap`, get_kode_belum_ke_pasar).
   belumKePasar: "semua",
+  foto: "semua",
   sort: "terbaru",
   statusProduk: "aktif",
 };
@@ -38,6 +40,7 @@ interface ProductFilterState {
   closeModal: () => void;
   setDraft: (patch: Partial<ProductFilter>) => void;
   applyDraft: () => void;
+  patchApplied: (patch: Partial<ProductFilter>) => void;
   resetAll: () => void;
 }
 
@@ -52,6 +55,9 @@ export const useProductFilterStore = create<ProductFilterState>((set) => ({
   setDraft: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
 
   applyDraft: () => set((s) => ({ applied: { ...s.draft }, isModalOpen: false })),
+
+  patchApplied: (patch) =>
+    set((s) => ({ applied: { ...s.applied, ...patch }, draft: { ...s.applied, ...patch } })),
 
   resetAll: () =>
     set({

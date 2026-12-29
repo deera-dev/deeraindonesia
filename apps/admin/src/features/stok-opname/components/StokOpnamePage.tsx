@@ -1,512 +1,245 @@
-import { OneLineChips, OverflowMenu, PageHeader } from "@deera/shared/components/aurum";
+import {
+  ConfirmDialog,
+  EmptyState,
+  GroupLabel,
+  OverflowMenu,
+  PageHeader,
+  RowList,
+} from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
-import { useProducts } from "@deera/shared/features/products/hooks";
+import type { Product } from "@deera/shared/features/products/schema";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import { PindahStokLokasiModal } from "../../pindah-stok-lokasi";
-import {
-  useBukuPotonganInfo,
-  useCheckStokSemua,
-  useJahitDikerjakan,
-  usePlanOpnameOverflow,
-  useSaveStokOpname,
-  useStokOpnameSession,
-  useStokWarnaAll,
-} from "../hooks";
-import type { ChangedMap, LocKey } from "../schema";
-import {
-  applyOverflowPlan,
-  blockingOver,
-  buildOverflowChanges,
-  bukuCompare,
-  bukuSummary,
-  changedToFullRows,
-  dikerjakanKey,
-  fillMissingStokRows,
-  isRiskyUncounted,
-  LOC_TABS,
-  locLabelOf,
-  pendingWarnaPcs,
-  productLocTotal,
-  productStatus,
-  sortProductsTerbaru,
-  sortRows,
-} from "../utils";
+import { useStokOpnameSession } from "../hooks";
+import type { LocKey } from "../schema";
+import { useCountList } from "../useCountList";
+import { useOpnameSubmit } from "../useOpnameSubmit";
+import { type CountFilter, locLabelOf } from "../utils";
 import AllLocCountSheet from "./AllLocCountSheet";
-import JadwalTab from "./JadwalTab";
+import CountRow from "./CountRow";
+import CountToolbar from "./CountToolbar";
+import LocationSheet, { LocationList } from "./LocationSheet";
 import OverflowConfirm from "./OverflowConfirm";
 import ProductCountSheet from "./ProductCountSheet";
 import RiwayatSelisihModal from "./RiwayatSelisihModal";
 
-const FILTERS: Array<[string, string]> = [
-  ["semua", "Semua"],
-  ["belum", "Belum"],
-  ["sudah", "Sudah"],
-  ["beda", "Beda buku"],
-  ["beresiko", "⚠ Ada stok, belum dihitung"],
-];
-
-const STATUS_UI: Record<"belum" | "sudah", [string, string]> = {
-  belum: ["Belum dihitung", "bg-slate-600 text-white"],
-  sudah: ["✓ Sudah dihitung", "bg-aurum-success text-white"],
+const EMPTY_MESSAGE: Record<CountFilter, string> = {
+  belum: "Semua kode di sini sudah dihitung.",
+  beda: "Semua kode cocok dengan buku potongan.",
+  tempo: "Tidak ada kode yang jatuh tempo dihitung ulang di lokasi ini.",
+  sudah: "Belum ada yang dihitung.",
+  semua: "Belum ada produk.",
 };
-
-interface ConfirmAsk {
-  take: number;
-  resolve: (ok: boolean) => void;
-}
 
 export default function StokOpnamePage() {
   const navigate = useNavigate();
-  const { products, loading: prodLoading } = useProducts();
-  const { stokRows, loading: stokLoading } = useStokWarnaAll();
-  const { rows: dikerjakanRows } = useJahitDikerjakan();
-  const buku = useBukuPotonganInfo();
-  const saveStokOpname = useSaveStokOpname();
-  const planOverflow = usePlanOpnameOverflow();
-  const checkSemua = useCheckStokSemua();
-  const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
   const { loc, counted, setLoc, markCounted, resetCounted } = useStokOpnameSession();
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("semua");
+  const [filter, setFilter] = useState<CountFilter>("belum");
   const [openKode, setOpenKode] = useState<string | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [showPindahStok, setShowPindahStok] = useState(false);
-  const [view, setView] = useState<"hitung" | "jadwal">("hitung");
-  const [riwayatSelisih, setRiwayatSelisih] = useState<{
-    kode: string;
-    selisih: number;
-  } | null>(null);
+  const [dialog, setDialog] = useState<"reset" | "pindah" | "lokasi" | null>(null);
+  const [history, setHistory] = useState<{ kode: string; selisih: number } | null>(null);
 
-  useSearchTarget("/stok/hitung", ({ tab }) => {
-    if (tab === "pindah") setShowPindahStok(true);
+  useSearchTarget("/stok/hitung", ({ tab, open }) => {
+    if (tab === "pindah") setDialog("pindah");
     if (tab !== "jadwal") return;
-    if (!loc || loc === "semua") setLoc("gudang");
-    setView("jadwal");
+    if (open) setLoc(open);
+    else if (!loc || loc === "semua") setLoc("gudang");
+    setFilter("tempo");
   });
 
-  const locTotals = useMemo(() => {
-    const t: Record<string, number> = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
-    for (const r of stokRows)
-      for (const k of Object.keys(t)) t[k] = (t[k] ?? 0) + (r[k as LocKey] ?? 0);
-    return { ...t, semua: t.gudang! + t.cideng! + t.tegalgubug! + t.ngorder! };
-  }, [stokRows]);
+  const list = useCountList({ loc, counted, filter, search, openKode });
+  const { ordered, withStock, empty, openProduct, nextKode, rowsOf, locTotals } = list;
+  const isSplit = filter === "belum" && withStock.length > 0 && empty.length > 0;
+  const q = search.trim();
 
-  const stokByKode = useMemo(() => {
-    const map: Record<string, typeof stokRows> = {};
-    for (const row of stokRows) (map[row.kode] ??= []).push(row);
-    for (const p of products ?? []) map[p.kode] = fillMissingStokRows(p, map[p.kode] ?? []);
-    for (const kode of Object.keys(map)) map[kode] = sortRows(map[kode]!);
-    return map;
-  }, [stokRows, products]);
-  const allStokRows = useMemo(() => Object.values(stokByKode).flat(), [stokByKode]);
-
-  const dikerjakanMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const r of dikerjakanRows) map[dikerjakanKey(r.kode, r.size)] = r.total_dikerjakan;
-    return map;
-  }, [dikerjakanRows]);
-
-  const locCounted = (loc && counted[loc]) || {};
-  const sorted = useMemo(() => sortProductsTerbaru(products ?? []), [products]);
-  const q = search.trim().toLowerCase();
-  const visible = sorted.filter((p) => {
-    if (q && !p.kode.toLowerCase().includes(q) && !(p.bahan ?? "").toLowerCase().includes(q))
-      return false;
-    const st = productStatus(!!locCounted[p.kode]);
-    if (filter === "beda") return bukuCompare(buku, p.kode, stokByKode[p.kode] ?? [])?.selisih;
-    if (filter === "beresiko")
-      return isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc ?? "");
-    return filter === "semua" || st === filter;
+  const submit = useOpnameSubmit({
+    loc,
+    kode: openKode,
+    stokRows: list.allStokRows,
+    markCounted,
+    onHistory: setHistory,
   });
-  const doneCount = sorted.filter((p) => locCounted[p.kode]).length;
-  const riskyCount = useMemo(
-    () =>
-      loc
-        ? sorted.filter((p) => isRiskyUncounted(p.kode, locCounted, stokByKode[p.kode] ?? [], loc))
-            .length
-        : 0,
-    [sorted, locCounted, stokByKode, loc],
+
+  function pickLocation(next: string) {
+    setLoc(next);
+    setDialog(null);
+    if (next === "semua" && filter === "tempo") setFilter("belum");
+  }
+
+  async function startOver() {
+    setDialog(null);
+    try {
+      await resetCounted(loc as string);
+    } catch (err) {
+      toast.error(friendlyError("mengulang sesi hitung", err));
+    }
+  }
+
+  const renderRows = (rows: Product[]) => (
+    <RowList>
+      {rows.map((p) => (
+        <CountRow
+          key={p.kode}
+          product={p}
+          rows={rowsOf(p.kode)}
+          loc={loc as string}
+          buku={list.buku}
+          due={filter === "tempo" ? list.due.get(p.kode) : undefined}
+          done={filter !== "tempo" && !!list.locCounted[p.kode]}
+          busy={submit.matching.includes(p.kode)}
+          onOpen={() => setOpenKode(p.kode)}
+          onMatch={loc === "semua" ? undefined : () => submit.confirmMatch(p.kode)}
+        />
+      ))}
+    </RowList>
   );
-  const loading = prodLoading || stokLoading;
-  const showHitung = view === "hitung" || loc === "semua";
-
-  const openProduct = openKode ? sorted.find((p) => p.kode === openKode) : null;
-  const nextKode = openKode
-    ? sorted.find(
-        (p) => p.kode !== openKode && !locCounted[p.kode] && visible.some((v) => v.kode === p.kode),
-      )?.kode
-    : null;
-
-  function previewOverflow(changed: ChangedMap) {
-    const changes = buildOverflowChanges(changed, allStokRows, loc as LocKey);
-    // Ngorder = stok tersendiri, sama seperti Gudang — tidak pernah
-    // otomatis mengambil dari lokasi lain.
-    if (loc === "gudang" || loc === "ngorder" || changes.length === 0) {
-      return Promise.resolve({ overflow: false, sizes: [] });
-    }
-    return planOverflow({ kode: openKode as string, loc: loc as string, changes });
-  }
-
-  // Stok Opname adalah kebenaran lapangan — TIDAK PERNAH diblokir oleh
-  // perbandingan ke produksi/buku potongan (itu angka turunan, bisa saja
-  // belum lengkap/salah input, sedangkan hasil hitung fisik admin adalah
-  // sumber kebenaran). Kalau hasilnya "melebihi produksi", itu sinyal utk
-  // admin cek data produksi/buku potongan — bukan alasan menolak simpan.
-  async function handleSubmitSemua({ changed }: { changed: ChangedMap }) {
-    try {
-      if (Object.keys(changed).length > 0) {
-        const chk = await checkSemua({
-          kode: openKode as string,
-          rows: changedToFullRows(changed, allStokRows),
-        });
-        const over = blockingOver(chk?.over, changed, allStokRows);
-        if (over.length > 0) {
-          const o = over[0]!;
-          toast.error(
-            `Perhatian: ${o.size} stok ${o.total_after} + terjual ${o.sold} melebihi produksi ${o.produced} (lebih ${o.excess}). Tetap disimpan — cek data produksi/buku potongan.`,
-          );
-        }
-        await saveStokOpname({ changed, stokRows: allStokRows });
-      }
-      await markCounted("semua", openKode as string, 0);
-      toast.success(`${openKode} tersimpan (semua lokasi)`);
-      setOpenKode(null);
-    } catch (err) {
-      toast.error(friendlyError("menyimpan hitungan", err));
-    }
-  }
-
-  async function handleSubmit({
-    changed: changedInput,
-    selisih,
-    next,
-  }: {
-    changed: ChangedMap;
-    selisih: number;
-    next: boolean;
-  }) {
-    try {
-      let changed = changedInput;
-      const plan = await previewOverflow(changed);
-      if (plan.overflow) {
-        const take = plan.sizes.reduce((s, z) => s + Number(z.take_total || 0), 0);
-        const ok = await new Promise<boolean>((resolve) => setConfirmAsk({ take, resolve }));
-        setConfirmAsk(null);
-        if (!ok) return;
-        changed = applyOverflowPlan(changed, plan, allStokRows, openKode as string);
-        toast.success(`Stok gudang ${openKode} dikurangi ${take} pcs (melebihi produksi)`);
-      }
-      if ((loc === "gudang" || loc === "ngorder") && Object.keys(changed).length > 0) {
-        const chk = await checkSemua({
-          kode: openKode as string,
-          rows: changedToFullRows(changed, allStokRows),
-        });
-        const over = blockingOver(chk?.over, changed, allStokRows);
-        if (over.length > 0) {
-          const o = over[0]!;
-          toast.error(
-            `Perhatian: ${o.size} stok ${o.total_after} + terjual ${o.sold} melebihi produksi ${o.produced} (lebih ${o.excess}). Tetap disimpan — cek data produksi/buku potongan.`,
-          );
-        }
-      }
-      if (Object.keys(changed).length > 0) {
-        await saveStokOpname({ changed, stokRows: allStokRows });
-      }
-      await markCounted(loc as string, openKode as string, selisih);
-      toast.success(
-        `${openKode} tersimpan${selisih ? ` (stok ${selisih > 0 ? "+" : ""}${selisih})` : ""}`,
-      );
-      if (selisih) {
-        setRiwayatSelisih({
-          kode: openKode as string,
-          selisih,
-        });
-      }
-      setOpenKode(next && nextKode ? nextKode : null);
-    } catch (err) {
-      toast.error(friendlyError("menyimpan hitungan", err));
-    }
-  }
 
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader
-          title="Hitung Stok"
-          menu={
-            <OverflowMenu
-              items={[
-                ...(loc && loc !== "semua"
-                  ? [
-                      {
-                        key: "jadwal",
-                        label: view === "hitung" ? "Jadwal Hitung Stok" : "Kembali ke hitung",
-                        onClick: () => setView(view === "hitung" ? "jadwal" : "hitung"),
-                      },
-                    ]
-                  : []),
-                {
-                  key: "cocokkan",
-                  label: "Cocokkan stok semua produk",
-                  onClick: () => navigate({ to: "/stok/cocokkan/massal" }),
-                },
-                {
-                  key: "pindah",
-                  label: "Pindahkan stok lokasi",
-                  onClick: () => setShowPindahStok(true),
-                },
-              ]}
-            />
-          }
-        />
-        <GroupChips />
-
-        <div className="border-t border-aurum-border px-4 py-2">
-          <select
-            aria-label="Lokasi"
-            value={loc ?? ""}
-            onChange={(e) => setLoc(e.target.value)}
-            className="w-full bg-aurum-surface border border-aurum-border px-3 py-2 text-sm font-bold text-aurum-text focus:outline-none focus:border-aurum-accent"
-          >
-            <option value="" disabled>
-              Pilih lokasi
-            </option>
-            {LOC_TABS.map((l) => (
-              <option key={l.key} value={l.key} data-testid={`total-${l.key}`}>
-                {l.label} ·{" "}
-                {((locTotals as Record<string, number>)[l.key] ?? 0).toLocaleString("id-ID")} pcs
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {loc && (
-          <div className="border-t border-aurum-border px-4 py-1.5 space-y-1.5">
-            <div className="h-1 bg-aurum-border" aria-hidden>
-              <div
-                className="h-full bg-aurum-accent transition-all"
-                style={{ width: `${sorted.length ? (doneCount / sorted.length) * 100 : 0}%` }}
-              />
-            </div>
-            {riskyCount > 0 && filter !== "beresiko" && (
-              <button
-                onClick={() => setFilter("beresiko")}
-                className="w-full text-left px-2.5 py-1.5 text-[11px] font-semibold text-aurum-warning bg-aurum-warning/10 border border-aurum-warning/30 hover:bg-aurum-warning/20 transition"
-              >
-                ⚠ {riskyCount} produk tercatat masih ada stok di {locLabelOf(loc)} tapi belum
-                dihitung sesi ini — kemungkinan fisiknya sudah tidak ada. Tap untuk cek.
-              </button>
-            )}
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode atau bahan..."
-              className="w-full md:max-w-md bg-aurum-bg border border-aurum-border px-3 py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
-            />
-            <div className="flex items-center gap-2">
-              <div className="flex-1 min-w-0">
-                <OneLineChips
-                  mode="pressed"
-                  label="Tampilkan"
-                  value={filter}
-                  onChange={setFilter}
-                  items={FILTERS.map(([key, label]) => ({
-                    value: key,
-                    label,
-                    count: key === "beresiko" ? riskyCount : undefined,
-                  }))}
-                />
-              </div>
-              {doneCount > 0 &&
-                (confirmReset ? (
-                  <span className="text-[11px] text-aurum-text flex items-center gap-1.5 flex-shrink-0 whitespace-nowrap">
-                    Reset penanda {locLabelOf(loc)}?
-                    <button
-                      className="underline font-bold text-aurum-danger"
-                      onClick={async () => {
-                        setConfirmReset(false);
-                        try {
-                          await resetCounted(loc);
-                        } catch (err) {
-                          toast.error(friendlyError("mengulang sesi hitung", err));
-                        }
-                      }}
-                    >
-                      Ya
-                    </button>
-                    <button className="underline" onClick={() => setConfirmReset(false)}>
-                      Batal
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => setConfirmReset(true)}
-                    className="flex-shrink-0 text-[11px] underline text-aurum-text-muted whitespace-nowrap"
-                  >
-                    Mulai sesi baru
-                  </button>
-                ))}
-            </div>
-          </div>
-        )}
-      </header>
-
-      <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
-        {!loc && <p className="text-center text-sm text-aurum-text-muted py-12">Pilih lokasi.</p>}
-
-        {loc && loc !== "semua" && view === "jadwal" && (
-          <JadwalTab
-            products={sorted}
-            loc={loc}
-            onPilihKode={(kode) => {
-              setOpenKode(kode);
-              setView("hitung");
-            }}
+      <PageHeader
+        title="Hitung Stok"
+        menu={
+          <OverflowMenu
+            items={[
+              ...(loc && list.counts.sudah > 0
+                ? [
+                    {
+                      key: "reset",
+                      label: "Mulai sesi baru",
+                      onClick: () => setDialog("reset"),
+                    },
+                  ]
+                : []),
+              {
+                key: "cocokkan",
+                label: "Cocokkan stok semua produk",
+                onClick: () => navigate({ to: "/stok/cocokkan/massal" }),
+              },
+              {
+                key: "pindah",
+                label: "Pindahkan stok lokasi",
+                onClick: () => setDialog("pindah"),
+              },
+            ]}
           />
-        )}
+        }
+      />
+      <GroupChips />
 
-        {loc && showHitung && loading && (
-          <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
-        )}
-        {loc && showHitung && !loading && visible.length === 0 && (
-          <p className="text-center text-sm text-aurum-text-muted/70 py-12">
-            {q ? `Tidak ada produk "${search}"` : "Tidak ada produk di filter ini"}
-          </p>
-        )}
-
-        {loc && showHitung && !loading && (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
-            {visible.map((p) => {
-              const rows = stokByKode[p.kode] ?? [];
-              const c = locCounted[p.kode];
-              const st = productStatus(!!c);
-              const pend = pendingWarnaPcs(rows, loc as LocKey);
-              const berisiko = isRiskyUncounted(p.kode, locCounted, rows, loc);
-              const buk = bukuCompare(buku, p.kode, rows);
-              return (
-                <li key={p.kode}>
-                  <button
-                    onClick={() => setOpenKode(p.kode)}
-                    className={`w-full h-full flex flex-col overflow-hidden bg-aurum-surface border-2 text-left transition ${
-                      berisiko
-                        ? "border-aurum-warning/60 hover:border-aurum-warning"
-                        : "border-aurum-border hover:border-aurum-accent"
-                    }`}
-                  >
-                    <div className="relative aspect-square bg-aurum-surface-raised overflow-hidden">
-                      {p.image ? (
-                        <img
-                          src={cldUrl(p.image, { width: 320 })}
-                          alt={p.kode}
-                          loading="lazy"
-                          className="object-cover w-full h-full"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-aurum-text-muted/70 text-3xl">
-                          —
-                        </div>
-                      )}
-                      <span
-                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 text-[11px] font-semibold shadow ${STATUS_UI[st][1]}`}
-                      >
-                        {STATUS_UI[st][0]}
-                      </span>
-                      {berisiko && (
-                        <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-aurum-warning text-white flex items-center justify-center text-sm font-bold shadow">
-                          ⚠
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-2.5 flex-1 flex flex-col gap-1">
-                      <p className="font-mono text-base font-bold text-aurum-text leading-tight">
-                        {p.kode}
-                      </p>
-                      <p className="text-sm font-bold tabular-nums text-aurum-text">
-                        stok {productLocTotal(rows, loc)} pcs
-                      </p>
-                      {bukuSummary(buku, p.kode) && (
-                        <p className="text-[11px] text-aurum-text-muted">
-                          📒 Buku potongan: seharusnya {bukuSummary(buku, p.kode)?.seharusnya} pcs
-                        </p>
-                      )}
-                      {buk && (
-                        <p
-                          className={`text-[11px] font-semibold ${
-                            buk.selisih === 0 ? "text-aurum-success" : "text-aurum-warning"
-                          }`}
-                        >
-                          {buk.selisih === 0
-                            ? "✓ cocok buku"
-                            : `⚠ beda buku ${buk.selisih > 0 ? "+" : ""}${buk.selisih}`}
-                        </p>
-                      )}
-                      {pend > 0 && (
-                        <p className="text-[11px] text-aurum-danger font-bold">
-                          ⚠ {pend} pcs belum masukin warna
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      {!loc ? (
+        <section className="px-4 py-4 md:px-8 max-w-xl space-y-3">
+          <h2 className="font-body text-base font-extrabold">Hitung di mana?</h2>
+          <LocationList value={null} totals={locTotals} onPick={pickLocation} />
+        </section>
+      ) : (
+        <>
+          <CountToolbar
+            loc={loc}
+            total={list.total}
+            counts={list.counts}
+            search={search}
+            onSearch={setSearch}
+            filter={filter}
+            onFilter={setFilter}
+            onLocation={() => setDialog("lokasi")}
+          />
+          <div className="px-4 py-2 md:px-8 xl:px-10 2xl:px-12">
+            {list.loading ? (
+              <p className="py-10 text-center font-body text-sm text-aurum-text-muted">
+                Memuat data...
+              </p>
+            ) : ordered.length === 0 ? (
+              <EmptyState
+                message={
+                  q && list.foundAny
+                    ? `"${search}" ada, tapi bukan di pilihan ini.`
+                    : q
+                      ? `Tidak ada produk "${search}"`
+                      : EMPTY_MESSAGE[filter]
+                }
+                action={
+                  q && list.foundAny
+                    ? { label: "Cari di semua kode", onClick: () => setFilter("semua") }
+                    : undefined
+                }
+              />
+            ) : isSplit ? (
+              <>
+                <GroupLabel aside={withStock.length}>Masih ada stok di catatan</GroupLabel>
+                {renderRows(withStock)}
+                <GroupLabel aside={empty.length}>Kosong di catatan</GroupLabel>
+                {renderRows(empty)}
+              </>
+            ) : (
+              renderRows(ordered)
+            )}
+          </div>
+        </>
+      )}
 
       {openProduct && loc === "semua" && (
         <AllLocCountSheet
           key={`${openProduct.kode}-semua`}
           product={openProduct}
-          rows={stokByKode[openProduct.kode] ?? []}
+          rows={rowsOf(openProduct.kode)}
           onClose={() => setOpenKode(null)}
-          onCheck={(rows) => checkSemua({ kode: openKode as string, rows })}
-          onSubmit={handleSubmitSemua}
+          onCheck={(rows) => submit.checkSemua({ kode: openProduct.kode, rows })}
+          onSubmit={async ({ changed }) => {
+            if (await submit.submitAllLocations(changed)) setOpenKode(null);
+          }}
         />
       )}
       {openProduct && loc && loc !== "semua" && (
         <ProductCountSheet
           key={`${openProduct.kode}-${loc}`}
           product={openProduct}
-          rows={stokByKode[openProduct.kode] ?? []}
+          rows={rowsOf(openProduct.kode)}
           loc={loc as LocKey}
-          dikerjakanMap={dikerjakanMap}
-          buku={buku}
+          dikerjakanMap={list.dikerjakanMap}
+          buku={list.buku}
           hasNext={!!nextKode}
           onClose={() => setOpenKode(null)}
-          onSubmit={handleSubmit}
-          onPreviewOverflow={previewOverflow}
+          onSubmit={async ({ changed, selisih, next }) => {
+            if (await submit.submitCount(changed, selisih)) setOpenKode(next ? nextKode : null);
+          }}
+          onPreviewOverflow={submit.previewOverflow}
         />
       )}
-      {showPindahStok && (
-        <PindahStokLokasiModal
-          onClose={() => setShowPindahStok(false)}
-          onDone={() => setShowPindahStok(false)}
+      {dialog === "lokasi" && (
+        <LocationSheet
+          value={loc}
+          totals={locTotals}
+          onPick={pickLocation}
+          onClose={() => setDialog(null)}
         />
       )}
-      {confirmAsk && (
+      {dialog === "pindah" && (
+        <PindahStokLokasiModal onClose={() => setDialog(null)} onDone={() => setDialog(null)} />
+      )}
+      <ConfirmDialog
+        open={dialog === "reset"}
+        title="Mulai sesi baru?"
+        message={`Tanda sudah dihitung di ${locLabelOf(loc ?? "")} dihapus. Stok tidak berubah.`}
+        confirmLabel="Ya, mulai baru"
+        onConfirm={startOver}
+        onCancel={() => setDialog(null)}
+      />
+      {submit.confirmAsk && (
         <OverflowConfirm
           kode={openKode as string}
-          take={confirmAsk.take}
-          onConfirm={() => confirmAsk.resolve(true)}
-          onCancel={() => confirmAsk.resolve(false)}
+          take={submit.confirmAsk.take}
+          onConfirm={() => submit.confirmAsk?.resolve(true)}
+          onCancel={() => submit.confirmAsk?.resolve(false)}
         />
       )}
-      {riwayatSelisih && (
-        <RiwayatSelisihModal
-          kode={riwayatSelisih.kode}
-          selisih={riwayatSelisih.selisih}
-          onClose={() => setRiwayatSelisih(null)}
-        />
-      )}
+      {history && <RiwayatSelisihModal {...history} onClose={() => setHistory(null)} />}
 
       <BackToTop />
     </main>

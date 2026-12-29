@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import ConfirmModal from "./ConfirmModal";
 
@@ -18,7 +17,7 @@ const transfer = {
 describe("ConfirmModal", () => {
   it("returns null saat transfer null", () => {
     const { container } = render(
-      <ConfirmModal type="approve" transfer={null} onConfirm={vi.fn()} onCancel={vi.fn()} />,
+      <ConfirmModal type="reject" transfer={null} onConfirm={vi.fn()} onCancel={vi.fn()} />,
     );
     expect(container.firstChild).toBeNull();
   });
@@ -33,47 +32,6 @@ describe("ConfirmModal", () => {
       />,
     );
     expect(container.firstChild).toBeNull();
-  });
-
-  it("returns null saat type tidak dikenal", () => {
-    const { container } = render(
-      <ConfirmModal
-        type={"unknown" as never}
-        transfer={transfer as never}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("approve: menampilkan tombol Setuju, info lokasi, total qty", () => {
-    render(
-      <ConfirmModal
-        type="approve"
-        transfer={transfer as never}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("Setuju")).toBeInTheDocument();
-    expect(screen.getAllByText(/Gudang/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Cideng/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/8 pcs/).length).toBeGreaterThan(0);
-  });
-
-  it("approve: memanggil onConfirm tanpa argumen saat Setuju diklik", async () => {
-    const onConfirm = vi.fn();
-    render(
-      <ConfirmModal
-        type="approve"
-        transfer={transfer as never}
-        onConfirm={onConfirm}
-        onCancel={vi.fn()}
-      />,
-    );
-    await userEvent.click(screen.getByText("Setuju"));
-    expect(onConfirm).toHaveBeenCalledWith();
   });
 
   it("reject: menampilkan textarea alasan dan tombol Tolak", () => {
@@ -147,29 +105,29 @@ describe("ConfirmModal", () => {
 
   it("memanggil onCancel saat klik backdrop", async () => {
     const onCancel = vi.fn();
-    const { container } = render(
+    render(
       <ConfirmModal
-        type="approve"
+        type="reject"
         transfer={transfer as never}
         onConfirm={vi.fn()}
         onCancel={onCancel}
       />,
     );
-    await userEvent.click(container.querySelector(".absolute.inset-0") as never);
+    await userEvent.click(document.querySelector(".aurum-modal-scrim") as never);
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it("memanggil onCancel saat klik ✕", async () => {
+  it("memanggil onCancel saat klik Tutup", async () => {
     const onCancel = vi.fn();
     render(
       <ConfirmModal
-        type="approve"
+        type="reject"
         transfer={transfer as never}
         onConfirm={vi.fn()}
         onCancel={onCancel}
       />,
     );
-    await userEvent.click(screen.getByText("✕"));
+    await userEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onCancel).toHaveBeenCalled();
   });
 
@@ -177,7 +135,7 @@ describe("ConfirmModal", () => {
     const onCancel = vi.fn();
     render(
       <ConfirmModal
-        type="approve"
+        type="reject"
         transfer={transfer as never}
         onConfirm={vi.fn()}
         onCancel={onCancel}
@@ -187,32 +145,21 @@ describe("ConfirmModal", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
-  it("loading=true: tombol confirm disabled dan teks 'Memproses...'", () => {
+  it("loading=true: tombol tidak bisa ditekan dua kali", () => {
     render(
       <ConfirmModal
-        type="approve"
+        type="reject"
         transfer={transfer as never}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
         loading={true}
       />,
     );
-    expect(screen.getByText("Memproses...")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tolak" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Batal" })).toBeDisabled();
   });
 
-  it("transfer tanpa items: total qty = 0", () => {
-    render(
-      <ConfirmModal
-        type="approve"
-        transfer={{ ...transfer, items: [] } as never}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-    );
-    expect(screen.getAllByText(/0 pcs/).length).toBeGreaterThan(0);
-  });
-
-  it("menampilkan no surat jalan di header icon section", () => {
+  it("menampilkan no surat jalan di judul", () => {
     render(
       <ConfirmModal
         type="delete"
@@ -221,6 +168,8 @@ describe("ConfirmModal", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByText(transfer.transfer_no)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: `Hapus ${transfer.transfer_no}?` }),
+    ).toBeInTheDocument();
   });
 });

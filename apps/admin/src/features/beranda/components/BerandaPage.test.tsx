@@ -1,4 +1,5 @@
 import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { useSearchStore } from "@deera/shared/features/search/store";
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +74,19 @@ describe("BerandaPage", () => {
       "href",
       "/stok/transfer",
     );
+  });
+
+  it("tindakan membuka daftar yang dimaksud, bukan tampilan awal halaman", () => {
+    const target = { page: "/stok/hitung", tab: "jadwal", open: "gudang" };
+    (state as any).value = base({
+      tindakan: [
+        { key: "hitung", label: "Hitung 3 produk", to: "/stok/hitung", status: "info", target },
+      ],
+    });
+    renderPage();
+    fireEvent.click(screen.getByRole("link", { name: /Hitung 3 produk/ }));
+    expect(useSearchStore.getState().target).toEqual(target);
+    act(() => useSearchStore.setState({ target: null }));
   });
 
   it("memuat tindakan tampil sebagai Memuat", () => {

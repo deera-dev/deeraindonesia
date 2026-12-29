@@ -1,4 +1,6 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import { InfoTip, NumberStepper } from "@deera/shared/components/aurum";
+import { useState } from "react";
+import { warnaName } from "../../../shared/warna";
 import type { BukuPotonganData } from "../schema";
 import {
   ALL_LOC,
@@ -10,55 +12,14 @@ import {
   NO_WARNA,
   parseCount,
   SIZE_COLORS,
+  signed,
 } from "../utils";
 
-const inputCls =
-  "w-16 text-center py-2.5 px-1 text-base border focus:outline-none focus:border-aurum-accent transition bg-aurum-surface text-aurum-text placeholder:text-aurum-text-muted";
-
-function CountStepper({
-  value,
-  base,
-  onChange,
-  label,
-  className,
-}: {
-  value: unknown;
-  base: number;
-  onChange: (value: string) => void;
-  label: string;
-  className: { placeholder: string; input: string };
-}) {
-  const cur = parseCount(value);
-  const step = (d: number) => onChange(String(Math.max(0, (cur ?? base) + d)));
-  const btn =
-    "w-10 h-10 flex-shrink-0 border border-aurum-border text-lg text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center";
-  return (
-    <div className="flex items-center gap-1.5 flex-shrink-0">
-      <button
-        type="button"
-        onClick={() => step(-1)}
-        aria-label={`Kurangi ${label}`}
-        className={btn}
-      >
-        −
-      </button>
-      <NumberField
-        kind="integer"
-        data-count-input
-        enterKeyHint="next"
-        min={0}
-        aria-label={label}
-        value={(value as string | number | null | undefined) ?? ""}
-        placeholder={className.placeholder}
-        onChange={onChange}
-        className={className.input}
-      />
-      <button type="button" onClick={() => step(1)} aria-label={`Tambah ${label}`} className={btn}>
-        +
-      </button>
-    </div>
-  );
-}
+const round =
+  "w-11 h-11 shrink-0 rounded-full bg-aurum-surface-raised font-body text-xl font-extrabold leading-none text-aurum-text disabled:opacity-30";
+const linkButton =
+  "min-h-11 font-body text-sm font-bold text-aurum-text underline underline-offset-4";
+const asEntry = (n: number | null) => (n === null ? "" : String(n));
 
 export default function SizeCountSection({
   kode,
@@ -77,134 +38,141 @@ export default function SizeCountSection({
   onEntry: (id: string | number, value: string) => void;
   onTotal: (size: string, value: string) => void;
 }) {
+  const [opensTotal, setOpensTotal] = useState(false);
   const c = computeSizeCount({ kode, size, sizeRows, loc, entries, totalRaw });
+  const book = bukuSummary(buku, kode, size);
+  const showTotal = c.hasColors && (opensTotal || parseCount(totalRaw) !== null);
+  const tip = [
+    book &&
+      `Buku potongan: dipotong ${book.expected}, terjual ${book.sold}, dikirim ${book.dikirim ?? 0}, jadi seharusnya di ${loc === ALL_LOC.key ? "semua lokasi" : locLabelOf(loc)} masih ada ${bukuSeharusnyaForLoc(book, loc)} pcs.`,
+    dikerjakan > 0 && `Tim jahit sudah mengerjakan ${dikerjakan} pcs.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  function plusOneAll() {
-    for (const it of c.items) onEntry(it.row.id, String(it.next + 1));
+  function stepAll(by: number) {
+    for (const it of c.items) onEntry(it.row.id, String(Math.max(0, it.next + by)));
   }
 
   return (
-    <section className="px-4 py-3" data-testid={`size-${size}`}>
-      <div className="flex items-center gap-2 flex-wrap mb-2">
-        <h3 className={`text-sm font-black ${SIZE_COLORS[size] ?? "text-aurum-text"}`}>{size}</h3>
-        <span className="text-xs text-aurum-text-muted">stok sekarang {c.systemTotal} pcs</span>
-        {dikerjakan > 0 && (
-          <span
-            className="text-xs text-aurum-text-muted"
-            title="Sudah dikerjakan Tim Jahit (info pembanding)"
+    <section data-testid={`size-${size}`} className="pb-3">
+      <div className="sticky top-0 z-10 bg-aurum-surface flex items-center gap-2 min-h-11">
+        <h3
+          className={`font-body text-base font-extrabold ${SIZE_COLORS[size] ?? "text-aurum-text"}`}
+        >
+          {size}
+        </h3>
+        <span className="font-body text-sm font-semibold tabular-nums text-aurum-text-muted">
+          catatan {c.systemTotal}
+          {book && (
+            <span data-testid={`buku-${size}`}>, buku {bukuSeharusnyaForLoc(book, loc)}</span>
+          )}
+        </span>
+        {tip && <InfoTip label={`Penjelasan ${size}`} text={tip} />}
+        {c.hasColors && !showTotal && (
+          <button
+            type="button"
+            onClick={() => setOpensTotal(true)}
+            className={`${linkButton} ml-auto`}
           >
-            ✂ {dikerjakan} dikerjakan
-          </span>
+            Isi total saja
+          </button>
         )}
       </div>
 
-      {bukuSummary(buku, kode, size) && (
-        <p data-testid={`buku-${size}`} className="text-xs text-aurum-text mb-2">
-          📒 Buku potongan: dipotong {bukuSummary(buku, kode, size)!.expected}, terjual{" "}
-          {bukuSummary(buku, kode, size)!.sold}, dikirim{" "}
-          {bukuSummary(buku, kode, size)!.dikirim ?? 0} → seharusnya{" "}
-          {loc === ALL_LOC.key ? "" : `di ${locLabelOf(loc)} `}masih ada{" "}
-          <b>{bukuSeharusnyaForLoc(bukuSummary(buku, kode, size), loc)} pcs</b>
-          {loc === ALL_LOC.key && " (semua lokasi)"}
-        </p>
-      )}
-
-      {c.hasColors && (
-        <div className="flex items-center justify-between gap-3 mb-2 px-3 py-2 bg-aurum-accent-soft border border-aurum-accent">
-          <label className="text-sm font-medium text-aurum-text">
+      {showTotal && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 mb-1 rounded-2xl bg-aurum-accent-soft">
+          <span className="font-body text-[15px] font-bold leading-tight">
             Total dihitung
-            <span className="block text-xs text-aurum-text-muted">Warna boleh menyusul</span>
-          </label>
-          <CountStepper
+            <span className="block text-sm font-semibold text-aurum-text-muted">
+              Warna boleh menyusul
+            </span>
+          </span>
+          <NumberStepper
             label={`Total dihitung ${size}`}
-            value={totalRaw}
-            base={c.systemTotal}
-            onChange={(v) => onTotal(size, v)}
-            className={{
-              placeholder: String(c.systemTotal),
-              input: `${inputCls} border-aurum-border`,
-            }}
+            value={parseCount(totalRaw)}
+            placeholder={String(c.systemTotal)}
+            onChange={(n) => onTotal(size, asEntry(n))}
           />
         </div>
       )}
 
       <div className="divide-y divide-aurum-border">
-        {c.items.map(({ row, old, entered }) => {
-          const warnaLabel = row.warna && row.warna !== NO_WARNA ? row.warna : "Stok";
+        {c.items.map(({ row, old }) => {
+          const hasColor = !!row.warna && row.warna !== NO_WARNA;
           const val = parseCount((entries ?? {})[String(row.id)]);
           const diff = val === null ? 0 : val - old;
+          const rowBook = bukuRow(buku, row.kode, row.size, row.warna);
           return (
-            <div key={row.id} className="flex items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
-                <p className="text-sm text-aurum-text truncate">{warnaLabel}</p>
-                <p className="text-xs text-aurum-text-muted">
-                  stok sekarang {old}
-                  {bukuRow(buku, row.kode, row.size, row.warna) && (
-                    <span
-                      title={`Menurut buku potongan: dipotong − terjual − dikirim${
-                        loc === ALL_LOC.key ? ", semua lokasi" : `, di ${locLabelOf(loc)}`
-                      }`}
-                    >
+            <div key={row.id} className="flex items-center gap-2 py-1">
+              <span className="flex-1 min-w-0 font-body">
+                <span className="block text-[15px] font-bold leading-tight break-words">
+                  {hasColor ? warnaName(row.warna) : "Stok"}
+                </span>
+                <span className="block text-sm font-semibold leading-tight tabular-nums text-aurum-text-muted">
+                  catatan {old}
+                  {rowBook && `, buku ${bukuSeharusnyaForLoc(rowBook, loc)}`}
+                  {diff !== 0 && (
+                    <b className={diff < 0 ? "text-aurum-danger" : "text-aurum-success"}>
                       {" "}
-                      · seharusnya{" "}
-                      {bukuSeharusnyaForLoc(bukuRow(buku, row.kode, row.size, row.warna), loc)}
-                    </span>
+                      ({signed(diff)})
+                    </b>
                   )}
-                  {entered && diff !== 0 && (
-                    <span
-                      className={
-                        diff < 0 ? " text-aurum-danger font-bold" : " text-aurum-success font-bold"
-                      }
-                    >
-                      {" "}
-                      ({diff > 0 ? "+" : ""}
-                      {diff})
-                    </span>
-                  )}
-                </p>
-              </div>
-              <CountStepper
-                label={`${warnaLabel}, ukuran ${size}`}
-                value={(entries ?? {})[String(row.id)]}
-                base={old}
-                onChange={(v) => onEntry(row.id, v)}
-                className={{
-                  placeholder: String(old ?? 0),
-                  input: `${inputCls} ${entered ? "border-aurum-accent" : "border-aurum-border"}`,
-                }}
+                </span>
+              </span>
+              <NumberStepper
+                label={`${hasColor ? row.warna : "Stok"}, ukuran ${size}`}
+                value={val}
+                placeholder={String(old)}
+                changed={diff !== 0}
+                onChange={(n) => onEntry(row.id, asEntry(n))}
               />
             </div>
           );
         })}
       </div>
 
-      {c.hasColors && c.pending && (
-        <div
-          data-testid={`pending-${size}`}
-          className={`flex items-center justify-between mt-2 px-3 py-2 text-sm ${
-            c.pending.next > 0
-              ? "bg-aurum-danger/10 border border-aurum-danger/40 text-aurum-danger"
-              : "text-aurum-text-muted"
-          }`}
-        >
-          <span>{c.pending.next > 0 ? "⚠ Belum masukin warna" : "✓ Semua sudah berwarna"}</span>
-          <span className="font-bold tabular-nums">{c.pending.next} pcs</span>
+      {c.items.length > 1 && (
+        <div className="flex items-center gap-2 pt-2 border-t border-aurum-border">
+          <span className="flex-1 font-body text-[15px] font-bold leading-tight">
+            1 seri
+            <span className="block text-sm font-semibold text-aurum-text-muted">
+              semua warna sekaligus
+            </span>
+          </span>
+          <button
+            type="button"
+            aria-label={`Kurangi 1 seri ${size}`}
+            disabled={c.items.every((it) => it.next === 0)}
+            onClick={() => stepAll(-1)}
+            className={round}
+          >
+            −
+          </button>
+          <span aria-hidden="true" className="w-12" />
+          <button
+            type="button"
+            aria-label={`Tambah 1 seri ${size}`}
+            onClick={() => stepAll(1)}
+            className={round}
+          >
+            +
+          </button>
         </div>
       )}
-      {c.over && (
-        <p className="text-xs text-aurum-danger mt-1">
-          Jumlah warna ({c.colorSum}) lebih besar dari total — naikkan total atau kurangi warna.
+
+      {c.pending && c.pending.next > 0 && (
+        <p
+          data-testid={`pending-${size}`}
+          className="mt-2 px-3 py-2 rounded-2xl bg-aurum-danger-soft font-body text-sm font-bold text-aurum-danger"
+        >
+          {c.pending.next} pcs belum ada warna
         </p>
       )}
-
-      {c.items.length > 1 && (
-        <button
-          type="button"
-          onClick={plusOneAll}
-          className="mt-2 text-xs px-3 py-1.5 border border-aurum-accent text-aurum-accent hover:bg-aurum-accent hover:text-white transition font-bold tracking-wide"
-        >
-          + Seri lengkap (tambah 1 tiap warna)
-        </button>
+      {c.over && (
+        <p className="mt-2 font-body text-sm font-semibold text-aurum-danger">
+          Jumlah warna ({c.colorSum}) lebih besar dari total. Naikkan total atau kurangi warna.
+        </p>
       )}
     </section>
   );

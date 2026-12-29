@@ -145,6 +145,7 @@ export function useProductFilter() {
   const closeModal = useProductFilterStore((s) => s.closeModal);
   const setDraft = useProductFilterStore((s) => s.setDraft);
   const applyDraft = useProductFilterStore((s) => s.applyDraft);
+  const patchApplied = useProductFilterStore((s) => s.patchApplied);
   const resetAll = useProductFilterStore((s) => s.resetAll);
 
   const hasActiveFilter = (Object.keys(DEFAULT_PRODUCT_FILTER) as Array<keyof typeof applied>).some(
@@ -159,6 +160,7 @@ export function useProductFilter() {
     closeModal,
     setDraft,
     applyDraft,
+    patchApplied,
     resetAll,
     hasActiveFilter,
   };

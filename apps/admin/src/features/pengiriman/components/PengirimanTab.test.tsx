@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toastSuccessMock = vi.fn();
@@ -11,8 +11,12 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 const pengirimanState = { pengirimanList: [] as unknown[], loading: false, reload: vi.fn() };
 const deleteHook = vi.fn();
+const rangeMock = vi.fn();
 vi.mock("../hooks", () => ({
-  usePengiriman: () => pengirimanState,
+  usePengiriman: (from: string, to: string) => {
+    rangeMock(from, to);
+    return pengirimanState;
+  },
   useDeletePengiriman: () => deleteHook,
 }));
 
@@ -74,7 +78,18 @@ vi.mock("./DaftarPenerimaModal", () => ({
   ),
 }));
 
-const { default: PengirimanTab } = await import("./PengirimanTab");
+const { default: Tab } = await import("./PengirimanTab");
+
+/** The page's header button lives outside the tab. */
+function PengirimanTab() {
+  const [creating, setCreating] = useState(false);
+  return (
+    <>
+      <button onClick={() => setCreating(true)}>+ Pengiriman</button>
+      <Tab creating={creating} onCreating={setCreating} />
+    </>
+  );
+}
 
 function makePengiriman(overrides = {}) {
   return {
@@ -108,7 +123,7 @@ describe("PengirimanTab", () => {
   it("menampilkan pesan kosong dan tombol buat pertama saat pengirimanList kosong", () => {
     render(<PengirimanTab />);
     expect(screen.getByText("Belum ada pengiriman")).toBeInTheDocument();
-    expect(screen.getByText("+ Buat Pengiriman Pertama")).toBeInTheDocument();
+    expect(screen.getByText("Buat pengiriman")).toBeInTheDocument();
   });
 
   it("menampilkan PengirimanCard untuk setiap pengiriman", () => {
@@ -222,10 +237,22 @@ describe("PengirimanTab", () => {
     );
   });
 
-  it("date preset custom: menampilkan input tanggal", async () => {
+  it("dibuka di bulan ini, jam 00.00 sampai 07.00 WIB tetap memakai tanggal setempat", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 1, 0, 30));
     render(<PengirimanTab />);
-    await userEvent.click(screen.getByText("Custom"));
-    expect(screen.getAllByDisplayValue("")[0]).toHaveAttribute("type", "date");
+    expect(rangeMock).toHaveBeenLastCalledWith("2026-12-01", "2026-12-01");
+    await userEvent.click(screen.getByText("7 hari"));
+    expect(rangeMock).toHaveBeenLastCalledWith("2026-11-25", "2026-12-01");
+    vi.useRealTimers();
+  });
+
+  it("Pilih tanggal menampilkan isian dari dan sampai", async () => {
+    render(<PengirimanTab />);
+    await userEvent.click(screen.getByText("Pilih tanggal"));
+    fireEvent.change(screen.getByLabelText("Dari"), { target: { value: "2026-01-05" } });
+    fireEvent.change(screen.getByLabelText("Sampai"), { target: { value: "2026-01-09" } });
+    expect(rangeMock).toHaveBeenLastCalledWith("2026-01-05", "2026-01-09");
   });
 
   describe("tombol 'Daftar Penerima' (permintaan Denny 2026-08)", () => {

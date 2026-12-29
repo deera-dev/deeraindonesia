@@ -1,3 +1,4 @@
+import type { SearchTarget } from "@deera/shared/features/search/schema";
 import { getMarketLabel, getMarketLocation } from "@deera/shared/lib/marketDay";
 
 export interface TindakanItem {
@@ -5,6 +6,8 @@ export interface TindakanItem {
   label: string;
   to: string;
   status: "warning" | "info";
+  /** Opens the page on the matching list instead of its default view. */
+  target?: SearchTarget;
 }
 
 export function addDays(d: Date, n: number): Date {
@@ -33,6 +36,7 @@ export function buildPerluTindakan(c: {
       label: `${c.transferMenunggu} transfer perlu disetujui`,
       to: "/stok/transfer",
       status: "warning",
+      target: { page: "/stok/transfer", tab: "pending" },
     });
   if (c.jahitBelumDiterima > 0)
     items.push({
@@ -61,6 +65,7 @@ export function buildPerluTindakan(c: {
       label: `Hitung ${c.hitungStokGudang} produk di Gudang`,
       to: "/stok/hitung",
       status: "info",
+      target: { page: "/stok/hitung", tab: "jadwal", open: "gudang" },
     });
   if (c.pasarBesok)
     items.push({

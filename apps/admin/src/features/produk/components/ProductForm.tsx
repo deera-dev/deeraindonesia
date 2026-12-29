@@ -1,36 +1,20 @@
-import { NumberField } from "@deera/shared/components/aurum";
-import type { Product } from "@deera/shared/features/products/schema";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { buildKode } from "@deera/shared/lib/constants";
-import { MAX_VIDEO_MB, validateMedia } from "@deera/shared/lib/mediaUpload";
-import { useState } from "react";
-import { useSaveProduct, useStokWarnaByKode } from "../hooks";
+import {
+  Button,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberField,
+  OverflowMenu,
+} from "@deera/shared/components/aurum";
+import { useEffect, useId, useRef, useState } from "react";
+import { warnaName } from "../../../shared/warna";
+import { type ProductFormProduct, useProductForm } from "../useProductForm";
 import HppSection from "./HppSection";
-import type { ImageState } from "./ImageSection";
 import ImageSection from "./ImageSection";
 import OrphanStokConfirmModal from "./OrphanStokConfirmModal";
 import SizeSection from "./SizeSection";
+import VideoSection from "./VideoSection";
 import WarnaSection from "./WarnaSection";
-
-const inputCls =
-  "w-full bg-aurum-surface border border-aurum-border px-4 py-3 text-aurum-text text-base focus:outline-none focus:border-aurum-accent disabled:opacity-40 disabled:bg-aurum-bg placeholder:text-aurum-text-muted/70 transition";
-const labelCls = "block text-sm text-aurum-text mb-2";
-
-type ProductFormProduct = Pick<
-  Product,
-  | "kode"
-  | "bahan"
-  | "hpp"
-  | "variants"
-  | "warna"
-  | "image"
-  | "seri_warna"
-  | "detail"
-  | "video"
-  | "discontinued"
->;
-
-type VideoFieldState = { type: "url"; url: string } | { type: "file"; file: File; sizeMB: number };
 
 export interface ProductFormProps {
   product: ProductFormProduct | null;
@@ -47,437 +31,187 @@ export default function ProductForm({
   onDelete,
   onToggleDiscontinued,
 }: ProductFormProps) {
-  useBackButtonClose(true, onClose);
-  const isEdit = !!product;
-  const [originalKode] = useState(product?.kode ?? "");
-  const saveProduct = useSaveProduct();
+  const formId = useId();
+  const f = useProductForm(product, onSaved);
+  const { isEdit, saving, activeSet, hargaMap } = f;
+  const [toggling, setToggling] = useState(false);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (f.errMsg) errorRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [f.errMsg]);
+  const discontinued = !!product?.discontinued;
+  const kodeChanged = isEdit && !!f.generatedKode && f.generatedKode !== f.originalKode;
 
-  const parsedParts = product?.kode?.match(/^D-(\d+)-(.+)$/) ?? [];
-  const [kodeAngka, setKodeAngka] = useState(parsedParts[1] ?? "");
-  const [kodeBahan, setKodeBahan] = useState(parsedParts[2] ?? "");
-  const generatedKode = buildKode(kodeAngka, kodeBahan);
-
-  const [bahan, setBahan] = useState(product?.bahan ?? "");
-  const [hpp, setHpp] = useState(String(product?.hpp ?? ""));
-
-  const [hargaMap, setHargaMap] = useState<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
-    (product?.variants ?? []).forEach((v) => {
-      map[v.size] = String(v.harga ?? "");
-    });
-    return map;
-  });
-  const [activeSet, setActiveSet] = useState<Set<string>>(
-    () => new Set((product?.variants ?? []).map((v) => v.size)),
-  );
-
-  const [warna, setWarna] = useState<string[]>(product?.warna ?? []);
-  const [renameMap, setRenameMap] = useState<Record<string, string>>({});
-
-  const { stokWarnaMap, loading: stokLoading } = useStokWarnaByKode(originalKode, {
-    enabled: isEdit,
-  });
-
-  const [mainImage, setMainImage] = useState<ImageState | null>(
-    product?.image ? { type: "url", url: product.image } : null,
-  );
-  const [seriWarnaImage, setSeriWarnaImage] = useState<ImageState | null>(
-    product?.seri_warna ? { type: "url", url: product.seri_warna } : null,
-  );
-  const [detailImages, setDetailImages] = useState<ImageState[]>(
-    (product?.detail ?? []).map((url) => ({ type: "url" as const, url })),
-  );
-
-  const [videoFile, setVideoFile] = useState<VideoFieldState | null>(
-    product?.video ? { type: "url", url: product.video } : null,
-  );
-
-  const [saving, setSaving] = useState(false);
-  const [togglingDiscontinued, setTogglingDiscontinued] = useState(false);
-  const [errMsg, setErrMsg] = useState("");
-  const [videoErr, setVideoErr] = useState("");
-  const [showOrphanStokConfirm, setShowOrphanStokConfirm] = useState(false);
-
-  function toggleSize(size: string) {
-    setActiveSet((prev) => {
-      const n = new Set(prev);
-      n.has(size) ? n.delete(size) : n.add(size);
-      return n;
-    });
-  }
-  function setHarga(size: string, val: string) {
-    setHargaMap((prev) => ({ ...prev, [size]: val.replace(/\D/g, "") }));
-  }
-  function warnaHasStok(w: string): boolean {
-    const original = Object.keys(renameMap).find((k) => renameMap[k] === w) ?? w;
-    for (const warnaMap of Object.values(stokWarnaMap)) {
-      const stok = warnaMap[original];
-      if (stok && (stok.gudang > 0 || stok.cideng > 0 || stok.tegalgubug > 0)) return true;
-    }
-    return false;
-  }
-
-  function handleRenameWarna(old: string, next: string) {
-    setWarna((prev) => prev.map((w) => (w === old ? next : w)));
-    setRenameMap((prev) => {
-      const chainedKey = Object.keys(prev).find((k) => prev[k] === old);
-      if (chainedKey) return { ...prev, [chainedKey]: next };
-      return { ...prev, [old]: next };
-    });
-  }
-
-  async function handleSubmit(e?: React.FormEvent) {
-    e?.preventDefault();
-    setErrMsg("");
-    const finalKode = generatedKode || originalKode;
-    if (!finalKode) return setErrMsg("Kode wajib diisi (isi nomor dan kode bahan)");
-    if (activeSet.size === 0) return setErrMsg("Pilih minimal 1 ukuran");
-
-    // BUG FIX (November 2026) — lihat catatan di OrphanStokConfirmModal.jsx.
-    // Warna yang dihapus dari daftar tapi MASIH punya stok > 0 wajib
-    // dikonfirmasi eksplisit dulu (stoknya akan dihapus permanen saat
-    // disimpan) — tidak lagi boleh lewat diam2 cuma krn admin klik Simpan.
-    if (orphanWarnaStokEntries.length > 0 && !showOrphanStokConfirm) {
-      setShowOrphanStokConfirm(true);
-      return;
-    }
-
-    await doSave(finalKode);
-  }
-
-  async function doSave(finalKode: string) {
-    setSaving(true);
+  async function toggleDiscontinued() {
+    if (!onToggleDiscontinued) return;
+    setToggling(true);
+    f.setErrMsg("");
     try {
-      const warnaRenames = Object.entries(renameMap)
-        .filter(([from, to]) => from !== to)
-        .map(([from, to]) => ({ from, to }));
-      await saveProduct({
-        isEdit,
-        originalKode,
-        finalKode,
-        fields: { bahan, hpp },
-        mainImage,
-        seriWarnaImage,
-        videoFile,
-        detailImages,
-        warna,
-        warnaRenames,
-        activeSet,
-        hargaMap,
-      });
-
-      onSaved(product ? `${finalKode} berhasil diperbarui.` : `${finalKode} berhasil ditambahkan.`);
-    } catch (err: unknown) {
-      setErrMsg(`Gagal simpan: ${(err as Error)?.message ?? String(err)}`);
-      setSaving(false);
-    }
-  }
-
-  async function handleToggleDiscontinued() {
-    if (!onToggleDiscontinued || !product) return;
-    setTogglingDiscontinued(true);
-    setErrMsg("");
-    try {
-      await onToggleDiscontinued(!product.discontinued);
+      await onToggleDiscontinued(!discontinued);
     } catch (err) {
-      setErrMsg(`Gagal ubah status: ${err instanceof Error ? err.message : String(err)}`);
+      f.setErrMsg(`Gagal ubah status: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setTogglingDiscontinued(false);
+      setToggling(false);
     }
   }
 
-  const orphanWarnas = (() => {
-    if (!isEdit || stokLoading) return new Set<string>();
-    const currentSet = new Set(warna.length > 0 ? warna : ["_"]);
-    const orphans = new Set<string>();
-    for (const warnaMap of Object.values(stokWarnaMap)) {
-      for (const w of Object.keys(warnaMap)) {
-        if (currentSet.has(w)) continue;
-        if (renameMap[w] && renameMap[w] !== w) continue;
-        orphans.add(w);
-      }
-    }
-    return orphans;
-  })();
-
-  // BUG FIX (November 2026) — subset dari orphanWarnas yang MASIH punya
-  // stok > 0 (lihat OrphanStokConfirmModal.jsx). Orphan dgn stok 0 tetap
-  // aman dibersihkan diam2 seperti sebelumnya, tidak masuk sini.
-  const orphanWarnaStokEntries: Array<[string, number]> = (() => {
-    if (orphanWarnas.size === 0) return [];
-    const qtyByWarna = new Map<string, number>();
-    for (const warnaMap of Object.values(stokWarnaMap)) {
-      for (const [w, stok] of Object.entries(warnaMap)) {
-        if (!orphanWarnas.has(w)) continue;
-        const qty =
-          (stok?.gudang ?? 0) +
-          (stok?.cideng ?? 0) +
-          (stok?.tegalgubug ?? 0) +
-          (stok?.ngorder ?? 0);
-        if (qty <= 0) continue;
-        qtyByWarna.set(w, (qtyByWarna.get(w) ?? 0) + qty);
-      }
-    }
-    return [...qtyByWarna.entries()];
-  })();
+  const menu = [
+    ...(isEdit && onToggleDiscontinued
+      ? [
+          {
+            key: "soldout",
+            label: discontinued ? "Aktifkan kembali" : "Tandai sold out permanen",
+            onClick: toggleDiscontinued,
+          },
+        ]
+      : []),
+    ...(isEdit && onDelete
+      ? [{ key: "hapus", label: "Hapus produk ini", onClick: onDelete, destructive: true }]
+      : []),
+  ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={saving ? undefined : onClose} />
-
-      <form
-        onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-2xl mx-auto border-t-2 md:border border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+    <>
+      <Modal
+        open
+        compact
+        closeOnBack
+        title={isEdit ? "Edit Produk" : "Tambah Produk"}
+        subtitle={
+          toggling ? "Memproses..." : isEdit && discontinued ? "Sold out permanen" : undefined
+        }
+        onClose={() => !saving && onClose()}
+        footer={
+          <>
+            <Button variant="outline" onClick={onClose} disabled={saving}>
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              className="flex-1"
+              disabled={toggling}
+              loading={saving}
+            >
+              {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah Produk"}
+            </Button>
+          </>
+        }
       >
-        <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
-          <h2 className="text-aurum-accent text-2xl leading-none font-display flex items-center gap-2">
-            {isEdit ? "Edit Produk" : "Tambah Produk"}
-            {isEdit && product.discontinued && (
-              <span className="text-[11px] font-sans px-2 py-0.5 bg-slate-600 text-white">
-                Sold Out Permanen
-              </span>
-            )}
-          </h2>
-          <button
-            aria-label="Tutup"
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="w-10 h-10 flex items-center justify-center text-aurum-text-muted hover:text-aurum-danger transition text-2xl disabled:opacity-40"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="overflow-y-auto flex-1 px-5 py-6 md:px-10">
-          <div className="mb-6">
-            <label className={labelCls}>Kode Produk</label>
-            <div className="flex items-center gap-3">
-              <span className="text-aurum-text-muted text-base">D -</span>
-              <NumberField
-                kind="digits"
-                value={kodeAngka}
-                onChange={(v) => setKodeAngka(v.slice(0, 4))}
-                disabled={saving}
-                placeholder="72"
-                maxLength={4}
-                className="w-24 bg-aurum-surface border border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
-              />
-              <span className="text-aurum-text-muted text-base">-</span>
-              <input
-                type="text"
-                value={kodeBahan}
-                onChange={(e) => setKodeBahan(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))}
-                disabled={saving}
-                placeholder="JTB"
-                maxLength={5}
-                className="w-28 bg-aurum-surface border border-aurum-border px-3 py-3 text-aurum-text text-base text-center focus:outline-none focus:border-aurum-accent disabled:opacity-40 transition"
-              />
+        <form
+          id={formId}
+          onSubmit={(e) => {
+            e.preventDefault();
+            f.submit();
+          }}
+          className="space-y-6"
+        >
+          <div>
+            <div className="flex items-end gap-2">
+              <div className="flex-1 min-w-0">
+                <span className={fieldLabelClass}>Kode produk</span>
+                <div className="flex items-center gap-2 font-body text-base font-bold text-aurum-text-muted">
+                  <span>D</span>
+                  <NumberField
+                    kind="digits"
+                    aria-label="Nomor produk"
+                    value={f.kodeAngka}
+                    onChange={(v) => f.setKodeAngka(v.slice(0, 4))}
+                    disabled={saving}
+                    placeholder="72"
+                    maxLength={4}
+                    className={`${fieldInputClass} !w-24 text-center`}
+                  />
+                  <input
+                    type="text"
+                    aria-label="Kode bahan"
+                    value={f.kodeBahan}
+                    onChange={(e) =>
+                      f.setKodeBahan(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))
+                    }
+                    disabled={saving}
+                    placeholder="JTB"
+                    maxLength={5}
+                    className={`${fieldInputClass} !w-28 text-center`}
+                  />
+                </div>
+              </div>
+              <OverflowMenu label="Menu produk" items={saving || toggling ? [] : menu} />
             </div>
-            {generatedKode && (
-              <p className="mt-2 text-sm text-aurum-text">
-                Kode: <span className="text-aurum-accent font-medium">{generatedKode}</span>
+            {f.generatedKode && (
+              <p className="mt-2 font-body text-sm text-aurum-text-muted">
+                Kode: <strong className="text-aurum-text">{f.generatedKode}</strong>
               </p>
             )}
-            {isEdit && generatedKode && generatedKode !== originalKode && (
-              <p className="mt-1 text-sm text-aurum-warning">
-                Berubah dari {originalKode} — link lama tidak berlaku
+            {kodeChanged && (
+              <p className="mt-1 font-body text-sm font-semibold text-aurum-warning">
+                Berubah dari {f.originalKode}, link lama tidak berlaku
               </p>
             )}
           </div>
 
-          <div className="mb-6">
-            <label className={labelCls}>Bahan</label>
+          <label className="block">
+            <span className={fieldLabelClass}>Bahan</span>
             <input
               type="text"
-              value={bahan ?? ""}
-              onChange={(e) => setBahan(e.target.value)}
+              value={f.bahan ?? ""}
+              onChange={(e) => f.setBahan(e.target.value)}
               disabled={saving}
               placeholder="Aurora burkat mix jasmin"
-              className={inputCls}
+              className={fieldInputClass}
             />
-          </div>
+          </label>
 
           <WarnaSection
-            warna={warna}
-            onAdd={(w) => setWarna((prev) => [...prev, w])}
-            onRemove={(w) => setWarna((prev) => prev.filter((x) => x !== w))}
-            onRename={handleRenameWarna}
-            warnaHasStok={warnaHasStok}
+            warna={f.warna}
+            onAdd={f.addWarna}
+            onRemove={f.removeWarna}
+            onRename={f.renameWarna}
+            warnaHasStok={f.warnaHasStok}
             saving={saving}
           />
+          {f.orphanNames.length > 0 && (
+            <p className="p-4 rounded-2xl bg-aurum-warning-soft font-body text-sm font-semibold text-aurum-warning">
+              Stok <strong>{f.orphanNames.length} warna yang sudah dihapus</strong> (
+              {f.orphanNames.map(warnaName).join(", ")}) ikut dihapus waktu produk disimpan.
+            </p>
+          )}
 
           <SizeSection
             activeSet={activeSet}
             hargaMap={hargaMap}
-            onToggle={toggleSize}
-            onHarga={setHarga}
+            onToggle={f.toggleSize}
+            onHarga={f.setHarga}
             saving={saving}
           />
-
-          {orphanWarnas.size > 0 && (
-            <div className="mb-6 px-4 py-3 bg-aurum-warning-soft border border-aurum-warning/30 text-sm text-aurum-warning leading-relaxed">
-              ⚠ Data stok untuk <strong>{orphanWarnas.size} warna yang sudah dihapus</strong> (
-              <span className="font-medium">{[...orphanWarnas].join(", ")}</span>) akan otomatis
-              dihapus saat produk disimpan.
-            </div>
-          )}
-
           <HppSection
-            hpp={hpp}
-            onHpp={setHpp}
+            hpp={f.hpp}
+            onHpp={f.setHpp}
             activeSet={activeSet}
             hargaMap={hargaMap}
             saving={saving}
           />
+          <ImageSection {...f.images} saving={saving} />
+          <VideoSection video={f.videoFile} onChange={f.setVideoFile} saving={saving} />
 
-          <ImageSection
-            mainImage={mainImage}
-            setMainImage={setMainImage}
-            seriWarnaImage={seriWarnaImage}
-            setSeriWarnaImage={setSeriWarnaImage}
-            detailImages={detailImages}
-            setDetailImages={setDetailImages}
-            saving={saving}
-          />
-
-          <div className="mb-6">
-            <label className={labelCls}>
-              Video{" "}
-              <span className="normal-case text-xs font-normal tracking-normal text-aurum-text-muted/70">
-                (opsional)
-              </span>
-            </label>
-            {videoFile ? (
-              <div className="space-y-2">
-                {videoFile.type === "url" ? (
-                  <video
-                    src={videoFile.url}
-                    className="w-full max-h-48 bg-black"
-                    controls
-                    muted
-                    playsInline
-                  />
-                ) : (
-                  <div className="flex items-center gap-3 border border-aurum-border p-3 text-sm text-aurum-text">
-                    <span>▶</span>
-                    <span className="truncate">{videoFile.file.name}</span>
-                    {videoFile.sizeMB != null && (
-                      <span className="text-aurum-text-muted/70 shrink-0">
-                        ({videoFile.sizeMB.toFixed(1)} MB)
-                      </span>
-                    )}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setVideoFile(null)}
-                  disabled={saving}
-                  className="text-sm text-aurum-danger hover:text-aurum-danger transition disabled:opacity-40"
-                >
-                  Hapus Video
-                </button>
-              </div>
-            ) : (
-              <label className="flex items-center justify-center w-full h-20 border-2 border-dashed border-aurum-border cursor-pointer hover:border-aurum-accent transition">
-                <div className="flex flex-col items-center gap-1 text-aurum-text-muted pointer-events-none">
-                  <span className="text-xl">▶</span>
-                  <span className="text-xs">Upload Video</span>
-                </div>
-                <input
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  disabled={saving}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (!file) return;
-                    const { ok, sizeMB } = validateMedia(file, "video");
-                    if (!ok) {
-                      setVideoErr(
-                        `Ukuran video melebihi batas maksimum ${MAX_VIDEO_MB} MB untuk paket Cloudinary Free.`,
-                      );
-                      return;
-                    }
-                    setVideoErr("");
-                    setVideoFile({ type: "file", file, sizeMB });
-                  }}
-                />
-              </label>
-            )}
-            {videoErr && (
-              <p className="mt-2 text-xs text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-3 py-2">
-                {videoErr}
-              </p>
-            )}
-          </div>
-
-          {errMsg && (
-            <p className="mt-2 text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-4 py-3">
-              {errMsg}
+          {f.errMsg && (
+            <p
+              ref={errorRef}
+              role="alert"
+              className="p-4 rounded-2xl bg-aurum-danger-soft font-body text-base text-aurum-danger"
+            >
+              {f.errMsg}
             </p>
           )}
-        </div>
-
-        <div className="flex-shrink-0 border-t-2 border-aurum-border p-4 space-y-3">
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 py-4 bg-aurum-accent text-aurum-on-accent text-base hover:bg-aurum-accent-hover transition disabled:opacity-40"
-            >
-              {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah Produk"}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="px-8 py-4 border border-aurum-border text-base text-aurum-text-muted hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
-            >
-              Batal
-            </button>
-          </div>
-          {isEdit && onToggleDiscontinued && (
-            <button
-              type="button"
-              onClick={handleToggleDiscontinued}
-              disabled={saving || togglingDiscontinued}
-              className={`w-full py-3 border-2 text-sm transition disabled:opacity-40 ${
-                product.discontinued
-                  ? "border-aurum-success text-aurum-success hover:bg-aurum-success hover:text-white"
-                  : "border-aurum-warning text-aurum-warning hover:bg-aurum-warning hover:text-white"
-              }`}
-            >
-              {togglingDiscontinued
-                ? "Memproses..."
-                : product.discontinued
-                  ? "↺ Aktifkan Kembali"
-                  : "⊘ Tandai Sold Out Permanen"}
-            </button>
-          )}
-          {isEdit && onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={saving}
-              className="w-full py-3 border-2 border-aurum-danger text-aurum-danger text-sm hover:bg-aurum-danger hover:text-white transition disabled:opacity-40"
-            >
-              ⊗ Hapus Produk Ini
-            </button>
-          )}
-        </div>
-      </form>
+        </form>
+      </Modal>
 
       <OrphanStokConfirmModal
-        entries={showOrphanStokConfirm ? orphanWarnaStokEntries : []}
-        onConfirm={async () => {
-          setShowOrphanStokConfirm(false);
-          await doSave(generatedKode || originalKode);
-        }}
-        onCancel={() => setShowOrphanStokConfirm(false)}
+        entries={f.confirmsOrphans ? f.orphanEntries : []}
+        onConfirm={f.confirmOrphans}
+        onCancel={f.cancelOrphans}
         loading={saving}
       />
-    </div>
+    </>
   );
 }

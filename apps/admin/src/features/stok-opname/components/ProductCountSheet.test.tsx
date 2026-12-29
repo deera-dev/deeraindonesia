@@ -28,7 +28,9 @@ describe("ProductCountSheet", () => {
   it("isi lalu langsung simpan, tanpa langkah Periksa, mengirim perubahan lokasi terpilih", async () => {
     const { onSubmit } = setup();
     expect(screen.queryByText("Periksa")).toBeNull();
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "5" },
+    });
     expect(screen.getByText(/\+3 pcs/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
@@ -44,7 +46,9 @@ describe("ProductCountSheet", () => {
     const buku = { rows: {}, sizes: {}, kodes: { K: { expected: 6, sold: 0, seharusnya: 6 } } };
     setup({ buku });
     expect(screen.queryByTestId("buku-compare")).toBeNull();
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "5" },
+    });
     expect(screen.getByTestId("buku-compare")).toHaveTextContent(/Cocok dengan buku potongan/);
   });
 
@@ -66,7 +70,10 @@ describe("ProductCountSheet", () => {
 
   it("tombol Simpan nonaktif kalau jumlah warna melebihi total", () => {
     setup({ hasNext: true });
-    fireEvent.change(screen.getByLabelText("Total dihitung Midi"), { target: { value: "1" } });
+    fireEvent.click(screen.getByText("Isi total saja"));
+    fireEvent.change(screen.getByLabelText("Jumlah Total dihitung Midi"), {
+      target: { value: "1" },
+    });
     expect(screen.getByRole("button", { name: "Simpan" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Simpan & Lanjut" })).toBeDisabled();
   });
@@ -79,7 +86,9 @@ describe("ProductCountSheet", () => {
 
   it("isian belum disimpan → konfirmasi Tutup tanpa simpan", () => {
     const { onClose } = setup();
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByLabelText("Tutup"));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("belum disimpan");
@@ -89,16 +98,19 @@ describe("ProductCountSheet", () => {
 
   it("Enter pindah ke kolom berikutnya", () => {
     setup();
-    const first = screen.getByLabelText("Total dihitung Midi");
-    const second = screen.getByLabelText("HITAM, ukuran Midi");
-    first.focus();
+    fireEvent.click(screen.getByText("Isi total saja"));
+    const total = screen.getByLabelText("Jumlah Total dihitung Midi");
+    const first = screen.getByLabelText("Jumlah HITAM, ukuran Midi");
+    total.focus();
+    fireEvent.keyDown(total, { key: "Enter" });
+    expect(document.activeElement).toBe(first);
     fireEvent.keyDown(first, { key: "Enter" });
-    expect(document.activeElement).toBe(second);
+    expect(document.activeElement).toBe(screen.getByLabelText("Jumlah MERAH, ukuran Midi"));
   });
 
   it("tombol − dan + mengubah angka per warna", () => {
     setup();
-    const input = screen.getByLabelText("HITAM, ukuran Midi");
+    const input = screen.getByLabelText("Jumlah HITAM, ukuran Midi");
     fireEvent.change(input, { target: { value: "5" } });
     fireEvent.click(screen.getByLabelText("Tambah HITAM, ukuran Midi"));
     expect(input).toHaveValue("6");
@@ -109,19 +121,19 @@ describe("ProductCountSheet", () => {
 
   it("tombol + pada kolom kosong mulai dari stok sekarang", () => {
     setup();
-    const input = screen.getByLabelText("HITAM, ukuran Midi");
+    const input = screen.getByLabelText("Jumlah HITAM, ukuran Midi");
     expect(input).toHaveValue("");
     fireEvent.click(screen.getByLabelText("Tambah HITAM, ukuran Midi"));
     expect(Number((input as HTMLInputElement).value)).toBeGreaterThanOrEqual(1);
   });
 
-  it("menampilkan foto produk kalau ada, placeholder kalau tidak", () => {
+  it("produk tanpa foto: tertulis belum ada foto", () => {
     setup();
-    expect(screen.queryByRole("img", { name: "K" })).not.toBeInTheDocument();
     expect(screen.getByText("Belum ada foto")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lihat foto K" })).toBeNull();
   });
 
-  it("menampilkan foto produk via cldUrl kalau product.image ada", () => {
+  it("foto kecil di judul, foto penuh lewat Lihat foto", () => {
     render(
       <ProductCountSheet
         product={{ ...product, image: "https://res.cloudinary.com/demo/image/upload/foo.jpg" }}
@@ -131,10 +143,12 @@ describe("ProductCountSheet", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByRole("img", { name: "K" })).toHaveAttribute(
+    expect(screen.getByRole("dialog").querySelector("img")).toHaveAttribute(
       "src",
-      expect.stringContaining("res.cloudinary.com"),
+      expect.stringContaining("foo.jpg"),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Lihat foto K" }));
+    expect(screen.getByAltText("Foto")).toHaveAttribute("src", expect.stringContaining("w_1400"));
   });
 
   it("Modal Aurum: Tutup tanpa perubahan langsung menutup", () => {
@@ -146,7 +160,9 @@ describe("ProductCountSheet", () => {
 
   it("Modal Aurum: Tutup saat ada hitungan belum disimpan menampilkan peringatan dulu", () => {
     const { onClose } = setup();
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "5" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("belum disimpan");

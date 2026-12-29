@@ -33,23 +33,13 @@ describe("WarnaSection", () => {
 
   it("chip warna tampil saat warna.length > 0", () => {
     renderSection({ warna: ["HITAM", "MERAH"] });
-    expect(screen.getByText("HITAM")).toBeInTheDocument();
-    expect(screen.getByText("MERAH")).toBeInTheDocument();
+    expect(screen.getByText("Hitam")).toBeInTheDocument();
+    expect(screen.getByText("Merah")).toBeInTheDocument();
   });
 
   it("chip warna TIDAK tampil saat warna kosong", () => {
     renderSection({ warna: [] });
-    expect(screen.queryByText("HITAM")).toBeNull();
-  });
-
-  it("footer summary tampil saat warna.length > 0", () => {
-    renderSection({ warna: ["HITAM"] });
-    expect(screen.getByText(/Seri penuh = HITAM/)).toBeInTheDocument();
-  });
-
-  it("footer summary TIDAK tampil saat warna kosong", () => {
-    renderSection({ warna: [] });
-    expect(screen.queryByText(/Seri penuh/)).toBeNull();
+    expect(screen.queryByText("Hitam")).toBeNull();
   });
 
   it("doAdd: panggil onAdd dengan value trimmed+uppercase & clear input", async () => {
@@ -115,20 +105,20 @@ describe("WarnaSection", () => {
     const user = userEvent.setup();
     const onRemove = vi.fn();
     renderSection({ warna: ["HITAM", "MERAH"], onRemove });
-    const hapusButtons = screen.getAllByRole("button", { name: "×" });
+    const hapusButtons = screen.getAllByRole("button", { name: /^Hapus / });
     await user.click(hapusButtons[0]);
     expect(onRemove).toHaveBeenCalledWith("HITAM");
   });
 
   it("tombol hapus warna disabled saat warnaHasStok(w) = true", () => {
     renderSection({ warna: ["HITAM"], warnaHasStok: warnaHasStokTrue });
-    const hapusButton = screen.getByRole("button", { name: "×" });
+    const hapusButton = screen.getByRole("button", { name: /^Hapus / });
     expect(hapusButton).toBeDisabled();
   });
 
   it("tombol hapus warna disabled saat saving=true", () => {
     renderSection({ warna: ["HITAM"], saving: true });
-    const hapusButton = screen.getByRole("button", { name: "×" });
+    const hapusButton = screen.getByRole("button", { name: /^Hapus / });
     expect(hapusButton).toBeDisabled();
   });
 
@@ -142,7 +132,7 @@ describe("WarnaSection", () => {
         saving={false}
       />,
     );
-    const hapusBtn = screen.getByRole("button", { name: "×" });
+    const hapusBtn = screen.getByRole("button", { name: /^Hapus / });
     expect(hapusBtn).toHaveAttribute("title", "Hapus warna");
 
     rerender(
@@ -154,7 +144,7 @@ describe("WarnaSection", () => {
         saving={false}
       />,
     );
-    expect(hapusBtn).toHaveAttribute("title", "Tidak bisa dihapus — masih ada stok");
+    expect(hapusBtn).toHaveAttribute("title", "Tidak bisa dihapus, masih ada stok");
   });
 
   it("input warna baru bisa diketik dan ditambahkan", async () => {
@@ -223,7 +213,7 @@ describe("WarnaSection", () => {
       fireEvent.click(screen.getByTitle("Ganti nama warna"));
       fireEvent.click(screen.getByTitle("Batal ganti nama"));
       expect(onRename).not.toHaveBeenCalled();
-      expect(screen.getByText("HITAM")).toBeInTheDocument();
+      expect(screen.getByText("Hitam")).toBeInTheDocument();
     });
 
     it("commit dengan nama sama (setelah trim+uppercase) menutup mode edit tanpa memanggil onRename", () => {

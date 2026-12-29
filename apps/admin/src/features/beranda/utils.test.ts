@@ -48,6 +48,9 @@ describe("buildPerluTindakan", () => {
       "/stok/hitung",
       "/stok/pasar",
     ]);
+    const target = (key: string) => items.find((i) => i.key === key)?.target;
+    expect(target("transfer")).toEqual({ page: "/stok/transfer", tab: "pending" });
+    expect(target("hitung")).toEqual({ page: "/stok/hitung", tab: "jadwal", open: "gudang" });
   });
 });
 
