@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/features/auth/hooks", () => ({
@@ -10,7 +10,9 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }) => <a href={to}>{children}</a>,
   useRouterState: () => "/models",
 }));
-vi.mock("./ModelForm", () => ({ ModelForm: () => <div data-testid="model-form" /> }));
+vi.mock("./ModelForm", () => ({
+  ModelForm: ({ onDone }) => <button type="button" data-testid="model-form" onClick={onDone} />,
+}));
 vi.mock("./ModelCard", () => ({
   ModelCard: ({ model }) => <div>{model.name}</div>,
 }));
@@ -53,9 +55,13 @@ describe("ModelsPage", () => {
     expect(screen.getByRole("heading", { name: "Model & Pose" })).toBeInTheDocument();
   });
 
-  it("always renders the add-model form", () => {
+  it("keeps the add form behind the + button", () => {
     mockUseModels.mockReturnValue({ models: [], loading: false });
     render(<ModelsPage />);
-    expect(screen.getByTestId("model-form")).toBeInTheDocument();
+    expect(screen.queryByTestId("model-form")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Model" }));
+    expect(screen.getByRole("dialog", { name: "Tambah Model" })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("model-form"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
