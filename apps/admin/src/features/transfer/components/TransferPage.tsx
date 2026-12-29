@@ -1,6 +1,15 @@
-import { Button, OneLineChips, PageHeader } from "@deera/shared/components/aurum";
+import {
+  Button,
+  EmptyState,
+  PageHeader,
+  type Period,
+  PeriodPicker,
+  periodRange,
+  Tabs,
+} from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useAuth } from "@deera/shared/features/auth/hooks";
+import { useProducts } from "@deera/shared/features/products/hooks";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import {
@@ -12,284 +21,208 @@ import {
 } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
+import type { TransferSeed } from "../useTransferForm";
 import ConfirmModal, { type ConfirmType } from "./ConfirmModal";
 import SuratJalan from "./SuratJalan";
 import TransferCard from "./TransferCard";
-import type { TransferSeed } from "./TransferForm";
+import TransferDetail from "./TransferDetail";
 import TransferForm from "./TransferForm";
 
-interface ConfirmState {
-  type: ConfirmType;
-  transfer: Transfer;
-}
+type FormTarget = { initialData?: Transfer; duplicateData?: TransferSeed };
 
-const STATUS_TABS: { key: TransferStatus; label: string }[] = [
-  { key: "pending", label: "Menunggu" },
-  { key: "approved", label: "Disetujui" },
-  { key: "rejected", label: "Ditolak" },
-];
-
-function resolveDateRange(
-  preset: string,
-  customFrom: string,
-  customTo: string,
-): { from: string | null; to: string | null } {
-  const now = new Date();
-  const todayStr = now.toISOString().split("T")[0] as string;
-  if (preset === "today") return { from: todayStr, to: todayStr };
-  if (preset === "week") {
-    const d = new Date(now);
-    d.setDate(d.getDate() - 6);
-    return { from: d.toISOString().split("T")[0] as string, to: todayStr };
-  }
-  if (preset === "month") {
-    const d = new Date(now.getFullYear(), now.getMonth(), 1);
-    return { from: d.toISOString().split("T")[0] as string, to: todayStr };
-  }
-  if (preset === "custom") return { from: customFrom || todayStr, to: customTo || todayStr };
-  return { from: null, to: null };
-}
+const ANY_DATE: Period = { preset: "pilih", from: "", to: "" };
 
 export default function TransferPage() {
   const { user } = useAuth();
-  const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
-  const [datePreset, setDatePreset] = useState("month");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
   const router = useRouter({ warn: false });
-  const [showForm, setShowForm] = useState(
-    () => (router?.state.location.search as { baru?: unknown } | undefined)?.baru !== undefined,
+  const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
+  const [period, setPeriod] = useState<Period>(() => periodRange("bulan-ini"));
+  const [form, setForm] = useState<FormTarget | null>(() =>
+    (router?.state.location.search as { baru?: unknown } | undefined)?.baru !== undefined
+      ? {}
+      : null,
   );
-  const [editTarget, setEditTarget] = useState<Transfer | null>(null);
-  const [duplicateSeed, setDuplicateSeed] = useState<TransferSeed | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [suratJalan, setSuratJalan] = useState<Transfer | null>(null);
+  const [confirm, setConfirm] = useState<{ type: ConfirmType; transfer: Transfer } | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
+  // Waiting transfers are never hidden by a date: the badge counts them all.
+  const isWaiting = statusTab === "pending";
+  const { transfers, loading, reload } = useTransfers(
+    statusTab,
+    isWaiting ? null : period.from || null,
+    isWaiting ? null : period.to || null,
+  );
+  const pendingCount = usePendingTransferCount();
+  const { products } = useProducts();
+  const photos = useMemo(
+    () => new Map((products ?? []).map((p) => [p.kode, p.image] as const)),
+    [products],
+  );
+  const opened = transfers.find((t) => t.id === openId);
 
-  const { from: dateFrom, to: dateTo } = resolveDateRange(datePreset, customFrom, customTo);
-  const { transfers, loading, reload } = useTransfers(statusTab, dateFrom, dateTo);
-
-  const approveHook = useApproveTransfer();
-  const rejectHook = useRejectTransfer();
-  const deleteHook = useDeleteTransfer();
+  const approve = useApproveTransfer();
+  const reject = useRejectTransfer();
+  const remove = useDeleteTransfer();
 
   useSearchTarget("/stok/transfer", ({ tab, date, open, create }) => {
-    if (create) setShowForm(true);
+    if (create) setForm({});
     if (tab) {
       setStatusTab(tab as TransferStatus);
-      setDatePreset(date ? "custom" : "all");
+      setPeriod(date ? { preset: "pilih", from: date, to: date } : ANY_DATE);
     }
-    if (date) {
-      setCustomFrom(date);
-      setCustomTo(date);
+    if (open) {
+      setOpenId(open);
+      highlightRecord(open);
     }
-    if (open) highlightRecord(open);
   });
 
-  function showMsg(text: string) {
-    toast.success(text);
-  }
-
-  function openConfirm(type: ConfirmType, transfer: Transfer) {
-    setConfirm({ type, transfer });
-  }
-
-  async function handleConfirm(data?: { reason: string }) {
-    if (!confirm) return;
-    setConfirmLoading(true);
+  async function run(action: () => Promise<unknown>, done: string) {
+    setBusy(true);
     try {
-      const { type, transfer } = confirm;
-
-      if (type === "approve") {
-        await approveHook(transfer);
-        setConfirm(null);
-        showMsg(`✓ Transfer ${transfer.transfer_no} disetujui. Stok sudah berpindah.`);
-        reload();
-      } else if (type === "reject") {
-        await rejectHook(transfer, data?.reason ?? "");
-        setConfirm(null);
-        showMsg(`Transfer ${transfer.transfer_no} ditolak.`);
-        reload();
-      } else if (type === "delete") {
-        await deleteHook(transfer);
-        setConfirm(null);
-        showMsg("Transfer dihapus.");
-        reload();
-      }
+      await action();
+      setConfirm(null);
+      setOpenId(null);
+      toast.success(done);
+      reload();
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
-      setConfirmLoading(false);
+      setBusy(false);
     }
   }
 
-  function openSuratJalan(transfer: Transfer) {
-    setSuratJalan(transfer);
-    showMsg(`Surat jalan ${transfer.transfer_no} berhasil dibuat.`);
+  function handleConfirm(data?: { reason: string }) {
+    if (!confirm) return;
+    const { type, transfer } = confirm;
+    if (type === "delete") return run(() => remove(transfer), "Transfer dihapus.");
+    return run(
+      () => reject(transfer, data?.reason ?? ""),
+      `Transfer ${transfer.transfer_no} ditolak.`,
+    );
+  }
+
+  function handleSaved(transfer: Transfer) {
+    const wasEdit = !!form?.initialData;
+    setForm(null);
+    if (!wasEdit) setSuratJalan(transfer);
+    toast.success(
+      wasEdit
+        ? `Transfer ${transfer.transfer_no} diperbarui.`
+        : `Surat jalan ${transfer.transfer_no} berhasil dibuat.`,
+    );
     reload();
   }
 
-  function handleFormSaved(transfer: Transfer) {
-    setShowForm(false);
-    setEditTarget(null);
-    openSuratJalan(transfer);
-  }
-
-  function handleDuplicate(transfer: Transfer) {
-    setDuplicateSeed({
-      from_location: transfer.to_location,
-      to_location: transfer.from_location,
-      notes: `Salin & balik dari ${transfer.transfer_no}`,
-      items: (transfer.items ?? []).map(({ kode, size, warna, qty }) => ({
-        kode,
-        size,
-        warna,
-        qty,
-      })),
+  function duplicate(transfer: Transfer) {
+    setOpenId(null);
+    setForm({
+      duplicateData: {
+        from_location: transfer.to_location,
+        to_location: transfer.from_location,
+        notes: `Salin & balik dari ${transfer.transfer_no}`,
+        items: (transfer.items ?? []).map(({ kode, size, warna, qty }) => ({
+          kode,
+          size,
+          warna,
+          qty,
+        })),
+      },
     });
   }
 
-  function handleDuplicateSaved(transfer: Transfer) {
-    setDuplicateSeed(null);
-    openSuratJalan(transfer);
-  }
-
-  const pendingCount = usePendingTransferCount();
+  const isCreator = (t: Transfer) => user?.email === t.created_by;
 
   return (
     <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
+      <header className="sticky top-0 z-30 bg-aurum-bg">
         <PageHeader
           title="Transfer Stok"
           count={pendingCount}
-          action={<Button onClick={() => setShowForm(true)}>Transfer Baru</Button>}
+          action={
+            <Button size="sm" onClick={() => setForm({})} aria-label="Transfer Baru">
+              + Transfer
+            </Button>
+          }
         />
         <GroupChips />
-
-        <div className="border-t border-aurum-border px-4 py-2 space-y-2">
-          <OneLineChips
-            mode="pressed"
-            label="Rentang tanggal"
-            value={datePreset}
-            onChange={setDatePreset}
-            items={[
-              { value: "today", label: "Hari Ini" },
-              { value: "week", label: "7 Hari" },
-              { value: "month", label: "Bulan Ini" },
-              { value: "custom", label: "Custom" },
-            ]}
-          />
-          {datePreset === "custom" && (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
-              />
-              <span className="text-xs text-aurum-text-muted">—</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="border border-aurum-border bg-aurum-surface text-aurum-text text-xs px-2 py-1 focus:outline-none focus:border-aurum-accent"
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex border-t border-aurum-border">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setStatusTab(tab.key)}
-              className={`flex-1 py-2.5 text-xs font-semibold transition border-b-2 ${
-                statusTab === tab.key
-                  ? "border-aurum-accent text-aurum-accent"
-                  : "border-transparent text-aurum-text-muted hover:text-aurum-text"
-              }`}
-            >
-              {tab.label}
-              {tab.key === "pending" && pendingCount > 0 && (
-                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 text-[9px] font-bold bg-aurum-warning text-white rounded-full">
-                  {pendingCount}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          label="Status transfer"
+          value={statusTab}
+          onChange={setStatusTab}
+          tabs={[
+            { value: "pending", label: "Menunggu", count: pendingCount },
+            { value: "approved", label: "Disetujui" },
+            { value: "rejected", label: "Ditolak" },
+          ]}
+        />
       </header>
 
-      <>
-        <div className="px-4 py-4 pb-24 md:pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3 2xl:grid-cols-4">
-          {loading && (
-            <p className="text-center text-sm text-aurum-text-muted py-12">Memuat data...</p>
-          )}
-
-          {!loading && transfers.length === 0 && (
-            <div className="text-center py-16 md:col-span-full">
-              <p className="text-sm text-aurum-text-muted/70">Belum ada transfer</p>
-              <button
-                onClick={() => setShowForm(true)}
-                className="mt-4 px-6 py-3 bg-aurum-accent text-aurum-on-accent text-sm font-semibold hover:bg-aurum-accent-hover transition"
-              >
-                + Buat Transfer Pertama
-              </button>
-            </div>
-          )}
-
-          {transfers.map((transfer) => (
-            <TransferCard
-              key={transfer.id}
-              transfer={transfer}
-              currentUser={user}
-              onApprove={(t) => openConfirm("approve", t)}
-              onReject={(t) => openConfirm("reject", t)}
-              onDelete={(t) => openConfirm("delete", t)}
-              onEdit={(t) => setEditTarget(t)}
-              onSuratJalan={setSuratJalan}
-              onDuplicate={handleDuplicate}
-            />
-          ))}
-        </div>
-
-        {showForm && <TransferForm onClose={() => setShowForm(false)} onSaved={handleFormSaved} />}
-
-        {editTarget && (
-          <TransferForm
-            initialData={editTarget}
-            onClose={() => setEditTarget(null)}
-            onSaved={(transfer) => {
-              setEditTarget(null);
-              showMsg(`Transfer ${transfer.transfer_no} diperbarui.`);
-              reload();
-            }}
+      <div className="px-4 pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
+        {!isWaiting && <PeriodPicker value={period} onChange={setPeriod} />}
+        {loading ? (
+          <p className="py-12 text-center font-body text-sm text-aurum-text-muted">
+            Memuat data...
+          </p>
+        ) : transfers.length === 0 ? (
+          <EmptyState
+            message={isWaiting ? "Tidak ada transfer yang menunggu." : "Belum ada transfer"}
+            action={isWaiting ? { label: "Buat transfer", onClick: () => setForm({}) } : undefined}
           />
+        ) : (
+          <div className="grid gap-2 items-start md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {transfers.map((transfer) => (
+              <TransferCard
+                key={transfer.id}
+                transfer={transfer}
+                photos={photos}
+                isCreator={isCreator(transfer)}
+                onOpen={(t) => setOpenId(t.id)}
+                onReject={(t) => setConfirm({ type: "reject", transfer: t })}
+                onDelete={(t) => setConfirm({ type: "delete", transfer: t })}
+                onEdit={(t) => setForm({ initialData: t })}
+                onSuratJalan={setSuratJalan}
+                onDuplicate={duplicate}
+              />
+            ))}
+          </div>
         )}
+      </div>
 
-        {duplicateSeed && (
-          <TransferForm
-            duplicateData={duplicateSeed}
-            onClose={() => setDuplicateSeed(null)}
-            onSaved={handleDuplicateSaved}
-          />
-        )}
-
-        {suratJalan && <SuratJalan transfer={suratJalan} onClose={() => setSuratJalan(null)} />}
-
-        {confirm && (
-          <ConfirmModal
-            type={confirm.type}
-            transfer={confirm.transfer}
-            onConfirm={handleConfirm}
-            onCancel={() => setConfirm(null)}
-            loading={confirmLoading}
-          />
-        )}
-      </>
+      {opened && (
+        <TransferDetail
+          transfer={opened}
+          isCreator={isCreator(opened)}
+          loading={busy}
+          onApprove={() =>
+            run(
+              () => approve(opened),
+              `Transfer ${opened.transfer_no} disetujui. Stok sudah berpindah.`,
+            )
+          }
+          onReject={() => setConfirm({ type: "reject", transfer: opened })}
+          onSuratJalan={() => {
+            setOpenId(null);
+            setSuratJalan(opened);
+          }}
+          onDuplicate={() => duplicate(opened)}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {form && <TransferForm {...form} onClose={() => setForm(null)} onSaved={handleSaved} />}
+      {suratJalan && <SuratJalan transfer={suratJalan} onClose={() => setSuratJalan(null)} />}
+      {confirm && (
+        <ConfirmModal
+          type={confirm.type}
+          transfer={confirm.transfer}
+          onConfirm={handleConfirm}
+          onCancel={() => setConfirm(null)}
+          loading={busy}
+        />
+      )}
 
       <BackToTop />
     </main>
