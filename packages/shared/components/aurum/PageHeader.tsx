@@ -37,7 +37,7 @@ export function PageHeader({ title, count, onBack, action, menu, hideSearch }: P
         </button>
       )}
       <div className="flex-1 min-w-0 flex items-center gap-2">
-        <h1 className="font-display text-[19px] sm:text-[22px] leading-tight text-aurum-text truncate">
+        <h1 className="font-display text-[19px] sm:text-[22px] leading-tight text-aurum-text line-clamp-2 break-words">
           {title}
         </h1>
         {count !== undefined && count > 0 && (

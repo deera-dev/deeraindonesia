@@ -27,13 +27,13 @@ export function AppVersionInfo({ app, className }: AppVersionInfoProps) {
     <div
       className={["font-body text-xs text-aurum-text-muted", className].filter(Boolean).join(" ")}
     >
-      <p className="flex justify-between gap-2">
+      <p className="flex flex-wrap justify-between gap-x-2">
         <span>Versi ini</span>
         <span className="text-aurum-text whitespace-nowrap">
           {formatVersion(current.version, current.builtAt)}
         </span>
       </p>
-      <p className="flex justify-between gap-2">
+      <p className="flex flex-wrap justify-between gap-x-2">
         <span>Terbaru</span>
         <span className="text-aurum-text whitespace-nowrap">{productionText}</span>
       </p>

@@ -194,7 +194,7 @@ export default function ProduksiJahitPage() {
       }
     >
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Status kartu jahit" />
-      <div className="px-4 pb-24 space-y-3">
+      <div className="pb-24 space-y-3">
         {tab === "selesai" ? (
           <JahitDoneSection embedded onPrint={setPrintTarget} onPrintGroup={setPrintGroupTarget} />
         ) : (

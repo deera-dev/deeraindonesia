@@ -79,7 +79,7 @@ export function PhotoViewer({
       footer={children ? undefined : footer}
     >
       {photo && (
-        <div className={cn("grid gap-3", !!children && "sm:grid-cols-2")}>
+        <div className={cn("grid grid-cols-1 gap-3", !!children && "sm:grid-cols-2")}>
           <div
             className="relative"
             onTouchStart={(e) => {

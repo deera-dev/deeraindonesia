@@ -13,7 +13,7 @@ function BahanLines({ bahan }: { bahan: BahanItem }) {
     <li className="font-body">
       <div className="flex justify-between gap-3 text-base font-bold">
         <span className="min-w-0">{bahan.nama_bahan}</span>
-        <span className="tabular-nums">
+        <span className="shrink-0 tabular-nums">
           {fmtRp(Number(bahan.subtotal) || Math.round(perBaju * harga))}
         </span>
       </div>

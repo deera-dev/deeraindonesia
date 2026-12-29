@@ -22,7 +22,7 @@ export default function LocationQtyRow({
   })).filter((r) => r.max > 0 || r.qty > 0);
 
   return (
-    <div className="grid grid-cols-3 gap-1 font-body">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1 font-body">
       {rows.map(({ loc, label, max, qty }) => (
         <div key={loc} role="group" aria-label={label} className="min-w-0">
           <span className="block text-center text-sm font-semibold text-aurum-text-muted">

@@ -22,7 +22,9 @@ export function Fold({ title, summary, defaultOpen = false, children }: FoldProp
           onClick={() => setOpen((v) => !v)}
           className="w-full min-h-14 px-4 flex items-center gap-3 text-left font-body"
         >
-          <span className="flex-1 min-w-0 text-base font-extrabold text-aurum-text">{title}</span>
+          <span className="flex-1 min-w-[45%] text-base font-extrabold text-aurum-text">
+            {title}
+          </span>
           {summary !== undefined && (
             <span className="min-w-0 truncate text-sm font-semibold tabular-nums text-aurum-text-muted">
               {summary}

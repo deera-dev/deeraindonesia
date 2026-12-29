@@ -165,7 +165,8 @@ export default function StrukContent({ sale }: { sale: StrukSale }) {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "baseline",
-                  gap: 8,
+                  flexWrap: "wrap",
+                  columnGap: 8,
                   fontSize: 17,
                   paddingLeft: 8,
                 }}
@@ -177,6 +178,7 @@ export default function StrukContent({ sale }: { sale: StrukSale }) {
                   style={{
                     fontWeight: 700,
                     fontSize: 19,
+                    marginLeft: "auto",
                     whiteSpace: "nowrap",
                     color: item.isRetur ? "#EA580C" : undefined,
                   }}

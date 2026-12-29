@@ -59,7 +59,7 @@ function NoHpEditor({
         onChange={(e) => setValue(e.target.value)}
         placeholder="08xxxxxxxxxx"
         aria-label={`Nomor ${toko.nama}`}
-        className="w-40 min-h-11 rounded-2xl bg-aurum-surface-raised border border-transparent px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent"
+        className="w-full max-w-40 min-h-11 rounded-2xl bg-aurum-surface-raised border border-transparent px-3 text-base text-aurum-text focus:outline-none focus:border-aurum-accent"
       />
       <Button type="submit" size="sm" loading={saving}>
         Simpan
@@ -122,13 +122,13 @@ export default function TripTokoRow({
           </p>
           {info ? (
             <span
-              className="flex-shrink-0 text-sm px-2 rounded-full bg-aurum-success-soft text-aurum-success border border-aurum-success"
+              className="text-sm px-2 rounded-full bg-aurum-success-soft text-aurum-success border border-aurum-success"
               title={info.produk?.length ? `Produk dilihat: ${info.produk.join(", ")}` : ""}
             >
               ✓ Dibuka{info.produk?.length ? ` · ${info.produk.length} produk` : ""}
             </span>
           ) : (
-            <span className="flex-shrink-0 text-sm px-2 rounded-full bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border">
+            <span className="text-sm px-2 rounded-full bg-aurum-surface-raised text-aurum-text-muted border border-aurum-border">
               Belum dibuka
             </span>
           )}

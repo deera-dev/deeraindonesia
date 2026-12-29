@@ -27,7 +27,7 @@ export function StickyActions({
         </span>
       )}
       {total !== undefined && (
-        <span className="block truncate text-[17px] font-extrabold leading-tight tabular-nums text-aurum-text">
+        <span className="block break-words text-[17px] font-extrabold leading-tight tabular-nums text-aurum-text">
           {total}
         </span>
       )}

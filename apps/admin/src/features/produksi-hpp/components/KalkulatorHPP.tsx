@@ -144,7 +144,7 @@ export default function KalkulatorHPP({
               onToggle={setMode}
             />
             {mode === "jual" ? (
-              <div className="grid grid-cols-[2fr_1fr] gap-2">
+              <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
                 <Field label="Harga jual per baju">
                   {(id) => (
                     <NumberField

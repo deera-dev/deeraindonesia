@@ -87,7 +87,7 @@ export default function PettycashShareModal({ rows, saldo, onClose }: PettycashS
         </>
       }
     >
-      <div className="grid grid-cols-2 gap-2 mb-3">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 mb-3">
         <label className="space-y-1.5">
           <span className={labelCls}>Dari</span>
           <input

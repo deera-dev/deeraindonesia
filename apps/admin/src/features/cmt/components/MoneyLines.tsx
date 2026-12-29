@@ -15,7 +15,7 @@ function Line({
       className={`flex justify-between gap-3 ${strong ? "text-lg font-extrabold" : "font-semibold"}`}
     >
       <dt className={strong ? "" : "text-aurum-text-muted"}>{label}</dt>
-      <dd className="tabular-nums">{children}</dd>
+      <dd className="shrink-0 tabular-nums">{children}</dd>
     </div>
   );
 }

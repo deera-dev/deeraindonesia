@@ -128,7 +128,7 @@ function MobileHeader() {
           {initial(name)}
         </button>
         {open && (
-          <div className="absolute right-0 mt-2 w-60 rounded-[var(--radius-md)] bg-aurum-surface p-4 shadow-[var(--shadow-md)]">
+          <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-md)] bg-aurum-surface p-4 shadow-[var(--shadow-md)]">
             <p className="truncate text-sm font-semibold text-aurum-text">{name}</p>
             <ThemeButton className="mt-2 -ml-2" />
             <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => signOut()}>

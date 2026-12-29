@@ -1,14 +1,14 @@
 import { biayaPerKategori, fmtRp, summarizeTrip } from "../hooks";
 import type { Trip } from "../schema";
 
-const stat = "flex-1 min-w-0 rounded-2xl bg-aurum-surface-raised px-3 py-2";
+const stat = "flex-1 min-w-max rounded-2xl bg-aurum-surface-raised px-3 py-2";
 
 export default function TripBudget({ trip }: { trip: Trip }) {
   const s = summarizeTrip(trip);
   const kategori = biayaPerKategori(trip.biaya);
   return (
     <div className="space-y-2">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <div className={stat}>
           <p className="text-sm text-aurum-text-muted">Awal</p>
           <p className="text-sm font-extrabold tabular-nums text-aurum-text">{fmtRp(s.modal)}</p>

@@ -22,7 +22,7 @@ export default function EntryCard({ nama, sub, amount, done, onEdit, onDelete }:
           {done && (
             <CircleCheck size={18} className="shrink-0 text-aurum-success" aria-hidden="true" />
           )}
-          {nama}
+          <span className="min-w-0 break-words">{nama}</span>
         </span>
       }
       aside={fmtRp(amount)}

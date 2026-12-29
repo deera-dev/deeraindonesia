@@ -173,7 +173,7 @@ export default function TransferPage() {
             action={isWaiting ? { label: "Buat transfer", onClick: () => setForm({}) } : undefined}
           />
         ) : (
-          <div className="grid gap-2 items-start md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 items-start md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {transfers.map((transfer) => (
               <TransferCard
                 key={transfer.id}

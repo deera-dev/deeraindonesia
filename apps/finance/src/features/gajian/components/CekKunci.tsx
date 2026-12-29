@@ -91,7 +91,7 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
           dikunci.
         </LoadError>
       )}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 items-start">
         <div className="space-y-4 lg:order-2">
           {isFinal && (
             <p className="flex items-center gap-2 px-1 font-body text-sm font-bold text-aurum-success">

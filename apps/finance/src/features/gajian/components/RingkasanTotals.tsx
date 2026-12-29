@@ -33,7 +33,7 @@ function Line({
       }`}
     >
       <span className={tone}>{label}</span>
-      <span className={`tabular-nums ${minus ? "text-aurum-danger" : "text-aurum-text"}`}>
+      <span className={`shrink-0 tabular-nums ${minus ? "text-aurum-danger" : "text-aurum-text"}`}>
         {minus && "−"}
         {fmtRp(value)}
       </span>

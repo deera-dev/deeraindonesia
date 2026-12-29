@@ -85,7 +85,7 @@ export default function PettycashPage() {
           </Button>
         }
       >
-        <div className="grid gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
           <div className="space-y-3 lg:sticky lg:top-20">
             <Figure
               label="Saldo"

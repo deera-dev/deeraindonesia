@@ -19,7 +19,7 @@ export function SaleDetail({ item }: { item: SaleRiwayatItem }) {
           <tbody className="divide-y divide-aurum-border">
             {item.items.map((it, i) => (
               <tr key={i}>
-                <td className="py-1 pr-2 leading-snug">
+                <td className="py-1 pr-2 leading-snug [overflow-wrap:anywhere]">
                   <span className="text-aurum-text-muted">{it.kode}</span>
                   {it.warna && it.warna !== "_" && (
                     <span className="ml-1 text-aurum-text-muted">

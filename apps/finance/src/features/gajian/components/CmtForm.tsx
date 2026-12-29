@@ -192,7 +192,7 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
           summary={f.tanggal_terima || f.tanggal_kirim || rStr("catatan") || "Boleh kosong"}
         >
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
               <label className="space-y-1.5">
                 <span className={labelCls}>Tanggal kirim</span>
                 <input

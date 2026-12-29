@@ -193,7 +193,7 @@ export default function CartPanel({
       <StickyActions
         summary={totalLabel(total, !!exchange)}
         total={<TotalAmount net={total} />}
-        className={`flex-shrink-0 ${keepLabel === "Keep" ? "md:flex-wrap md:[&>:first-child]:basis-full md:[&>button]:flex-1" : roomy}`}
+        className={`flex-shrink-0 ${roomy}`}
       >
         {onKeep && !exchange && (
           <Button
