@@ -1,4 +1,5 @@
 -- Ukuran yang tidak aktif lagi saat edit produk: hapus stok_warna + expected_stok-nya (port dari master 4989ba68).
+-- Tidak pernah dijalankan di production (dicek 29 Des 2026). Digantikan 20261231_save_without_product_name.sql, jadi tidak perlu dijalankan.
 create or replace function public.save_product(
   p_is_edit boolean,
   p_original_kode text,
