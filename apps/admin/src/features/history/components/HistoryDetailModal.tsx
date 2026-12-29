@@ -86,7 +86,7 @@ function SampelDetail({
   if (action === "sampel-approve") {
     return (
       <div className="space-y-3">
-        <Row label="Status" value="Approved ✓" />
+        <Row label="Status" value="Disetujui" />
         {data.perubahan ? (
           <div>
             <p className="text-xs text-aurum-text-muted mb-1 font-editorial">Catatan Perubahan</p>
@@ -104,7 +104,7 @@ function SampelDetail({
   if (action === "sampel-reject") {
     return (
       <div className="space-y-3">
-        <Row label="Status" value="Ditolak ✗" />
+        <Row label="Status" value="Ditolak" />
         {data.rejection_note && (
           <div>
             <p className="text-xs text-aurum-text-muted mb-1 font-editorial">Alasan Penolakan</p>
@@ -289,12 +289,12 @@ export default function HistoryDetailModal({
     >
       <div className="mb-5 pb-4 border-b border-aurum-border">
         <span
-          className={`inline-block px-2 py-0.5 text-[10px] tracking-[0.12em] uppercase border font-editorial ${meta.badgeCls}`}
+          className={`inline-block px-2 rounded-full border font-body text-sm font-bold ${meta.badgeCls}`}
         >
           {meta.label}
         </span>
         {subtitle && <p className="mt-2 font-body text-sm text-aurum-text">{subtitle}</p>}
-        <p className="mt-1 font-body text-xs text-aurum-text-muted">
+        <p className="mt-1 font-body text-sm text-aurum-text-muted">
           {new Date(item.changed_at).toLocaleString("id-ID", {
             day: "2-digit",
             month: "short",

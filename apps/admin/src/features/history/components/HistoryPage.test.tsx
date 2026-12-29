@@ -41,6 +41,7 @@ vi.mock("../hooks", () => ({
 }));
 
 const { default: HistoryPage } = await import("./HistoryPage");
+const { formatTime } = await import("../utils");
 
 function makeEntry(overrides = {}) {
   return {
@@ -66,6 +67,11 @@ beforeEach(() => {
   toastErrorMock.mockReset();
 });
 
+async function askDelete() {
+  await userEvent.click(screen.getAllByRole("button", { name: /^Menu entri/ })[0]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Hapus entri" }));
+}
+
 describe("HistoryPage", () => {
   it("menampilkan pesan loading saat loading=true", () => {
     historyState.loading = true;
@@ -88,7 +94,7 @@ describe("HistoryPage", () => {
   it("menampilkan jumlah entri saat tidak loading", () => {
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    expect(screen.getByText(/1 entri/)).toBeInTheDocument();
+    expect(screen.getByText("1 perubahan")).toBeInTheDocument();
   });
 
   it("entry produk hanya menampilkan kode, nama produk dari data lama tidak", () => {
@@ -115,9 +121,6 @@ describe("HistoryPage", () => {
   it("membuka modal saat entry dengan snapshot diklik", async () => {
     historyState.history = [makeEntry({ snapshot: { bahan: "Ceruti" } })];
     render(<HistoryPage />);
-    const row =
-      screen.getByText("D-01-OSK").closest("[class*='flex items-stretch']") ||
-      screen.getByText("D-01-OSK").closest("div[class*='cursor-pointer']");
     await userEvent.click(screen.getByText("D-01-OSK"));
     await waitFor(() => expect(screen.getByTestId("history-modal")).toBeInTheDocument());
   });
@@ -131,18 +134,17 @@ describe("HistoryPage", () => {
     await waitFor(() => expect(screen.queryByTestId("history-modal")).not.toBeInTheDocument());
   });
 
-  it("memperlihatkan confirm modal saat tombol × diklik", async () => {
+  it("memperlihatkan konfirmasi saat Hapus entri dipilih dari menu", async () => {
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    const delBtns = screen.getAllByTitle("Hapus");
-    await userEvent.click(delBtns[0]);
+    await askDelete();
     expect(screen.getByText(/hapus entri riwayat/i)).toBeInTheDocument();
   });
 
   it("menutup confirm modal saat Batal diklik", async () => {
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    await userEvent.click(screen.getAllByTitle("Hapus")[0]);
+    await askDelete();
     await userEvent.click(screen.getByText("Batal"));
     expect(screen.queryByText(/hapus entri riwayat/i)).not.toBeInTheDocument();
   });
@@ -150,7 +152,7 @@ describe("HistoryPage", () => {
   it("menutup konfirmasi hapus saat Batal diklik", async () => {
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    await userEvent.click(screen.getAllByTitle("Hapus")[0]);
+    await askDelete();
     expect(screen.getByText(/hapus entri riwayat/i)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(screen.queryByText(/hapus entri riwayat/i)).not.toBeInTheDocument();
@@ -160,7 +162,7 @@ describe("HistoryPage", () => {
     deleteHistoryMock.mockResolvedValue(undefined);
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    await userEvent.click(screen.getAllByTitle("Hapus")[0]);
+    await askDelete();
     await userEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(deleteHistoryMock).toHaveBeenCalledWith("ent-1"));
     expect(historyState.reload).toHaveBeenCalled();
@@ -174,7 +176,7 @@ describe("HistoryPage", () => {
     render(<HistoryPage />);
     await userEvent.click(screen.getByText("D-01-OSK"));
     await waitFor(() => expect(screen.getByTestId("history-modal")).toBeInTheDocument());
-    await userEvent.click(screen.getAllByTitle("Hapus")[0]);
+    await askDelete();
     await userEvent.click(screen.getByText("Hapus"));
     await waitFor(() => expect(screen.queryByTestId("history-modal")).not.toBeInTheDocument());
   });
@@ -184,7 +186,7 @@ describe("HistoryPage", () => {
     deleteHistoryMock.mockRejectedValue(new Error("koneksi putus"));
     historyState.history = [makeEntry()];
     render(<HistoryPage />);
-    await userEvent.click(screen.getAllByTitle("Hapus")[0]);
+    await askDelete();
     await userEvent.click(screen.getByText("Hapus"));
     await waitFor(() =>
       expect(toastErrorMock).toHaveBeenCalledWith(
@@ -220,6 +222,32 @@ describe("HistoryPage", () => {
     ];
     render(<HistoryPage />);
     expect(screen.getByText("Pak Budi")).toBeInTheDocument();
-    expect(screen.getByText("Admin")).toBeInTheDocument();
+    expect(screen.getByTestId("history-who")).toHaveTextContent("Admin");
+  });
+
+  it("siapa dan jam berapa tampil di semua ukuran layar, tanpa membuka detail", () => {
+    const changed_at = "2024-01-15T07:32:00Z";
+    historyState.history = [makeEntry({ user_name: "Wulan", changed_at })];
+    render(<HistoryPage />);
+    const who = screen.getByTestId("history-who");
+    expect(who).toHaveTextContent(`Wulan · ${formatTime(changed_at)}`);
+    for (let el: HTMLElement | null = who; el; el = el.parentElement)
+      expect(el).not.toHaveClass("hidden");
+  });
+
+  it("kategori mengirim filter yang sama seperti sebelumnya", async () => {
+    render(<HistoryPage />);
+    expect(useHistoryMock.mock.calls.at(-1)![0]).toMatchObject({ category: "all" });
+    for (const [label, category] of [
+      ["Produk", "produk"],
+      ["Produksi", "produksi"],
+      ["Transfer", "transfer"],
+      ["Stok", "stok"],
+      ["Pelanggan", "pelanggan"],
+      ["Semua", "all"],
+    ]) {
+      await userEvent.click(screen.getByRole("radio", { name: label }));
+      expect(useHistoryMock.mock.calls.at(-1)![0]).toMatchObject({ category });
+    }
   });
 });
