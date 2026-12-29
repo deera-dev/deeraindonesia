@@ -277,7 +277,7 @@ describe("usePayKeep", () => {
     });
     expect(out).toBeNull();
     expect(createSaleMock).not.toHaveBeenCalled();
-    expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("Kirim"));
+    expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining("Dikirim"));
   });
 
   it("createSale gagal: keep TIDAK ditandai lunas, hasil null", async () => {

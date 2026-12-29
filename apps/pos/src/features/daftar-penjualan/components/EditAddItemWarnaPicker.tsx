@@ -1,3 +1,4 @@
+import { Button, NumberStepper } from "@deera/shared/components/aurum";
 import { getStokWarna } from "../../../shared/lib/salesUtils";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 
@@ -20,93 +21,52 @@ export default function EditAddItemWarnaPicker({
 }) {
   const totalDipilih = Object.values(selected).reduce((s, q) => s + q, 0);
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onSelectAll}
-          className="flex-1 py-2 bg-aurum-accent-soft border border-aurum-accent/40 text-xs text-aurum-accent hover:bg-aurum-accent hover:text-white hover:border-aurum-accent transition font-semibold"
-        >
+        <Button variant="outline" className="flex-1" onClick={onSelectAll}>
           Seri Penuh ({product.warna?.length} warna)
-        </button>
-        <button
-          type="button"
-          onClick={onReset}
-          className="px-3 py-2 border border-aurum-border text-xs text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition"
-        >
+        </Button>
+        <Button variant="ghost" onClick={onReset}>
           Reset
-        </button>
+        </Button>
       </div>
-      <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+      <div className="max-h-72 overflow-y-auto space-y-1">
         {(product.warna ?? []).map((w) => {
           const stok = getStokWarna(product, size, w, location);
           const qty = selected[w] ?? 0;
-          const isSelected = qty > 0;
           const outOfStock = stok === 0;
-          function toggle() {
-            if (outOfStock) return;
-            onSetQty(w, isSelected ? 0 : 1);
-          }
           return (
             <div
               key={w}
-              className={`border transition ${outOfStock ? "border-aurum-border bg-aurum-bg opacity-50" : isSelected ? "border-aurum-accent bg-aurum-accent-soft" : "border-aurum-border bg-aurum-surface"}`}
+              className={`flex items-center gap-2 pl-3 rounded-2xl ${qty > 0 ? "bg-aurum-accent-soft" : ""} ${outOfStock ? "opacity-60" : ""}`}
             >
-              <div className="flex items-center px-2.5 py-1.5 gap-2">
-                <button
-                  type="button"
-                  onClick={toggle}
-                  disabled={outOfStock}
-                  className="flex items-center gap-2 flex-1 text-left min-w-0 disabled:cursor-not-allowed"
+              <button
+                type="button"
+                aria-pressed={qty > 0}
+                onClick={() => onSetQty(w, qty > 0 ? 0 : 1)}
+                disabled={outOfStock}
+                className="flex-1 min-w-0 min-h-12 flex items-baseline gap-2 py-3 text-left disabled:cursor-not-allowed"
+              >
+                <span className="min-w-0 break-words text-base font-bold text-aurum-text">{w}</span>
+                <span
+                  className={`shrink-0 text-sm font-semibold ${outOfStock ? "text-aurum-danger" : "text-aurum-text-muted"}`}
                 >
-                  <div
-                    className={`w-5 h-5 border-2 flex items-center justify-center flex-shrink-0 transition ${isSelected ? "border-aurum-accent bg-aurum-accent" : "border-aurum-text-muted/70"}`}
-                  >
-                    {isSelected && (
-                      <span className="text-white text-xs font-bold leading-none">✓</span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex items-baseline gap-1.5">
-                    <span
-                      className={`text-sm transition ${isSelected ? "text-aurum-text font-semibold" : "text-aurum-text"}`}
-                    >
-                      {w}
-                    </span>
-                    <span
-                      className={`text-xs ${outOfStock ? "text-aurum-danger font-semibold" : "text-aurum-text-muted"}`}
-                    >
-                      {outOfStock ? "habis" : `${stok} pcs`}
-                    </span>
-                  </div>
-                </button>
-                {isSelected && !outOfStock && (
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onSetQty(w, Math.max(0, qty - 1))}
-                      className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-danger hover:text-aurum-danger transition flex items-center justify-center"
-                      aria-label={`Kurangi ${w}`}
-                    >
-                      −
-                    </button>
-                    <span className="text-sm font-bold text-aurum-text w-6 text-center">{qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => onSetQty(w, Math.min(stok, qty + 1))}
-                      disabled={qty >= stok}
-                      className="w-7 h-7 border border-aurum-border text-sm text-aurum-text hover:border-aurum-accent hover:text-aurum-accent transition flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed"
-                      aria-label={`Tambah ${w}`}
-                    >
-                      +
-                    </button>
-                  </div>
-                )}
-              </div>
+                  {outOfStock ? "habis" : `${stok} pcs`}
+                </span>
+              </button>
+              {!outOfStock && (
+                <NumberStepper
+                  label={w}
+                  value={qty}
+                  max={stok}
+                  onChange={(n) => onSetQty(w, n ?? 0)}
+                />
+              )}
             </div>
           );
         })}
       </div>
-      <p className="text-xs text-aurum-text-muted">
+      <p className="text-sm font-semibold text-aurum-text-muted">
         {totalDipilih > 0 ? `${totalDipilih} pcs dipilih` : "Pilih minimal satu warna"}
       </p>
     </div>

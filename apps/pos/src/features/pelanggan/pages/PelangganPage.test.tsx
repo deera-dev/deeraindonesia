@@ -22,7 +22,7 @@ vi.mock("@deera/shared/lib/marketDay", () => ({
   getMarketLabel: (l) => l,
 }));
 vi.mock("../components/PelangganForm", () => ({
-  default: ({ onSave, onCancel, saving }) => (
+  default: ({ onSave, onCancel, onDelete, saving }) => (
     <div data-testid="pelanggan-form">
       <button
         onClick={() =>
@@ -32,6 +32,7 @@ vi.mock("../components/PelangganForm", () => ({
         Simpan
       </button>
       <button onClick={onCancel}>Batal</button>
+      {onDelete && <button onClick={onDelete}>Hapus</button>}
       {saving && <span>Menyimpan...</span>}
     </div>
   ),
@@ -50,6 +51,11 @@ vi.mock("../components/PelangganRiwayatModal", () => ({
 import { toast } from "@deera/shared/features/toast/hooks";
 import { addPelanggan, deletePelanggan, updatePelanggan, usePelanggan } from "../hooks";
 import PelangganPage from "../pages/PelangganPage";
+
+function askDelete(nama: string) {
+  fireEvent.click(screen.getByRole("button", { name: `Ubah ${nama}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -112,13 +118,19 @@ describe("PelangganPage", () => {
     });
     vi.mocked(deletePelanggan).mockRejectedValueOnce(new Error("Failed to fetch"));
     render(<PelangganPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    askDelete("BUDI");
     fireEvent.click(screen.getByText("Ya, Hapus"));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
         expect.stringContaining("Gagal menghapus pelanggan"),
       ),
     );
+  });
+
+  it("has no delete button when adding", () => {
+    render(<PelangganPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+    expect(screen.queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
   });
 
   it("hides form when Batal clicked", () => {
@@ -158,14 +170,16 @@ describe("PelangganPage", () => {
     );
   });
 
-  it("shows delete confirm modal when × clicked", () => {
+  it("asks before deleting, from the edit form only", () => {
     vi.mocked(usePelanggan).mockReturnValue({
       pelanggan: [{ id: "p1", nama: "BUDI" }],
       loading: false,
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    expect(screen.queryByRole("button", { name: /Hapus/ })).not.toBeInTheDocument();
+    askDelete("BUDI");
+    expect(screen.queryByTestId("pelanggan-form")).not.toBeInTheDocument();
     expect(screen.getByText("Hapus pelanggan?")).toBeInTheDocument();
   });
 
@@ -176,7 +190,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    askDelete("BUDI");
     fireEvent.click(screen.getByText("Ya, Hapus"));
     await waitFor(() => expect(deletePelanggan).toHaveBeenCalledWith("p1"));
   });
@@ -188,7 +202,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus BUDI" }));
+    askDelete("BUDI");
     const buttons = screen.getAllByText("Batal");
     fireEvent.click(buttons[buttons.length - 1]);
     expect(screen.queryByText("Hapus pelanggan?")).not.toBeInTheDocument();
@@ -204,7 +218,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.change(screen.getByLabelText("Cari pelanggan"), {
+    fireEvent.change(screen.getByLabelText("Cari nama atau no HP"), {
       target: { value: "budi" },
     });
     expect(screen.getByText("BUDI")).toBeInTheDocument();
@@ -218,7 +232,7 @@ describe("PelangganPage", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.change(screen.getByLabelText("Cari pelanggan"), {
+    fireEvent.change(screen.getByLabelText("Cari nama atau no HP"), {
       target: { value: "zzz" },
     });
     expect(screen.getByText("Pelanggan tidak ditemukan.")).toBeInTheDocument();
@@ -233,7 +247,7 @@ describe("PelangganPage — riwayat pembelian", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Lihat riwayat belanja"));
+    fireEvent.click(screen.getByText("BUDI"));
     expect(screen.getByTestId("riwayat-modal")).toBeInTheDocument();
     expect(screen.getByTestId("riwayat-pelanggan-nama")).toHaveTextContent("BUDI");
   });
@@ -245,7 +259,7 @@ describe("PelangganPage — riwayat pembelian", () => {
       reload: vi.fn(),
     });
     render(<PelangganPage />);
-    fireEvent.click(screen.getByText("Lihat riwayat belanja"));
+    fireEvent.click(screen.getByText("BUDI"));
     fireEvent.click(screen.getByTestId("close-riwayat"));
     expect(screen.queryByTestId("riwayat-modal")).not.toBeInTheDocument();
   });

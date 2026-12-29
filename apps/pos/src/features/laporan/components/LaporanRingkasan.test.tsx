@@ -28,8 +28,22 @@ describe("LaporanRingkasan", () => {
     render(<LaporanRingkasan sales={sales as never} onNavigate={vi.fn()} />);
     expect(screen.getByText("Omset")).toBeInTheDocument();
     expect(screen.getAllByText("Rp 300000").length).toBeGreaterThan(0);
+    expect(screen.getByText(/^1 transaksi, 3 pcs/)).toBeInTheDocument();
+    expect(screen.getByText("D-01")).toBeInTheDocument();
     expect(screen.getByText("3 pcs")).toBeInTheDocument();
     expect(screen.getByText("BUDI")).toBeInTheDocument();
+  });
+
+  it("menampilkan paling banyak 5 kode, terlaris di atas", () => {
+    const items = [1, 2, 3, 4, 5, 6].map((n) => ({ kode: `D-0${n}`, size: "Midi", qty: n }));
+    render(<LaporanRingkasan sales={[{ ...sales[0], items }] as never} onNavigate={vi.fn()} />);
+    expect(screen.getAllByText(/^D-0\d$/).map((el) => el.textContent)).toEqual([
+      "D-06",
+      "D-05",
+      "D-04",
+      "D-03",
+      "D-02",
+    ]);
   });
 
   it("tidak menampilkan untung, margin atau BEP ke kasir", () => {
@@ -39,13 +53,13 @@ describe("LaporanRingkasan", () => {
 
   it("tanpa data menampilkan teks kosong", () => {
     render(<LaporanRingkasan sales={[]} onNavigate={vi.fn()} />);
-    expect(screen.getByText("Belum ada data stok")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada penjualan di periode ini.")).toBeInTheDocument();
   });
 
-  it("Detail membuka daftar transaksi", () => {
+  it("kartu omset membuka daftar transaksi", () => {
     const onNavigate = vi.fn();
     render(<LaporanRingkasan sales={sales as never} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByRole("button", { name: /Detail/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Omset/ }));
     expect(onNavigate).toHaveBeenCalledWith("transaksi");
   });
 });

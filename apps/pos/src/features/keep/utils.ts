@@ -71,3 +71,29 @@ export function keepUsesOtherLocations(
     return breakdowns.some((b) => b.location && b.location !== keep?.location);
   });
 }
+
+export interface KeepGroup {
+  key: "belum-dikirim" | "menunggu-bayar";
+  label: string;
+  keeps: KeepOrder[];
+}
+
+/** Keeps per stage, the longest waiting first. */
+export function groupKeeps(keeps: KeepOrder[]): KeepGroup[] {
+  const oldestFirst = [...keeps].sort((a, b) =>
+    (a.created_at ?? a.date ?? "").localeCompare(b.created_at ?? b.date ?? ""),
+  );
+  const groups: KeepGroup[] = [
+    {
+      key: "belum-dikirim",
+      label: "Belum dikirim",
+      keeps: oldestFirst.filter((k) => k.status !== "terkirim"),
+    },
+    {
+      key: "menunggu-bayar",
+      label: "Menunggu bayar",
+      keeps: oldestFirst.filter((k) => k.status === "terkirim"),
+    },
+  ];
+  return groups.filter((g) => g.keeps.length > 0);
+}

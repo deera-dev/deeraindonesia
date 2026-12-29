@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,15 @@ vi.mock("@deera/shared/lib/constants", () => ({
   formatHarga: (n) => String(n),
 }));
 vi.mock("@deera/shared/lib/marketDay", () => ({
-  LOCATION_LABELS: { gudang: "Gudang", cideng: "Cideng" },
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  getMarketLabel: (loc) => ({ gudang: "Gudang", cideng: "Cideng" })[loc] ?? loc,
+}));
+vi.mock("../../pelanggan", () => ({
+  PelangganRiwayatModal: ({ pelanggan, onClose }) => (
+    <button data-testid="riwayat" onClick={onClose}>
+      {JSON.stringify(pelanggan)}
+    </button>
+  ),
 }));
 
 import LaporanPembeli from "./LaporanPembeli";
@@ -58,5 +66,17 @@ describe("LaporanPembeli", () => {
   it("shows location breakdown", () => {
     render(<LaporanPembeli sales={sales as never} />);
     expect(screen.getByText(/Gudang/)).toBeInTheDocument();
+  });
+
+  it("opens the buyer's history from the row, by customer id when there is one", () => {
+    const known = [{ ...sales[0], pelanggan_id: "p1" }, sales[2]];
+    render(<LaporanPembeli sales={known as never} />);
+    fireEvent.click(screen.getByRole("button", { name: /BUDI/ }));
+    expect(screen.getByTestId("riwayat")).toHaveTextContent(
+      JSON.stringify({ id: "p1", nama: "BUDI", no_hp: "081" }),
+    );
+    fireEvent.click(screen.getByTestId("riwayat"));
+    fireEvent.click(screen.getByRole("button", { name: /ANI/ }));
+    expect(screen.getByTestId("riwayat")).toHaveTextContent(JSON.stringify({ nama: "ANI" }));
   });
 });

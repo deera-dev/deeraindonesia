@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,10 +50,16 @@ describe("RiwayatPage", () => {
     expect(screen.getByText("7 Hari")).toBeInTheDocument();
   });
 
-  it("renders category filter buttons", () => {
+  it("keeps the kinds behind one button, next to the dates", () => {
     render(<RiwayatPage />);
-    expect(screen.getAllByText("Semua").length).toBeGreaterThan(0);
-    expect(screen.getByText("Transaksi")).toBeInTheDocument();
+    expect(screen.queryByText("Transaksi")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Pilih jenis" }));
+    const kinds = within(screen.getByRole("group", { name: "Jenis perubahan" }));
+    expect(kinds.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Semua",
+      "Transaksi",
+      "Produk",
+    ]);
   });
 
   it("shows loading state", () => {
@@ -133,9 +139,15 @@ describe("RiwayatPage", () => {
     expect(useRiwayat).toHaveBeenCalledWith(expect.objectContaining({ preset: "today" }));
   });
 
-  it("changes category when category filter clicked", () => {
+  it("changes the kind, shows it, and clears it", () => {
     render(<RiwayatPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Pilih jenis" }));
     fireEvent.click(screen.getByText("Transaksi"));
-    expect(useRiwayat).toHaveBeenCalledWith(expect.objectContaining({ category: "transaksi" }));
+    expect(useRiwayat).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: "transaksi", preset: "week" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus filter Transaksi" }));
+    expect(useRiwayat).toHaveBeenLastCalledWith(expect.objectContaining({ category: "semua" }));
   });
 });

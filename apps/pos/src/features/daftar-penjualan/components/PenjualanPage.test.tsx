@@ -85,9 +85,13 @@ beforeEach(() => {
   vi.mocked(useUpdateSale).mockReturnValue(vi.fn().mockResolvedValue(undefined));
 });
 
+function openFirstRow() {
+  fireEvent.click(screen.getByRole("button", { name: /^BUDI/ }));
+}
+
 function openDetail() {
   render(<PenjualanPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+  openFirstRow();
 }
 
 describe("PenjualanPage", () => {
@@ -98,7 +102,7 @@ describe("PenjualanPage", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByText("1 pcs")).toBeInTheDocument();
+    expect(screen.getByText("1 transaksi · 1 pcs")).toBeInTheDocument();
     expect(screen.queryByText(/untung/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/90\.000/)).not.toBeInTheDocument();
   });
@@ -110,7 +114,7 @@ describe("PenjualanPage", () => {
     expect(from).toBe(to);
   });
 
-  it("shows the sale with only Struk and more actions", () => {
+  it("shows the sale with Struk on the row", () => {
     render(<PenjualanPage />);
     expect(screen.getByText("BUDI")).toBeInTheDocument();
     expect(screen.getAllByText("Belum kirim").length).toBeGreaterThan(0);
@@ -126,7 +130,14 @@ describe("PenjualanPage", () => {
 
   it("opens the detail with every action in one place", () => {
     openDetail();
-    for (const label of ["Kirim Foto", "Surat Jalan", "Retur", "Ubah", "Hapus", "Pembeli"]) {
+    for (const label of [
+      "Kirim Foto",
+      "Surat Jalan",
+      "Retur",
+      "Ubah",
+      "Hapus",
+      "Riwayat belanja",
+    ]) {
       expect(
         within(screen.getByRole("dialog")).getByRole("button", { name: label }),
       ).toBeInTheDocument();
@@ -199,14 +210,14 @@ describe("PenjualanPage", () => {
     openDetail();
     fireEvent.click(screen.getByRole("button", { name: "Surat Jalan" }));
     expect(screen.getByTestId("surat-jalan-modal")).toHaveTextContent("s1");
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    openFirstRow();
     fireEvent.click(screen.getByRole("button", { name: "Kirim Foto" }));
     expect(screen.getByTestId("foto-modal")).toHaveTextContent("s1");
   });
 
   it("opens the buyer history with the registered customer", () => {
     openDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Pembeli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Riwayat belanja" }));
     expect(screen.getByTestId("riwayat-id")).toHaveTextContent("p1");
     expect(screen.getByTestId("riwayat-nama")).toHaveTextContent("BUDI");
   });
@@ -217,6 +228,57 @@ describe("PenjualanPage", () => {
     expect(screen.getByTestId("keep-list")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("keep-paid"));
     expect(reload).toHaveBeenCalled();
+  });
+});
+
+describe("searching sales", () => {
+  const other = {
+    ...sale,
+    id: "s2",
+    buyer_name: "SARI",
+    items: [{ kode: "D-118-RTW", size: "Gamis", harga: 150000, qty: 3 }],
+  };
+  const type = (value: string) =>
+    fireEvent.change(screen.getByLabelText("Cari pembeli atau kode"), { target: { value } });
+
+  beforeEach(() => {
+    vi.mocked(useSalesReport).mockReturnValue({
+      sales: [sale as never, other as never],
+      returs: [],
+      loading: false,
+      reload,
+    });
+  });
+
+  it("finds a sale by buyer or by code", () => {
+    render(<PenjualanPage />);
+    type("sari");
+    expect(screen.queryByText("BUDI")).not.toBeInTheDocument();
+    expect(screen.getByText("1 transaksi cocok")).toBeInTheDocument();
+    type("d-07");
+    expect(screen.getByText("BUDI")).toBeInTheDocument();
+    expect(screen.queryByText("SARI")).not.toBeInTheDocument();
+  });
+
+  it("offers a longer period when nothing matches", () => {
+    render(<PenjualanPage />);
+    type("zzz");
+    fireEvent.click(screen.getByRole("button", { name: "Cari di 7 hari" }));
+    expect(screen.getByRole("button", { name: "7 hari" })).toHaveAttribute("aria-pressed", "true");
+    const [from, to] = vi.mocked(useSalesReport).mock.calls.at(-1)![0].split(":");
+    expect(from < to).toBe(true);
+  });
+
+  it("splits a longer period into days", () => {
+    vi.mocked(useSalesReport).mockReturnValue({
+      sales: [sale as never, { ...other, date: "2026-12-24" } as never],
+      returs: [],
+      loading: false,
+      reload,
+    });
+    render(<PenjualanPage />);
+    expect(screen.getByRole("heading", { name: /24 Des 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /25 Des 2026/ })).toBeInTheDocument();
   });
 });
 

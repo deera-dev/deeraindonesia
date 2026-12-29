@@ -1,14 +1,15 @@
-import { Badge, Button } from "@deera/shared/components/aurum";
+import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
-import { MoreHorizontal } from "lucide-react";
+import { Printer } from "lucide-react";
 import type { LocalSale } from "../../../lib/db";
 import type { SaleAction, SaleView } from "../schema";
-import { saleJam, salePcs, saleTanggal } from "../utils";
+import { saleCodes, saleJam, salePcs, saleTanggal } from "../utils";
 
 export default function SaleRow({
   sale,
   view,
+  photo,
   onOpen,
   onStruk,
   onRetur,
@@ -17,6 +18,7 @@ export default function SaleRow({
 }: {
   sale: LocalSale;
   view?: SaleView;
+  photo?: string | null;
   onOpen: SaleAction;
   onStruk: SaleAction;
   onRetur?: SaleAction;
@@ -26,56 +28,64 @@ export default function SaleRow({
   const shown: SaleView = view ?? sale;
   const isRetur = sale.type === "retur";
   const canRetur = !!onRetur && !isRetur && salePcs(shown) > 0;
+  const codes = saleCodes(sale);
+  const flags = [
+    isRetur && "Retur",
+    sale.status === "pending" && "Belum kirim",
+    shown.retur_info && `Diretur ${shown.retur_info.pcs} pcs`,
+    note,
+  ].filter(Boolean);
 
   return (
-    <div className="bg-aurum-surface border border-transparent rounded-[22px]">
-      <button
-        type="button"
-        onClick={() => onOpen(sale)}
-        className="w-full text-left px-4 pt-3 pb-2 flex items-start justify-between gap-3"
-      >
-        <div className="min-w-0">
-          <p className="text-base font-semibold text-aurum-text break-words">
-            {byDate ? saleTanggal(sale.date) : sale.buyer_name || "Tanpa nama"}
-          </p>
-          <p className="text-sm text-aurum-text-muted">
-            {saleJam(sale.created_at)} · {getMarketLabel(sale.location)} · {salePcs(shown)} pcs
-          </p>
-          {shown.retur_info && (
-            <p className="text-sm text-aurum-warning">Diretur {shown.retur_info.pcs} pcs</p>
-          )}
-          {note && <p className="text-sm text-aurum-warning">{note}</p>}
-        </div>
-        <p
-          className={`font-body text-lg font-semibold shrink-0 ${isRetur ? "text-aurum-warning" : "text-aurum-text"}`}
-        >
-          Rp {formatHarga(shown.total)}
-        </p>
-      </button>
-      <div className="flex items-center gap-2 px-4 pb-3">
-        {isRetur && <Badge status="warning">Retur</Badge>}
-        {sale.status === "pending" && <Badge status="warning">Belum kirim</Badge>}
-        {sale.status === "error" && <Badge status="danger">Gagal kirim</Badge>}
-        {(sale.edit_history ?? []).length > 0 && <Badge status="neutral">Diubah</Badge>}
-        <div className="ml-auto flex items-center gap-2">
-          {canRetur && (
-            <Button variant="outline" size="sm" onClick={() => onRetur?.(sale)}>
-              Retur
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => onStruk(sale)}>
-            Struk
-          </Button>
+    <PhotoRow
+      className="!p-2"
+      photo={photo}
+      badge={codes.length > 1 && `+${codes.length - 1}`}
+      title={byDate ? saleTanggal(sale.date) : sale.buyer_name || "Tanpa nama"}
+      note={(sale.edit_history ?? []).length > 0 && "Diubah"}
+      onOpen={() => onOpen(sale)}
+      action={
+        <div className="flex flex-col items-end gap-0.5">
           <button
             type="button"
             onClick={() => onOpen(sale)}
-            aria-label="Aksi lain"
-            className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
+            className={`px-1 font-body text-base font-extrabold leading-snug tabular-nums ${
+              isRetur ? "text-aurum-warning" : "text-aurum-text"
+            }`}
           >
-            <MoreHorizontal size={20} aria-hidden="true" />
+            Rp {formatHarga(shown.total) || "0"}
           </button>
+          <div className="flex items-center gap-1">
+            {canRetur && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="!text-sm"
+                onClick={() => onRetur?.(sale)}
+              >
+                Retur
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={() => onStruk(sale)}
+              aria-label="Struk"
+              className="w-11 h-11 flex items-center justify-center rounded-full bg-aurum-surface-raised text-aurum-text hover:text-aurum-accent"
+            >
+              <Printer size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      }
+    >
+      <RowMeta tone="strong" truncate>
+        {codes.join(", ") || "Tanpa kode"}
+      </RowMeta>
+      <RowMeta truncate>
+        {saleJam(sale.created_at)} · {salePcs(shown)} pcs · {getMarketLabel(sale.location)}
+      </RowMeta>
+      {sale.status === "error" && <RowMeta tone="danger">Gagal kirim</RowMeta>}
+      {flags.length > 0 && <RowMeta tone="warning">{flags.join(", ")}</RowMeta>}
+    </PhotoRow>
   );
 }

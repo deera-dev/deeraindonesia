@@ -267,8 +267,7 @@ describe("RiwayatCard — additional branches", () => {
     };
     render(<RiwayatCard item={item as never} />);
     fireEvent.click(screen.getByRole("button"));
-    expect(screen.getByText(/gudang/)).toBeInTheDocument();
-    expect(screen.getByText(/cideng/)).toBeInTheDocument();
+    expect(screen.getByText(/Gudang → Cideng/)).toBeInTheDocument();
   });
 
   it("shows default fallback for unknown category", () => {

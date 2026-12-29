@@ -1,7 +1,7 @@
 import {
   ConfirmDialog,
   EmptyState,
-  PageHeader,
+  FilterBar,
   type Period,
   PeriodPicker,
   periodRange,
@@ -10,7 +10,6 @@ import {
 import BackToTop from "@deera/shared/components/BackToTop";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { formatHarga } from "@deera/shared/lib/constants";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
@@ -22,11 +21,12 @@ import { KeepList } from "../../keep";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
 import { SuratJalanModal } from "../../surat-jalan";
-import { salesSummary } from "../utils";
+import { searchSales, widerPeriod } from "../utils";
 import EditSaleModal from "./EditSaleModal";
 import ReturModal from "./ReturModal";
 import SaleDetail from "./SaleDetail";
-import SaleRow from "./SaleRow";
+import SaleList from "./SaleList";
+import SalesSummaryLine from "./SalesSummaryLine";
 
 type Tab = "transaksi" | "keep";
 type Buyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
@@ -42,7 +42,9 @@ export default function PenjualanPage() {
   };
   const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
   const viewOf = returView.viewOf;
-  const summary = salesSummary(sales);
+  const [search, setSearch] = useState("");
+  const shownSales = useMemo(() => searchSales(sales, search), [sales, search]);
+  const wider = widerPeriod(period);
 
   const createRetur = useCreateRetur();
   const deleteSale = useDeleteSale();
@@ -67,6 +69,7 @@ export default function PenjualanPage() {
       if (open) highlightRecord(open);
     } else if (date && open) {
       setTab("transaksi");
+      setSearch("");
       setPeriod({ preset: "pilih", from: date, to: date });
       setWantedSale(open);
     }
@@ -120,66 +123,58 @@ export default function PenjualanPage() {
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
-      <PageHeader title="Penjualan" />
-      <Tabs
-        tabs={[
-          { value: "transaksi", label: "Transaksi" },
-          { value: "keep", label: "Keep" },
-        ]}
-        value={tab}
-        onChange={setTab}
-        label="Jenis penjualan"
-      />
+      <h1 className="sr-only">Penjualan</h1>
+      <div className="-my-1 shrink-0">
+        <Tabs
+          tabs={[
+            { value: "transaksi", label: "Transaksi" },
+            { value: "keep", label: "Keep" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          label="Jenis penjualan"
+        />
+      </div>
 
       {tab === "keep" ? (
-        <KeepList onPaid={reload} />
+        <div className="flex flex-col flex-1 min-h-0 px-4">
+          <KeepList onPaid={reload} />
+        </div>
       ) : (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto">
-          <div className="px-4 py-3 space-y-3 border-b border-aurum-border bg-aurum-surface">
-            <PeriodPicker value={period} onChange={setPeriod} />
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div>
-                <p className="text-xs text-aurum-text-muted">Transaksi</p>
-                <p className="text-xl font-semibold text-aurum-text">{summary.count}</p>
-              </div>
-              <div>
-                <p className="text-xs text-aurum-text-muted">Barang</p>
-                <p className="text-xl font-semibold text-aurum-text">{summary.pcs} pcs</p>
-              </div>
-              <div>
-                <p className="text-xs text-aurum-text-muted">Omset</p>
-                <p className="text-xl font-semibold text-aurum-text">
-                  Rp {formatHarga(summary.omset) || "0"}
-                </p>
-              </div>
-            </div>
-            {summary.pending > 0 && (
-              <p className="text-sm text-aurum-warning">
-                {summary.pending} transaksi belum terkirim, terkirim otomatis saat ada internet.
-              </p>
-            )}
+        <>
+          <div className="px-4 pb-2 shrink-0">
+            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
           </div>
-
-          <div className="p-4 space-y-2">
+          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
+            <PeriodPicker value={period} onChange={setPeriod} />
+            <SalesSummaryLine sales={sales} found={search.trim() ? shownSales.length : null} />
             {loading ? (
               <p className="text-center text-base text-aurum-text-muted py-16">Memuat...</p>
-            ) : sales.length === 0 ? (
-              <EmptyState message="Belum ada transaksi di periode ini." />
+            ) : shownSales.length > 0 ? (
+              <SaleList
+                sales={shownSales}
+                viewOf={viewOf}
+                onOpen={setDetail}
+                onStruk={(s) => setStrukSale(viewOf(s))}
+                onRetur={(s) => setReturSale(viewOf(s))}
+              />
             ) : (
-              sales.map((sale) => (
-                <SaleRow
-                  key={sale.id}
-                  sale={sale}
-                  view={viewOf(sale)}
-                  onOpen={setDetail}
-                  onStruk={(s) => setStrukSale(viewOf(s))}
-                  onRetur={(s) => setReturSale(viewOf(s))}
-                />
-              ))
+              <EmptyState
+                message={
+                  search.trim()
+                    ? `Tidak ada transaksi yang cocok dengan "${search.trim()}" di periode ini.`
+                    : "Belum ada transaksi di periode ini."
+                }
+                action={
+                  search.trim() && wider
+                    ? { label: `Cari di ${wider.label}`, onClick: () => setPeriod(wider.period) }
+                    : undefined
+                }
+              />
             )}
+            <BackToTop scrollEl={scrollRef} threshold={150} />
           </div>
-          <BackToTop scrollEl={scrollRef} threshold={150} />
-        </div>
+        </>
       )}
 
       <SaleDetail

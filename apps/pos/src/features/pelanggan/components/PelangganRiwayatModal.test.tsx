@@ -128,7 +128,7 @@ describe("PelangganRiwayatModal", () => {
     expect(screen.getByRole("link", { name: "081234" })).toHaveAttribute("href", "tel:081234");
     expect(screen.getByText(/1 transaksi · total belanja Rp 150\.000/)).toBeInTheDocument();
     expect(screen.getByText(/Agu 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Gudang · 1 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/1 pcs · Gudang/)).toBeInTheDocument();
   });
 
   it("opens the struk straight from the row", () => {
@@ -139,15 +139,17 @@ describe("PelangganRiwayatModal", () => {
 
   it("opens the same transaction detail as the Penjualan page, without Ubah and Hapus", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     const dialog = detailDialog();
-    expect(within(dialog).getByText("D-07-OSK · Midi")).toBeInTheDocument();
+    expect(within(dialog).getByText("D-07-OSK")).toBeInTheDocument();
     for (const name of ["Struk", "Kirim Foto", "Surat Jalan", "Retur"]) {
       expect(within(dialog).getByRole("button", { name })).toBeInTheDocument();
     }
     expect(within(dialog).queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole("button", { name: "Pembeli" })).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "Riwayat belanja" }),
+    ).not.toBeInTheDocument();
   });
 
   it("only offers Struk for a retur", () => {
@@ -158,7 +160,7 @@ describe("PelangganRiwayatModal", () => {
       reload: vi.fn(),
     });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     const dialog = detailDialog();
     expect(within(dialog).getByRole("button", { name: "Struk" })).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Retur" })).not.toBeInTheDocument();
@@ -166,10 +168,10 @@ describe("PelangganRiwayatModal", () => {
 
   it("opens Kirim Foto and Surat Jalan from the detail", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Kirim Foto" }));
     expect(screen.getByTestId("foto-modal")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Surat Jalan" }));
     expect(screen.getByTestId("surat-jalan-modal")).toBeInTheDocument();
   });
@@ -183,7 +185,7 @@ describe("PelangganRiwayatModal", () => {
       reload,
     });
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
@@ -196,7 +198,7 @@ describe("PelangganRiwayatModal", () => {
   it("shows error toast when retur confirm fails", async () => {
     vi.mocked(useCreateRetur).mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));
     fireEvent.click(screen.getByTestId("confirm-retur"));
     await waitFor(() =>
@@ -259,7 +261,7 @@ describe("PelangganRiwayatModal — transaksi yang sudah diretur", () => {
 
   it("shows the quantity after retur in the detail", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Aksi lain" })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: /Agu 2026/ })[1]);
     const dialog = detailDialog();
     expect(within(dialog).getByText(/1 pcs × Rp 220\.000/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/2 pcs × Rp 220\.000/)).not.toBeInTheDocument();
@@ -300,6 +302,6 @@ describe("PelangganRiwayatModal — buyer belum terdaftar (tanpa id)", () => {
     });
     render(<PelangganRiwayatModal pelanggan={buyer} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "HJ MIMI TEGAL" })).toBeInTheDocument();
-    expect(screen.getByText(/Gudang · 1 pcs/)).toBeInTheDocument();
+    expect(screen.getByText(/1 pcs · Gudang/)).toBeInTheDocument();
   });
 });

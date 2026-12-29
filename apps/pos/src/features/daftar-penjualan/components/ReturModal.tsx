@@ -3,23 +3,13 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
+import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import type { LocalSale } from "../../../lib/db";
 import { effectiveQty } from "../../../shared/lib/salesUtils";
 import type { SaleItem, WarnaQty } from "../../../shared/types";
+import ReturItemRows, { type ReturItem, type ReturWarna } from "./ReturItemRows";
 
 const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
-
-type ReturWarna = WarnaQty & { returQty: number };
-
-interface ReturItem {
-  kode: string;
-  size?: string;
-  harga?: number;
-  qty?: number | null;
-  warna?: ReturWarna[] | null;
-  returQty?: number;
-  [key: string]: unknown;
-}
 
 interface PayloadItem {
   kode: string;
@@ -59,6 +49,7 @@ export default function ReturModal({
     );
   });
 
+  const photoOf = useProductPhotos();
   const locLabel = LABELS[sale.location] ?? sale.location ?? "—";
 
   const originalSubtotal = (sale.items ?? []).reduce(
@@ -94,6 +85,17 @@ export default function ReturModal({
     );
   }
 
+  function setAll(itemIdx: number, all: boolean) {
+    setReturItems((prev) =>
+      prev.map((item, i) => {
+        if (i !== itemIdx) return item;
+        return item.warna
+          ? { ...item, warna: item.warna.map((w) => ({ ...w, returQty: all ? w.qty : 0 })) }
+          : { ...item, returQty: all ? (item.qty ?? 0) : 0 };
+      }),
+    );
+  }
+
   const rawPayloadItems = returItems.flatMap((item): PayloadItem[] => {
     if (item.warna) {
       const warnaFiltered = item.warna
@@ -121,18 +123,27 @@ export default function ReturModal({
     return s + qty * item.harga;
   }, 0);
 
+  const returPcs = payloadItems.reduce((s, item) => s + effectiveQty(item), 0);
+
   return (
     <Modal
       open
+      compact
       title="Retur Barang"
+      subtitle={`Kembali ke ${locLabel}`}
       onClose={() => !saving && onClose()}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
-            Batal
-          </Button>
+          <div role="status" className="flex-1 min-w-0 font-body">
+            <span className="block text-sm font-semibold text-aurum-text-muted">
+              Total retur, {returPcs} pcs
+            </span>
+            <span className="block text-[17px] font-extrabold leading-tight tabular-nums">
+              Rp {formatHarga(returTotal) || "0"}
+            </span>
+          </div>
           <Button
-            className="flex-1"
+            variant="highlight"
             onClick={() =>
               payloadItems.length > 0 && onConfirm(payloadItems as SaleItem[], returTotal)
             }
@@ -144,96 +155,23 @@ export default function ReturModal({
         </>
       }
     >
-      <div className="space-y-4 font-body">
-        <p className="text-sm text-aurum-text-muted">
-          Kembali ke <strong className="text-aurum-text">{locLabel}</strong>
-        </p>
+      <div className="space-y-4">
         {returItems.map((item, itemIdx) => (
-          <div key={itemIdx} className="rounded-xl border border-aurum-border p-4">
-            <p className="text-base font-semibold text-aurum-text">
-              {item.kode} — {item.size}
-            </p>
-            <p className="text-sm text-aurum-text mb-3">@ Rp {formatHarga(item.harga)}</p>
-
-            {item.warna ? (
-              <div className="space-y-3">
-                {item.warna.map((w, warnaIdx) => (
-                  <div key={warnaIdx} className="flex items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <span className="text-base text-aurum-text font-medium">{w.nama}</span>
-                      <span className="text-sm text-aurum-text-muted ml-2">(maks {w.qty})</span>
-                    </div>
-                    <QtyControl
-                      value={w.returQty}
-                      max={w.qty}
-                      onChange={(val) => setWarnaQty(itemIdx, warnaIdx, val)}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-base text-aurum-text">Qty</span>
-                  <span className="text-sm text-aurum-text-muted ml-2">(maks {item.qty ?? 0})</span>
-                </div>
-                <QtyControl
-                  value={item.returQty ?? 0}
-                  max={item.qty ?? 0}
-                  onChange={(val) => setSimpleQty(itemIdx, val)}
-                />
-              </div>
-            )}
-          </div>
+          <ReturItemRows
+            key={itemIdx}
+            item={item}
+            photo={photoOf(item.kode)}
+            onWarnaQty={(warnaIdx, qty) => setWarnaQty(itemIdx, warnaIdx, qty)}
+            onQty={(qty) => setSimpleQty(itemIdx, qty)}
+            onAll={(all) => setAll(itemIdx, all)}
+          />
         ))}
-        {payloadItems.length > 0 && (
-          <div className="border-t border-aurum-border pt-3">
-            <div className="flex justify-between items-baseline">
-              <span className="text-base text-aurum-text">Total retur</span>
-              <span className="text-xl font-semibold text-aurum-warning">
-                Rp {formatHarga(returTotal)}
-              </span>
-            </div>
-            {discountRatio > 0 && (
-              <p className="text-sm text-aurum-text-muted mt-1">
-                Termasuk potongan diskon (harga penuh Rp {formatHarga(fullTotal)})
-              </p>
-            )}
-          </div>
+        {payloadItems.length > 0 && discountRatio > 0 && (
+          <p className="font-body text-sm text-aurum-text-muted">
+            Termasuk potongan diskon (harga penuh Rp {formatHarga(fullTotal)})
+          </p>
         )}
       </div>
     </Modal>
-  );
-}
-
-function QtyControl({
-  value,
-  max,
-  onChange,
-}: {
-  value: number;
-  max: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={() => onChange(value - 1)}
-        disabled={value <= 0}
-        className="w-11 h-11 rounded-lg border border-aurum-border text-xl text-aurum-text hover:bg-aurum-bg disabled:opacity-30 flex items-center justify-center"
-        aria-label="Kurangi"
-      >
-        −
-      </button>
-      <span className="w-8 text-center text-lg font-bold text-aurum-text">{value}</span>
-      <button
-        onClick={() => onChange(value + 1)}
-        disabled={value >= max}
-        className="w-11 h-11 rounded-lg border border-aurum-border text-xl text-aurum-text hover:bg-aurum-bg disabled:opacity-30 flex items-center justify-center"
-        aria-label="Tambah"
-      >
-        +
-      </button>
-    </div>
   );
 }
