@@ -47,11 +47,22 @@ export function RoutePending() {
   );
 }
 
+/** Sheets push a history entry for the back button; that is not a new page, so don't scroll. */
+export function scrollOnNewPageOnly() {
+  let last: string | undefined;
+  return ({ location }: { location: { href: string } }) => {
+    const moved = location.href !== last;
+    last = location.href;
+    return moved;
+  };
+}
+
 export const routerDefaults = {
   defaultPreload: "intent",
   defaultPreloadDelay: 30,
   defaultPendingMs: 2500,
   defaultPendingComponent: RoutePending,
+  scrollRestoration: scrollOnNewPageOnly(),
 } as const;
 
 export function preloadWhenIdle(loaders: Array<() => Promise<unknown>>) {
