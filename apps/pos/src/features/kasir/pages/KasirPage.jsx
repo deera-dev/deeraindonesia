@@ -7,7 +7,7 @@ import {
   getMarketLabel,
 } from "@deera/shared/lib/marketDay";
 import { useProducts } from "../../../hooks/useProducts";
-import { useCart, useCheckout } from "../hooks";
+import { useCart, useCheckout, useExchange } from "../hooks";
 import ProductList from "../components/ProductList";
 import CartPanel from "../components/CartPanel";
 import WarnaPanel from "../components/WarnaPanel";
@@ -28,18 +28,19 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
   const { products, loading, syncError } = useProducts();
   const productListRef = useRef(null);
   const cart = useCart(location);
+  const { exchange, startExchange, clearExchange } = useExchange();
   const autoLocation = getMarketLocation();
   const isCustomLoc = location !== autoLocation;
   const locLabel = getMarketLabel(location);
 
   const [search, setSearch] = useState("");
   const [showPhotos, setShowPhotos] = useState(false);
-  const [buyerName, setBuyerName] = useState(() => cart.editingKeep?.buyer_name ?? "");
-  const [buyerHp, setBuyerHp] = useState(() => cart.editingKeep?.buyer_hp ?? "");
-  const [pelangganId, setPelangganId] = useState(() => cart.editingKeep?.pelanggan_id ?? null);
+  const draftBuyer = cart.editingKeep ?? exchange?.originalSale;
+  const [buyerName, setBuyerName] = useState(() => draftBuyer?.buyer_name ?? "");
+  const [buyerHp, setBuyerHp] = useState(() => draftBuyer?.buyer_hp ?? "");
+  const [pelangganId, setPelangganId] = useState(() => draftBuyer?.pelanggan_id ?? null);
   const [struk, setStruk] = useState(null);
 
-  const [exchange, setExchange] = useState(null);
   const [showTukarTambah, setShowTukarTambah] = useState(false);
 
   const [confirmClear, setConfirmClear] = useState(false);
@@ -56,7 +57,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
     pelangganId,
     setPelangganId,
     exchange,
-    onExchangeApplied: () => setExchange(null),
+    onExchangeApplied: clearExchange,
   });
 
   const { simpanKeep, tandaiKeepLunas, saving: savingKeep } = useKeepCheckout({
@@ -139,7 +140,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
     setBuyerName(k.buyer_name ?? "");
     setBuyerHp(k.buyer_hp ?? "");
     setPelangganId(k.pelanggan_id ?? null);
-    setExchange(null);
+    clearExchange();
     if (k.location && k.location !== location) onLocationChange?.(k.location);
     setShowKeepList(false);
   }
@@ -298,7 +299,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
           <button
             type="button"
             data-testid="cancel-exchange-btn"
-            onClick={() => setExchange(null)}
+            onClick={clearExchange}
             className="flex-shrink-0 text-xs text-orange-700 dark:text-orange-400 underline hover:text-orange-900 dark:hover:text-orange-300"
           >
             Batal
@@ -422,7 +423,7 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
         <TukarTambahModal
           onClose={() => setShowTukarTambah(false)}
           onConfirm={(ex) => {
-            setExchange(ex);
+            startExchange(ex);
             setBuyerName(ex.originalSale?.buyer_name ?? "");
             setBuyerHp(ex.originalSale?.buyer_hp ?? "");
             setPelangganId(ex.originalSale?.pelanggan_id ?? null);
@@ -434,9 +435,10 @@ export default function Kasir({ location, onLocationChange, onSaleCreated }) {
       {confirmClear && (
         <ClearCartConfirm
           itemCount={cart.cart.length}
+          hasExchange={!!exchange}
           onClose={() => setConfirmClear(false)}
           onConfirm={() => {
-            if (cart.editingKeep) clearBuyer();
+            if (cart.editingKeep || exchange) clearBuyer();
             cart.resetCart();
             setConfirmClear(false);
           }}

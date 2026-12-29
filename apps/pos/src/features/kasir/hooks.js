@@ -8,7 +8,7 @@ import {
   getCombinedStok,
   allocateAcrossLocations,
 } from "../../shared/lib/salesUtils";
-import { useCreateSale, useCreateRetur } from "../penjualan";
+import { useCreateSale, useCreateRetur, isSaleUnchanged, newClientRef } from "../penjualan";
 import { searchPelanggan, addPelanggan } from "../pelanggan";
 import { useAuth, displayName } from "@deera/shared/features/auth/hooks";
 import { useTransactionNotification } from "../../shared/hooks/useTransactionNotification";
@@ -21,6 +21,16 @@ function breakdownArrToMap(breakdown) {
     acc[b.location] = b.qty;
     return acc;
   }, {});
+}
+
+export function useExchange() {
+  const exchange = useKasirDraftStore((s) => s.exchange);
+  const setExchange = useKasirDraftStore((s) => s.setExchange);
+  return {
+    exchange,
+    startExchange: (picked) => setExchange({ ...picked, clientRef: newClientRef() }),
+    clearExchange: () => setExchange(null),
+  };
 }
 
 export function useCart(location) {
@@ -51,7 +61,7 @@ export function useCart(location) {
   const diskon = useMemo(() => {
     const raw = parseInt(diskonInput.replace(/\D/g, "")) || 0;
     if (!showDiskon || raw === 0) return 0;
-    if (diskonMode === "persen") return Math.round((subtotal * raw) / 100);
+    if (diskonMode === "persen") return Math.round((subtotal * Math.min(raw, 100)) / 100);
     return Math.min(raw, subtotal);
   }, [showDiskon, diskonInput, diskonMode, subtotal]);
 
@@ -252,6 +262,7 @@ export function useCart(location) {
       showDiskon: discount > 0,
       diskonInput: discount > 0 ? String(discount) : "",
       diskonMode: "rp",
+      exchange: null,
       editingKeep: { id: keep.id, buyer_name: keep.buyer_name ?? null, buyer_hp: keep.buyer_hp ?? null, pelanggan_id: keep.pelanggan_id ?? null },
     });
     setGabungan(useGabungan);
@@ -375,6 +386,15 @@ export function useCheckout({
     bayarInFlightRef.current = true;
     setSaving(true);
 
+    if (exchange && !(await isSaleUnchanged(exchange.originalSale).catch(() => true))) {
+      toast.error(
+        "Transaksi asal Tukar Tambah ini sudah diubah atau dihapus. Tekan Batal di baris Tukar Tambah, lalu pilih ulang barang returnya.",
+      );
+      bayarInFlightRef.current = false;
+      setSaving(false);
+      return null;
+    }
+
     const payloadItems = cart.getPayloadItems();
     const { total, diskon, subtotal } = cart;
 
@@ -411,6 +431,7 @@ export function useCheckout({
           originalSale: exchange.originalSale,
           items: exchange.items,
           total: exchange.total,
+          clientRef: exchange.clientRef,
         });
         returDone = true;
       }

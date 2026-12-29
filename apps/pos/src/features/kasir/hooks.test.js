@@ -13,6 +13,8 @@ vi.mock("../../shared/lib/salesUtils", async () => {
 vi.mock("../penjualan", () => ({
   useCreateSale: vi.fn(() => vi.fn().mockResolvedValue(1)),
   useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(2)),
+  isSaleUnchanged: vi.fn().mockResolvedValue(true),
+  newClientRef: vi.fn(() => "ref-exchange"),
 }));
 vi.mock("../pelanggan", () => ({
   searchPelanggan: vi.fn().mockResolvedValue([]),
@@ -31,7 +33,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 
 import { useCart, useCheckout } from "./hooks";
 import { useKasirDraftStore } from "./store";
-import { useCreateSale, useCreateRetur } from "../penjualan";
+import { useCreateSale, useCreateRetur, isSaleUnchanged } from "../penjualan";
 import { searchPelanggan, addPelanggan } from "../pelanggan";
 import { toast } from "@deera/shared/features/toast/hooks";
 
@@ -231,6 +233,28 @@ describe("useCart", () => {
       result.current.setDiskonMode("persen");
     });
     expect(result.current.diskon).toBe(9000);
+  });
+
+  it.each(["101", "150", "15000"])("percent discount %s never makes the total negative", (typed) => {
+    const { result } = renderHook(() => useCart("gudang"));
+    act(() => result.current.openWarnaPanel(p1NoWarna, p1NoWarna.variants[0]));
+    act(() => {
+      result.current.setShowDiskon(true);
+      result.current.setDiskonMode("persen");
+      result.current.setDiskonInput(typed);
+    });
+    expect(result.current.diskon).toBe(90000);
+    expect(result.current.total).toBe(0);
+  });
+
+  it("a saved draft with a percent discount above 100 opens with total 0, not negative", () => {
+    useKasirDraftStore.setState({
+      cart: [{ key: "D-02-Midi", kode: "D-02", size: "Midi", harga: 90000, qty: 2 }],
+      showDiskon: true, diskonMode: "persen", diskonInput: "150",
+    });
+    const { result } = renderHook(() => useCart("gudang"));
+    expect(result.current.diskon).toBe(180000);
+    expect(result.current.total).toBe(0);
   });
 
   it("diskon capped at subtotal in rp mode", () => {
@@ -500,6 +524,16 @@ describe("useCart — loadKeep (edit keep)", () => {
     expect(result.current.editingKeep).toEqual({ id: "k1", buyer_name: "BUDI", buyer_hp: "0812", pelanggan_id: "p1" });
   });
 
+  it("a keep whose discount is above its subtotal opens with total 0, not negative", () => {
+    const { result } = renderHook(() => useCart("gudang"));
+    act(() => result.current.loadKeep({
+      keep: { id: "k9", discount: 135000 },
+      items: [{ key: "D-02-Midi", kode: "D-02", size: "Midi", harga: 90000, qty: 1 }],
+    }));
+    expect(result.current.diskon).toBe(90000);
+    expect(result.current.total).toBe(0);
+  });
+
   it("editingKeep ikut dipersist & dibersihkan resetCart", async () => {
     const { result } = renderHook(() => useCart("gudang"));
     act(() => { result.current.loadKeep({ keep: { ...keep, discount: 0 }, items }); });
@@ -755,6 +789,30 @@ describe("useCheckout", () => {
       await act(async () => { res = await result.current.bayar(); });
       expect(res.total).toBe(-150000);
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("kembalikan Rp 150.000"));
+    });
+
+    it("stops before recording anything when the original sale was changed or deleted", async () => {
+      isSaleUnchanged.mockResolvedValueOnce(false);
+      const createSale = vi.fn();
+      const createRetur = vi.fn();
+      useCreateSale.mockReturnValue(createSale);
+      useCreateRetur.mockReturnValue(createRetur);
+      const cart = buildCart({ items: [{ kode: "D-05", size: "Gamis", harga: 210000, qty: 1 }], total: 210000 });
+      const onExchangeApplied = vi.fn();
+      const { result } = renderHook(() =>
+        useCheckout({
+          cart, location: "gudang", buyerName: "", buyerHp: "", pelangganId: null,
+          setPelangganId: vi.fn(), exchange: buildExchange(), onExchangeApplied,
+        }),
+      );
+      let res;
+      await act(async () => { res = await result.current.bayar(); });
+      expect(res).toBeNull();
+      expect(createRetur).not.toHaveBeenCalled();
+      expect(createSale).not.toHaveBeenCalled();
+      expect(cart.resetCart).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("sudah diubah atau dihapus"));
+      expect(result.current.saving).toBe(false);
     });
 
     it("createRetur gagal: toast error biasa, onExchangeApplied TIDAK dipanggil, exchange tetap aktif", async () => {

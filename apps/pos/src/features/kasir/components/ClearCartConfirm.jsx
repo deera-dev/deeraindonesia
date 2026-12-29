@@ -1,6 +1,6 @@
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 
-export default function ClearCartConfirm({ itemCount, onClose, onConfirm }) {
+export default function ClearCartConfirm({ itemCount, hasExchange = false, onClose, onConfirm }) {
   useBackButtonClose(true, onClose);
 
   return (
@@ -9,7 +9,8 @@ export default function ClearCartConfirm({ itemCount, onClose, onConfirm }) {
       <div className="relative bg-skin-card w-full border-t-2 md:border-2 border-skin-bdr shadow-2xl px-6 py-6">
         <h3 className="text-2xl text-skin-text mb-2">Kosongkan Pesanan?</h3>
         <p className="text-base text-skin-text2 mb-6 leading-relaxed">
-          {itemCount} jenis barang di keranjang akan dihapus semua. Tindakan ini{" "}
+          {itemCount} jenis barang di keranjang akan dihapus semua.
+          {hasExchange && " Potongan Tukar Tambah ikut dibatalkan."} Tindakan ini{" "}
           <strong className="text-skin-text">tidak bisa dibatalkan</strong>.
         </p>
         <div className="flex gap-3">

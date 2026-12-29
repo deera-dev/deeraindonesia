@@ -6,4 +6,6 @@ export {
   useDeleteSale,
   useAdjustStokOnly,
   useReverseStokAdjustments,
+  isSaleUnchanged,
+  newClientRef,
 } from "./hooks";
