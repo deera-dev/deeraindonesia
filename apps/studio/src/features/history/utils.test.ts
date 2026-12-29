@@ -4,14 +4,17 @@ import {
   collectProductPhotos,
   coverImage,
   displayLabel,
+  doublePayWarning,
   downloadFileName,
   filterUngenerated,
   formatRp,
   generationLabel,
   generationPickKey,
+  mainWarna,
   missingWarna,
   pickFromKey,
   productPhotoPickKey,
+  publishWarnaText,
   recommendedPresetId,
   roleLabel,
   sanitizeSearch,
@@ -207,5 +210,42 @@ describe("missingWarna", () => {
   it("leaves out colours that already have a photo", () => {
     const set = { ai_generations: [gen({ image_role: "seri", variant_warna: "Navy" })] };
     expect(missingWarna(["HITAM", "NAVY", " "], set)).toEqual(["HITAM"]);
+  });
+});
+
+describe("mainWarna", () => {
+  const set = (...seri: string[]) => ({
+    ai_generations: [gen(), ...seri.map((w) => gen({ image_role: "seri", variant_warna: w }))],
+  });
+  const colors = ["HITAM", "MAROON", "NAVY"];
+
+  it("is sure when one colour is left, whichever it is", () => {
+    expect(mainWarna(set("maroon", "NAVY"), colors)).toEqual({ warna: "HITAM", sure: true });
+    expect(mainWarna(set("HITAM", "NAVY"), colors)).toEqual({ warna: "MAROON", sure: true });
+  });
+
+  it("takes the first colour as likely, and nothing when that has its own photo", () => {
+    expect(mainWarna(set(), colors)).toEqual({ warna: "HITAM", sure: false });
+    expect(mainWarna(set("HITAM"), colors)).toEqual({ warna: null, sure: false });
+    expect(mainWarna(set(), [])).toEqual({ warna: null, sure: false });
+  });
+
+  it("has none without a main photo", () => {
+    expect(mainWarna({ ai_generations: [] }, colors)).toEqual({ warna: null, sure: true });
+  });
+
+  it("names the risk of paying twice only when there is one", () => {
+    expect(doublePayWarning(["NAVY"], { warna: "HITAM", sure: true })).toBeNull();
+    expect(doublePayWarning(["NAVY"], { warna: "HITAM", sure: false })).toContain("NAVY");
+    expect(doublePayWarning(["hitam"], { warna: "HITAM", sure: true })).toContain("dua kali");
+  });
+
+  it("tells which colour name the catalog gives the main photo", () => {
+    expect(publishWarnaText(set("Hitam"), colors)).toContain("Awas salah warna");
+    expect(publishWarnaText(set("NAVY"), colors)).toBe(
+      "Foto utamanya dikasih nama HITAM. Pastiin warnanya emang HITAM.",
+    );
+    expect(publishWarnaText(set(), ["HITAM"])).toBe("");
+    expect(publishWarnaText(set(), [])).toContain("nama warna pertama");
   });
 });

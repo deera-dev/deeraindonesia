@@ -80,6 +80,7 @@ describe("transferConfirmText", () => {
   it("mentions auto republish for a published set", () => {
     const text = transferConfirmText({ product_kode: "D-01", published_at: "2026-01-01" }, target);
     expect(text).toContain("otomatis dipasang ulang");
+    expect(text).toContain('nama warna pertama "D-02"');
   });
 });
 

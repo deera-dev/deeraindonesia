@@ -10,9 +10,12 @@ import { usePhotoUpload } from "../../../shared/lib/usePhotoUpload";
 import {
   COST_PER_PHOTO,
   canAddSeriDraft,
+  doublePayWarning,
   formatRp,
   type GenerationSet,
+  isSameWarna,
   MAX_ADD_SERI,
+  mainWarna,
   missingWarna,
   readySeriEntries,
   type SeriDraft,
@@ -26,26 +29,36 @@ export function AddSeriPanel({ set }: { set: GenerationSet }) {
   const [usePin, setUsePin] = useState(() => setUsesPin(set));
   const { addSeri, adding } = useAddSeri();
   const navigate = useNavigate();
-  const colors = missingWarna(useProductColors(set.product_kode), set);
+  const productColors = useProductColors(set.product_kode);
+  const main = mainWarna(set, productColors);
+  const colors = missingWarna(productColors, set).filter((w) => !isSameWarna(w, main.warna));
   const typed = drafts.map((d) => d.warna).filter((w) => !colors.includes(w));
   const ready = readySeriEntries(drafts);
   const full = drafts.length >= MAX_ADD_SERI;
   const photos = ready.length * 2;
-  const { upload, isUploading } = usePhotoUpload((warna, image) =>
+  const { upload, isUploading, uploading } = usePhotoUpload((warna, image) =>
     setDrafts((all) => {
       if (all.some((d) => d.warna === warna)) {
         return all.map((d) => (d.warna === warna ? { ...d, image } : d));
       }
-      return canAddSeriDraft(all, warna) ? [...all, { warna, image }] : all;
+      // A colour that was removed meanwhile must not come back as a paid photo.
+      return colors.includes(warna) && canAddSeriDraft(all, warna)
+        ? [...all, { warna, image }]
+        : all;
     }),
   );
   const remove = (warna: string) => setDrafts((all) => all.filter((d) => d.warna !== warna));
 
   async function handleSubmit() {
+    const cost = `Perkiraan biaya ${formatRp(photos * COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+    const risk = doublePayWarning(
+      ready.map((r) => r.warna),
+      main,
+    );
     const ok = await confirmDialog({
       title: `Tambah ${ready.length} warna seri (${photos} foto)?`,
-      description: `Perkiraan biaya ${formatRp(photos * COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`,
-      confirmLabel: "Ya, buat foto",
+      description: risk ? `${risk} ${cost}` : cost,
+      confirmLabel: risk ? "Udah dicek, buat foto" : "Ya, buat foto",
     });
     if (!ok) return;
     try {
@@ -60,8 +73,10 @@ export function AddSeriPanel({ set }: { set: GenerationSet }) {
   return (
     <Fold title="Tambah warna seri" summary={photos > 0 ? `${photos} foto` : undefined}>
       <p className="mb-3 text-sm font-semibold text-aurum-text-muted">
-        Isi foto flat-lay warna yang mau ditambah, maksimal {MAX_ADD_SERI} warna. Warna yang udah
-        jadi foto utama nggak perlu diisi lagi.
+        Isi foto flat-lay warna yang mau ditambah, maksimal {MAX_ADD_SERI} warna.{" "}
+        {main.warna
+          ? `${main.warna} nggak ada di sini karena ${main.sure ? "" : "kayaknya "}udah jadi foto utama. Kalau bukan, tambahin lewat Warna lain.`
+          : "Warna yang udah jadi foto utama nggak perlu diisi lagi."}
       </p>
       <div className="flex flex-wrap gap-3">
         {[...colors, ...typed].map((warna) => {
@@ -86,8 +101,9 @@ export function AddSeriPanel({ set }: { set: GenerationSet }) {
                 <button
                   type="button"
                   aria-label={`Hapus warna ${warna}`}
+                  disabled={isUploading(warna)}
                   onClick={() => remove(warna)}
-                  className="min-h-11 w-full text-sm font-bold text-aurum-text-muted underline underline-offset-4"
+                  className="min-h-11 w-full text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
                 >
                   Hapus
                 </button>
@@ -107,15 +123,20 @@ export function AddSeriPanel({ set }: { set: GenerationSet }) {
         type="button"
         className="w-full sm:w-auto"
         loading={adding}
-        disabled={ready.length === 0}
+        disabled={ready.length === 0 || uploading}
         onClick={handleSubmit}
       >
         Buat Foto Seri
       </Button>
-      {typed.length > 0 && ready.length === 0 && (
-        <p className="mt-2 text-sm text-aurum-text-muted">
-          Upload foto flat-lay untuk tiap warna dulu.
-        </p>
+      {uploading ? (
+        <p className="mt-2 text-sm text-aurum-text-muted">Foto masih diupload, tunggu dulu.</p>
+      ) : (
+        typed.length > 0 &&
+        ready.length === 0 && (
+          <p className="mt-2 text-sm text-aurum-text-muted">
+            Upload foto flat-lay untuk tiap warna dulu.
+          </p>
+        )
       )}
     </Fold>
   );

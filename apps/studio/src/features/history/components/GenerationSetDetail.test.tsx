@@ -289,6 +289,19 @@ describe("GenerationSetDetail", () => {
     expect(mockConfirm.mock.calls[0][0].title).toBe("Pasang di katalog Deera?");
   });
 
+  it("warns before publishing when the main photo gets another colour's name", async () => {
+    vi.useRealTimers();
+    mockConfirm.mockResolvedValue(false);
+    const seri = gen({ id: "g2", image_role: "seri", variant_warna: "HITAM" });
+    render(<GenerationSetDetail set={set({ ai_generations: [gen(), seri] }) as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pasang di Katalog" }));
+    await vi.waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].description).toContain(
+      "Awas salah warna: set ini punya foto HITAM sendiri",
+    );
+    expect(mockPublish).not.toHaveBeenCalled();
+  });
+
   it("does not publish without a yes", async () => {
     vi.useRealTimers();
     mockConfirm.mockResolvedValue(false);

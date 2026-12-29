@@ -5,11 +5,12 @@ const mockAddSeri = vi.fn();
 const mockConfirm = vi.fn();
 const mockNavigate = vi.fn();
 const mockColors = vi.fn(() => [] as string[]);
+const mockUpload = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("@deera/shared/lib/mediaUpload", () => ({
-  uploadMedia: async (file: File) => ({ url: `https://img/${file.name}` }),
+  uploadMedia: (file: File) => mockUpload(file),
   friendlyMediaErrorMessage: () => "Upload gagal.",
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => mockNavigate }));
@@ -61,6 +62,7 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: "Buat Fo
 beforeEach(() => {
   vi.clearAllMocks();
   mockColors.mockReturnValue([]);
+  mockUpload.mockImplementation(async (file: File) => ({ url: `https://img/${file.name}` }));
 });
 
 describe("AddSeriPanel", () => {
@@ -79,6 +81,56 @@ describe("AddSeriPanel", () => {
         seriEntries: [{ warna: "NAVY", image: "https://img/NAVY.jpg" }],
         usePin: false,
       }),
+    );
+  });
+
+  it("leaves out the main colour, and names the risk when it is typed anyway", async () => {
+    mockColors.mockReturnValue(["HITAM", "MAROON", "NAVY"]);
+    mockConfirm.mockResolvedValueOnce(false);
+    open({ ai_generations: [{ image_role: "utama", variant_warna: null }] });
+    expect(screen.queryByLabelText("Foto HITAM")).not.toBeInTheDocument();
+    expect(screen.getByText(/HITAM nggak ada di sini/)).toBeInTheDocument();
+    addWarna("hitam");
+    await fill("hitam");
+    submit();
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0]).toMatchObject({
+      description: expect.stringMatching(/HITAM kayaknya udah jadi foto utama.*dua kali.*5\.370/),
+      confirmLabel: "Udah dicek, buat foto",
+    });
+    expect(mockAddSeri).not.toHaveBeenCalled();
+  });
+
+  it("asks to check the main photo when its colour is not known for sure", async () => {
+    mockColors.mockReturnValue(["HITAM", "MAROON", "NAVY"]);
+    mockConfirm.mockResolvedValueOnce(false);
+    open({
+      ai_generations: [
+        { image_role: "utama", variant_warna: null },
+        { image_role: "seri", variant_warna: "HITAM" },
+      ],
+    });
+    await fill("NAVY");
+    submit();
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].description).toMatch(/Kalau warnanya NAVY, kamu bayar/);
+  });
+
+  it("waits for a running upload before paying or removing", async () => {
+    mockColors.mockReturnValue(["NAVY"]);
+    open();
+    addWarna("Khaki");
+    await fill("NAVY");
+    let finish: (v: { url: string }) => void = () => {};
+    mockUpload.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    fireEvent.change(screen.getByLabelText("Foto Khaki"), {
+      target: { files: [new File(["x"], "k.jpg", { type: "image/jpeg" })] },
+    });
+    expect(screen.getByRole("button", { name: "Buat Foto Seri" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hapus warna Khaki" })).toBeDisabled();
+    finish({ url: "https://img/k.jpg" });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Buat Foto Seri" })).toBeEnabled(),
     );
   });
 

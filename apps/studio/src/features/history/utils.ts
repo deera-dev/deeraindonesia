@@ -142,6 +142,49 @@ export function missingWarna(
   return colors.filter((w) => upper(w) && !made.has(upper(w)));
 }
 
+export interface MainWarna {
+  warna: string | null;
+  /** False when the colour is only the most likely one. */
+  sure: boolean;
+}
+
+/** The colour of the main photo. The server doesn't send it, so it is worked out from the rest. */
+export function mainWarna(set: Pick<GenerationSet, "ai_generations">, colors: string[]): MainWarna {
+  if (!set.ai_generations.some((g) => g.image_role === "utama")) return { warna: null, sure: true };
+  const missing = missingWarna(colors, set);
+  const [only] = missing;
+  if (only && missing.length === 1) return { warna: only, sure: true };
+  const first = missing.find((w) => w === colors[0]);
+  return { warna: first ?? null, sure: false };
+}
+
+export function isSameWarna(a: string, b: string | null): boolean {
+  return b !== null && upper(a) === upper(b);
+}
+
+/** Said before paying for a colour that may already be the main photo. */
+export function doublePayWarning(warna: string[], main: MainWarna): string | null {
+  if (warna.some((w) => isSameWarna(w, main.warna))) {
+    return `${main.warna} kayaknya udah jadi foto utama set ini, jadi kamu bisa bayar warna yang sama dua kali.`;
+  }
+  if (main.sure) return null;
+  return `Cek foto utamanya dulu. Kalau warnanya ${warna.join(" atau ")}, kamu bayar warna yang sama dua kali.`;
+}
+
+/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
+export function publishWarnaText(
+  set: Pick<GenerationSet, "ai_generations">,
+  colors: string[],
+): string {
+  const [first] = colors;
+  if (!first) return "Foto utamanya dikasih nama warna pertama produk ini. Pastiin warnanya sama.";
+  if (colors.length === 1) return "";
+  if (set.ai_generations.some((g) => isSameWarna(g.variant_warna ?? "", first))) {
+    return `Awas salah warna: set ini punya foto ${first} sendiri, jadi foto utamanya kayaknya warna lain. Di katalog foto utama itu tetap dikasih nama ${first}.`;
+  }
+  return `Foto utamanya dikasih nama ${first}. Pastiin warnanya emang ${first}.`;
+}
+
 export function sortGenerations(gens: Generation[]): Generation[] {
   const rank = (role: string) => {
     const i = ROLE_ORDER.indexOf(role);
@@ -221,7 +264,7 @@ export function transferConfirmText(
 ): string {
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}". Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
-  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu.`;
+  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
 }
 
 export const MAX_ADD_SERI = 6;
