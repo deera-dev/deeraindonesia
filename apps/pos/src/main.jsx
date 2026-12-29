@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createAppQueryClient } from "@deera/shared/lib/queryClient";
 import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
+import { installNumberWheelGuard } from "@deera/shared/lib/numberWheelGuard";
 import { AppUpdatePrompt } from "@deera/shared/components/AppVersion";
 import "./styles/numeric-font.css";
 import "@deera/shared/styles/index.css";
@@ -12,6 +13,7 @@ import App from "./App.jsx";
 import { useKasirDraftStore } from "./features/kasir/store";
 
 installStaleChunkReload();
+installNumberWheelGuard();
 
 const kasirBusy = () => useKasirDraftStore.getState().cart.length > 0;
 
