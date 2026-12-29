@@ -13,6 +13,7 @@ import {
   EXECUTIVE_RETURN_RATE_RISK,
   EXECUTIVE_RETURN_RATE_WARNING,
   EXECUTIVE_RISK_LIMIT,
+  FOCUS,
 } from "./constants";
 import type {
   AnalyticsAdvanced,
@@ -65,6 +66,11 @@ export function fmtDate(d: string | null | undefined): string {
     month: "short",
     year: "numeric",
   });
+}
+
+export function fmtDateShort(d: string): string {
+  if (!d) return "-";
+  return new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
 
 export function fmtPeriode(periode: string | null | undefined, granularity: string): string {
@@ -404,28 +410,36 @@ export function buildPrioritizedQuickActions({
     tinggi.push({
       label: `${restockCount} produk perlu segera ditambah stoknya.`,
       detail: restockKodes.length ? `Termasuk: ${restockKodes.join(", ")}.` : null,
+      to: { section: "inventory", focus: FOCUS.restock },
     });
   }
   if (criticalStockCount > 0) {
     tinggi.push({
       label: `${criticalStockCount} produk stoknya kritis, hampir habis.`,
       detail: null,
+      to: { section: "inventory", focus: FOCUS.stockShort },
     });
   }
   if (negativeMarginCount > 0) {
     tinggi.push({
       label: `${negativeMarginCount} produk terjual di bawah harga modal (rugi).`,
       detail: null,
+      to: { section: "advanced", focus: FOCUS.marginRisk },
     });
   }
 
   if (lowStockCount > 0) {
-    sedang.push({ label: `${lowStockCount} produk stoknya mulai menipis.`, detail: null });
+    sedang.push({
+      label: `${lowStockCount} produk stoknya mulai menipis.`,
+      detail: null,
+      to: { section: "inventory", focus: FOCUS.stockShort },
+    });
   }
   if (deadStockCount > 0) {
     sedang.push({
       label: `${deadStockCount} produk sudah lama tidak terjual sama sekali.`,
       detail: null,
+      to: { section: "inventory", focus: FOCUS.deadStock },
     });
   }
 
@@ -433,12 +447,14 @@ export function buildPrioritizedQuickActions({
     rendah.push({
       label: "Perkiraan permintaan produk meningkat pada periode berikutnya.",
       detail: null,
+      to: { section: "forecast" },
     });
   }
   if (revenueMomPctChange != null && revenueMomPctChange > 0) {
     rendah.push({
       label: `Penjualan naik ${revenueMomPctChange}% dibanding bulan sebelumnya.`,
       detail: null,
+      to: { section: "trends" },
     });
   }
 

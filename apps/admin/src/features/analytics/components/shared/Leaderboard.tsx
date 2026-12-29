@@ -24,14 +24,14 @@ function Leaderboard({
   }
 
   return (
-    <div className="bg-aurum-surface border border-aurum-border divide-y divide-aurum-border">
+    <div className="rounded-[22px] bg-aurum-surface divide-y divide-aurum-border">
       {(items as readonly Record<string, unknown>[]).map((item, i) => (
         <div
           key={`${String(item[labelKey] ?? item.pelangganId ?? i)}-${i}`}
-          className="flex items-center justify-between gap-3 px-3 py-2.5"
+          className="flex items-center justify-between gap-3 px-4 py-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-[10px] font-bold flex items-center justify-center">
+            <span className="flex-shrink-0 min-w-6 h-6 rounded-full bg-aurum-bg text-aurum-text-muted text-sm font-bold flex items-center justify-center">
               {i + 1}
             </span>
             <span

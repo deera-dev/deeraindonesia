@@ -9,8 +9,8 @@ interface InsightCardProps {
 
 function InsightCard({ label, primary, metric, accent }: InsightCardProps) {
   return (
-    <div className="bg-aurum-surface border border-aurum-border p-3 sm:p-4 min-w-0 flex flex-col gap-1.5">
-      <p className="text-[10px] sm:text-xs font-editorial tracking-[0.12em] sm:tracking-[0.15em] uppercase text-aurum-text-muted leading-[1.15] break-words">
+    <div className="bg-aurum-surface rounded-[22px] p-3.5 sm:p-4 min-w-0 flex flex-col gap-1.5">
+      <p className="text-sm font-semibold text-aurum-text-muted leading-[1.15] break-words">
         {label}
       </p>
       <p className="text-base sm:text-lg font-semibold text-aurum-text leading-snug break-words">

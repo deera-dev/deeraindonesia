@@ -1355,16 +1355,40 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
     const p = result.current.quickActionsPrioritized;
     expect(p.tinggi).toEqual([
-      { label: "1 produk perlu segera ditambah stoknya.", detail: "Termasuk: D-04-CTN." },
-      { label: "1 produk stoknya kritis, hampir habis.", detail: null },
-      { label: "1 produk terjual di bawah harga modal (rugi).", detail: null },
+      {
+        label: "1 produk perlu segera ditambah stoknya.",
+        detail: "Termasuk: D-04-CTN.",
+        to: { section: "inventory", focus: "saran-restock" },
+      },
+      {
+        label: "1 produk stoknya kritis, hampir habis.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-kurang" },
+      },
+      {
+        label: "1 produk terjual di bawah harga modal (rugi).",
+        detail: null,
+        to: { section: "advanced", focus: "risiko-keuntungan" },
+      },
     ]);
     expect(p.sedang).toEqual([
-      { label: "3 produk stoknya mulai menipis.", detail: null },
-      { label: "2 produk sudah lama tidak terjual sama sekali.", detail: null },
+      {
+        label: "3 produk stoknya mulai menipis.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-kurang" },
+      },
+      {
+        label: "2 produk sudah lama tidak terjual sama sekali.",
+        detail: null,
+        to: { section: "inventory", focus: "stok-tidak-bergerak" },
+      },
     ]);
     expect(p.rendah).toEqual([
-      { label: "Penjualan naik 25% dibanding bulan sebelumnya.", detail: null },
+      {
+        label: "Penjualan naik 25% dibanding bulan sebelumnya.",
+        detail: null,
+        to: { section: "trends" },
+      },
     ]);
   });
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FOCUS } from "../../constants";
 import { useAnalyticsInventory } from "../../hooks";
 import { fmtDecimal, fmtNumber, fmtRpShort } from "../../utils";
 import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
@@ -26,7 +27,7 @@ function DetailsHeader({ children }: { children: ReactNode }) {
   );
 }
 
-export default function InventoryTab() {
+export default function InventoryTab({ focus }: { focus?: string } = {}) {
   const {
     summary,
     stockHealth,
@@ -129,7 +130,7 @@ export default function InventoryTab() {
         </div>
       </section>
 
-      <section>
+      <section id={FOCUS.restock} className="scroll-mt-32">
         <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
         <div className="space-y-4 sm:space-y-5">
           <div>
@@ -151,7 +152,7 @@ export default function InventoryTab() {
         </div>
       </section>
 
-      <details className="group">
+      <details id={FOCUS.deadStock} open={focus === FOCUS.deadStock} className="group scroll-mt-32">
         <DetailsHeader>Stok Tidak Bergerak</DetailsHeader>
         <div className="space-y-4 sm:space-y-5">
           <div>
@@ -173,7 +174,7 @@ export default function InventoryTab() {
         </div>
       </details>
 
-      <details className="group">
+      <details open={focus === FOCUS.stockShort} className="group">
         <DetailsHeader>Stok Berlebih &amp; Kurang</DetailsHeader>
         <div className="space-y-4 sm:space-y-5">
           <div>
@@ -184,7 +185,7 @@ export default function InventoryTab() {
               emptyMessage="Tidak ada produk dengan stok berlebih."
             />
           </div>
-          <div>
+          <div id={FOCUS.stockShort} className="scroll-mt-32">
             <h3 className={subTitleCls}>Stok Kurang</h3>
             <Leaderboard
               items={understock}

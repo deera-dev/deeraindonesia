@@ -252,4 +252,12 @@ describe("AdvancedTab", () => {
     );
     expect(offenders).toHaveLength(0);
   });
+
+  it("fokus dari Tindakan Prioritas membuka lipatan yang dituju saja", () => {
+    const { container } = render(<AdvancedTab focus="risiko-keuntungan" />);
+    const open = [...container.querySelectorAll("details[open]")];
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveTextContent("Risiko Keuntungan");
+    expect(container.querySelector("#risiko-keuntungan")).not.toBeNull();
+  });
 });

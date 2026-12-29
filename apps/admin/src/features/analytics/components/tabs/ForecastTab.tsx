@@ -65,7 +65,7 @@ function ForecastSeriesSection({
   return (
     <section>
       <h2 className={sectionTitleCls}>{title}</h2>
-      {note && <p className="text-xs text-aurum-text-muted -mt-1.5 mb-3">{note}</p>}
+      {note && <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">{note}</p>}
       <TrendChart
         data={chartData}
         series={[{ dataKey: "value", label: title, color, formatter }]}
@@ -150,18 +150,18 @@ export default function ForecastTab() {
       <section>
         <h2 className={sectionTitleCls}>Tentang Prediksi Ini</h2>
         {meta.nextPeriodeLabel && (
-          <p className="text-xs text-aurum-text-muted">
+          <p className="text-sm text-aurum-text-muted">
             Prediksi berlaku untuk periode berikutnya, mulai {fmtDate(meta.nextPeriodeLabel)}.
           </p>
         )}
         <details className="group mt-2">
           <summary className="cursor-pointer select-none list-none">
-            <span className="inline-flex items-center gap-1.5 text-xs text-aurum-text-muted hover:text-aurum-text transition">
+            <span className="inline-flex items-center gap-1.5 text-sm text-aurum-text-muted hover:text-aurum-text transition">
               <span className="inline-block transition-transform group-open:rotate-90">›</span>
               Detail Teknis
             </span>
           </summary>
-          <p className="text-xs text-aurum-text-muted mt-2">
+          <p className="text-sm text-aurum-text-muted mt-2">
             Granularity {granularityLabel(meta.granularity)} · {fmtNumber(meta.historyBucketCount)}{" "}
             periode histori · alpha (Exponential Smoothing) {meta.alpha} · lookback (Moving Average){" "}
             {fmtNumber(meta.lookbackPeriods)} periode.
@@ -228,7 +228,7 @@ export default function ForecastTab() {
           emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
         />
         {demandWithoutForecast.length > 0 && (
-          <p className="text-xs text-aurum-text-muted mt-3">
+          <p className="text-sm text-aurum-text-muted mt-3">
             Data belum cukup untuk: {demandWithoutForecast.map((p) => p.kode).join(", ")}.
           </p>
         )}
