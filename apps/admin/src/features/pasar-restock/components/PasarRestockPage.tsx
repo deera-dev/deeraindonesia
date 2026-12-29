@@ -1,258 +1,48 @@
-import { NumberField, PageHeader } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  EmptyState,
+  Modal,
+  NumberStepper,
+  OverflowMenu,
+  PageHeader,
+  RowList,
+  StickyActions,
+} from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
-import { toast } from "@deera/shared/features/toast/hooks";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
+import type { Transfer } from "@deera/shared/features/transfers/schema";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
-import type { RestockCard as RestockCardData, RestockDetail } from "../schema";
 import {
+  chosenPicks,
   getDefaultTargetMarket,
-  isProdukBaru,
   MARKETS,
   marketLabel,
   RESTOCK_SORTS,
+  type RestockSelection,
   type RestockSort,
-  restockItemKey,
+  restockPicks,
   restockSortLabel,
-  restockTransferQty,
+  selectAll,
   sortRestockList,
-  TIDAK_BERGERAK_DAYS,
+  sumPicks,
+  toggleColor,
+  toggleProduct,
 } from "../utils";
+import ColorSheet from "./ColorSheet";
+import IdleProducts from "./IdleProducts";
+import RestockRow from "./RestockRow";
 
-function MarketPicker({
-  market,
-  onChange,
-}: {
-  market: string;
-  onChange: (market: string) => void;
-}) {
-  return (
-    <div className="flex gap-2 mb-4">
-      {MARKETS.map((m) => (
-        <button
-          key={m}
-          onClick={() => onChange(m)}
-          className={`flex-1 py-2.5 text-xs font-body border-2 transition ${
-            market === m
-              ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-              : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
-          }`}
-        >
-          {marketLabel(m)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function detailLabel(d: RestockDetail): string {
-  return d.warna ? `${d.size} · ${d.warna}` : d.size;
-}
-
-interface SelectedItem {
-  kode: string;
-  size: string;
-  warna: string;
-  qty: number;
-}
-
-function ProductThumb({
-  image,
-  kode,
-  onOpen,
-}: {
-  image: string | null | undefined;
-  kode: string;
-  onOpen: (image: string) => void;
-}) {
-  if (!image) {
-    return <div className="w-12 h-12 shrink-0 bg-aurum-surface-raised overflow-hidden" />;
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(image)}
-      className="relative w-12 h-12 shrink-0 bg-aurum-surface-raised overflow-hidden"
-      aria-label={`Lihat foto ${kode}`}
-    >
-      <img
-        src={cldUrl(image, { width: 96 })}
-        alt={kode}
-        loading="lazy"
-        className="w-full h-full object-cover"
-      />
-      <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-black/45 flex items-center justify-center pointer-events-none">
-        <svg
-          viewBox="0 0 20 20"
-          className="w-2 h-2 text-white"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <circle cx="8.5" cy="8.5" r="5.5" />
-          <line x1="16" y1="16" x2="12.5" y2="12.5" strokeLinecap="round" />
-        </svg>
-      </span>
-    </button>
-  );
-}
-
-function RestockCard({
-  card,
-  market,
-  selected,
-  onToggle,
-  image,
-  onOpenImage,
-}: {
-  card: RestockCardData;
-  market: string;
-  selected: Map<string, SelectedItem>;
-  onToggle: (key: string, item: SelectedItem) => void;
-  image: string | null | undefined;
-  onOpenImage: (image: string) => void;
-}) {
-  return (
-    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
-      <div className="flex items-center gap-2">
-        <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
-        <p className="font-semibold text-sm text-aurum-text flex items-center gap-1.5">
-          {card.kode}
-          {isProdukBaru(card.tanggal) && (
-            <span className="text-[9px] font-body px-1.5 py-0.5 bg-aurum-accent/10 text-aurum-accent border border-aurum-accent/30">
-              Baru
-            </span>
-          )}
-        </p>
-      </div>
-      <div className="divide-y divide-aurum-border">
-        {card.details.map((d) => {
-          const key = restockItemKey(card.kode, d.size, d.warna);
-          const transferQty = restockTransferQty(d);
-          const checkable = transferQty > 0;
-          const partial = checkable && transferQty < d.butuh;
-          return (
-            <div key={detailLabel(d)} className="py-1.5 first:pt-0 last:pb-0 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-xs text-aurum-text min-w-0">
-                  {checkable && (
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 accent-aurum-accent flex-shrink-0"
-                      checked={selected.has(key)}
-                      onChange={() =>
-                        onToggle(key, {
-                          kode: card.kode,
-                          size: d.size,
-                          warna: d.warna,
-                          qty: transferQty,
-                        })
-                      }
-                      aria-label={`Tambahkan ${card.kode} ${detailLabel(d)} ke transfer`}
-                    />
-                  )}
-                  <span className="truncate">{detailLabel(d)}</span>
-                </span>
-                <span
-                  className={`shrink-0 text-[9px] font-body px-1.5 py-0.5 border ${
-                    !d.menipis
-                      ? "bg-aurum-success/10 text-aurum-success border-aurum-success/30"
-                      : d.hampirHabis
-                        ? "bg-aurum-danger/10 text-aurum-danger border-aurum-danger/30"
-                        : "bg-aurum-warning/10 text-aurum-warning border-aurum-warning/30"
-                  }`}
-                >
-                  {!d.menipis
-                    ? "Cukup"
-                    : d.hampirHabis
-                      ? `Hampir Habis · bawa ${d.butuh}`
-                      : `Menipis · butuh ${d.butuh}`}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-aurum-text-muted">
-                <span>
-                  <span className="font-bold text-aurum-text">{marketLabel(market)}</span>:{" "}
-                  <span className="font-bold text-aurum-text">{d.marketQty}</span>
-                </span>
-                <span>
-                  Gudang: <span className="font-bold text-aurum-text">{d.gudangQty}</span>
-                </span>
-                {d.otherMarket && (
-                  <span>
-                    {marketLabel(d.otherMarket)}:{" "}
-                    <span className="font-bold text-aurum-text">{d.otherQty}</span>
-                  </span>
-                )}
-              </div>
-              {d.hampirHabis && (
-                <p className="text-[10px] text-aurum-danger/80">
-                  Stok sistem tinggal {d.total} pcs — kalau besok pindah pasar, bawa balik ke gudang
-                  dulu.
-                </p>
-              )}
-              {/* Transfer selalu dari Gudang — kalau Gudang-nya tidak cukup
-                  (atau 0), jangan sampai qty transfer melebihi yang benar2
-                  ada (lihat restockTransferQty). */}
-              {!checkable && d.menipis && (
-                <p className="text-[10px] text-aurum-text-muted/70">
-                  Gudang kosong — tidak bisa direstock dari sini.
-                </p>
-              )}
-              {partial && (
-                <p className="text-[10px] text-aurum-warning/80">
-                  Gudang cuma ada {d.gudangQty} — bisa kirim {transferQty} dari butuh {d.butuh}.
-                </p>
-              )}
-              {(d.pendingQty ?? 0) > 0 && (
-                <p className="text-[10px] text-aurum-accent/80">
-                  {d.pendingQty} pcs sudah di transfer pending ke {marketLabel(market)} — jangan
-                  dibuat dobel.
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function TidakBergerakCard({
-  card,
-  image,
-  onOpenImage,
-}: {
-  card: RestockCardData;
-  image: string | null | undefined;
-  onOpenImage: (image: string) => void;
-}) {
-  return (
-    <div className="bg-aurum-surface border border-transparent p-3 space-y-2 h-full">
-      <div className="flex items-center gap-2">
-        <ProductThumb image={image} kode={card.kode} onOpen={onOpenImage} />
-        <p className="font-semibold text-sm text-aurum-text">{card.kode}</p>
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {card.details.map((d) => (
-          <span
-            key={detailLabel(d)}
-            className="text-[10px] font-body px-2 py-0.5 bg-aurum-surface-raised text-aurum-text border border-aurum-border"
-          >
-            {detailLabel(d)} · {d.marketQty}
-          </span>
-        ))}
-      </div>
-      <p className="text-[11px] text-aurum-text-muted">
-        Tidak ada penjualan {TIDAK_BERGERAK_DAYS} hari terakhir — pertimbangkan dibawa pulang.
-      </p>
-    </div>
-  );
-}
+const TRANSFER_PAGE = "/stok/transfer";
+const TOAST_MS = 10_000;
 
 export default function PasarRestockPage() {
   const [market, setMarket] = useState(() => getDefaultTargetMarket() ?? "cideng");
@@ -264,64 +54,51 @@ export default function PasarRestockPage() {
     [products],
   );
   const createTransfer = useCreateTransfer();
-  const [selected, setSelected] = useState<Map<string, SelectedItem>>(new Map());
+  const navigate = useNavigate();
+  const { setTarget: setSearchTarget } = useSearchDialog();
+  const [selected, setSelected] = useState<RestockSelection>(new Map());
   const [submitting, setSubmitting] = useState(false);
   const [sortBy, setSortBy] = useState<RestockSort>("terbaru");
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
-  const sortedRestockList = useMemo(
-    () => sortRestockList(restockList, sortBy),
-    [restockList, sortBy],
-  );
+  const [colorKode, setColorKode] = useState<string | null>(null);
+  const [editsTarget, setEditsTarget] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
 
-  // Ganti pasar -> selection item lama (pasar sebelumnya) tidak relevan lagi.
+  const cards = useMemo(() => sortRestockList(restockList, sortBy), [restockList, sortBy]);
+  const picks = [...selected.keys()].flatMap((kode) => {
+    const card = restockList.find((c) => c.kode === kode);
+    return card ? chosenPicks(card, selected) : [];
+  });
+  const kodeCount = new Set(picks.map((p) => p.kode)).size;
+  const pickable = useMemo(() => restockList.flatMap(restockPicks).length, [restockList]);
+  const hasAll = pickable > 0 && picks.length === pickable;
+  const colorCard = restockList.find((c) => c.kode === colorKode);
+
   function handleMarketChange(m: string) {
     setMarket(m);
     setSelected(new Map());
   }
 
-  function toggleItem(key: string, item: SelectedItem) {
-    setSelected((prev) => {
-      const next = new Map(prev);
-      if (next.has(key)) next.delete(key);
-      else next.set(key, item);
-      return next;
-    });
+  function openTransfer(transfer: Transfer | undefined) {
+    setSearchTarget({ page: TRANSFER_PAGE, tab: "pending", open: transfer?.id });
+    navigate({ to: TRANSFER_PAGE });
   }
 
-  function selectAll() {
-    const next = new Map<string, SelectedItem>();
-    for (const card of restockList) {
-      for (const d of card.details) {
-        const qty = restockTransferQty(d);
-        if (qty > 0) {
-          next.set(restockItemKey(card.kode, d.size, d.warna), {
-            kode: card.kode,
-            size: d.size,
-            warna: d.warna,
-            qty,
-          });
-        }
-      }
-    }
-    setSelected(next);
-  }
-
-  // Checklist "oke" -> langsung jadi transfer gudang -> pasar tujuan,
-  // berstatus pending seperti transfer manual biasa (tinggal di-approve/
-  // decline di halaman Transfer, TIDAK langsung memindahkan stok di sini).
   async function handleBuatTransfer() {
-    if (selected.size === 0) return;
+    if (picks.length === 0) return;
     setSubmitting(true);
     try {
-      await createTransfer({
+      const transfer = await createTransfer({
         fromLocation: "gudang",
         toLocation: market,
-        items: [...selected.values()],
+        items: picks,
         notes: `Restock pasar ${marketLabel(market)} (Persiapan Pasar)`,
       });
-      toast.success(
-        `Transfer dibuat — ${selected.size} item ke ${marketLabel(market)}, tinggal di-approve di halaman Transfer.`,
-      );
+      useToastStore
+        .getState()
+        .push("success", `Transfer ${sumPicks(picks)} pcs dibuat, tinggal disetujui.`, {
+          action: { label: "Buka transfer", onClick: () => openTransfer(transfer) },
+          duration: TOAST_MS,
+        });
       setSelected(new Map());
     } catch (err: unknown) {
       toast.error(friendlyError("membuat transfer", err));
@@ -331,142 +108,143 @@ export default function PasarRestockPage() {
   }
 
   return (
-    <main className="min-h-screen bg-aurum-bg text-aurum-text pb-20 md:pb-6 md:pl-64">
-      <header className="sticky top-0 z-30 bg-aurum-surface border-b-2 border-aurum-border shadow-sm">
-        <PageHeader title="Persiapan Pasar" />
+    <main className="min-h-screen flex flex-col bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:pl-64">
+      <header className="sticky top-0 z-30 bg-aurum-bg">
+        <PageHeader
+          title="Persiapan Pasar"
+          menu={
+            <OverflowMenu
+              items={[
+                {
+                  key: "target",
+                  label: `Ubah target minimal (${target} per warna)`,
+                  onClick: () => setEditsTarget(true),
+                },
+              ]}
+            />
+          }
+        />
         <GroupChips />
       </header>
 
-      <div className="px-4 py-4 md:px-8 xl:px-10 2xl:px-12">
-        <MarketPicker market={market} onChange={handleMarketChange} />
+      <div className="flex-1 px-4 py-3 md:px-8 xl:px-10 2xl:px-12 space-y-3">
+        <ChoiceChips
+          label="Pasar"
+          hideLabel
+          options={MARKETS.map((m) => ({ value: m, label: marketLabel(m) }))}
+          value={[market]}
+          onToggle={handleMarketChange}
+        />
 
-        <div className="flex flex-wrap items-center gap-2 mb-2">
-          <label htmlFor="target-seri" className="text-xs text-aurum-text-muted">
-            Target minimal per warna di {marketLabel(market)}:
-          </label>
-          <NumberField
-            kind="integer"
-            id="target-seri"
-            min={1}
-            value={target}
-            onChange={(v) => setTarget(Math.max(1, Number.parseInt(v, 10) || 1))}
-            className="w-16 text-center py-1 px-1 text-sm border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent"
-            aria-label={`Target minimal seri ${marketLabel(market)}`}
-          />
-          <span className="text-xs text-aurum-text-muted">pcs</span>
-        </div>
-
-        <p className="text-xs text-aurum-text-muted mb-4">
-          Cek sebelum berangkat ke{" "}
-          <span className="text-aurum-text font-semibold">{marketLabel(market)}</span> — target{" "}
-          {target} pcs per warna di pasar tujuan. Centang produk yang mau dibawa, lalu buat transfer
-          langsung dari sini — tinggal di-approve/decline nanti di halaman Transfer.
-        </p>
-
-        <section className="mb-6">
-          <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-            <h2 className="font-body text-xs text-aurum-text">
-              Perlu Direstock
-              {restockList.length > 0 && (
-                <span className="ml-1 text-aurum-text-muted">({restockList.length})</span>
-              )}
-            </h2>
-            {restockList.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex gap-1">
-                  {RESTOCK_SORTS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setSortBy(s)}
-                      aria-pressed={sortBy === s}
-                      className={`px-2 py-1 text-[10px] font-body border transition ${
-                        sortBy === s
-                          ? "border-aurum-accent text-aurum-accent bg-aurum-accent-soft"
-                          : "border-aurum-border text-aurum-text-muted hover:text-aurum-text"
-                      }`}
-                    >
-                      {restockSortLabel(s)}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={selectAll}
-                  className="text-xs font-semibold text-aurum-text-muted hover:text-aurum-text underline underline-offset-2"
-                >
-                  Pilih Semua
-                </button>
-                {selected.size > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleBuatTransfer}
-                    disabled={submitting}
-                    className="px-3 py-1.5 text-xs font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-                  >
-                    {submitting ? "Membuat..." : `Buat Transfer (${selected.size})`}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          {loading ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-          ) : restockList.length === 0 ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">
-              Semua stok di {marketLabel(market)} masih aman.
+        {loading ? (
+          <p className="py-10 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
+        ) : restockList.length === 0 ? (
+          <EmptyState message={`Semua stok di ${marketLabel(market)} masih aman.`} />
+        ) : (
+          <section aria-label="Perlu dibawa" className="space-y-2">
+            <p className="px-1 font-body text-sm font-bold text-aurum-text-muted">
+              {restockList.length} produk perlu dibawa, target {target} per warna
             </p>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-stretch">
-              {sortedRestockList.map((card) => (
-                <RestockCard
+            <div className="flex items-center justify-between gap-2">
+              <ChoiceChips
+                label="Urutan"
+                hideLabel
+                options={RESTOCK_SORTS.map((s) => ({ value: s, label: restockSortLabel(s) }))}
+                value={[sortBy]}
+                onToggle={setSortBy}
+              />
+              <button
+                type="button"
+                onClick={() => setSelected(hasAll ? new Map() : selectAll(restockList))}
+                disabled={pickable === 0}
+                className="shrink-0 min-h-11 px-1 font-body text-sm font-bold text-aurum-text underline underline-offset-4 disabled:opacity-40"
+              >
+                {hasAll ? "Batal semua" : "Pilih semua"}
+              </button>
+            </div>
+            <RowList>
+              {cards.map((card) => (
+                <RestockRow
                   key={card.kode}
                   card={card}
-                  market={market}
-                  selected={selected}
-                  onToggle={toggleItem}
                   image={imageByKode[card.kode]}
-                  onOpenImage={setLightboxImage}
+                  selected={selected}
+                  onToggle={() => setSelected((prev) => toggleProduct(prev, card))}
+                  onColors={() => setColorKode(card.kode)}
                 />
               ))}
-            </div>
-          )}
-        </section>
+            </RowList>
+          </section>
+        )}
 
-        <section>
-          <h2 className="font-body text-xs text-aurum-text mb-2">
-            Tidak Bergerak
-            {tidakBergerakList.length > 0 && (
-              <span className="ml-1 text-aurum-text-muted">({tidakBergerakList.length})</span>
-            )}
-          </h2>
-          {loading ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-          ) : tidakBergerakList.length === 0 ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">
+        {!loading &&
+          (tidakBergerakList.length === 0 ? (
+            <p className="py-4 text-center font-body text-sm text-aurum-text-muted">
               Semua produk di {marketLabel(market)} masih bergerak.
             </p>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-stretch">
-              {tidakBergerakList.map((card) => (
-                <TidakBergerakCard
-                  key={card.kode}
-                  card={card}
-                  image={imageByKode[card.kode]}
-                  onOpenImage={setLightboxImage}
-                />
-              ))}
-            </div>
-          )}
-        </section>
+            <IdleProducts cards={tidakBergerakList} imageByKode={imageByKode} onPhoto={setPhoto} />
+          ))}
       </div>
 
-      <BackToTop />
+      {!loading && restockList.length > 0 && (
+        <StickyActions
+          summary={picks.length > 0 ? `${kodeCount} produk` : "Belum ada pilihan"}
+          total={picks.length > 0 ? `${sumPicks(picks)} pcs` : undefined}
+        >
+          <Button
+            variant="highlight"
+            onClick={handleBuatTransfer}
+            disabled={picks.length === 0}
+            loading={submitting}
+          >
+            Buat Transfer
+          </Button>
+        </StickyActions>
+      )}
+
+      <BackToTop offsetPx={160} />
+
+      {colorCard && (
+        <ColorSheet
+          card={colorCard}
+          image={imageByKode[colorCard.kode]}
+          market={market}
+          target={target}
+          selected={selected}
+          onToggle={(key) => setSelected((prev) => toggleColor(prev, colorCard, key))}
+          onPhoto={setPhoto}
+          onClose={() => setColorKode(null)}
+        />
+      )}
+
+      <Modal
+        open={editsTarget}
+        compact
+        closeOnBack
+        title={`Target minimal ${marketLabel(market)}`}
+        subtitle="Jumlah per warna yang harus ada di pasar"
+        onClose={() => setEditsTarget(false)}
+        footer={
+          <Button className="flex-1" onClick={() => setEditsTarget(false)}>
+            Selesai
+          </Button>
+        }
+      >
+        <div className="py-2 flex justify-center">
+          <NumberStepper
+            label={`target ${marketLabel(market)}`}
+            min={1}
+            value={target}
+            onChange={(n) => setTarget(Math.max(1, n ?? 1))}
+          />
+        </div>
+      </Modal>
 
       <PhotoLightbox
-        images={lightboxImage ? [cldUrl(lightboxImage, { width: 1400 })] : []}
-        index={lightboxImage ? 0 : null}
-        onClose={() => setLightboxImage(null)}
+        images={photo ? [cldUrl(photo, { width: 1400 })] : []}
+        index={photo ? 0 : null}
+        onClose={() => setPhoto(null)}
         onNavigate={() => {}}
       />
     </main>

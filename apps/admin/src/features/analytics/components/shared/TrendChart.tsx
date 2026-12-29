@@ -36,17 +36,14 @@ function CustomTooltip({ active, payload, label, series, hidden }: CustomTooltip
   const visibleSeries = series.filter((s) => !hidden.has(s.dataKey));
   return (
     <div className="bg-aurum-surface border border-aurum-border px-3 py-2 shadow-lg">
-      <p className="text-xs font-semibold text-aurum-text mb-1.5">{label}</p>
+      <p className="text-sm font-semibold text-aurum-text mb-1.5">{label}</p>
       <div className="space-y-1">
         {visibleSeries.map((s) => {
           const item = payload.find((p) => p.dataKey === s.dataKey);
           if (!item) return null;
           const text = s.formatter ? s.formatter(Number(item.value)) : String(item.value ?? "");
           return (
-            <p
-              key={s.dataKey}
-              className="flex items-center gap-1.5 text-[11px] text-aurum-text-muted"
-            >
+            <p key={s.dataKey} className="flex items-center gap-1.5 text-sm text-aurum-text-muted">
               <span
                 className="w-2 h-2 rounded-full flex-shrink-0"
                 style={{ backgroundColor: s.color }}

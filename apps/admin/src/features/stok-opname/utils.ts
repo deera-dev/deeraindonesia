@@ -452,3 +452,35 @@ export function blockingOver(
   }
   return (over ?? []).filter((o) => (delta[String(o.size).toLowerCase()] ?? 0) > 0);
 }
+
+export type CountFilter = "belum" | "beda" | "tempo" | "sudah" | "semua";
+
+/** Due codes that weren't confirmed within their own schedule yet. */
+export function stillDue(
+  dueList: DueItem[],
+  locCounted: Record<string, { at: string }>,
+): Map<string, DueItem> {
+  return new Map(
+    dueList
+      .filter((d) => daysSince(locCounted[d.kode]?.at) > CYCLE_COUNT_FREQUENCY_DAYS[d.kategori])
+      .map((d) => [d.kode, d]),
+  );
+}
+
+export function dueLabel(due: DueItem): string {
+  const late = due.overdueBy === Infinity ? "belum pernah dihitung" : `telat ${due.overdueBy} hari`;
+  return `Kategori ${due.kategori}, ${late}`;
+}
+
+export const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+/** Uncounted codes that should be on the shelf come first; codes at 0 come last. */
+export function stockFirst<T extends { kode: string }>(
+  products: T[],
+  stockOf: (kode: string) => number,
+): { withStock: T[]; empty: T[] } {
+  return {
+    withStock: products.filter((p) => stockOf(p.kode) > 0),
+    empty: products.filter((p) => stockOf(p.kode) <= 0),
+  };
+}

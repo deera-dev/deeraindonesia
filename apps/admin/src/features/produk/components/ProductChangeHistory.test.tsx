@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 let hist = [];
@@ -8,10 +7,11 @@ vi.mock("../hooks", () => ({ useProductPriceHistory: () => ({ history: hist, loa
 import ProductChangeHistory from "./ProductChangeHistory";
 
 describe("ProductChangeHistory", () => {
-  it("tidak render apa pun kalau belum ada riwayat", () => {
+  it("bilang belum pernah berubah kalau belum ada riwayat", () => {
     hist = [];
-    const { container } = render(<ProductChangeHistory kode="D-01" />);
-    expect(container.firstChild).toBeNull();
+    render(<ProductChangeHistory kode="D-01" />);
+    expect(screen.getByText("Harga belum pernah berubah.")).toBeInTheDocument();
+    expect(screen.queryByTestId("price-history")).toBeNull();
   });
 
   it("menampilkan harga dari→ke, tanggal, dan siapa", () => {

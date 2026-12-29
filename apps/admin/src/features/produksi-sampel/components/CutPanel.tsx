@@ -1,7 +1,13 @@
 import { Button, NumberField } from "@deera/shared/components/aurum";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { useMemo, useState } from "react";
-import { buildKode, type ProduksiBatch, parseKode, useKaryawanPotong } from "../../produksi-record";
+import {
+  buildKode,
+  cleanAngka,
+  type ProduksiBatch,
+  parseKode,
+  useKaryawanPotong,
+} from "../../produksi-record";
 import type { CutInput } from "../hooks";
 import type { Sampel } from "../schema";
 import { type ProductLike, type QtyMap, qtyTotal, splitWarna, suggestKode } from "../utils";
@@ -85,11 +91,13 @@ export default function CutPanel({
         <p className={labelCls}>Kode produk</p>
         <div className="flex items-center gap-2 font-body font-bold">
           <span>D</span>
-          <NumberField
-            kind="digits"
+          <input
+            type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
             value={angka}
             aria-label="Nomor kode"
-            onChange={(v) => setKodeEdit((k) => ({ ...k, angka: v }))}
+            onChange={(e) => setKodeEdit((k) => ({ ...k, angka: cleanAngka(e.target.value) }))}
             className={`${fieldCls} w-24`}
           />
           <input

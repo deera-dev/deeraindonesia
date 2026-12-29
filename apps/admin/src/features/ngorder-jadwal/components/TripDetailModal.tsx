@@ -1,4 +1,4 @@
-import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
+import { ConfirmDialog, Modal, OverflowMenu, Tabs } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -22,17 +22,20 @@ import TripBiayaSection from "./TripBiayaSection";
 import TripBudget from "./TripBudget";
 import TripInfo from "./TripInfo";
 import TripSampelSection from "./TripSampelSection";
-import Section from "./TripSection";
 import TripTokoSection from "./TripTokoSection";
+
+export type TripTab = "toko" | "biaya" | "sampel" | "info";
 
 export default function TripDetailModal({
   tripId,
+  initialTab = "toko",
   tokoList,
   onClose,
   onEdit,
   onOpen,
 }: {
   tripId: string;
+  initialTab?: TripTab;
   tokoList: Toko[];
   onClose: () => void;
   onEdit: (trip: Trip) => void;
@@ -45,6 +48,7 @@ export default function TripDetailModal({
   const updateTokoMutation = useUpdateTokoMutation();
   const toggleVisitedMutation = useToggleTripTokoVisitedMutation();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [tab, setTab] = useState<TripTab>(initialTab);
   const trip = trips.find((t) => t.id === tripId);
   const { data: opens = [] } = useTripOpensQuery(trip?.id);
 
@@ -106,73 +110,77 @@ export default function TripDetailModal({
     <>
       <Modal
         open
+        compact
         size="wide"
         title={trip.nama}
+        subtitle={`${fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · ${s.hari} hari`}
         onClose={onClose}
-        footer={
-          <div className="w-full flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => onEdit(trip)}>
-              Ubah
-            </Button>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(buildTripShareText(trip))}`}
-              target="_blank"
-              rel="noreferrer"
-              className="aurum-btn aurum-btn--outline aurum-btn--sm"
-            >
-              Bagikan ke WA
-            </a>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDuplicate}
-              loading={createMutation.isPending}
-            >
-              Salin Jadwal
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto"
-              onClick={() => setConfirmDelete(true)}
-            >
-              Hapus
-            </Button>
-          </div>
-        }
       >
-        <div className="space-y-5">
-          <p className="text-sm text-aurum-text-muted">
-            {fmtTanggalRange(trip.tanggal_mulai, trip.tanggal_selesai)} · {s.hari} hari
-          </p>
-          <TripInfo trip={trip} onStatus={(status) => save({ status })} />
-
-          <Section title="Modal">
-            <TripBudget trip={trip} />
-          </Section>
-
-          <Section title="Toko" hint={`${s.dikunjungi}/${s.totalToko} dikunjungi`}>
-            <TripTokoSection
-              trip={trip}
-              tokoList={tokoList}
-              save={save}
-              onToggleVisited={toggleVisited}
-              opens={opens}
-              onSaveNoHp={saveNoHp}
+        <div className="flex items-center gap-1 -mx-3.5 pr-2 mb-2">
+          <div className="flex-1 min-w-0 [&>div]:mx-2 [&>div]:bg-aurum-surface-raised">
+            <Tabs<TripTab>
+              label="Bagian jadwal"
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { value: "toko", label: `Toko ${s.dikunjungi}/${s.totalToko}` },
+                { value: "biaya", label: "Biaya" },
+                { value: "sampel", label: "Sampel" },
+                { value: "info", label: "Info" },
+              ]}
             />
-          </Section>
-
-          <Section
-            title="Sampel"
-            hint={s.sampelBawa > 0 ? `${s.sampelTerbagi}/${s.sampelBawa} terbagi` : ""}
-          >
-            <TripSampelSection trip={trip} save={save} />
-          </Section>
-
-          <Section title="Biaya">
-            <TripBiayaSection trip={trip} save={save} />
-          </Section>
+          </div>
+          <OverflowMenu
+            label="Menu jadwal"
+            items={[
+              { key: "ubah", label: "Ubah", onClick: () => onEdit(trip) },
+              {
+                key: "bagikan",
+                label: "Bagikan ke WA",
+                onClick: () =>
+                  window.open(
+                    `https://wa.me/?text=${encodeURIComponent(buildTripShareText(trip))}`,
+                    "_blank",
+                    "noreferrer",
+                  ),
+              },
+              { key: "salin", label: "Salin Jadwal", onClick: handleDuplicate },
+              {
+                key: "hapus",
+                label: "Hapus",
+                destructive: true,
+                onClick: () => setConfirmDelete(true),
+              },
+            ]}
+          />
         </div>
+
+        {tab === "toko" && (
+          <TripTokoSection
+            trip={trip}
+            tokoList={tokoList}
+            save={save}
+            onToggleVisited={toggleVisited}
+            opens={opens}
+            onSaveNoHp={saveNoHp}
+          />
+        )}
+        {/* Stays mounted, so an expense typed halfway survives a look at another tab. */}
+        <div hidden={tab !== "biaya"} className="space-y-4">
+          <TripBudget trip={trip} />
+          <TripBiayaSection key={trip.id} trip={trip} save={save} />
+        </div>
+        {tab === "sampel" && (
+          <div className="space-y-2">
+            {s.sampelBawa > 0 && (
+              <p className="text-sm font-semibold text-aurum-text-muted">
+                {s.sampelTerbagi} dari {s.sampelBawa} sudah terbagi
+              </p>
+            )}
+            <TripSampelSection trip={trip} save={save} />
+          </div>
+        )}
+        {tab === "info" && <TripInfo trip={trip} onStatus={(status) => save({ status })} />}
       </Modal>
       <ConfirmDialog
         open={confirmDelete}

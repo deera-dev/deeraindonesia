@@ -10,6 +10,9 @@ vi.mock("../../../shared/components/AdminSidebar", () => ({
   default: () => <div data-testid="sidebar" />,
 }));
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
+vi.mock("../../../shared/components/GroupChips", () => ({
+  default: () => <nav data-testid="group-chips" />,
+}));
 vi.mock("./GlobalFilterBar", () => ({ default: () => <div data-testid="filter-bar" /> }));
 vi.mock("./tabs/OverviewTab", () => ({
   default: () => <div data-testid="overview-tab">OverviewTabContent</div>,
@@ -30,13 +33,23 @@ vi.mock("./tabs/AdvancedTab", () => ({
   default: () => <div data-testid="advanced-tab">AdvancedTabContent</div>,
 }));
 vi.mock("./tabs/InventoryTab", () => ({
-  default: () => <div data-testid="inventory-tab">InventoryTabContent</div>,
+  default: ({ focus }) => (
+    <div data-testid="inventory-tab">
+      <div id="stok-kurang">{focus ?? "tanpa fokus"}</div>
+    </div>
+  ),
 }));
 vi.mock("./tabs/ForecastTab", () => ({
   default: () => <div data-testid="forecast-tab">ForecastTabContent</div>,
 }));
 vi.mock("./tabs/ExecutiveTab", () => ({
-  default: () => <div data-testid="executive-tab">ExecutiveTabContent</div>,
+  default: ({ onOpen }) => (
+    <div data-testid="executive-tab">
+      <button type="button" onClick={() => onOpen({ section: "inventory", focus: "stok-kurang" })}>
+        Stok menipis
+      </button>
+    </div>
+  ),
 }));
 
 import AnalyticsPage from "./AnalyticsPage";
@@ -181,5 +194,33 @@ describe("AnalyticsPage", () => {
   it("tidak memasang menu bawah sendiri (sudah ada di kerangka aplikasi)", () => {
     render(<AnalyticsPage />);
     expect(screen.queryByTestId("bottom-nav")).toBeNull();
+  });
+
+  it("yang menempel di atas cuma judul dengan saringan dan tab, chip halaman ikut tergulir", () => {
+    render(<AnalyticsPage />);
+    const stuck = (el: HTMLElement) => !!el.closest(".sticky");
+    expect(stuck(screen.getByTestId("filter-bar"))).toBe(true);
+    expect(stuck(screen.getByRole("tablist"))).toBe(true);
+    expect(stuck(screen.getByTestId("group-chips"))).toBe(false);
+    expect(stuck(screen.getByRole("button", { name: "Ringkasan Penjualan" }))).toBe(false);
+  });
+
+  it("tindakan prioritas membuka bagiannya dan menggulir ke daftarnya", async () => {
+    const user = userEvent.setup();
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    render(<AnalyticsPage />);
+    await user.click(screen.getByRole("button", { name: "Stok menipis" }));
+    expect(screen.getByRole("tab", { name: "Produk & Stok" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByTestId("inventory-tab")).toHaveTextContent("stok-kurang");
+    expect(scrolled).toEqual(["stok-kurang"]);
+    await switchTo(user, "Pasar");
+    await switchTo(user, "Persediaan");
+    expect(screen.getByTestId("inventory-tab")).toHaveTextContent("tanpa fokus");
   });
 });

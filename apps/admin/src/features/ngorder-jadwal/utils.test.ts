@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeTrips,
   addBiaya,
   addSampelToTrip,
   addTokoToTrip,
@@ -330,5 +331,21 @@ describe("groupTripToko", () => {
       ["A", 2],
     ]);
     expect(g[1].dikunjungi).toBe(1);
+  });
+});
+
+describe("activeTrips", () => {
+  const t = (id: string, status: string, mulai: string, selesai: string) =>
+    ({ id, status, tanggal_mulai: mulai, tanggal_selesai: selesai }) as never;
+
+  it("yang berjalan dulu, lalu rencana yang tanggalnya kena hari ini", () => {
+    const list = [
+      t("besok", "rencana", "2026-12-30", "2026-12-31"),
+      t("hariIni", "rencana", "2026-12-29", "2026-12-29"),
+      t("jalan", "berjalan", "2026-12-20", "2026-12-21"),
+      t("selesai", "selesai", "2026-12-29", "2026-12-29"),
+    ];
+    expect(activeTrips(list, "2026-12-29").map((x) => x.id)).toEqual(["jalan", "hariIni"]);
+    expect(activeTrips(null)).toEqual([]);
   });
 });

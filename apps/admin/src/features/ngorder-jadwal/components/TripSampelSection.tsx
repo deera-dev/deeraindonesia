@@ -1,3 +1,4 @@
+import { fieldInputClass, PhotoRow } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useMemo, useState } from "react";
 import { addSampelToTrip, changeSampelQty, removeSampelFromTrip } from "../hooks";
@@ -15,9 +16,9 @@ function Stepper({
   onInc: () => void;
 }) {
   const btn =
-    "w-7 h-7 border border-aurum-border text-aurum-text hover:border-aurum-accent leading-none";
+    "w-11 h-11 rounded-full bg-aurum-surface-raised text-xl text-aurum-text hover:text-aurum-accent leading-none";
   return (
-    <span className="flex items-center gap-1.5 text-xs text-aurum-text-muted">
+    <span className="flex items-center gap-1.5 text-sm text-aurum-text-muted">
       {label}
       <button type="button" onClick={onDec} className={btn} aria-label={`Kurangi ${label}`}>
         −
@@ -41,6 +42,11 @@ export default function TripSampelSection({
   const [search, setSearch] = useState("");
   const list = trip.sampel ?? [];
 
+  const photoByKode = useMemo(
+    () => new Map((products ?? []).map((p) => [p.kode, p.image])),
+    [products],
+  );
+
   const candidates = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return [];
@@ -52,37 +58,40 @@ export default function TripSampelSection({
 
   return (
     <div className="space-y-3">
-      {list.length === 0 && <p className="text-xs text-aurum-text-muted">Belum ada sampel.</p>}
+      {list.length === 0 && <p className="text-sm text-aurum-text-muted">Belum ada sampel.</p>}
       {list.map((s) => (
-        <div key={s.kode} className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-aurum-text truncate">
-              <span className="font-semibold">{s.kode}</span>
-            </p>
+        <PhotoRow
+          key={s.kode}
+          compact
+          photo={photoByKode.get(s.kode)}
+          title={s.kode}
+          action={
             <button
               type="button"
               onClick={() => save({ sampel: removeSampelFromTrip(list, s.kode) })}
               aria-label={`Hapus sampel ${s.kode}`}
-              className="text-aurum-text-muted hover:text-aurum-danger text-lg leading-none"
+              className="w-11 h-11 rounded-full text-aurum-text-muted hover:text-aurum-danger text-xl leading-none"
             >
               ×
             </button>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Stepper
-              label="Bawa"
-              value={s.qty}
-              onDec={() => save({ sampel: changeSampelQty(list, s.kode, "qty", -1) })}
-              onInc={() => save({ sampel: changeSampelQty(list, s.kode, "qty", 1) })}
-            />
-            <Stepper
-              label="Terbagi"
-              value={s.terbagi}
-              onDec={() => save({ sampel: changeSampelQty(list, s.kode, "terbagi", -1) })}
-              onInc={() => save({ sampel: changeSampelQty(list, s.kode, "terbagi", 1) })}
-            />
-          </div>
-        </div>
+          }
+          footer={
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2">
+              <Stepper
+                label="Bawa"
+                value={s.qty}
+                onDec={() => save({ sampel: changeSampelQty(list, s.kode, "qty", -1) })}
+                onInc={() => save({ sampel: changeSampelQty(list, s.kode, "qty", 1) })}
+              />
+              <Stepper
+                label="Terbagi"
+                value={s.terbagi}
+                onDec={() => save({ sampel: changeSampelQty(list, s.kode, "terbagi", -1) })}
+                onInc={() => save({ sampel: changeSampelQty(list, s.kode, "terbagi", 1) })}
+              />
+            </div>
+          }
+        />
       ))}
 
       <div className="pt-2 border-t border-aurum-border space-y-2">
@@ -90,7 +99,7 @@ export default function TripSampelSection({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari kode atau bahan..."
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          className={fieldInputClass}
         />
         {candidates.map((p) => (
           <button
@@ -100,7 +109,7 @@ export default function TripSampelSection({
               save({ sampel: addSampelToTrip(list, p.kode) });
               setSearch("");
             }}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left border border-aurum-border hover:border-aurum-accent transition"
+            className="w-full flex items-center justify-between gap-2 min-h-12 px-4 py-2 rounded-2xl text-left border border-aurum-border hover:border-aurum-accent transition"
           >
             <span className="min-w-0 text-sm text-aurum-text truncate">
               <span className="font-semibold">{p.kode}</span>

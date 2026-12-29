@@ -4,7 +4,7 @@ import type { Trip } from "../schema";
 const BAR_STYLE: Record<string, string> = {
   rencana: "bg-aurum-accent/20 text-aurum-accent border border-aurum-accent/60",
   berjalan: "bg-aurum-accent text-aurum-on-accent border border-aurum-accent",
-  selesai: "bg-green-600/80 text-white border border-green-700/40",
+  selesai: "bg-aurum-success-soft text-aurum-success border border-aurum-success/40",
   batal: "bg-aurum-surface-raised text-aurum-text-muted line-through border border-aurum-border",
 };
 
@@ -33,24 +33,28 @@ export default function JadwalKalender({
   const today = localDateStr();
 
   return (
-    <div className="border border-transparent bg-aurum-surface">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-aurum-border">
+    <div className="rounded-[22px] overflow-hidden bg-aurum-surface">
+      <div className="flex items-center justify-between px-2 py-1 border-b border-aurum-border">
         <button
           type="button"
           onClick={onPrev}
           aria-label="Bulan sebelumnya"
-          className="w-8 h-8 text-aurum-text hover:text-aurum-accent text-lg"
+          className="w-11 h-11 rounded-full text-aurum-text hover:text-aurum-accent text-lg"
         >
           ‹
         </button>
-        <button type="button" onClick={onToday} className="font-body text-sm text-aurum-text">
+        <button
+          type="button"
+          onClick={onToday}
+          className="min-h-11 px-3 font-body text-base font-bold text-aurum-text"
+        >
           {NAMA_BULAN[month]} {year}
         </button>
         <button
           type="button"
           onClick={onNext}
           aria-label="Bulan berikutnya"
-          className="w-8 h-8 text-aurum-text hover:text-aurum-accent text-lg"
+          className="w-11 h-11 rounded-full text-aurum-text hover:text-aurum-accent text-lg"
         >
           ›
         </button>
@@ -58,7 +62,7 @@ export default function JadwalKalender({
 
       <div className="grid grid-cols-7 border-b border-aurum-border">
         {NAMA_HARI_SINGKAT.map((h) => (
-          <div key={h} className="py-1.5 text-center text-xs font-body text-aurum-text-muted">
+          <div key={h} className="py-1.5 text-center text-sm font-body text-aurum-text-muted">
             {h}
           </div>
         ))}
@@ -80,7 +84,7 @@ export default function JadwalKalender({
                     className={`py-1.5 flex justify-center ${isSelected ? "bg-aurum-accent/10" : ""}`}
                   >
                     <span
-                      className={`w-6 h-6 flex items-center justify-center text-xs rounded-full ${
+                      className={`w-7 h-7 flex items-center justify-center text-sm rounded-full ${
                         d === today
                           ? "bg-aurum-accent text-aurum-on-accent font-bold"
                           : inMonth

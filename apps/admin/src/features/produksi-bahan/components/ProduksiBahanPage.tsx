@@ -1,262 +1,234 @@
-import { Button, Tabs } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ConfirmDialog,
+  OverflowMenu,
+  type OverflowMenuItem,
+  Tabs,
+} from "@deera/shared/components/aurum";
 import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { Merge, Plus } from "lucide-react";
-import { useState } from "react";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { useEffect, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
-import { useBahanItems, useDeleteBahan, useSaveBahan, useToggleLunas } from "../hooks";
-import type { BahanItemRow, BahanTable, StatusBayar } from "../schema";
-import { filterBahanItems, findRelatedPinjamRows, fmtRp, sumBelumLunas, TABS } from "../utils";
-import BahanCard from "./BahanCard";
+import { useBahanItems, useBills, useDeleteBahan, useMarkPaid, useSaveBahan } from "../hooks";
+import type { BahanItemRow, BahanTable, StatusBayar, TagihanGroup } from "../schema";
+import { findRelatedPinjamRows, groupTagihanPerBulan } from "../utils";
 import BahanForm from "./BahanForm";
+import BahanListTab from "./BahanListTab";
 import MergeDupeModal from "./MergeDupeModal";
-import Modal from "./Modal";
-import PembelianBulkForm from "./PembelianBulkForm";
-import PinjamBulkForm from "./PinjamBulkForm";
+import PembelianScreen from "./PembelianScreen";
+import PinjamScreen from "./PinjamScreen";
 import StokPanel from "./StokPanel";
 import SuratJalanPinjamModal from "./SuratJalanPinjamModal";
-import TagihanBulanPanel from "./TagihanBulanPanel";
+import TagihanShareModal from "./TagihanShareModal";
+import TagihanTab from "./TagihanTab";
 
-type BahanTab = "pembelian" | "pinjam" | "stok";
+type BahanTab = "tagihan" | "pembelian" | "pinjam" | "stok";
+type Opened = { table: BahanTable; row: BahanItemRow };
+
+const tabKey = (table: BahanTable) => (table === "bahan_pinjam" ? "pinjam" : "pembelian");
 
 export default function ProduksiBahanPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<BahanTab>("pembelian");
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<BahanItemRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<BahanItemRow | null>(null);
+  const { unpaid, loading } = useBills();
+  const [chosenTab, setChosenTab] = useState<BahanTab | null>(null);
+  const tab = chosenTab ?? "tagihan";
+  const table: BahanTable = tab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
+
+  const [linkedSearch, setLinkedSearch] = useState("");
+  const [isNew, setIsNew] = useState(false);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Opened | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [suratJalan, setSuratJalan] = useState<BahanItemRow[] | null>(null);
-  const [filterStatus, setFilterStatus] = useState<StatusBayar | "semua">("semua");
-  const [search, setSearch] = useState("");
-  const [showMerge, setShowMerge] = useState(false);
+  const [share, setShare] = useState<TagihanGroup[] | null>(null);
+  const [isMerging, setIsMerging] = useState(false);
 
-  useBackButtonClose(!!deleteTarget, () => setDeleteTarget(null));
+  const pembelian = useBahanItems("bahan_pembelian").items;
+  const pinjam = useBahanItems("bahan_pinjam").items;
+  const items = tab === "pinjam" ? pinjam : pembelian;
+  const savePembelian = useSaveBahan("bahan_pembelian");
+  const savePinjam = useSaveBahan("bahan_pinjam");
+  const deletePembelian = useDeleteBahan("bahan_pembelian");
+  const deletePinjam = useDeleteBahan("bahan_pinjam");
+  const { toggle } = useMarkPaid();
+  // The form stays open after marking it paid, so the row has to follow the list.
+  const rows = opened?.table === "bahan_pinjam" ? pinjam : pembelian;
+  const current = opened && {
+    ...opened,
+    row: rows.find((r) => r.id === opened.row.id) ?? opened.row,
+  };
 
-  useSearchTarget("/produksi/bahan", ({ tab, q, create }) => {
-    if (!tab) return;
-    setActiveTab(tab as BahanTab);
-    setSearch(q ?? "");
-    setFilterStatus("semua");
-    if (create) {
-      setEditing(null);
-      setShowForm(true);
-    }
+  // Decided once, so paying the last bill doesn't move the person to another tab.
+  useEffect(() => {
+    if (!loading) setChosenTab((prev) => prev ?? (unpaid.length > 0 ? "tagihan" : "pembelian"));
+  }, [loading, unpaid.length]);
+
+  useSearchTarget("/produksi/bahan", ({ tab: next, q, create }) => {
+    if (!next) return;
+    setChosenTab(next as BahanTab);
+    setLinkedSearch(q ?? "");
+    if (create) setIsNew(true);
   });
 
-  const table: BahanTable = activeTab === "pinjam" ? "bahan_pinjam" : "bahan_pembelian";
-  const { items, loading } = useBahanItems(table);
-  const saveBahan = useSaveBahan(table);
-  const toggleLunas = useToggleLunas(table);
-  const deleteBahan = useDeleteBahan(table);
-
-  async function handleSave(payload: Partial<BahanItemRow> | Partial<BahanItemRow>[]) {
+  async function handleSave(
+    payload: Partial<BahanItemRow> | Partial<BahanItemRow>[],
+    to: BahanTable,
+    editing: BahanItemRow | null,
+  ) {
     const meta = {
       created_by: user?.email,
       created_by_name: user?.user_metadata?.full_name ?? user?.email,
     };
-    await saveBahan(payload, editing, meta, activeTab);
-    toast.success(
-      editing
-        ? `${editing.nama_bahan ?? editing.kode_bahan ?? "Data"} berhasil diperbarui.`
-        : `Data berhasil disimpan.`,
-    );
-    setShowForm(false);
-    setEditing(null);
-  }
-
-  async function handleToggleLunas(item: BahanItemRow) {
-    await toggleLunas(item);
+    const save = to === "bahan_pinjam" ? savePinjam : savePembelian;
+    await save(payload, editing, meta, tabKey(to));
+    toast.success(editing ? `${editing.nama_bahan} kesimpan.` : "Bahan kesimpan.");
+    setIsNew(false);
+    setOpened(null);
   }
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    await deleteBahan(deleteTarget, activeTab);
-    toast.success(
-      `${deleteTarget.nama_bahan ?? deleteTarget.kode_bahan ?? "Data"} berhasil dihapus.`,
-    );
-    setDeleteTarget(null);
+    const { table: from, row } = deleteTarget;
+    setDeleting(true);
+    try {
+      await (from === "bahan_pinjam" ? deletePinjam : deletePembelian)(row, tabKey(from));
+      toast.success(`${row.nama_bahan} kehapus.`);
+      setDeleteTarget(null);
+      setOpened(null);
+    } catch (err) {
+      toast.error(friendlyError("menghapus data bahan", err));
+    } finally {
+      setDeleting(false);
+    }
   }
 
-  const displayed = filterBahanItems(items, filterStatus, search);
-  const totalBelum = sumBelumLunas(items);
-
-  function openEdit(i: BahanItemRow) {
-    setEditing(i);
-    setShowForm(true);
+  function rowMenu({ table: from, row }: Opened): OverflowMenuItem[] {
+    return [
+      {
+        key: "lunas",
+        label: row.status_bayar === "lunas" ? "Tandai belum lunas" : "Tandai lunas",
+        onClick: () => void toggle(from, row),
+      },
+      ...(from === "bahan_pinjam"
+        ? [
+            {
+              key: "surat",
+              label: "Surat jalan",
+              onClick: () => setSuratJalan(findRelatedPinjamRows(pinjam, row)),
+            },
+          ]
+        : []),
+      {
+        key: "hapus",
+        label: "Hapus",
+        destructive: true,
+        onClick: () => setDeleteTarget({ table: from, row }),
+      },
+    ];
   }
 
-  function openSuratJalan(clicked: BahanItemRow) {
-    setSuratJalan(findRelatedPinjamRows(items, clicked));
-  }
-
-  const formTitle =
-    !editing && activeTab === "pembelian"
-      ? "Tambah Pembelian Bahan"
-      : !editing && activeTab === "pinjam"
-        ? "Tambah Bahan Pinjam"
-        : `Edit ${activeTab === "pinjam" ? "Bahan Pinjam" : "Pembelian Bahan"}`;
+  const shareItem = (key: string, label: string, status: StatusBayar): OverflowMenuItem[] => {
+    const groups =
+      tab === "tagihan"
+        ? groupTagihanPerBulan(
+            unpaid.map((b) => b.row),
+            status,
+          )
+        : groupTagihanPerBulan(items, status);
+    return groups.length > 0 ? [{ key, label, onClick: () => setShare(groups) }] : [];
+  };
+  const pageMenu: OverflowMenuItem[] =
+    tab === "stok"
+      ? []
+      : tab === "tagihan"
+        ? shareItem("share", "Bagikan tagihan", "belum")
+        : [
+            ...shareItem("share", "Bagikan yang belum lunas", "belum"),
+            ...shareItem("share-lunas", "Bagikan yang udah lunas", "lunas"),
+            { key: "merge", label: "Gabung duplikat", onClick: () => setIsMerging(true) },
+          ];
 
   return (
     <ProduksiLayout
       headerAction={
-        activeTab === "stok" ? null : (
-          <Button
-            onClick={() => {
-              setEditing(null);
-              setShowForm(true);
-            }}
-          >
-            <Plus size={18} aria-hidden />
-            {activeTab === "pinjam" ? "Tambah Pinjam" : "Tambah Pembelian"}
-          </Button>
+        tab === "stok" ? null : (
+          <div className="flex items-center gap-1">
+            <Button size="sm" onClick={() => setIsNew(true)}>
+              {tab === "pinjam" ? "+ Pinjam" : "+ Beli"}
+            </Button>
+            <OverflowMenu items={pageMenu} />
+          </div>
         )
       }
     >
-      <div className="-mx-4 md:-mx-8 xl:-mx-10 2xl:-mx-12 -mt-4 md:-mt-6 mb-5">
-        <Tabs
+      <div className="-mx-4 md:-mx-8 xl:-mx-10 2xl:-mx-12 -mt-4 md:-mt-6 mb-2">
+        <Tabs<BahanTab>
           label="Bagian Bahan"
-          tabs={TABS.map(({ key, label }) => ({ value: key as BahanTab, label }))}
-          value={activeTab}
-          onChange={(key) => {
-            setActiveTab(key);
-            setSearch("");
-            setFilterStatus("semua");
+          value={tab}
+          onChange={(next) => {
+            setChosenTab(next);
+            setLinkedSearch("");
           }}
+          tabs={[
+            { value: "tagihan", label: "Tagihan", count: unpaid.length },
+            { value: "pembelian", label: "Pembelian" },
+            { value: "pinjam", label: "Pinjam" },
+            { value: "stok", label: "Stok" },
+          ]}
         />
       </div>
 
-      {activeTab === "stok" ? (
-        <StokPanel />
-      ) : (
-        <>
-          {totalBelum > 0 && (
-            <div className="mb-4 px-4 py-3 bg-aurum-surface border border-aurum-warning/40 flex items-center justify-between">
-              <span className="text-xs font-body text-aurum-warning">Belum Lunas</span>
-              <span className="font-bold text-aurum-warning">{fmtRp(totalBelum)}</span>
-            </div>
-          )}
-
-          <TagihanBulanPanel items={items} status="belum" />
-          <TagihanBulanPanel items={items} status="lunas" />
-
-          <div className="flex items-center gap-2 mb-4">
-            <input
-              type="text"
-              placeholder="Cari nama bahan, kode..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 min-w-0 h-11 px-4 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition"
-            />
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as StatusBayar | "semua")}
-              aria-label="Filter status"
-              className="h-11 px-3 bg-aurum-surface border border-aurum-border text-aurum-text text-sm focus:outline-none focus:border-aurum-accent transition shrink-0"
-            >
-              <option value="semua">Semua Status</option>
-              <option value="belum">Belum Lunas</option>
-              <option value="lunas">Lunas</option>
-            </select>
-            <button
-              onClick={() => setShowMerge(true)}
-              title="Deteksi dan gabung entri duplikat"
-              aria-label="Gabung duplikat"
-              className="h-11 w-11 flex items-center justify-center bg-aurum-surface border border-transparent text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition shrink-0"
-            >
-              <Merge size={20} aria-hidden />
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
-          ) : displayed.length === 0 ? (
-            <p className="text-sm text-aurum-text-muted text-center py-8">
-              {items.length === 0
-                ? `Belum ada data ${activeTab === "pinjam" ? "bahan pinjam" : "pembelian bahan"}.`
-                : "Tidak ada data yang cocok."}
-            </p>
-          ) : (
-            <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 lg:grid-cols-3 2xl:grid-cols-4">
-              {displayed.map((item) => (
-                <BahanCard
-                  key={item.id}
-                  item={item}
-                  isPinjam={activeTab === "pinjam"}
-                  onEdit={openEdit}
-                  onDelete={setDeleteTarget}
-                  onToggleLunas={handleToggleLunas}
-                  onSuratJalan={openSuratJalan}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {showForm && (
-        <Modal
-          title={formTitle}
-          onClose={() => {
-            setShowForm(false);
-            setEditing(null);
-          }}
-        >
-          {activeTab === "pembelian" && !editing ? (
-            <PembelianBulkForm onSave={handleSave} onCancel={() => setShowForm(false)} />
-          ) : activeTab === "pinjam" && !editing ? (
-            <PinjamBulkForm onSave={handleSave} onCancel={() => setShowForm(false)} />
-          ) : (
-            <BahanForm
-              mode={activeTab === "pinjam" ? "pinjam" : "pembelian"}
-              initial={editing}
-              onSave={handleSave}
-              onCancel={() => {
-                setShowForm(false);
-                setEditing(null);
-              }}
-            />
-          )}
-        </Modal>
-      )}
-
-      {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="absolute inset-0" onClick={() => setDeleteTarget(null)} />
-          <div className="relative bg-aurum-surface border border-transparent p-6 w-full max-w-sm space-y-4">
-            <p className="font-body text-sm text-aurum-text">Hapus Data</p>
-            <p className="text-sm text-aurum-text">
-              Hapus <strong>{deleteTarget.nama_bahan}</strong>? Data tidak bisa dikembalikan.
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleDelete}
-                className="flex-1 py-3 font-body text-sm text-white bg-aurum-danger hover:bg-aurum-danger transition"
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showMerge && (
-        <MergeDupeModal
-          table={activeTab === "pembelian" ? "bahan_pembelian" : "bahan_pinjam"}
-          onClose={() => setShowMerge(false)}
+      {tab === "tagihan" && <TagihanTab onOpen={(from, row) => setOpened({ table: from, row })} />}
+      {(tab === "pembelian" || tab === "pinjam") && (
+        <BahanListTab
+          key={`${table}-${linkedSearch}`}
+          table={table}
+          initialSearch={linkedSearch}
+          onNew={() => setIsNew(true)}
+          onOpen={(from, row) => setOpened({ table: from, row })}
         />
       )}
+      {tab === "stok" && <StokPanel />}
 
+      {isNew && tab === "pinjam" && (
+        <PinjamScreen
+          onSave={(payload) => handleSave(payload, "bahan_pinjam", null)}
+          onClose={() => setIsNew(false)}
+        />
+      )}
+      {isNew && tab !== "pinjam" && (
+        <PembelianScreen
+          onSave={(payload) => handleSave(payload, "bahan_pembelian", null)}
+          onClose={() => setIsNew(false)}
+        />
+      )}
+      {current && (
+        <BahanForm
+          key={current.row.id}
+          mode={tabKey(current.table)}
+          initial={current.row}
+          menu={rowMenu(current)}
+          onSave={(payload) => handleSave(payload, current.table, current.row)}
+          onClose={() => setOpened(null)}
+        />
+      )}
+      {isMerging && <MergeDupeModal table={table} onClose={() => setIsMerging(false)} />}
       {suratJalan && (
         <SuratJalanPinjamModal items={suratJalan} onClose={() => setSuratJalan(null)} />
       )}
+      {share && <TagihanShareModal groups={share} onClose={() => setShare(null)} />}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Hapus data bahan?"
+        message={`${deleteTarget?.row.nama_bahan ?? ""} hilang dan nggak bisa dibalikin.`}
+        confirmLabel="Hapus"
+        danger
+        loading={deleting}
+        onConfirm={() => void handleDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </ProduksiLayout>
   );
 }

@@ -48,6 +48,8 @@ beforeEach(() => {
   useLabelPrintMock.mockReset().mockReturnValue(baseLabelPrint());
 });
 
+const openPrinter = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
 describe("CetakLabelModal", () => {
   it("menampilkan baris per ukuran dengan jumlah default dan mencetak", async () => {
     const onClose = vi.fn();
@@ -61,15 +63,29 @@ describe("CetakLabelModal", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
+  it("plus, minus, dan kotak kosong mengirim jumlah yang benar", () => {
+    render(<CetakLabelModal kode="D-1" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah label Midi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kurangi label Gamis" }));
+    fireEvent.change(screen.getByLabelText("Jumlah label Midi"), { target: { value: "" } });
+    expect(setQty.mock.calls.slice(-3)).toEqual([
+      ["Midi", "46"],
+      ["Gamis", "9"],
+      ["Midi", ""],
+    ]);
+  });
+
   it("menampilkan toggle protokol printer & bisa ganti ke ESC/POS", () => {
     render(<CetakLabelModal kode="D-1" onClose={vi.fn()} />);
-    expect(screen.getByText("TSPL (printer label)")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Protokol printer" })).toBeNull();
+    openPrinter(/TSPL \(printer label\)/);
     fireEvent.click(screen.getByText("ESC/POS (printer struk)"));
     expect(setProtocol).toHaveBeenCalledWith("escpos");
   });
 
   it("toggle lebar kertas ESC/POS TIDAK muncul saat protocol tspl", () => {
     render(<CetakLabelModal kode="D-1" onClose={vi.fn()} />);
+    openPrinter(/TSPL/);
     expect(screen.queryByText("40mm (mode Label)")).not.toBeInTheDocument();
     expect(screen.queryByText("80mm (mode Struk/Receipt)")).not.toBeInTheDocument();
   });
@@ -77,6 +93,7 @@ describe("CetakLabelModal", () => {
   it("toggle lebar kertas ESC/POS muncul saat protocol escpos, bisa ganti ke 80mm", () => {
     useLabelPrintMock.mockReturnValue(baseLabelPrint({ protocol: "escpos" }));
     render(<CetakLabelModal kode="D-1" onClose={vi.fn()} />);
+    openPrinter(/ESC\/POS/);
     expect(screen.getByText("40mm (mode Label)")).toBeInTheDocument();
     fireEvent.click(screen.getByText("80mm (mode Struk/Receipt)"));
     expect(setEscposPaperWidthMm).toHaveBeenCalledWith("80");

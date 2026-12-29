@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import PengirimanCard from "./PengirimanCard";
 
@@ -39,15 +38,14 @@ describe("PengirimanCard", () => {
         onDelete={() => {}}
       />,
     );
-    expect(screen.getByText("JNE")).toBeInTheDocument();
     expect(screen.getByText("Budi Santoso")).toBeInTheDocument();
-    expect(screen.getByText("081234567")).toBeInTheDocument();
-    expect(screen.getByText("Jl. Mawar No. 1, Jakarta")).toBeInTheDocument();
-    expect(container.textContent).toMatch(/5\s*KARUNG/);
-    expect(screen.getByText("Gamis dan mukena campur")).toBeInTheDocument();
+    expect(screen.getByText("5 karung · JNE")).toBeInTheDocument();
+    expect(screen.getByText("081234567, Jl. Mawar No. 1, Jakarta")).toBeInTheDocument();
+    expect(screen.getByText("Isi: Gamis dan mukena campur")).toBeInTheDocument();
+    expect(container.querySelector("[data-record='pg1']")).not.toBeNull();
   });
 
-  it("tidak menampilkan baris No. Telp saat no_telp_penerima kosong", () => {
+  it("no. telp kosong: hanya alamat", () => {
     render(
       <PengirimanCard
         pengiriman={{ ...basePengiriman, no_telp_penerima: null } as never}
@@ -56,10 +54,10 @@ describe("PengirimanCard", () => {
         onDelete={() => {}}
       />,
     );
-    expect(screen.queryByText("No. Telp")).not.toBeInTheDocument();
+    expect(screen.getByText("Jl. Mawar No. 1, Jakarta")).toBeInTheDocument();
   });
 
-  it("tidak menampilkan baris Alamat saat alamat kosong", () => {
+  it("alamat kosong: hanya no. telp", () => {
     render(
       <PengirimanCard
         pengiriman={{ ...basePengiriman, alamat: null } as never}
@@ -68,7 +66,7 @@ describe("PengirimanCard", () => {
         onDelete={() => {}}
       />,
     );
-    expect(screen.queryByText("Alamat")).not.toBeInTheDocument();
+    expect(screen.getByText("081234567")).toBeInTheDocument();
   });
 
   it("memanggil onSuratJalan saat tombol 'Surat Jalan' diklik", async () => {
@@ -86,7 +84,7 @@ describe("PengirimanCard", () => {
     expect(onSuratJalan).toHaveBeenCalledWith(basePengiriman);
   });
 
-  it("memanggil onEdit saat tombol 'Edit' diklik", async () => {
+  it("memanggil onEdit saat 'Edit' di menu diklik", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
     render(
@@ -97,11 +95,12 @@ describe("PengirimanCard", () => {
         onDelete={() => {}}
       />,
     );
+    await user.click(screen.getByRole("button", { name: "Menu KRM-20260824-123" }));
     await user.click(screen.getByText("Edit"));
     expect(onEdit).toHaveBeenCalledWith(basePengiriman);
   });
 
-  it("memanggil onDelete saat tombol hapus (🗑) diklik", async () => {
+  it("memanggil onDelete saat 'Hapus' di menu diklik", async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();
     render(
@@ -112,7 +111,8 @@ describe("PengirimanCard", () => {
         onDelete={onDelete}
       />,
     );
-    await user.click(screen.getByTitle("Hapus pengiriman"));
+    await user.click(screen.getByRole("button", { name: "Menu KRM-20260824-123" }));
+    await user.click(screen.getByText("Hapus"));
     expect(onDelete).toHaveBeenCalledWith(basePengiriman);
   });
 });

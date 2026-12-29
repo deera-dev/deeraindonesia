@@ -13,6 +13,9 @@ vi.mock("../../../shared/components/ProduksiLayout", () => ({
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
+vi.mock("@deera/shared/features/products/hooks", () => ({
+  useProducts: () => ({ products: [{ kode: "D-07", image: "https://foto.test/d07.jpg" }] }),
+}));
 vi.mock("@deera/shared/components/ScanKartuModal", () => ({
   default: ({ onDetect }: any) => (
     <div>
@@ -94,8 +97,9 @@ beforeEach(() => {
 });
 
 describe("ProduksiJahitPage", () => {
-  it("tab Di penjahit: Belum dibagikan dan per penjahit", () => {
-    render(<ProduksiJahitPage />);
+  it("tab Di penjahit: Belum dibagikan dan per penjahit, dengan foto kodenya", () => {
+    const { container } = render(<ProduksiJahitPage />);
+    expect(container.querySelectorAll('img[src*="d07.jpg"]')).toHaveLength(2);
     expect(screen.getByRole("tab", { name: /Di penjahit\s*2/ })).toHaveAttribute(
       "aria-selected",
       "true",

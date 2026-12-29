@@ -1,5 +1,12 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import type { BatchFilter, BatchSize, HppTemplate, ProduksiBatch } from "./schema";
+import { friendlyError } from "@deera/shared/lib/friendlyError";
+import type {
+  BatchFilter,
+  BatchSize,
+  CreateBatchesResult,
+  HppTemplate,
+  ProduksiBatch,
+} from "./schema";
 
 export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -29,6 +36,29 @@ export function buildKode(
     .toUpperCase();
   if (!a && !b) return "";
   return `D-${a}-${b}`;
+}
+
+/** Digits, with room for a letter behind them: 118 or 118A. */
+export const cleanAngka = (value: string) => value.toUpperCase().replace(/[^0-9A-Z]/g, "");
+
+/** An error whose message is already written for the person. */
+export class BatchStoppedError extends Error {}
+
+/** Some codes were saved before one failed, so a retry has to leave those out. */
+export class PartialBatchError extends Error {
+  constructor(
+    readonly reason: unknown,
+    /** How many codes from the start of the list are saved. */
+    readonly saved: number,
+    readonly result: CreateBatchesResult,
+  ) {
+    super(reason instanceof Error ? reason.message : String(reason));
+  }
+}
+
+export function batchErrorText(action: string, err: unknown): string {
+  if (err instanceof PartialBatchError) return batchErrorText(action, err.reason);
+  return err instanceof BatchStoppedError ? err.message : friendlyError(action, err);
 }
 
 export const inputCls =
@@ -70,6 +100,51 @@ export function initQtyMap(
   }
   return map;
 }
+
+export type QtyMap = Record<string, Record<string, number | string>>;
+
+/** Only the cells on screen: hidden sizes and removed colors never count. */
+export function visibleQty(qtyMap: QtyMap, sizes: string[], warna: string[]): QtyMap {
+  return Object.fromEntries(
+    sizes.map((size) => [
+      size,
+      Object.fromEntries(
+        warna.flatMap((w) => {
+          const qty = qtyMap[size]?.[w];
+          return qty === undefined ? [] : [[w, qty]];
+        }),
+      ),
+    ]),
+  );
+}
+
+export function toBatchSizes(qtyMap: QtyMap, sizes: string[], warna: string[]): BatchSize[] {
+  return sizes
+    .map((size) => ({
+      size,
+      warna: warna
+        .map((w) => ({ warna: w, qty: Number(qtyMap[size]?.[w]) || 0 }))
+        .filter((w) => w.qty > 0),
+    }))
+    .filter((s) => s.warna.length > 0);
+}
+
+export function sizesTotal(sizes: BatchSize[]): number {
+  return sizes.reduce((sum, s) => sum + s.warna.reduce((n, w) => n + w.qty, 0), 0);
+}
+
+export function newestWage(batches: ProduksiBatch[]): number {
+  const paid = batches.filter((b) => Number(b.upah_jahit) > 0);
+  const newest = paid.reduce<ProduksiBatch | null>(
+    (kept, b) => (!kept || (b.created_at ?? "") > (kept.created_at ?? "") ? b : kept),
+    null,
+  );
+  return Number(newest?.upah_jahit) || 0;
+}
+
+/** Rows with amount 0 come from an HPP whose usage was still empty: nothing was counted. */
+export const isBahanUnsynced = (b: Pick<ProduksiBatch, "bahan_dipakai">): boolean =>
+  (b.bahan_dipakai ?? []).every((x) => Number(x.jumlah) === 0);
 
 export interface DraftEntry {
   _key: number;
@@ -115,6 +190,58 @@ export function entryTotalKain(entry: DraftEntry): number {
   );
 }
 
+export const BAHAN_STATUS_OPTIONS = [
+  { value: "semua", label: "Semua" },
+  { value: "sinkron", label: "Sudah dihitung" },
+  { value: "belum", label: "Belum dihitung" },
+];
+
+export const SORT_OPTIONS = [
+  { value: "terbaru", label: "Terbaru" },
+  { value: "terlama", label: "Terlama" },
+  { value: "potong-terbanyak", label: "Potong terbanyak" },
+  { value: "potong-tersedikit", label: "Potong tersedikit" },
+  { value: "hpp-tertinggi", label: "HPP tertinggi" },
+  { value: "hpp-terendah", label: "HPP terendah" },
+];
+
+const RANGE_LABELS: Array<{
+  key: string;
+  label: string;
+  min: keyof BatchFilter;
+  max: keyof BatchFilter;
+}> = [
+  { key: "tanggal", label: "Tanggal", min: "tanggalMin", max: "tanggalMax" },
+  { key: "potong", label: "Jumlah potong", min: "potongMin", max: "potongMax" },
+  { key: "hpp", label: "HPP", min: "hppMin", max: "hppMax" },
+  { key: "upahJahit", label: "Upah jahit", min: "upahJahitMin", max: "upahJahitMax" },
+];
+
+/** The filters in use, each with the patch that switches it off. */
+export function activeBatchFilters(
+  f: BatchFilter,
+): Array<{ key: string; label: string; clear: Partial<BatchFilter> }> {
+  const list: Array<{ key: string; label: string; clear: Partial<BatchFilter> }> = [];
+  if (f.sort !== "terbaru") {
+    const label = SORT_OPTIONS.find((o) => o.value === f.sort)?.label ?? f.sort;
+    list.push({ key: "sort", label, clear: { sort: "terbaru" } });
+  }
+  if (f.bahanStatus !== "semua") {
+    const label = f.bahanStatus === "belum" ? "Bahan belum dihitung" : "Bahan sudah dihitung";
+    list.push({ key: "bahanStatus", label, clear: { bahanStatus: "semua" } });
+  }
+  for (const r of RANGE_LABELS) {
+    const [min, max] = [f[r.min], f[r.max]];
+    if (min === "" && max === "") continue;
+    list.push({
+      key: r.key,
+      label: `${r.label} ${min || "berapa pun"} sampai ${max || "berapa pun"}`,
+      clear: { [r.min]: "", [r.max]: "" },
+    });
+  }
+  return list;
+}
+
 export function filterAndSortBatches(
   batches: ProduksiBatch[] | null | undefined,
   filter: BatchFilter,
@@ -157,9 +284,8 @@ export function filterAndSortBatches(
     if (upahMin !== null && upah < upahMin) return false;
     if (upahMax !== null && upah > upahMax) return false;
 
-    const belumTersinkron = !b.bahan_dipakai || b.bahan_dipakai.length === 0;
-    if (filter.bahanStatus === "belum" && !belumTersinkron) return false;
-    if (filter.bahanStatus === "sinkron" && belumTersinkron) return false;
+    if (filter.bahanStatus === "belum" && !isBahanUnsynced(b)) return false;
+    if (filter.bahanStatus === "sinkron" && isBahanUnsynced(b)) return false;
 
     return true;
   });

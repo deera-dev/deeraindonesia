@@ -1,364 +1,305 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
+import { createWrapper } from "../../../../../../test/utils";
+import type { BahanItemRow } from "../schema";
+import { api, bahanRow, resetApi } from "./bahanTestKit";
 
-vi.mock("@deera/shared/features/auth/hooks", () => ({ useAuth: vi.fn() }));
-vi.mock("@deera/shared/features/toast/hooks", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+const h = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn(), undo: vi.fn() },
+  target: vi.fn(),
 }));
-vi.mock("@deera/shared/features/theme/hooks", () => ({
-  useTheme: () => ({ isDark: false, toggleTheme: vi.fn() }),
+
+vi.mock("../api", async () => (await import("./bahanTestKit")).api);
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: h.toast }));
+vi.mock("@deera/shared/features/auth/hooks", () => ({
+  useAuth: () => ({
+    user: { email: "admin@deera.id", user_metadata: { full_name: "Admin" } },
+  }),
 }));
-vi.mock("@deera/shared/components/ThemeToggle", () => ({ default: () => null }));
-vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => null }));
+vi.mock("@deera/shared/features/search/hooks", () => ({
+  useSearchDialog: () => ({ hasHeaderButton: false }),
+  useSearchTarget: h.target,
+}));
+vi.mock("@deera/shared/lib/bepUtils", () => ({ localDateStr: () => "2026-04-20" }));
 vi.mock("../../../shared/components/ProduksiLayout", () => ({
-  default: ({ children, headerAction }) => (
+  default: ({ headerAction, children }: { headerAction: unknown; children: unknown }) => (
     <div>
-      {headerAction}
-      {children}
+      {headerAction as never}
+      {children as never}
     </div>
   ),
 }));
-vi.mock("../hooks", () => ({
-  useBahanItems: vi.fn(),
-  useSaveBahan: vi.fn(),
-  useToggleLunas: vi.fn(),
-  useDeleteBahan: vi.fn(),
-  detectDupes: vi.fn(),
-  useMergeDupes: vi.fn(),
-}));
-vi.mock("./BahanCard", () => ({
-  default: ({ item, onEdit, onDelete, onToggleLunas, onSuratJalan, isPinjam }) => (
-    <div data-testid="bahan-card">
-      <span>{item.nama_bahan}</span>
-      <button onClick={() => onEdit(item)}>Edit</button>
-      <button onClick={() => onDelete(item)}>Delete</button>
-      <button onClick={() => onToggleLunas(item)}>Toggle</button>
-      {isPinjam && <button onClick={() => onSuratJalan(item)}>SJ</button>}
-    </div>
-  ),
-}));
-vi.mock("./StokPanel", () => ({ default: () => <div>StokPanel</div> }));
-vi.mock("./Modal", () => ({
-  default: ({ title, onClose, children }) => (
-    <div data-testid="modal">
-      <span>{title}</span>
-      <button onClick={onClose}>CloseModal</button>
-      {children}
-    </div>
-  ),
-}));
-vi.mock("./BahanForm", () => ({
-  default: ({ onSave, onCancel }) => (
+vi.mock("./FotoUpload", () => ({ default: () => null }));
+vi.mock("./TagihanShareCard", () => ({ default: () => <div>Kartu tagihan</div> }));
+vi.mock("../../../shared/components/PdfModal", () => ({
+  default: ({ title, spec }: { title: string; spec: { rows: unknown[] } }) => (
     <div>
-      <button onClick={() => onSave({ nama_bahan: "Edit Result" })}>SaveForm</button>
-      <button onClick={onCancel}>CancelForm</button>
+      {title}, {spec.rows.length} bahan
     </div>
   ),
-}));
-vi.mock("./PembelianBulkForm", () => ({
-  default: ({ onSave, onCancel }) => (
-    <div>
-      <button onClick={() => onSave([{ nama_bahan: "Wolfis Bulk" }])}>SaveBulk</button>
-      <button onClick={onCancel}>CancelBulk</button>
-    </div>
-  ),
-}));
-vi.mock("./PinjamBulkForm", () => ({
-  default: ({ onSave, onCancel }) => (
-    <div>
-      <button onClick={() => onSave([{ nama_bahan: "Sifon Bulk" }])}>SavePinjam</button>
-      <button onClick={onCancel}>CancelPinjam</button>
-    </div>
-  ),
-}));
-vi.mock("./SuratJalanPinjamModal", () => ({
-  default: ({ onClose }) => (
-    <div data-testid="surat-jalan-modal">
-      <button onClick={onClose}>CloseSJ</button>
-    </div>
-  ),
-}));
-vi.mock("./MergeDupeModal", () => ({
-  default: ({ onClose }) => (
-    <div data-testid="merge-modal">
-      <button onClick={onClose}>CloseMerge</button>
-    </div>
-  ),
-}));
-vi.mock("./TagihanBulanPanel", () => ({
-  default: ({ status }) => <div data-testid={`tagihan-panel-${status}`}>{status}</div>,
 }));
 
-import { useAuth } from "@deera/shared/features/auth/hooks";
-import { toast } from "@deera/shared/features/toast/hooks";
-import { useBahanItems, useDeleteBahan, useSaveBahan, useToggleLunas } from "../hooks";
 import ProduksiBahanPage from "./ProduksiBahanPage";
 
-const mockUser = { email: "admin@deera.id", user_metadata: { full_name: "Admin" } };
+const user = userEvent.setup();
+const press = async (name: string | RegExp) =>
+  user.click(await screen.findByRole("button", { name }));
+const tab = (name: RegExp) => user.click(screen.getByRole("tab", { name }));
+const pick = (name: string) => user.click(screen.getByRole("menuitem", { name }));
 
-const pembelianItems = [
-  {
-    id: "1",
-    nama_bahan: "Wolfis",
-    kode_bahan: "WLF",
-    status_bayar: "belum",
-    total_harga: 50000,
-    jumlah: 5,
-    satuan: "yard",
-  },
-  {
-    id: "2",
-    nama_bahan: "Sifon",
-    kode_bahan: "SFN",
-    status_bayar: "lunas",
-    total_harga: 30000,
-    jumlah: 3,
-    satuan: "yard",
-  },
-];
-
-let saveBahanFn, toggleLunasFn, deleteBahanFn;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(useAuth).mockReturnValue({ user: mockUser as never } as never);
-  saveBahanFn = vi.fn().mockResolvedValue(undefined);
-  toggleLunasFn = vi.fn().mockResolvedValue(undefined);
-  deleteBahanFn = vi.fn().mockResolvedValue(undefined);
-  vi.mocked(useBahanItems).mockReturnValue({ items: pembelianItems, loading: false } as never);
-  vi.mocked(useSaveBahan).mockReturnValue(saveBahanFn);
-  vi.mocked(useToggleLunas).mockReturnValue(toggleLunasFn);
-  vi.mocked(useDeleteBahan).mockReturnValue(deleteBahanFn);
+const wolfis = bahanRow();
+const sifon = bahanRow({
+  id: "b2",
+  nama_bahan: "Sifon",
+  kode_bahan: null,
+  status_bayar: "lunas",
+  total_harga: 30000,
+});
+const late = bahanRow({
+  id: "b3",
+  nama_bahan: "Katun",
+  jatuh_tempo: "2026-04-01",
+  total_harga: 70000,
+});
+const loanIn = bahanRow({
+  id: "p1",
+  nama_bahan: "Rayon",
+  arah_pinjam: "masuk",
+  nama_pemberi: "Toko A",
+  total_harga: 20000,
+});
+const loanOut = bahanRow({
+  id: "p2",
+  nama_bahan: "Linen",
+  arah_pinjam: "keluar",
+  nama_peminjam: "Bu Sri",
 });
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={["/produksi/bahan"]}>
-      <ProduksiBahanPage />
-    </MemoryRouter>,
-  );
+async function open(pembelian: BahanItemRow[] = [wolfis, sifon, late], pinjam = [loanIn, loanOut]) {
+  resetApi({ pembelian, pinjam });
+  render(<ProduksiBahanPage />, { wrapper: createWrapper() });
+  await waitFor(() => expect(screen.queryByText("Memuat...")).not.toBeInTheDocument());
 }
 
-describe("ProduksiBahanPage", () => {
-  it("renders tab buttons", () => {
-    renderPage();
-    expect(screen.getByText("Pembelian")).toBeInTheDocument();
-    expect(screen.getByText("Pinjam")).toBeInTheDocument();
-    expect(screen.getByText("Stok Bahan")).toBeInTheDocument();
+beforeEach(() => vi.clearAllMocks());
+
+describe("ProduksiBahanPage, bills", () => {
+  it("opens on what we owe: overdue first, loans that came in included", async () => {
+    await open();
+    expect(screen.getByRole("tab", { name: /^Tagihan/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Rp 240.000")).toBeInTheDocument();
+    expect(screen.getByText("3 tagihan")).toBeInTheDocument();
+    const lateGroup = within(screen.getByRole("region", { name: "Lewat jatuh tempo" }));
+    expect(lateGroup.getByText("Katun")).toBeInTheDocument();
+    const may = within(screen.getByRole("region", { name: "Mei 2026" }));
+    expect(may.getByText("Wolfis")).toBeInTheDocument();
+    expect(may.getByText("Rayon")).toBeInTheDocument();
+    expect(screen.queryByText("Linen")).not.toBeInTheDocument();
   });
 
-  it("shows loading text while loading", () => {
-    vi.mocked(useBahanItems).mockReturnValue({ items: [], loading: true });
-    renderPage();
-    expect(screen.getByText("Memuat...")).toBeInTheDocument();
+  it("pays a bill in one tap and can take it back", async () => {
+    await open();
+    await press("Lunas Wolfis, Rp 150.000");
+    await waitFor(() => expect(h.toast.undo).toHaveBeenCalled());
+    expect(api.toggleLunas).toHaveBeenCalledWith("bahan_pembelian", wolfis);
+    expect(h.toast.undo.mock.calls[0]![0]).toBe("Wolfis lunas.");
+    await act(async () => h.toast.undo.mock.calls[0]![1]());
+    expect(api.toggleLunas).toHaveBeenLastCalledWith("bahan_pembelian", {
+      ...wolfis,
+      status_bayar: "lunas",
+    });
+    expect(h.toast.success).toHaveBeenCalledWith("Wolfis balik ke belum lunas.");
   });
 
-  it("shows empty state when no items", () => {
-    vi.mocked(useBahanItems).mockReturnValue({ items: [], loading: false });
-    renderPage();
-    expect(screen.getByText(/Belum ada data/)).toBeInTheDocument();
+  it("pays a loan in its own table", async () => {
+    await open();
+    await press("Lunas Rayon, Rp 20.000");
+    await waitFor(() => expect(api.toggleLunas).toHaveBeenCalledWith("bahan_pinjam", loanIn));
   });
 
-  it("renders BahanCard for each item", () => {
-    renderPage();
-    expect(screen.getAllByTestId("bahan-card")).toHaveLength(2);
+  it("says so when paying fails", async () => {
+    await open();
+    api.toggleLunas.mockRejectedValue(new Error("x"));
+    await press("Lunas Wolfis, Rp 150.000");
+    await waitFor(() =>
+      expect(h.toast.error).toHaveBeenCalledWith(
+        expect.stringMatching(/Gagal mengubah status bayar/),
+      ),
+    );
+    expect(h.toast.undo).not.toHaveBeenCalled();
   });
 
-  it("shows 'Tidak ada data yang cocok' when filter hides all items", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.selectOptions(screen.getByRole("combobox"), "belum");
-    expect(screen.getAllByTestId("bahan-card")).toHaveLength(1);
+  it("keeps the paid ones folded away, with a way back", async () => {
+    await open();
+    await user.click(screen.getByText("Udah lunas"));
+    await press("Belum Sifon, Rp 30.000");
+    await waitFor(() => expect(api.toggleLunas).toHaveBeenCalledWith("bahan_pembelian", sifon));
   });
 
-  it("switches to Stok tab and shows StokPanel", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByText("Stok Bahan"));
-    expect(screen.getByText("StokPanel")).toBeInTheDocument();
+  it("starts on Pembelian when nothing is owed", async () => {
+    await open([sifon], []);
+    expect(screen.getByRole("tab", { name: /^Pembelian/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await tab(/^Tagihan/);
+    expect(screen.getByText("Semua tagihan bahan udah lunas.")).toBeInTheDocument();
   });
 
-  it("opens Tambah form when + Tambah clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
-    expect(screen.getByTestId("modal")).toBeInTheDocument();
-    expect(screen.getByText("Tambah Pembelian Bahan")).toBeInTheDocument();
+  it("shares the unpaid bills", async () => {
+    await open();
+    await press("Menu lainnya");
+    await pick("Bagikan tagihan");
+    expect(screen.getByRole("button", { name: "Mei 2026, Rp 170.000" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apr 2026, Rp 70.000" })).toBeInTheDocument();
+  });
+});
+
+describe("ProduksiBahanPage, purchases and loans", () => {
+  it("lists every purchase, with search and pay status", async () => {
+    await open();
+    await tab(/^Pembelian/);
+    for (const name of ["Wolfis", "Sifon", "Katun"]) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Belum lunas Rp 220.000")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Lunas/ }));
+    expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Semua/ }));
+    await user.type(screen.getByPlaceholderText("Cari bahan atau kode"), "wolfis");
+    expect(screen.getByText("Wolfis")).toBeInTheDocument();
+    expect(screen.queryByText("Sifon")).not.toBeInTheDocument();
+    await tab(/^Pinjam/);
+    expect(screen.getByPlaceholderText("Cari bahan, kode, nama")).toHaveValue("");
+    expect(screen.getByText("Pinjam dari Toko A")).toBeInTheDocument();
+    expect(screen.getByText("Dipinjam Bu Sri")).toBeInTheDocument();
   });
 
-  it("closes form when CloseModal clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
-    await user.click(screen.getByText("CloseModal"));
-    expect(screen.queryByTestId("modal")).not.toBeInTheDocument();
-  });
-
-  it("calls saveBahan and shows toast on form save", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByRole("button", { name: "Tambah Pembelian" }));
-    await user.click(screen.getByText("SaveBulk"));
-    await waitFor(() => expect(saveBahanFn).toHaveBeenCalled());
-    expect(toast.success).toHaveBeenCalled();
-  });
-
-  it("opens edit form (BahanForm) when Edit clicked on card", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getAllByText("Edit")[0]);
-    expect(screen.getByTestId("modal")).toBeInTheDocument();
-    expect(screen.getByText(/Edit Pembelian Bahan/)).toBeInTheDocument();
-  });
-
-  it("shows delete confirmation modal when Delete clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getAllByText("Delete")[0]);
-    expect(screen.getByText("Hapus Data")).toBeInTheDocument();
-  });
-
-  it("calls deleteBahan and toast on Hapus confirm", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Hapus"));
-    await waitFor(() => expect(deleteBahanFn).toHaveBeenCalled());
-    expect(toast.success).toHaveBeenCalled();
-  });
-
-  it("cancels delete when Batal clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getAllByText("Delete")[0]);
-    await user.click(screen.getByText("Batal"));
-    expect(screen.queryByText("Hapus Data")).not.toBeInTheDocument();
-  });
-
-  it("opens MergeDupeModal when Gabung clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByLabelText("Gabung duplikat"));
-    expect(screen.getByTestId("merge-modal")).toBeInTheDocument();
-  });
-
-  it("closes MergeDupeModal when CloseMerge clicked", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByLabelText("Gabung duplikat"));
-    await user.click(screen.getByText("CloseMerge"));
-    expect(screen.queryByTestId("merge-modal")).not.toBeInTheDocument();
-  });
-
-  it("shows Belum Lunas total when items have belum status", () => {
-    renderPage();
-    expect(screen.getAllByText(/Belum Lunas/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/50\.000/)).toBeInTheDocument();
-  });
-
-  it("switches to Pinjam tab and shows pinjam empty state", async () => {
-    const user = userEvent.setup();
-    vi.mocked(useBahanItems).mockReturnValue({ items: [], loading: false });
-    renderPage();
-    await user.click(screen.getByText("Pinjam"));
-    expect(screen.getByText(/Belum ada data bahan pinjam/)).toBeInTheDocument();
-  });
-
-  it("shows SuratJalanPinjamModal when SJ button clicked (pinjam tab)", async () => {
-    const user = userEvent.setup();
-    vi.mocked(useBahanItems).mockReturnValue({
-      items: [
+  it("saves a new purchase with who entered it", async () => {
+    await open();
+    await press("+ Beli");
+    const form = within(await screen.findByRole("region", { name: "Bahan 1" }));
+    await user.click(form.getByRole("button", { name: "Sifon" }));
+    await user.type(form.getByLabelText("Jumlah (yard)"), "2");
+    await press("Simpan");
+    await waitFor(() => expect(api.saveBahanItem).toHaveBeenCalled());
+    expect(api.saveBahanItem.mock.calls[0]![0]).toEqual({
+      table: "bahan_pembelian",
+      payload: [
         {
-          id: "3",
-          nama_bahan: "Kain X",
-          status_bayar: "belum",
-          total_harga: 0,
-          jumlah: 1,
+          tanggal: "2026-04-20",
+          nama_bahan: "Sifon",
+          kode_bahan: null,
           satuan: "yard",
-          nama_pemberi: "A",
-          tanggal: "2024-01-01",
+          jumlah: 2,
+          harga_satuan: 15000,
+          total_harga: 30000,
+          jatuh_tempo: "2026-08-20",
+          catatan: null,
+          foto_url: null,
+          status_bayar: "belum",
         },
       ],
-      loading: false,
+      editing: null,
+      meta: { created_by: "admin@deera.id", created_by_name: "Admin" },
+      activeTab: "pembelian",
     });
-    renderPage();
-    await user.click(screen.getByText("Pinjam"));
-    await user.click(screen.getByText("SJ"));
-    expect(screen.getByTestId("surat-jalan-modal")).toBeInTheDocument();
+    expect(h.toast.success).toHaveBeenCalledWith("Bahan kesimpan.");
+    expect(screen.queryByRole("region", { name: "Bahan 1" })).not.toBeInTheDocument();
   });
 
-  it("closes SuratJalanPinjamModal when CloseSJ clicked", async () => {
-    const user = userEvent.setup();
-    vi.mocked(useBahanItems).mockReturnValue({
-      items: [
-        {
-          id: "3",
-          nama_bahan: "Kain X",
-          status_bayar: "belum",
-          total_harga: 0,
-          jumlah: 1,
-          satuan: "yard",
-          nama_pemberi: "A",
-          tanggal: "2024-01-01",
-        },
-      ],
-      loading: false,
-    });
-    renderPage();
-    await user.click(screen.getByText("Pinjam"));
-    await user.click(screen.getByText("SJ"));
-    await user.click(screen.getByText("CloseSJ"));
-    expect(screen.queryByTestId("surat-jalan-modal")).not.toBeInTheDocument();
+  it("saves a correction against the opened row", async () => {
+    await open();
+    await press("Buka Wolfis, Rp 150.000");
+    await user.type(screen.getByLabelText("Catatan"), "cek");
+    await press("Simpan");
+    await waitFor(() =>
+      expect(api.saveBahanItem).toHaveBeenCalledWith(
+        expect.objectContaining({
+          table: "bahan_pembelian",
+          editing: wolfis,
+          payload: expect.objectContaining({ catatan: "cek", total_harga: 150000 }),
+        }),
+      ),
+    );
   });
 
-  it("searches items by name", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.type(screen.getByPlaceholderText(/Cari nama bahan/), "wolfis");
-    expect(screen.getAllByTestId("bahan-card")).toHaveLength(1);
+  it("marking paid from the form keeps it open, with what was being corrected", async () => {
+    await open();
+    await press("Buka Wolfis, Rp 150.000");
+    await user.type(screen.getByLabelText("Catatan"), "cek");
+    const paid = { ...wolfis, status_bayar: "lunas" as const };
+    api.fetchBahanItems.mockImplementation(async (table: string) =>
+      table === "bahan_pinjam" ? [] : [paid],
+    );
+    await press("Aksi lain untuk Wolfis");
+    await pick("Tandai lunas");
+    const form = within(screen.getByRole("region", { name: "Wolfis" }));
+    expect(await form.findByText("Lunas")).toBeInTheDocument();
+    expect(form.getByLabelText("Catatan")).toHaveValue("cek");
+    await press("Aksi lain untuk Wolfis");
+    expect(screen.getByRole("menuitem", { name: "Tandai belum lunas" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(form.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(api.saveBahanItem).toHaveBeenCalled());
+    const [sent] = api.saveBahanItem.mock.calls[0]!;
+    expect(sent.payload).toMatchObject({ catatan: "cek", total_harga: 150000 });
+    expect(sent.payload).not.toHaveProperty("status_bayar");
+    expect(sent.editing).toEqual(paid);
   });
 
-  it("resets search when tab changed", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.type(screen.getByPlaceholderText(/Cari nama bahan/), "wolfis");
-    await user.click(screen.getByText("Pinjam"));
-    expect((screen.getByPlaceholderText(/Cari nama bahan/) as HTMLInputElement).value).toBe("");
+  it("deletes only after a yes", async () => {
+    await open();
+    await press("Buka Wolfis, Rp 150.000");
+    await press("Aksi lain untuk Wolfis");
+    await pick("Hapus");
+    expect(api.deleteBahanItem).not.toHaveBeenCalled();
+    const ask = within(screen.getByRole("dialog", { name: "Hapus data bahan?" }));
+    await user.click(ask.getByRole("button", { name: "Hapus" }));
+    await waitFor(() =>
+      expect(api.deleteBahanItem).toHaveBeenCalledWith({
+        table: "bahan_pembelian",
+        item: wolfis,
+        activeTab: "pembelian",
+      }),
+    );
   });
 
-  it("renders both TagihanBulanPanel (belum + lunas) on tab Pembelian", () => {
-    renderPage();
-    expect(screen.getByTestId("tagihan-panel-belum")).toBeInTheDocument();
-    expect(screen.getByTestId("tagihan-panel-lunas")).toBeInTheDocument();
+  it("opens the surat jalan of a lender from the loan's menu", async () => {
+    await open();
+    await tab(/^Pinjam/);
+    await press("Buka Rayon, Rp 20.000");
+    await press("Aksi lain untuk Rayon");
+    await pick("Surat jalan");
+    expect(screen.getByText("Surat Jalan Pinjam Bahan, 1 bahan")).toBeInTheDocument();
   });
 
-  it("renders both TagihanBulanPanel (belum + lunas) on tab Pinjam juga", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByText("Pinjam"));
-    expect(screen.getByTestId("tagihan-panel-belum")).toBeInTheDocument();
-    expect(screen.getByTestId("tagihan-panel-lunas")).toBeInTheDocument();
+  it("looks for duplicates in the open list", async () => {
+    await open();
+    await tab(/^Pinjam/);
+    await press("Menu lainnya");
+    await pick("Gabung duplikat");
+    expect(api.detectDupes).toHaveBeenCalledWith("bahan_pinjam");
+  });
+});
+
+describe("ProduksiBahanPage, stock and search", () => {
+  it("has nothing to add on Stok", async () => {
+    await open();
+    await tab(/^Stok/);
+    expect(await screen.findByText("Belum ada data bahan.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^\+/ })).not.toBeInTheDocument();
   });
 
-  it("tidak render TagihanBulanPanel di tab Stok", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByText("Stok Bahan"));
-    expect(screen.queryByTestId("tagihan-panel-belum")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("tagihan-panel-lunas")).not.toBeInTheDocument();
-  });
-  it("tombol Tambah ada di header dengan label jelas, Gabung tetap ikon, kolom cari satu baris", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    expect(screen.getByRole("button", { name: "Tambah Pembelian" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Gabung duplikat")).toHaveTextContent("");
-    expect(screen.getByPlaceholderText("Cari nama bahan, kode...")).toHaveClass("flex-1");
-    await user.click(screen.getByRole("tab", { name: "Pinjam" }));
-    expect(screen.getByRole("button", { name: "Tambah Pinjam" })).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Stok Bahan" }));
-    expect(screen.queryByRole("button", { name: /^Tambah/ })).not.toBeInTheDocument();
+  it("opens the tab, search and form a search result asks for", async () => {
+    await open();
+    const [page, apply] = h.target.mock.calls.at(-1)!;
+    expect(page).toBe("/produksi/bahan");
+    act(() => apply({ tab: "pembelian", q: "sifon" }));
+    expect(screen.getByPlaceholderText("Cari bahan atau kode")).toHaveValue("sifon");
+    expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
+    act(() => apply({ tab: "pinjam", create: true }));
+    expect(screen.getByText("Pinjam bahan")).toBeInTheDocument();
   });
 });

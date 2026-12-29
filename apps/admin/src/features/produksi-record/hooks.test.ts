@@ -19,14 +19,12 @@ import {
   useCreateBatches,
   useDeleteBatch,
   useResyncBahanDipakai,
-  useUpdateBatch,
 } from "./hooks";
 import {
   useBatchesQuery,
   useCreateBatchesMutation,
   useDeleteBatchMutation,
   useResyncBahanDipakaiMutation,
-  useUpdateBatchMutation,
 } from "./queries";
 import { DEFAULT_BATCH_FILTER, useBatchFilterStore } from "./store";
 
@@ -40,7 +38,6 @@ beforeEach(() => {
     isLoading: false,
   } as never);
   vi.mocked(useCreateBatchesMutation).mockReturnValue({ mutateAsync: mockMutate } as never);
-  vi.mocked(useUpdateBatchMutation).mockReturnValue({ mutateAsync: mockMutate } as never);
   vi.mocked(useDeleteBatchMutation).mockReturnValue({ mutateAsync: mockMutate } as never);
   vi.mocked(useResyncBahanDipakaiMutation).mockReturnValue({ mutateAsync: mockMutate } as never);
 });
@@ -63,14 +60,6 @@ describe("useCreateBatches", () => {
     const { result } = renderHook(() => useCreateBatches(), { wrapper });
     await result.current([{ id: "e1" } as never], { meta: "x" } as never);
     expect(mockMutate).toHaveBeenCalledWith({ entries: [{ id: "e1" }], shared: { meta: "x" } });
-  });
-});
-
-describe("useUpdateBatch", () => {
-  it("calls mutateAsync", async () => {
-    const { result } = renderHook(() => useUpdateBatch(), { wrapper });
-    await result.current({ id: "p1" } as never, [], {} as never);
-    expect(mockMutate).toHaveBeenCalled();
   });
 });
 

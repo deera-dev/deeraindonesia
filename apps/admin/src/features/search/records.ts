@@ -125,7 +125,7 @@ const KINDS: Record<string, Kind> = {
   cmtFinished: {
     label: "CMT Full, barang jadi",
     Icon: Handshake,
-    open: (r) => ({ target: { page: "/produksi/vendor", tab: "full", open: r.id } }),
+    open: (r) => ({ target: { page: "/produksi/vendor", tab: "full-barang", open: r.id } }),
   },
   fabric: {
     label: "Pembelian bahan",

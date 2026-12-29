@@ -28,10 +28,10 @@ export default function BarList({
         return (
           <div key={`${String(it.label)}-${i}`} className="min-w-0">
             <div className="flex items-baseline justify-between gap-2 mb-0.5">
-              <span className="text-xs font-semibold text-aurum-text-muted break-words">
+              <span className="text-sm font-semibold text-aurum-text-muted break-words">
                 {String(it.label ?? "")}
               </span>
-              <span className="flex-shrink-0 text-xs font-bold text-aurum-text">
+              <span className="flex-shrink-0 text-sm font-bold text-aurum-text">
                 {valueFormatter(value)}
               </span>
             </div>

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useSearchStore } from "@deera/shared/features/search/store";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
@@ -7,13 +8,18 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
   useProducts: (...a: any[]) => (useProductsMock as any)(...a),
 }));
 const toastMock = { success: vi.fn(), error: vi.fn() };
-vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
+const pushToast = vi.fn();
+vi.mock("@deera/shared/features/toast/hooks", () => ({
+  toast: toastMock,
+  useToastStore: { getState: () => ({ push: pushToast }) },
+}));
 vi.mock("@deera/shared/components/BackToTop", () => ({ default: () => null }));
 vi.mock("../../../shared/components/AdminBottomNav", () => ({ default: () => <div /> }));
 vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => <div /> }));
 
 const stokState = { stokRows: [] as unknown[], loading: false };
 const bukuState = { map: {} };
+const dueState = { list: [] as unknown[] };
 const saveFn = vi.fn();
 const planFn = vi.fn();
 const checkSemuaFn = vi.fn();
@@ -34,7 +40,7 @@ vi.mock("../hooks", () => ({
   useCheckStokSemua: () => checkSemuaFn,
   useStokOpnameSession: () => session,
   useBukuPotonganInfo: () => bukuState.map,
-  useCycleCountDueList: () => ({ dueList: [], loading: false }),
+  useCycleCountDueList: () => ({ dueList: dueState.list, loading: false }),
 }));
 vi.mock("../../history/hooks", () => ({
   useHistoryByKode: () => ({ history: [], loading: false }),
@@ -72,12 +78,18 @@ const renderPage = () =>
       <StokOpnamePage />
     </MemoryRouter>,
   );
+const row = (kode: string) => screen.getByText(kode).closest("article") as HTMLElement;
+const listed = () =>
+  [...document.querySelectorAll("article")].map((a) => a.textContent?.match(/D-\d+-[A-Z]+/)?.[0]);
+const pickFilter = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   useProductsMock.mockReturnValue({ products: PRODUCTS, loading: false });
   stokState.stokRows = STOK;
   stokState.loading = false;
+  bukuState.map = { rows: {}, sizes: {}, kodes: {} };
+  dueState.list = [];
   Object.assign(session, { loc: null, counted: {}, guideDismissed: true });
   saveFn.mockResolvedValue({ count: 1 });
   planFn.mockResolvedValue({ overflow: false, sizes: [] });
@@ -102,17 +114,38 @@ describe("StokOpnamePage (hitung per produk)", () => {
 
   it("tanpa lokasi: minta pilih lokasi dan tidak menampilkan daftar produk", () => {
     renderPage();
-    expect(screen.getByText("Pilih lokasi.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Hitung di mana?" })).toBeInTheDocument();
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
   });
 
-  it("dengan lokasi terpilih, menu membuka Jadwal Hitung Stok lalu bisa kembali", () => {
+  it("chip Jatuh tempo menampilkan yang telat dihitung, bukan yang baru dikonfirmasi", () => {
     (session.loc as any) = "gudang";
+    dueState.list = [
+      { kode: "D-02-OSK", kategori: "A", lastCheckedAt: null, umur: Infinity, overdueBy: Infinity },
+      { kode: "D-01-OSK", kategori: "C", lastCheckedAt: "x", umur: 95, overdueBy: 5 },
+    ];
+    const { unmount } = renderPage();
+    pickFilter(/^Jatuh tempo\s*2$/);
+    expect(listed()).toEqual(["D-02-OSK", "D-01-OSK"]);
+    expect(row("D-02-OSK")).toHaveTextContent("Kategori A, belum pernah dihitung");
+    expect(row("D-01-OSK")).toHaveTextContent("Kategori C, telat 5 hari");
+    unmount();
+
+    session.counted = { gudang: { "D-02-OSK": { at: new Date().toISOString(), selisih: 0 } } };
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Jadwal Hitung Stok" }));
-    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
-    expect(screen.getByRole("menuitem", { name: "Kembali ke hitung" })).toBeInTheDocument();
+    pickFilter(/^Jatuh tempo\s*1$/);
+    expect(listed()).toEqual(["D-01-OSK"]);
+  });
+
+  it("jadwal dari Beranda membuka Gudang dan yang jatuh tempo, walau lokasi terakhir lain", async () => {
+    (session.loc as any) = "cideng";
+    useSearchStore.setState({ target: { page: "/stok/hitung", tab: "jadwal", open: "gudang" } });
+    renderPage();
+    expect(session.setLoc).toHaveBeenCalledWith("gudang");
+    expect(await screen.findByRole("button", { name: /^Jatuh tempo/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("pencarian mencocokkan bahan, bukan nama produk dari data lama", () => {
@@ -123,7 +156,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     });
     renderPage();
     expect(screen.queryByText("Gamis Aisyah")).not.toBeInTheDocument();
-    const search = screen.getByPlaceholderText("Cari kode atau bahan...");
+    const search = screen.getByPlaceholderText("Cari kode atau bahan");
     fireEvent.change(search, { target: { value: "katun" } });
     expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
@@ -131,39 +164,77 @@ describe("StokOpnamePage (hitung per produk)", () => {
     expect(screen.queryByText("D-02-OSK")).not.toBeInTheDocument();
   });
 
-  it("pilih Semua di dropdown memanggil setLoc('semua')", () => {
+  it("memilih lokasi memanggil setLoc", () => {
     renderPage();
-    fireEvent.change(screen.getByRole("combobox", { name: "Lokasi" }), {
-      target: { value: "semua" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: /^Semua/ }));
     expect(session.setLoc).toHaveBeenCalledWith("semua");
-  });
-
-  it("memilih lokasi di dropdown memanggil setLoc", () => {
-    renderPage();
-    fireEvent.change(screen.getByRole("combobox", { name: "Lokasi" }), {
-      target: { value: "cideng" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: /^Cideng/ }));
     expect(session.setLoc).toHaveBeenCalledWith("cideng");
   });
 
-  it("dengan lokasi: daftar produk terbaru dulu, total di lokasi itu, status belum", () => {
+  it("Ganti lokasi membuka pilihan lokasi", () => {
     (session.loc as any) = "gudang";
     renderPage();
-    const items = screen.getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("D-01-OSK");
-    expect(items[0]).toHaveTextContent("stok 5 pcs");
-    expect(items[1]).toHaveTextContent("D-02-OSK");
-    expect(items[1]).toHaveTextContent("stok 3 pcs");
-    expect(items[0]).toHaveTextContent("Belum dihitung");
+    fireEvent.click(screen.getByRole("button", { name: "Ganti lokasi" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Hitung di mana?" }));
+    fireEvent.click(sheet.getByRole("button", { name: /^Ngorder/ }));
+    expect(session.setLoc).toHaveBeenCalledWith("ngorder");
+  });
+
+  it("dengan lokasi: mulai dari yang belum dihitung, terbaru dulu, angka catatan terlihat", () => {
+    (session.loc as any) = "gudang";
+    renderPage();
+    expect(listed()).toEqual(["D-01-OSK", "D-02-OSK"]);
+    expect(row("D-01-OSK")).toHaveTextContent("5 pcs di catatan");
+    expect(row("D-02-OSK")).toHaveTextContent("3 pcs di catatan");
+    expect(screen.getByText(/0 dari 2 kode/)).toBeInTheDocument();
+  });
+
+  describe("tombol Cocok", () => {
+    beforeEach(() => {
+      (session.loc as any) = "gudang";
+      session.markCounted.mockResolvedValue(undefined);
+    });
+
+    it("satu tap menandai cocok, sama dengan simpan tanpa perubahan, stok tidak disentuh", async () => {
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "D-01-OSK cocok" }));
+      await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("D-01-OSK cocok"));
+      expect(session.markCounted).toHaveBeenCalledTimes(1);
+      expect(session.markCounted).toHaveBeenCalledWith("gudang", "D-01-OSK", 0);
+      expect(saveFn).not.toHaveBeenCalled();
+      expect(planFn).not.toHaveBeenCalled();
+    });
+
+    it("gagal: pesan error, tidak dibilang cocok", async () => {
+      session.markCounted.mockRejectedValueOnce(new Error("boom"));
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "D-01-OSK cocok" }));
+      await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+      expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    it("tidak ada di Semua lokasi dan di kode yang sudah dihitung", () => {
+      (session.loc as any) = "semua";
+      const { unmount } = renderPage();
+      expect(screen.queryByRole("button", { name: /cocok$/ })).toBeNull();
+      unmount();
+      (session.loc as any) = "gudang";
+      session.counted = { gudang: { "D-01-OSK": { selisih: 0 } } };
+      renderPage();
+      pickFilter(/^Sudah/);
+      expect(row("D-01-OSK")).toHaveTextContent("✓ Sudah");
+      expect(screen.queryByRole("button", { name: /cocok$/ })).toBeNull();
+    });
   });
 
   it("status sudah dihitung TIDAK lagi memakai 'selisih' stok lama", () => {
     (session.loc as any) = "gudang";
     session.counted = { gudang: { "D-01-OSK": { selisih: 0 }, "D-02-OSK": { selisih: -2 } } };
     renderPage();
-    expect(screen.getAllByText("✓ Sudah dihitung")).toHaveLength(2);
-    expect(screen.queryByText(/⚠ Selisih/)).not.toBeInTheDocument();
+    pickFilter(/^Sudah/);
+    expect(screen.getAllByText("✓ Sudah")).toHaveLength(2);
+    expect(screen.queryByText(/selisih|-2/i)).not.toBeInTheDocument();
   });
 
   it("badge & filter Beda buku membandingkan total semua lokasi dengan buku potongan", () => {
@@ -177,9 +248,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       },
     };
     renderPage();
-    expect(screen.getByText("✓ cocok buku")).toBeInTheDocument();
-    expect(screen.getByText(/⚠ beda buku -7/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Beda buku"));
+    expect(row("D-01-OSK")).not.toHaveTextContent("beda");
+    expect(row("D-02-OSK")).toHaveTextContent("Buku 10, beda -7");
+    pickFilter(/^Beda buku\s*1$/);
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
     expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
     bukuState.map = { rows: {}, sizes: {}, kodes: {} };
@@ -190,51 +261,45 @@ describe("StokOpnamePage (hitung per produk)", () => {
   // sesi ini gampang terlewat krn admin cuma buka app utk barang yg
   // kelihatan fisiknya.
   describe("produk berisiko (sistem catat ada stok, belum dihitung sesi ini)", () => {
-    it("tampil banner & filter dgn jumlah yg benar", () => {
+    const TANPA_STOK = { ...PRODUCTS[0], kode: "D-09-OSK", created_at: "2026-09-01" };
+
+    beforeEach(() => {
       (session.loc as any) = "gudang";
-      session.counted = {};
+      useProductsMock.mockReturnValue({ products: [TANPA_STOK, ...PRODUCTS], loading: false });
+    });
+
+    it("yang masih ada stok di catatan ditaruh duluan, yang kosong di bawah", () => {
       renderPage();
+      expect(listed()).toEqual(["D-01-OSK", "D-02-OSK", "D-09-OSK"]);
       expect(
-        screen.getByText(/2 produk tercatat masih ada stok di Gudang tapi belum dihitung/),
-      ).toBeInTheDocument();
+        screen.getByRole("heading", { name: "Masih ada stok di catatan" }).parentElement,
+      ).toHaveTextContent("2");
       expect(
-        screen.getByRole("button", { name: /^⚠ Ada stok, belum dihitung\s*2$/ }),
-      ).toBeInTheDocument();
+        screen.getByRole("heading", { name: "Kosong di catatan" }).parentElement,
+      ).toHaveTextContent("1");
     });
 
-    it("hilang begitu semua sudah dihitung", () => {
-      (session.loc as any) = "gudang";
-      session.counted = { gudang: { "D-01-OSK": { selisih: 0 }, "D-02-OSK": { selisih: 0 } } };
-      renderPage();
-      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
-      expect(screen.getByText("⚠ Ada stok, belum dihitung")).toBeInTheDocument();
-    });
-
-    it("klik banner -> pindah ke filter berisiko & banner-nya sendiri hilang", () => {
-      (session.loc as any) = "gudang";
-      session.counted = {};
-      renderPage();
-      fireEvent.click(screen.getByText(/produk tercatat masih ada stok/));
-      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
-      expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-      expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
-    });
-
-    it("filter berisiko hanya tampilkan produk yg belum dihitung TAPI ada stok di lokasi ini", () => {
-      (session.loc as any) = "gudang";
+    it("yang sudah dihitung hilang dari daftar Belum", () => {
       session.counted = { gudang: { "D-01-OSK": { selisih: 0 } } };
       renderPage();
-      fireEvent.click(screen.getByText(/⚠ Ada stok, belum dihitung/));
-      expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
-      expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+      expect(listed()).toEqual(["D-02-OSK", "D-09-OSK"]);
     });
 
-    it("produk yg belum dihitung tapi stok di lokasi ini memang 0 -> tidak ikut dihitung berisiko", () => {
-      (session.loc as any) = "tegalgubug";
-      session.counted = {};
+    it("semua sudah dihitung: daftar Belum bilang selesai", () => {
+      session.counted = {
+        gudang: Object.fromEntries(
+          ["D-01-OSK", "D-02-OSK", "D-09-OSK"].map((k) => [k, { selisih: 0 }]),
+        ),
+      };
       renderPage();
-      expect(screen.queryByText(/produk tercatat masih ada stok/)).not.toBeInTheDocument();
-      expect(screen.getByText("⚠ Ada stok, belum dihitung")).toBeInTheDocument();
+      expect(screen.getByText("Semua kode di sini sudah dihitung.")).toBeInTheDocument();
+    });
+
+    it("lokasi yang memang kosong: tidak ada kelompok 'masih ada stok'", () => {
+      (session.loc as any) = "tegalgubug";
+      renderPage();
+      expect(screen.queryByText("Masih ada stok di catatan")).not.toBeInTheDocument();
+      expect(listed()).toHaveLength(3);
     });
   });
 
@@ -246,7 +311,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
       kodes: { "D-01-OSK": { expected: 12, sold: 5, seharusnya: 7 } },
     };
     renderPage();
-    expect(screen.getByText(/Buku potongan: seharusnya 7 pcs/)).toBeInTheDocument();
+    expect(row("D-01-OSK")).toHaveTextContent("Buku 7, beda -2");
     bukuState.map = { rows: {}, sizes: {}, kodes: {} };
   });
 
@@ -255,6 +320,16 @@ describe("StokOpnamePage (hitung per produk)", () => {
     renderPage();
     fireEvent.change(screen.getByPlaceholderText(/Cari kode/), { target: { value: "D-02" } });
     expect(screen.queryByText("D-01-OSK")).not.toBeInTheDocument();
+    expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
+  });
+
+  it("mencari kode yang sudah dihitung menawarkan semua kode", () => {
+    (session.loc as any) = "gudang";
+    session.counted = { gudang: { "D-02-OSK": { selisih: 0 } } };
+    renderPage();
+    fireEvent.change(screen.getByPlaceholderText(/Cari kode/), { target: { value: "D-02" } });
+    expect(screen.queryByText("D-02-OSK")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cari di semua kode" }));
     expect(screen.getByText("D-02-OSK")).toBeInTheDocument();
   });
 
@@ -269,16 +344,35 @@ describe("StokOpnamePage (hitung per produk)", () => {
     (session.loc as any) = "gudang";
     renderPage();
     fireEvent.click(screen.getByText("D-01-OSK"));
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "7" },
+    });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() => expect(saveFn).toHaveBeenCalled());
     const arg = saveFn.mock.calls[0][0];
     expect(arg.changed).toEqual({ r1: { gudang: 7 } });
     expect(session.markCounted).toHaveBeenCalledWith("gudang", "D-01-OSK", 2);
-    expect(toastMock.success).toHaveBeenCalled();
+    await waitFor(() => expect(pushToast).toHaveBeenCalled());
+    const [kind, msg, opts] = pushToast.mock.calls[0];
+    expect([kind, msg]).toEqual(["success", "D-01-OSK tersimpan (stok +2)"]);
+    expect(opts.action.label).toBe("Lihat riwayat");
     await waitFor(() =>
-      expect(screen.queryByLabelText("HITAM, ukuran Midi")).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText("Jumlah HITAM, ukuran Midi")).not.toBeInTheDocument(),
     );
+  });
+
+  it("riwayat selisih tidak menghalangi kode berikutnya, dibuka dari pesannya", async () => {
+    (session.loc as any) = "gudang";
+    renderPage();
+    fireEvent.click(screen.getByText("D-01-OSK"));
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "7" },
+    });
+    fireEvent.click(screen.getByText("Simpan & Lanjut"));
+    expect(await screen.findByRole("dialog", { name: "D-02-OSK" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /Riwayat/ })).toBeNull();
+    act(() => pushToast.mock.calls[0][2].action.onClick());
+    expect(screen.getByRole("dialog", { name: "Riwayat D-01-OSK" })).toBeInTheDocument();
   });
 
   describe("stok pasar melebihi produksi (rencana dari backend)", () => {
@@ -301,7 +395,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       (session.loc as any) = "cideng";
       renderPage();
       fireEvent.click(screen.getByText("D-01-OSK"));
-      fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "4" } });
+      fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+        target: { value: "4" },
+      });
       if (simpan) fireEvent.click(screen.getByText("Simpan"));
     }
 
@@ -322,7 +418,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
       await isiPasar({ simpan: false });
       const info = await screen.findByTestId("overflow-info");
       expect(info).toHaveTextContent("Stok Gudang otomatis berkurang 4 pcs");
-      expect(info).toHaveTextContent("gudang 5 → 1");
+      expect(info).toHaveTextContent("Hitam: gudang 5 → 1");
       expect(saveFn).not.toHaveBeenCalled();
       fireEvent.click(screen.getByText("Simpan"));
       expect(await screen.findByText("Kurangi stok gudang?")).toBeInTheDocument();
@@ -349,7 +445,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       (session.loc as any) = "gudang";
       renderPage();
       fireEvent.click(screen.getByText("D-01-OSK"));
-      fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+      fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+        target: { value: "7" },
+      });
       fireEvent.click(screen.getByText("Simpan"));
       await waitFor(() => expect(saveFn).toHaveBeenCalled());
       expect(planFn).not.toHaveBeenCalled();
@@ -361,7 +459,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       (session.loc as any) = "ngorder";
       renderPage();
       fireEvent.click(screen.getByText("D-01-OSK"));
-      fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+      fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+        target: { value: "7" },
+      });
       fireEvent.click(screen.getByText("Simpan"));
       await waitFor(() => expect(saveFn).toHaveBeenCalled());
       expect(planFn).not.toHaveBeenCalled();
@@ -383,7 +483,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
     saveFn.mockRejectedValue(new Error("boom"));
     renderPage();
     fireEvent.click(screen.getByText("D-01-OSK"));
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "7" },
+    });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
@@ -404,16 +506,20 @@ describe("StokOpnamePage (hitung per produk)", () => {
     });
     renderPage();
     fireEvent.click(screen.getByText("D-01-OSK"));
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "7" },
+    });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
-        "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan — cek data produksi/buku potongan.",
+        "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan, cek data produksi atau buku potongan.",
       ),
     );
     await waitFor(() => expect(saveFn).toHaveBeenCalled());
     expect(session.markCounted).toHaveBeenCalledWith("gudang", "D-01-OSK", 2);
-    expect(toastMock.success).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(pushToast).toHaveBeenCalledWith("success", expect.any(String), expect.anything()),
+    );
   });
 
   it("hitung Ngorder melebihi produksi: tetap tersimpan, hanya toast peringatan (sama seperti Gudang)", async () => {
@@ -423,18 +529,22 @@ describe("StokOpnamePage (hitung per produk)", () => {
     });
     renderPage();
     fireEvent.click(screen.getByText("D-01-OSK"));
-    fireEvent.change(screen.getByLabelText("HITAM, ukuran Midi"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), {
+      target: { value: "7" },
+    });
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
-        "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan — cek data produksi/buku potongan.",
+        "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan, cek data produksi atau buku potongan.",
       ),
     );
     await waitFor(() => expect(saveFn).toHaveBeenCalled());
     // selisih 7 (bukan 2 spt tes Gudang) karena fixture STOK tidak punya
     // nilai ngorder sebelumnya utk baris ini (default 0), beda dgn gudang:5.
     expect(session.markCounted).toHaveBeenCalledWith("ngorder", "D-01-OSK", 7);
-    expect(toastMock.success).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(pushToast).toHaveBeenCalledWith("success", expect.any(String), expect.anything()),
+    );
   });
 
   // Stok Opname TIDAK PERNAH diblokir simpannya oleh perbandingan ke
@@ -455,7 +565,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
       fireEvent.click(screen.getByText("Simpan"));
       await waitFor(() =>
         expect(toastMock.error).toHaveBeenCalledWith(
-          "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan — cek data produksi/buku potongan.",
+          "Perhatian: Midi stok 9 + terjual 2 melebihi produksi 5 (lebih 6). Tetap disimpan, cek data produksi atau buku potongan.",
         ),
       );
       await waitFor(() => expect(saveFn).toHaveBeenCalled());
@@ -486,8 +596,10 @@ describe("StokOpnamePage (hitung per produk)", () => {
     (session.loc as any) = "gudang";
     session.counted = { gudang: { "D-01-OSK": { selisih: 0 } } };
     renderPage();
-    fireEvent.click(screen.getByText("Mulai sesi baru"));
-    fireEvent.click(within(screen.getByText(/Reset penanda/).parentElement!).getByText("Ya"));
+    fireEvent.click(screen.getByRole("button", { name: "Menu lainnya" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mulai sesi baru" }));
+    expect(session.resetCounted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ya, mulai baru" }));
     expect(session.resetCounted).toHaveBeenCalledWith("gudang");
   });
 
@@ -498,7 +610,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
       { id: "p9", kode: "D-02-OSK", size: "Midi", warna: "_", gudang: 4, cideng: 0, tegalgubug: 0 },
     ];
     renderPage();
-    expect(screen.getByText("⚠ 4 pcs belum masukin warna")).toBeInTheDocument();
+    expect(screen.getByText("4 pcs belum ada warna")).toBeInTheDocument();
   });
 
   it("menampilkan foto produk kalau ada, placeholder kalau tidak", () => {
@@ -515,17 +627,14 @@ describe("StokOpnamePage (hitung per produk)", () => {
       loading: false,
     });
     renderPage();
-    const withImage = screen.getByText("D-02-OSK").closest("li");
-    const withoutImage = screen.getByText("D-01-OSK").closest("li");
-    expect(within(withImage as never).getByRole("img", { name: "D-02-OSK" })).toHaveAttribute(
+    expect(row("D-02-OSK").querySelector("img")).toHaveAttribute(
       "src",
       expect.stringContaining("res.cloudinary.com"),
     );
-    expect(within(withoutImage as never).queryByRole("img")).not.toBeInTheDocument();
-    expect(within(withoutImage as never).getByText("—")).toBeInTheDocument();
+    expect(row("D-01-OSK").querySelector("img")).toBeNull();
   });
 
-  it("dropdown lokasi menampilkan total pcs seluruh barang di lokasi itu", () => {
+  it("pilihan lokasi menampilkan total pcs seluruh barang di lokasi itu", () => {
     stokState.stokRows = [
       {
         id: "z1",
@@ -547,8 +656,8 @@ describe("StokOpnamePage (hitung per produk)", () => {
       },
     ];
     renderPage();
-    expect(screen.getByTestId("total-gudang")).toHaveTextContent("15 pcs");
-    expect(screen.getByTestId("total-cideng")).toHaveTextContent("2 pcs");
-    expect(screen.getByTestId("total-tegalgubug")).toHaveTextContent("5 pcs");
+    expect(screen.getByRole("button", { name: "Gudang 15 pcs" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cideng 2 pcs" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "TegalGubug 5 pcs" })).toBeInTheDocument();
   });
 });

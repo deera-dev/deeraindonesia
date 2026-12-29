@@ -63,7 +63,7 @@ export default function MarketDetailPanel({ market }: { market: string }) {
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold text-aurum-text mb-2">Produk Terlaris</h3>
+        <h3 className="text-sm font-semibold text-aurum-text mb-2">Produk Terlaris</h3>
         <Leaderboard
           items={produkTerlaris}
           valueFormatter={fmtQtyPcs}
@@ -72,7 +72,7 @@ export default function MarketDetailPanel({ market }: { market: string }) {
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold text-aurum-text mb-2">Tren Penjualan</h3>
+        <h3 className="text-sm font-semibold text-aurum-text mb-2">Tren Penjualan</h3>
         <TrendChart data={trendData} series={trendSeries} height={200} />
       </div>
     </div>

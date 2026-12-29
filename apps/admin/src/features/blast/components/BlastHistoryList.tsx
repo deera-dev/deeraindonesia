@@ -1,9 +1,12 @@
 import {
   Badge,
   type BadgeProps,
-  Button,
   ConfirmDialog,
   EmptyState,
+  OverflowMenu,
+  PhotoRow,
+  RowList,
+  RowMeta,
 } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -53,7 +56,7 @@ export default function BlastHistoryList({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
+    <div className="px-4 pt-2">
       {isLoading && (
         <p className="font-body text-base text-aurum-text-muted py-8 text-center">Memuat...</p>
       )}
@@ -64,37 +67,47 @@ export default function BlastHistoryList({
         />
       )}
 
-      <div className="divide-y divide-aurum-border">
+      <RowList>
         {campaigns.map((c) => {
           const cnt = counts[c.id] ?? { total: 0, terkirim: 0, dilewati: 0, pending: 0 };
           const st = STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
           return (
-            <div key={c.id} className="flex items-center gap-2 px-4 py-3">
-              <button
-                type="button"
-                onClick={() => setOpenCampaignId(c.id)}
-                className="min-w-0 flex-1 text-left"
-              >
-                <p className="font-body text-base font-semibold text-aurum-text truncate">
-                  {c.nama}
-                </p>
-                <p className="text-sm text-aurum-text-muted mt-0.5">
+            <PhotoRow
+              key={c.id}
+              showPhoto={false}
+              className="pl-4"
+              title={c.nama}
+              onOpen={() => setOpenCampaignId(c.id)}
+              action={
+                <OverflowMenu
+                  label={`Menu ${c.nama}`}
+                  items={[
+                    {
+                      key: "hapus",
+                      label: "Hapus",
+                      destructive: true,
+                      onClick: () => setConfirmDelete(c),
+                    },
+                  ]}
+                />
+              }
+            >
+              <span className="flex flex-wrap items-center gap-x-2">
+                <Badge status={st.tone}>{st.label}</Badge>
+                <RowMeta>
                   {(c.product_kodes ?? []).length > 0
                     ? `${(c.product_kodes ?? []).length} produk · `
                     : ""}
                   {cnt.terkirim}/{cnt.total} terkirim
-                </p>
-              </button>
-              <Badge status={st.tone} className="flex-shrink-0">
-                {st.label}
-              </Badge>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(c)}>
-                Hapus
-              </Button>
-            </div>
+                </RowMeta>
+              </span>
+              <span className="block font-body text-sm font-bold text-aurum-accent underline underline-offset-4">
+                {c.status === "selesai" ? "Lihat" : "Lanjut kirim"}
+              </span>
+            </PhotoRow>
           );
         })}
-      </div>
+      </RowList>
 
       {openCampaignId && detail?.campaign && (
         <BlastCampaignDetail

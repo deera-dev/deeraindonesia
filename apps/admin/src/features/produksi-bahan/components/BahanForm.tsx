@@ -1,309 +1,244 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ChoiceChips,
+  fieldInputClass,
+  NumberField,
+  OverflowMenu,
+  type OverflowMenuItem,
+} from "@deera/shared/components/aurum";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import type { FormEvent } from "react";
 import { useState } from "react";
+import TaskScreen from "../../../shared/components/TaskScreen";
 import type { BahanItemRow } from "../schema";
-import { addFourMonths, fmtRp, inputCls, labelCls } from "../utils";
+import { addFourMonths, dueNote, fmtRp } from "../utils";
 import FotoUpload from "./FotoUpload";
+import { cardCls, Field, SATUAN } from "./fields";
 
-const SATUAN_OPTIONS = ["meter", "yard", "cm", "kg", "lembar", "roll"];
+type Arah = "masuk" | "keluar";
 
-interface BahanFormState {
-  tanggal: string;
-  nama_pemberi: string;
-  nama_peminjam: string;
-  nama_bahan: string;
-  kode_bahan: string;
-  satuan: string;
-  jumlah: number | string;
-  jumlah_warna: number | string;
-  harga_satuan: number | string;
-  jatuh_tempo: string;
-  catatan: string;
+function initialForm(row: BahanItemRow) {
+  return {
+    tanggal: row.tanggal ?? localDateStr(),
+    nama_pemberi: row.dari_siapa ?? row.nama_pemberi ?? "",
+    nama_peminjam: row.nama_peminjam ?? "",
+    nama_bahan: row.nama_bahan ?? "",
+    kode_bahan: row.kode_bahan ?? "",
+    satuan: row.satuan,
+    jumlah: String(row.jumlah ?? ""),
+    jumlah_warna: String(row.jumlah_warna ?? "1"),
+    harga_satuan: String(row.harga_satuan ?? ""),
+    jatuh_tempo: row.jatuh_tempo ?? addFourMonths(localDateStr()),
+    catatan: row.catatan ?? "",
+    foto_url: row.foto_url ?? "",
+  };
 }
 
+/** One saved purchase or loan: everything about it, and all of it can be corrected. */
 export default function BahanForm({
   mode,
   initial,
+  menu,
   onSave,
-  onCancel,
+  onClose,
 }: {
   mode: "pembelian" | "pinjam";
-  initial?: BahanItemRow | null;
+  initial: BahanItemRow;
+  menu: OverflowMenuItem[];
   onSave: (payload: Partial<BahanItemRow>) => Promise<unknown>;
-  onCancel: () => void;
+  onClose: () => void;
 }) {
   const isPinjam = mode === "pinjam";
-  const today = new Date().toISOString().slice(0, 10);
-
-  const [arahPinjam, setArahPinjam] = useState<"masuk" | "keluar">(initial?.arah_pinjam ?? "masuk");
-  const [fotoUrl, setFotoUrl] = useState(initial?.foto_url ?? "");
-
-  const [form, setForm] = useState<BahanFormState>({
-    tanggal: initial?.tanggal ?? today,
-    nama_pemberi: initial?.dari_siapa ?? initial?.nama_pemberi ?? "",
-    nama_peminjam: initial?.nama_peminjam ?? "",
-    nama_bahan: initial?.nama_bahan ?? "",
-    kode_bahan: initial?.kode_bahan ?? "",
-    satuan: initial?.satuan ?? (isPinjam ? "meter" : "yard"),
-    jumlah: initial?.jumlah ?? "",
-    jumlah_warna: initial?.jumlah_warna ?? "1",
-    harga_satuan: initial?.harga_satuan ?? "",
-    jatuh_tempo: initial?.jatuh_tempo ?? addFourMonths(today),
-    catatan: initial?.catatan ?? "",
-  });
+  const [arah, setArah] = useState<Arah>(initial.arah_pinjam ?? "masuk");
+  const [form, setForm] = useState(() => initialForm(initial));
   const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState("");
+  const [error, setError] = useState("");
+  const total = Math.round((Number(form.jumlah) || 0) * (Number(form.harga_satuan) || 0));
+  const unit = isPinjam ? form.satuan : "yard";
+  const due = dueNote(initial);
 
-  const total = (Number(form.jumlah) || 0) * (Number(form.harga_satuan) || 0);
+  const set = (updates: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...updates }));
+  const text = (
+    key: "nama_bahan" | "kode_bahan" | "nama_pemberi" | "nama_peminjam" | "catatan",
+  ) => ({
+    value: form[key],
+    onChange: (e: { target: { value: string } }) => set({ [key]: e.target.value }),
+    className: fieldInputClass,
+  });
 
-  function set<K extends keyof BahanFormState>(field: K, val: BahanFormState[K]) {
-    setForm((prev) => {
-      const next = { ...prev, [field]: val };
-      if (field === "tanggal") next.jatuh_tempo = addFourMonths(String(val));
-      return next;
-    });
-  }
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!form.nama_bahan.trim()) return setErr("Nama bahan wajib diisi.");
-    if (!form.jumlah || Number(form.jumlah) <= 0) return setErr("Jumlah harus lebih dari 0.");
-    if (isPinjam && arahPinjam === "masuk" && !form.nama_pemberi.trim())
-      return setErr("Nama pemberi pinjaman wajib diisi.");
-    if (isPinjam && arahPinjam === "keluar" && !form.nama_peminjam.trim())
-      return setErr("Nama peminjam wajib diisi.");
-    setErr("");
+  async function save() {
+    const problem = !form.nama_bahan.trim()
+      ? "Isi nama bahannya dulu."
+      : !(Number(form.jumlah) > 0)
+        ? "Jumlahnya harus lebih dari 0."
+        : isPinjam && arah === "masuk" && !form.nama_pemberi.trim()
+          ? "Isi pinjam dari siapa dulu."
+          : isPinjam && arah === "keluar" && !form.nama_peminjam.trim()
+            ? "Isi siapa yang pinjam dulu."
+            : !form.tanggal || !form.jatuh_tempo
+              ? "Isi tanggal dan jatuh temponya dulu."
+              : "";
+    setError(problem);
+    if (problem) return;
     setSaving(true);
     try {
       await onSave({
         tanggal: form.tanggal,
-        ...(isPinjam ? { arah_pinjam: arahPinjam } : {}),
+        ...(isPinjam ? { arah_pinjam: arah } : {}),
         nama_pemberi: isPinjam ? form.nama_pemberi : undefined,
         nama_peminjam: isPinjam ? form.nama_peminjam : undefined,
         nama_bahan: form.nama_bahan,
         kode_bahan: form.kode_bahan || null,
-        satuan: isPinjam ? form.satuan : "yard",
+        satuan: unit,
         jumlah: Number(form.jumlah),
         jumlah_warna: isPinjam ? Number(form.jumlah_warna) || 1 : undefined,
         harga_satuan: Number(form.harga_satuan) || 0,
-        total_harga: Math.round(total),
+        total_harga: total,
         jatuh_tempo: form.jatuh_tempo,
         catatan: form.catatan || null,
-        foto_url: fotoUrl || null,
+        foto_url: form.foto_url || null,
       });
     } catch (e) {
-      setErr(friendlyError("menyimpan data bahan", e));
+      setError(friendlyError("menyimpan data bahan", e));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className={labelCls}>Tanggal Terima</label>
-        <input
-          type="date"
-          className={inputCls}
-          value={form.tanggal}
-          onChange={(e) => set("tanggal", e.target.value)}
-          required
-        />
-      </div>
-
-      {isPinjam && (
-        <>
-          <div>
-            <p className={labelCls}>Arah Bahan</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setArahPinjam("masuk")}
-                className={`py-2.5 px-3 border-2 text-xs font-body transition text-left ${
-                  arahPinjam === "masuk"
-                    ? "border-aurum-accent bg-aurum-accent/10 text-aurum-accent"
-                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-accent"
-                }`}
-              >
-                <span className="block font-bold mb-0.5">↓ Masuk</span>
-                <span className="text-[10px] normal-case font-normal opacity-80">
-                  Diterima Deera
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setArahPinjam("keluar")}
-                className={`py-2.5 px-3 border-2 text-xs font-body transition text-left ${
-                  arahPinjam === "keluar"
-                    ? "border-aurum-warning bg-aurum-warning/10 text-aurum-warning"
-                    : "border-aurum-border text-aurum-text-muted hover:border-aurum-warning"
-                }`}
-              >
-                <span className="block font-bold mb-0.5">↑ Keluar</span>
-                <span className="text-[10px] normal-case font-normal opacity-80">
-                  Dipinjamkan Deera
-                </span>
-              </button>
-            </div>
+    <TaskScreen
+      title={initial.nama_bahan}
+      note={initial.status_bayar === "lunas" ? "Lunas" : `Belum lunas${due ? `, ${due.text}` : ""}`}
+      onBack={onClose}
+      action={<OverflowMenu label={`Aksi lain untuk ${initial.nama_bahan}`} items={menu} />}
+      error={error}
+      summary="Total"
+      total={fmtRp(total)}
+      footer={
+        <Button variant="highlight" loading={saving} onClick={() => void save()}>
+          Simpan
+        </Button>
+      }
+    >
+      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <section aria-label="Bahan" className={cardCls}>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={`Jumlah (${unit})`}>
+              {(id) => (
+                <NumberField
+                  id={id}
+                  kind="decimal"
+                  min={0}
+                  value={form.jumlah}
+                  onChange={(jumlah) => set({ jumlah })}
+                  className={fieldInputClass}
+                />
+              )}
+            </Field>
+            <Field label={`Harga per ${unit}`}>
+              {(id) => (
+                <NumberField
+                  id={id}
+                  kind="money"
+                  min={0}
+                  value={form.harga_satuan}
+                  onChange={(harga_satuan) => set({ harga_satuan })}
+                  className={fieldInputClass}
+                />
+              )}
+            </Field>
+            <Field label="Nama bahan">{(id) => <input id={id} {...text("nama_bahan")} />}</Field>
+            <Field label="Kode, kalau ada">
+              {(id) => <input id={id} {...text("kode_bahan")} />}
+            </Field>
           </div>
-
-          <div>
-            <label className={labelCls}>Nama Pemberi (yang meminjamkan)</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Nama supplier / toko"
-              value={form.nama_pemberi}
-              onChange={(e) => set("nama_pemberi", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Nama Peminjam (yang menerima)</label>
-            <input
-              type="text"
-              className={inputCls}
-              placeholder="Nama Anda / toko Anda"
-              value={form.nama_peminjam}
-              onChange={(e) => set("nama_peminjam", e.target.value)}
-            />
-          </div>
-        </>
-      )}
-
-      <div>
-        <label className={labelCls}>Nama Bahan</label>
-        <input
-          type="text"
-          className={inputCls}
-          placeholder="Cth: Wolfis, Sifon, Katun"
-          value={form.nama_bahan}
-          onChange={(e) => set("nama_bahan", e.target.value)}
-        />
+          {isPinjam && (
+            <>
+              <ChoiceChips
+                label="Satuan"
+                options={[...new Set([...SATUAN, form.satuan])].map((s) => ({
+                  value: s,
+                  label: s,
+                }))}
+                value={[form.satuan]}
+                onToggle={(satuan) => set({ satuan })}
+              />
+              <Field label="Ada berapa warna">
+                {(id) => (
+                  <NumberField
+                    id={id}
+                    kind="integer"
+                    min={1}
+                    value={form.jumlah_warna}
+                    onChange={(jumlah_warna) => set({ jumlah_warna })}
+                    className={fieldInputClass}
+                  />
+                )}
+              </Field>
+            </>
+          )}
+          <FotoUpload value={form.foto_url} onChange={(foto_url) => set({ foto_url })} />
+          {form.foto_url && (
+            <a
+              href={form.foto_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center min-h-11 font-body text-sm font-bold text-aurum-accent underline underline-offset-2"
+            >
+              Lihat foto penuh
+            </a>
+          )}
+        </section>
+        <section aria-label="Tanggal dan catatan" className={cardCls}>
+          {isPinjam && (
+            <>
+              <ChoiceChips<Arah>
+                label="Arahnya"
+                options={[
+                  { value: "masuk", label: "Kita pinjam" },
+                  { value: "keluar", label: "Kita pinjamin" },
+                ]}
+                value={[arah]}
+                onToggle={setArah}
+              />
+              <Field label="Nama yang minjemin">
+                {(id) => <input id={id} {...text("nama_pemberi")} />}
+              </Field>
+              <Field label="Nama yang pinjam">
+                {(id) => <input id={id} {...text("nama_peminjam")} />}
+              </Field>
+            </>
+          )}
+          <Field label="Tanggal terima">
+            {(id) => (
+              <input
+                id={id}
+                type="date"
+                value={form.tanggal}
+                onChange={(e) =>
+                  set({
+                    tanggal: e.target.value,
+                    ...(e.target.value ? { jatuh_tempo: addFourMonths(e.target.value) } : {}),
+                  })
+                }
+                className={fieldInputClass}
+              />
+            )}
+          </Field>
+          <Field label="Jatuh tempo" hint="Otomatis 4 bulan dari tanggal terima">
+            {(id) => (
+              <input
+                id={id}
+                type="date"
+                value={form.jatuh_tempo}
+                onChange={(e) => set({ jatuh_tempo: e.target.value })}
+                className={fieldInputClass}
+              />
+            )}
+          </Field>
+          <Field label="Catatan">{(id) => <input id={id} {...text("catatan")} />}</Field>
+        </section>
       </div>
-
-      <div>
-        <label className={labelCls}>Kode Bahan (opsional)</label>
-        <input
-          type="text"
-          className={inputCls}
-          placeholder="Cth: WLF-01"
-          value={form.kode_bahan}
-          onChange={(e) => set("kode_bahan", e.target.value)}
-        />
-      </div>
-
-      {isPinjam ? (
-        <div>
-          <label className={labelCls}>Satuan</label>
-          <select
-            className={inputCls}
-            value={form.satuan}
-            onChange={(e) => set("satuan", e.target.value)}
-          >
-            {SATUAN_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : (
-        <div className="flex items-center gap-3 px-3 py-2.5 bg-aurum-surface-raised border border-aurum-border">
-          <span className="text-xs font-body text-aurum-text-muted">Satuan</span>
-          <span className="text-sm font-semibold text-aurum-text">yard</span>
-        </div>
-      )}
-
-      <div>
-        <label className={labelCls}>Jumlah {isPinjam ? "" : "(yard)"}</label>
-        <NumberField
-          kind="decimal"
-          min={0}
-          className={inputCls}
-          placeholder="0"
-          value={form.jumlah}
-          onChange={(v) => set("jumlah", v)}
-        />
-      </div>
-
-      {isPinjam && (
-        <div>
-          <label className={labelCls}>Jumlah Warna (berapa warna dalam pembelian ini)</label>
-          <NumberField
-            kind="integer"
-            min={1}
-            className={inputCls}
-            placeholder="1"
-            value={form.jumlah_warna}
-            onChange={(v) => set("jumlah_warna", v)}
-          />
-        </div>
-      )}
-
-      <div>
-        <label className={labelCls}>Harga per {isPinjam ? form.satuan || "satuan" : "yard"}</label>
-        <NumberField
-          kind="money"
-          min={0}
-          className={inputCls}
-          placeholder="0"
-          value={form.harga_satuan}
-          onChange={(v) => set("harga_satuan", v)}
-        />
-      </div>
-
-      <div className="flex justify-between items-center px-3 py-2.5 bg-aurum-surface-raised border border-aurum-border">
-        <span className="text-xs font-body text-aurum-text-muted">Total Harga</span>
-        <span className="font-semibold text-aurum-accent">{fmtRp(total)}</span>
-      </div>
-
-      <div>
-        <label className={labelCls}>Jatuh Tempo</label>
-        <input
-          type="date"
-          className={inputCls}
-          value={form.jatuh_tempo}
-          onChange={(e) => set("jatuh_tempo", e.target.value)}
-          required
-        />
-        <p className="text-xs text-aurum-text-muted mt-1">Default: 4 bulan dari tanggal terima</p>
-      </div>
-
-      <div>
-        <label className={labelCls}>Catatan</label>
-        <textarea
-          rows={2}
-          className={inputCls}
-          placeholder="Opsional..."
-          value={form.catatan}
-          onChange={(e) => set("catatan", e.target.value)}
-        />
-      </div>
-
-      <div>
-        <label className={labelCls}>Foto Bahan (opsional)</label>
-        <FotoUpload value={fotoUrl} onChange={setFotoUrl} />
-      </div>
-
-      {err && <p className="text-sm text-aurum-danger">{err}</p>}
-
-      <div className="flex gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover disabled:opacity-60 transition"
-        >
-          {saving ? "Menyimpan..." : initial ? "Simpan Perubahan" : "Tambah"}
-        </button>
-      </div>
-    </form>
+    </TaskScreen>
   );
 }

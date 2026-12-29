@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import TransferCard from "./TransferCard";
 
@@ -18,14 +17,16 @@ const transfer = {
   notes: null,
 };
 
-const currentUserOther = { email: "admin@deera.id" };
-const currentUserCreator = { email: "kasir@deera.id" };
+const other = false;
+const creator = true;
+const photos = new Map([["D-01-OSK", "https://res.cloudinary.com/x/image/upload/d01.jpg"]]);
 
-function renderCard(overrides = {}, user = currentUserOther) {
+function renderCard(overrides = {}, isCreator = other) {
   const props: any = {
     transfer: { ...transfer, ...overrides },
-    currentUser: user,
-    onApprove: vi.fn(),
+    photos,
+    isCreator,
+    onOpen: vi.fn(),
     onReject: vi.fn(),
     onDelete: vi.fn(),
     onEdit: vi.fn(),
@@ -36,40 +37,30 @@ function renderCard(overrides = {}, user = currentUserOther) {
   return { ...result, props };
 }
 
+const menu = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "Menu SJ-20240115-XYZ" }));
+  return screen.getAllByRole("menuitem").map((i) => i.textContent);
+};
+const pick = (name: string) => userEvent.click(screen.getByRole("menuitem", { name }));
+
 describe("TransferCard", () => {
-  it("menampilkan transfer_no dan status badge", () => {
+  it("menampilkan rute, jumlah pcs dan kode, siapa dan kapan", () => {
     renderCard();
-    expect(screen.getByText("SJ-20240115-XYZ")).toBeInTheDocument();
-    expect(screen.getByText("Menunggu")).toBeInTheDocument();
+    expect(screen.getByText("Gudang → Cideng")).toBeInTheDocument();
+    expect(screen.getByRole("article")).toHaveTextContent("8 pcs, 2 kode");
+    expect(screen.getByRole("article")).toHaveTextContent("kasir, 15 Jan");
   });
 
-  it("menampilkan lokasi from dan to", () => {
-    renderCard();
-    expect(screen.getByText("Gudang")).toBeInTheDocument();
-    expect(screen.getByText("Cideng")).toBeInTheDocument();
-  });
-
-  it("menampilkan item dengan kode, size, warna, dan qty", () => {
-    renderCard();
-    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText(/5 pcs/)).toBeInTheDocument();
-    expect(screen.getByText(/HITAM/)).toBeInTheDocument();
-  });
-
-  it("menampilkan total qty", () => {
-    renderCard();
-    expect(screen.getByText("8 pcs")).toBeInTheDocument();
-  });
-
-  it("items > 4: menampilkan '+ N item lainnya'", () => {
-    const manyItems = Array.from({ length: 6 }, (_, i) => ({
-      kode: `D-0${i}-OSK`,
+  it("foto tiap kode, sisanya jadi +N", () => {
+    const manyItems = Array.from({ length: 7 }, (_, i) => ({
+      kode: `D-0${i + 1}-OSK`,
       size: "Midi",
       warna: "",
       qty: 1,
     }));
-    renderCard({ items: manyItems });
-    expect(screen.getByText(/\+ 2 item lainnya/)).toBeInTheDocument();
+    const { container } = renderCard({ items: manyItems });
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.getByText("+3")).toBeInTheDocument();
   });
 
   it("menampilkan notes jika ada", () => {
@@ -82,120 +73,74 @@ describe("TransferCard", () => {
     expect(screen.queryByText("Dikirim hari ini")).not.toBeInTheDocument();
   });
 
-  it("status approved: menampilkan badge Disetujui dan info approved_by", () => {
+  it("status approved: menampilkan siapa yang menyetujui, tombolnya Lihat isi", () => {
     renderCard({
       status: "approved",
       approved_by: "admin@deera.id",
       approved_at: "2024-01-15T09:00:00Z",
     });
-    expect(screen.getByText("Disetujui")).toBeInTheDocument();
-    expect(screen.getByText(/Disetujui oleh/)).toBeInTheDocument();
-    expect(screen.getByText(/admin/)).toBeInTheDocument();
+    expect(screen.getByText(/✓ Disetujui admin/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Setujui/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Lihat isi")).toBeInTheDocument();
   });
 
-  it("status rejected: menampilkan badge Ditolak", () => {
+  it("Setujui membuka isi lengkapnya dulu, begitu juga tap kartunya", async () => {
+    const { props } = renderCard();
+    await userEvent.click(screen.getByRole("button", { name: "Setujui SJ-20240115-XYZ" }));
+    await userEvent.click(screen.getByRole("button", { name: "Lihat isi SJ-20240115-XYZ" }));
+    expect(props.onOpen).toHaveBeenCalledTimes(2);
+    expect(props.onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
+    );
+  });
+
+  it("menu pending untuk orang lain: Surat Jalan, Edit, Tolak, Hapus", async () => {
+    renderCard({ status: "pending" }, other);
+    expect(await menu()).toEqual(["Surat Jalan", "Edit", "Tolak", "Hapus"]);
+  });
+
+  it("menu pending untuk pembuatnya: tidak ada Tolak, Setujui tetap ada", async () => {
+    renderCard({ status: "pending" }, creator);
+    expect(await menu()).toEqual(["Surat Jalan", "Edit", "Hapus"]);
+    expect(screen.getByRole("button", { name: /^Setujui/ })).toBeEnabled();
+  });
+
+  it("status rejected: tidak ada Edit atau Tolak", async () => {
     renderCard({ status: "rejected" });
-    expect(screen.getByText("Ditolak")).toBeInTheDocument();
+    expect(await menu()).toEqual(["Surat Jalan", "Hapus"]);
   });
 
-  it("pending non-creator: tombol Approve, Tolak, Edit tersedia", () => {
-    renderCard({ status: "pending" }, currentUserOther);
-    expect(screen.getByText(/Approve/)).toBeInTheDocument();
-    expect(screen.getByText(/Tolak/)).toBeInTheDocument();
-    expect(screen.getByText("Edit")).toBeInTheDocument();
-  });
-
-  it("pending non-creator: onApprove dipanggil saat klik Approve", async () => {
-    const { props } = renderCard({ status: "pending" }, currentUserOther);
-    await userEvent.click(screen.getByText(/Approve/));
-    expect(props.onApprove).toHaveBeenCalledWith(
-      expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
-    );
-  });
-
-  it("pending non-creator: onReject dipanggil saat klik Tolak", async () => {
-    const { props } = renderCard({ status: "pending" }, currentUserOther);
-    await userEvent.click(screen.getByText(/Tolak/));
-    expect(props.onReject).toHaveBeenCalledWith(
-      expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
-    );
-  });
-
-  it("pending creator: tombol Approve dan Edit tersedia, tidak ada tombol Tolak", () => {
-    renderCard({ status: "pending" }, currentUserCreator);
-    expect(screen.getByText(/Approve/)).toBeInTheDocument();
-    expect(screen.getByText("Edit")).toBeInTheDocument();
-    expect(screen.queryByText(/✗ Tolak/)).not.toBeInTheDocument();
-  });
-
-  it("pending creator: onApprove dipanggil saat klik Approve (self-approve diizinkan)", async () => {
-    const { props } = renderCard({ status: "pending" }, currentUserCreator);
-    await userEvent.click(screen.getByText(/Approve/));
-    expect(props.onApprove).toHaveBeenCalledWith(
-      expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
-    );
-  });
-
-  it("pending creator: onEdit dipanggil saat klik Edit", async () => {
-    const { props } = renderCard({ status: "pending" }, currentUserCreator);
-    await userEvent.click(screen.getByText("Edit"));
-    expect(props.onEdit).toHaveBeenCalled();
-  });
-
-  it("tombol Surat Jalan memanggil onSuratJalan", async () => {
+  it.each([
+    ["Surat Jalan", "onSuratJalan"],
+    ["Edit", "onEdit"],
+    ["Tolak", "onReject"],
+    ["Hapus", "onDelete"],
+  ])("menu %s memanggil %s", async (label, handler) => {
     const { props } = renderCard();
-    await userEvent.click(screen.getByText("Surat Jalan"));
-    expect(props.onSuratJalan).toHaveBeenCalledWith(
+    await menu();
+    await pick(label);
+    expect(props[handler]).toHaveBeenCalledWith(
       expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
     );
   });
 
-  it("tombol hapus (🗑) memanggil onDelete", async () => {
-    const { props } = renderCard();
-    await userEvent.click(screen.getByTitle("Hapus transfer"));
-    expect(props.onDelete).toHaveBeenCalledWith(
-      expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
-    );
-  });
-
-  it("status approved: tidak ada tombol Approve/Tolak", () => {
-    renderCard({ status: "approved" }, currentUserOther);
-    expect(screen.queryByText(/✓ Approve/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/✗ Tolak/)).not.toBeInTheDocument();
-  });
-
-  it("item tanpa warna: tidak menampilkan dot warna", () => {
-    renderCard();
-    expect(screen.getByText("D-02-SFN")).toBeInTheDocument();
-  });
-
-  describe("tombol Salin & Balik", () => {
-    it("tampil untuk transfer approved antar lokasi dikenal (gudang <-> cideng)", () => {
-      renderCard({ status: "approved" });
-      expect(screen.getByText(/Salin & Balik/i)).toBeInTheDocument();
-    });
-
-    it("onDuplicate dipanggil dengan transfer saat diklik", async () => {
+  describe("Salin & Balik", () => {
+    it("ada untuk transfer approved antar lokasi dikenal (gudang <-> cideng)", async () => {
       const { props } = renderCard({ status: "approved" });
-      await userEvent.click(screen.getByText(/Salin & Balik/i));
+      expect(await menu()).toEqual(["Surat Jalan", "Salin & Balik", "Hapus"]);
+      await pick("Salin & Balik");
       expect(props.onDuplicate).toHaveBeenCalledWith(
         expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
       );
     });
 
-    it("tidak tampil untuk transfer pending", () => {
-      renderCard({ status: "pending" });
-      expect(screen.queryByText(/Salin & Balik/i)).not.toBeInTheDocument();
-    });
-
-    it("tidak tampil untuk transfer rejected", () => {
-      renderCard({ status: "rejected" });
-      expect(screen.queryByText(/Salin & Balik/i)).not.toBeInTheDocument();
-    });
-
-    it("tidak tampil kalau salah satu lokasi custom (bukan LOCATIONS dikenal)", () => {
-      renderCard({ status: "approved", to_location: "Reseller Bandung" });
-      expect(screen.queryByText(/Salin & Balik/i)).not.toBeInTheDocument();
+    it.each([
+      ["pending", {}],
+      ["rejected", {}],
+      ["approved", { to_location: "Reseller Bandung" }],
+    ])("tidak ada untuk %s %o", async (status, over) => {
+      renderCard({ status, ...over });
+      expect(await menu()).not.toContain("Salin & Balik");
     });
   });
 });

@@ -1,17 +1,28 @@
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { loadGoogleMaps } from "@deera/shared/lib/geocode";
+import { haversineKm, type LatLng, loadGoogleMaps, type Ranked } from "@deera/shared/lib/geocode";
 import { useEffect, useMemo, useState } from "react";
 import type { usePelangganPins } from "../../pelanggan";
 import {
+  buildGmapsDirUrl,
+  buildGmapsPlaceUrl,
   clusterPoints,
   distinctDaerahList,
   filterToko,
+  isVisitOpen,
+  orderKunjungan,
   tokoWithLocation,
   type usePetaFilter,
   type usePetaRencana,
 } from "../hooks";
-import type { Toko } from "../schema";
-import { CLUSTER_MAX_ZOOM, hasLoc, type MarkerItem } from "./petaPins";
+import type { JarakInfo, Toko, TokoKunjungan } from "../schema";
+import type { NextShop } from "./NextShopCard";
+import {
+  CLUSTER_MAX_ZOOM,
+  hasLoc,
+  type LocatedToko,
+  type MarkerItem,
+  type PetaRoute,
+} from "./petaPins";
 
 export function useGoogleMapsLoader() {
   const [maps, setMaps] = useState<typeof google.maps | null>(null);
@@ -111,4 +122,52 @@ export function usePetaClusters({
     const groups = zoom > CLUSTER_MAX_ZOOM ? rest.map(single) : clusterPoints(rest, zoom);
     return [...forced.map(single), ...groups];
   }, [visibleToko, pelangganPins, showPelanggan, selected, zoom]);
+}
+
+export function useNextShop({
+  rows,
+  tokoById,
+  nearestMode,
+  nearestShown,
+  routeStops,
+  route,
+  userPoint,
+}: {
+  rows: TokoKunjungan[];
+  tokoById: ReadonlyMap<string, Toko>;
+  nearestMode: "rencana" | "semua" | null;
+  nearestShown: Ranked<Toko>[];
+  routeStops: LocatedToko[];
+  route: PetaRoute | null;
+  userPoint: LatLng | null;
+}) {
+  // Road distances when they were asked for, else straight lines from the GPS point.
+  const jarakByToko = useMemo<ReadonlyMap<string, JarakInfo> | null>(() => {
+    if (nearestMode === "rencana" && nearestShown.length)
+      return new Map(nearestShown.map((t) => [t.id, t]));
+    if (!userPoint || routeStops.length === 0) return null;
+    return new Map(
+      routeStops.map((t) => [
+        t.id,
+        { distanceKm: haversineKm(userPoint, { lat: t.lat, lng: t.lng }), isEstimate: true },
+      ]),
+    );
+  }, [nearestMode, nearestShown, userPoint, routeStops]);
+  const routeTokoIds = useMemo(() => (route?.order ?? []).map((t) => t.id), [route]);
+
+  const next = useMemo<NextShop | null>(() => {
+    const row = orderKunjungan(rows, jarakByToko, routeTokoIds).find(
+      (r) => isVisitOpen(r) && !r.id.startsWith("tmp-") && tokoById.has(r.toko_id),
+    );
+    const toko = row && tokoById.get(row.toko_id);
+    if (!row || !toko) return null;
+    return {
+      row,
+      toko,
+      jarak: jarakByToko?.get(toko.id) ?? null,
+      directionsUrl: buildGmapsDirUrl(userPoint, [toko]) ?? buildGmapsPlaceUrl(toko),
+    };
+  }, [rows, tokoById, jarakByToko, routeTokoIds, userPoint]);
+
+  return { jarakByToko, routeTokoIds, next };
 }

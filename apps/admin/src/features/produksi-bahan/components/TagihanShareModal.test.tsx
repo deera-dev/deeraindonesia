@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TagihanShareModal from "./TagihanShareModal";
 
@@ -69,20 +68,26 @@ afterEach(() => {
   delete (globalThis.navigator as any).canShare;
 });
 
+const pickMenu = async (label: string) => {
+  await userEvent.click(screen.getByRole("button", { name: "Cara bagikan lain" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: label }));
+};
+const month = (name: RegExp) => screen.getByRole("button", { name });
+
 describe("TagihanShareModal", () => {
-  it("renders preview teks WhatsApp heading", () => {
+  it("offers the WhatsApp text folded under the picture", () => {
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    expect(screen.getByText(/Preview Teks WhatsApp/i)).toBeInTheDocument();
+    expect(screen.getByText("Isi teks WhatsApp")).toBeInTheDocument();
   });
 
-  it("renders preview gambar heading + kartu TagihanShareCard", () => {
+  it("shows the picture that gets shared", () => {
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    expect(screen.getByText(/Preview Gambar/i)).toBeInTheDocument();
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
-  it("shows waText content in pre (mengandung teks unik dari generateTagihanWA)", () => {
+  it("shows waText content in pre (mengandung teks unik dari generateTagihanWA)", async () => {
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
+    await userEvent.click(screen.getByText("Isi teks WhatsApp"));
     expect(screen.getByText(/TAGIHAN BAHAN BAKU/)).toBeInTheDocument();
   });
 
@@ -90,39 +95,37 @@ describe("TagihanShareModal", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(<TagihanShareModal groups={groups as never} onClose={onClose} />);
-    await user.click(screen.getByText("×"));
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("calls onClose when backdrop is clicked", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const { container } = render(<TagihanShareModal groups={groups as never} onClose={onClose} />);
-    await user.click(container.querySelector(".absolute.inset-0") as never);
+    render(<TagihanShareModal groups={groups as never} onClose={onClose} />);
+    await user.click(screen.getByRole("dialog").parentElement!.firstElementChild!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("copies text when Salin Teks is clicked", () => {
+  it("copies the text and says so", async () => {
+    userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: mockWriteText },
+    });
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    fireEvent.click(screen.getByText("Salin Teks"));
+    await pickMenu("Salin teks");
     expect(mockWriteText).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Teksnya udah disalin.")).toBeInTheDocument();
   });
 
-  it("shows checkmark Disalin after copy", async () => {
-    const user = userEvent.setup();
+  it("opens WA link when Bagikan teks is chosen", async () => {
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Salin Teks"));
-    await waitFor(() => expect(screen.getByText("✓ Disalin!")).toBeInTheDocument());
-  });
-
-  it("opens WA link when Bagikan Teks is clicked", async () => {
-    const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Bagikan Teks"));
+    await pickMenu("Bagikan teks ke WhatsApp");
     expect(window.open).toHaveBeenCalledWith(expect.stringContaining("wa.me"), "_blank");
   });
 
-  it("'Unduh Gambar' memanggil toPng & trigger anchor.click() dgn filename tagihan-bahan.png", async () => {
+  it("'Unduh gambar' memanggil toPng & trigger anchor.click() dgn filename tagihan-bahan.png", async () => {
     let capturedAnchor = null;
     const origCreate = document.createElement.bind(document);
     vi.spyOn(document, "createElement").mockImplementation((tag) => {
@@ -132,9 +135,8 @@ describe("TagihanShareModal", () => {
     });
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    const user = userEvent.setup();
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Unduh Gambar"));
+    await pickMenu("Unduh gambar");
 
     await waitFor(() => expect(toPng).toHaveBeenCalledTimes(1));
     await waitFor(() => expect((capturedAnchor as any)?.download).toBe("tagihan-bahan.png"));
@@ -185,78 +187,41 @@ describe("TagihanShareModal", () => {
     await waitFor(() => expect(screen.getByText("Bagikan Gambar")).not.toBeDisabled());
   });
 
-  it("default: dropdown tertutup, label 'Semua Bulan', kedua bulan tampil di preview", () => {
+  it("starts with every month chosen, with its total", () => {
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    expect(screen.getByText("Semua Bulan")).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(month(/^Mar 2024, Rp 50\.000/)).toHaveAttribute("aria-pressed", "true");
+    expect(month(/^Apr 2024, Rp 30\.000/)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Wolfis")).toBeInTheDocument();
     expect(screen.getAllByText(/Sifon/).length).toBeGreaterThan(0);
   });
 
-  it("klik tombol dropdown membuka panel checklist per bulan", async () => {
+  it("leaves a month out and puts it back", async () => {
     const user = userEvent.setup();
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-
-    expect(screen.getByText("Batal Pilih Semua")).toBeInTheDocument();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-  });
-
-  it("uncheck satu bulan di dropdown -> preview & teks hanya sisa bulan lain (single month)", async () => {
-    const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-    const [checkboxMaret] = screen.getAllByRole("checkbox");
-    await user.click(checkboxMaret);
-
+    await user.click(month(/^Mar 2024/));
     expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
     expect(screen.getAllByText(/Sifon/).length).toBeGreaterThan(0);
+    await user.click(month(/^Mar 2024/));
+    expect(screen.getByText("Wolfis")).toBeInTheDocument();
   });
 
-  it("'Batal Pilih Semua' mengosongkan pilihan -> tombol aksi disabled & pesan 'Pilih minimal satu bulan'", async () => {
+  it("can't share when no month is chosen", async () => {
     const user = userEvent.setup();
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-    await user.click(screen.getByText("Batal Pilih Semua"));
-
+    await user.click(month(/^Mar 2024/));
+    await user.click(month(/^Apr 2024/));
     expect(screen.getByText("Pilih minimal satu bulan.")).toBeInTheDocument();
-    expect(screen.getByText("Salin Teks")).toBeDisabled();
-    expect(screen.getByText("Bagikan Teks")).toBeDisabled();
-    expect(screen.getByText("Unduh Gambar")).toBeDisabled();
-    expect(screen.getByText("Bagikan Gambar")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bagikan Gambar" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Cara bagikan lain" })).not.toBeInTheDocument();
   });
 
   it("bagikan teks HANYA menyertakan bulan yang dipilih", async () => {
     const user = userEvent.setup();
     render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-    const [, checkboxApril] = screen.getAllByRole("checkbox");
-    await user.click(checkboxApril);
-
-    await user.click(screen.getByText("Bagikan Teks"));
+    await user.click(month(/^Apr 2024/));
+    await pickMenu("Bagikan teks ke WhatsApp");
     const waUrl = vi.mocked(window.open).mock.calls[0][0];
     expect(decodeURIComponent(waUrl as never)).toContain("Wolfis");
     expect(decodeURIComponent(waUrl as never)).not.toContain("Sifon");
-  });
-
-  it("uncheck lalu check lagi -> kembali ke kondisi semula (toggle)", async () => {
-    const user = userEvent.setup();
-    render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-    const [checkboxMaret] = screen.getAllByRole("checkbox");
-    await user.click(checkboxMaret);
-    expect(screen.queryByText("Wolfis")).not.toBeInTheDocument();
-    await user.click(checkboxMaret);
-    expect(screen.getByText("Wolfis")).toBeInTheDocument();
-  });
-
-  it("klik di luar panel menutup dropdown", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<TagihanShareModal groups={groups as never} onClose={() => {}} />);
-    await user.click(screen.getByText("Semua Bulan"));
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
-
-    await user.click(container.querySelector(".absolute.inset-0") as never);
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

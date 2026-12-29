@@ -1,18 +1,22 @@
-import { Button, Modal, NumberField } from "@deera/shared/components/aurum";
+import { Button, InfoTip, Modal, NumberField } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { warnaName } from "../../../shared/warna";
 import type { ChangedMap, CheckStokSemuaResult, LocKey, OverItem, StokWarnaRow } from "../schema";
 import type { FullStokRow } from "../utils";
-import { blockingOver, buildAllLocChanged, changedToFullRows, LOCS, SIZE_ORDER } from "../utils";
-import ProductPhotoBanner from "./ProductPhotoBanner";
+import {
+  blockingOver,
+  buildAllLocChanged,
+  changedToFullRows,
+  LOCS,
+  SIZE_ORDER,
+  signed,
+} from "../utils";
+import PhotoLink from "./PhotoLink";
 
-const LOC_ABBR: Record<string, string> = {
-  gudang: "GD",
-  cideng: "CD",
-  tegalgubug: "TG",
-  ngorder: "NG",
-};
+const LOC_SHORT: Record<string, string> = { tegalgubug: "Tegal" };
+const grid = "grid grid-cols-[1fr_repeat(4,54px)] gap-1.5 items-center";
 
 export default function AllLocCountSheet({
   product,
@@ -37,7 +41,6 @@ export default function AllLocCountSheet({
   // ketikan sebelumnya. Opname TIDAK PERNAH diblokir simpannya — produksi
   // adalah angka turunan, stok opname adalah kebenaran lapangan.
   const [checkedKey, setCheckedKey] = useState<string | null>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   const sizes = [...new Set(rows.map((r) => r.size))].sort(
     (a, b) => (SIZE_ORDER[a] ?? 99) - (SIZE_ORDER[b] ?? 99),
@@ -91,21 +94,22 @@ export default function AllLocCountSheet({
   return (
     <Modal
       open
+      compact
+      photo={product.image ?? null}
       title={product.kode}
+      subtitle="Semua lokasi"
       onClose={onClose}
       footer={
-        <div className="w-full space-y-2">
+        <div className="w-full space-y-2 font-body text-sm font-semibold">
           {changedCount > 0 && (
-            <p className="text-sm text-aurum-text text-center" data-testid="all-summary">
-              {LOCS.map(
-                (l) => `${l.label} ${(delta[l.key] ?? 0) > 0 ? "+" : ""}${delta[l.key] ?? 0}`,
-              ).join(" · ")}
+            <p className="text-aurum-text text-center" data-testid="all-summary">
+              {LOCS.map((l) => `${l.label} ${signed(delta[l.key] ?? 0)}`).join(" · ")}
             </p>
           )}
           {over.length > 0 && (
             <div
               data-testid="all-over"
-              className="text-xs px-2 py-1.5 border border-aurum-danger/40 bg-aurum-danger/10 text-aurum-danger"
+              className="px-3 py-2 rounded-2xl bg-aurum-danger-soft text-aurum-danger"
             >
               {over.map((o) => (
                 <p key={o.size}>
@@ -116,9 +120,9 @@ export default function AllLocCountSheet({
             </div>
           )}
           {blocked.length > 0 && (
-            <p className="text-xs text-aurum-danger" data-testid="all-blocked">
-              Perhatian: stok + terjual melebihi produksi tercatat — tetap bisa disimpan, cek data
-              produksi/buku potongan.
+            <p className="text-aurum-danger" data-testid="all-blocked">
+              Perhatian: stok + terjual melebihi produksi tercatat. Tetap bisa disimpan, cek data
+              produksi atau buku potongan.
             </p>
           )}
           <div className="flex gap-2">
@@ -126,6 +130,7 @@ export default function AllLocCountSheet({
               Batal
             </Button>
             <Button
+              variant="highlight"
               className="flex-1"
               onClick={save}
               loading={saving}
@@ -137,60 +142,53 @@ export default function AllLocCountSheet({
         </div>
       }
     >
-      <div className="-m-5">
-        <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
-          <b>Semua lokasi</b>
-        </p>
-        <ProductPhotoBanner image={product.image} kode={product.kode} />
-        <div ref={bodyRef} className="divide-y divide-aurum-border">
-          <p className="px-4 py-2 text-xs text-aurum-text-muted">
-            Utk laporan jarak jauh (telepon/WA dari lokasi lain) — bukan hitung fisik langsung 3
-            lokasi sekaligus. Isi angka baru di lokasi yang berubah. Kolom kosong = tidak diubah.
-          </p>
-          {sizes.map((size) => (
-            <section key={size} className="px-4 py-3">
-              <p className="text-xs font-bold tracking-wide text-aurum-text mb-2">{size}</p>
-              <div className="grid grid-cols-[1fr_repeat(4,56px)] gap-1.5 items-center text-[10px] text-aurum-text-muted mb-1">
-                <span />
+      <div className="flex items-center justify-between gap-2">
+        <PhotoLink image={product.image} kode={product.kode} />
+        <span className="inline-flex items-center gap-1 font-body text-sm font-semibold text-aurum-text-muted">
+          Kosong = tidak diubah
+          <InfoTip text="Untuk laporan jarak jauh lewat telepon atau WA dari lokasi lain, bukan hitung fisik langsung. Isi angka baru di lokasi yang berubah saja." />
+        </span>
+      </div>
+      {sizes.map((size) => (
+        <section key={size} className="pb-3">
+          <div
+            className={`${grid} sticky top-0 z-10 min-h-9 bg-aurum-surface font-body text-[13px] font-bold text-aurum-text-muted`}
+          >
+            <h3 className="text-base font-extrabold text-aurum-text">{size}</h3>
+            {LOCS.map((l) => (
+              <span key={l.key} className="text-center">
+                {LOC_SHORT[l.key] ?? l.label}
+              </span>
+            ))}
+          </div>
+          {rows
+            .filter((r) => r.size === size)
+            .map((r) => (
+              <div key={r.id} className={`${grid} py-0.5`}>
+                <span className="font-body text-[15px] font-semibold leading-tight break-words">
+                  {warnaName(r.warna)}
+                </span>
                 {LOCS.map((l) => (
-                  <span key={l.key} className="text-center">
-                    {LOC_ABBR[l.key] ?? l.label}
-                  </span>
+                  <NumberField
+                    kind="integer"
+                    key={l.key}
+                    min={0}
+                    aria-label={`${r.warna}, ${size}, ${l.label}`}
+                    placeholder={String(r[l.key as LocKey] ?? 0)}
+                    value={entries[`${r.id}:${l.key}`] ?? ""}
+                    onChange={(v) => setEntries((p) => ({ ...p, [`${r.id}:${l.key}`]: v }))}
+                    className="w-full h-11 rounded-xl bg-aurum-surface-raised border border-transparent text-center font-body text-base font-bold tabular-nums text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted"
+                  />
                 ))}
               </div>
-              {rows
-                .filter((r) => r.size === size)
-                .map((r) => (
-                  <div
-                    key={r.id}
-                    className="grid grid-cols-[1fr_repeat(4,56px)] gap-1.5 items-center py-1"
-                  >
-                    <span className="text-sm text-aurum-text truncate">
-                      {r.warna === "_" ? "Belum dibagi warna" : r.warna}
-                    </span>
-                    {LOCS.map((l) => (
-                      <NumberField
-                        kind="integer"
-                        key={l.key}
-                        min={0}
-                        aria-label={`${r.warna}, ${size}, ${l.label}`}
-                        placeholder={String(r[l.key as LocKey] ?? 0)}
-                        value={entries[`${r.id}:${l.key}`] ?? ""}
-                        onChange={(v) => setEntries((p) => ({ ...p, [`${r.id}:${l.key}`]: v }))}
-                        className="w-full text-center bg-aurum-bg border border-aurum-border py-1.5 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent placeholder:text-aurum-text-muted/70"
-                      />
-                    ))}
-                  </div>
-                ))}
-            </section>
-          ))}
-          {sizes.length === 0 && (
-            <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
-              Belum ada data stok untuk produk ini.
-            </p>
-          )}
-        </div>
-      </div>
+            ))}
+        </section>
+      ))}
+      {sizes.length === 0 && (
+        <p className="py-6 font-body text-sm text-aurum-text-muted">
+          Belum ada data stok untuk produk ini.
+        </p>
+      )}
     </Modal>
   );
 }

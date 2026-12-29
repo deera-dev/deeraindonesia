@@ -1,6 +1,5 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createTransferMock = vi.fn();
@@ -54,16 +53,22 @@ beforeEach(() => {
   updateTransferMock.mockReset();
 });
 
-// BUG FIX (November 2026, saran admin: "dropdown dari dan ke nya jangan
-// default terisi, defaultnya kosong") — Dari/Ke Lokasi transfer BARU
-// sekarang default kosong, jadi kebanyakan test perlu pilih lokasi dulu
-// secara eksplisit (pilihan PERTAMA, dari kosong, tidak perlu konfirmasi)
-// sebelum bisa berinteraksi dgn daftar stok.
-async function pilihLokasi(from = "gudang", to?: string) {
-  const selects = screen.getAllByRole("combobox");
-  await userEvent.selectOptions(selects[0], from);
-  if (to) await userEvent.selectOptions(screen.getAllByRole("combobox")[1], to);
+// Saran admin: "dropdown dari dan ke nya jangan default terisi": transfer baru
+// mulai tanpa lokasi, jadi kebanyakan test memilih lokasi dulu.
+const chip = (group: "Dari" | "Ke", name: string) =>
+  within(screen.getByRole("group", { name: group })).getByRole("button", { name });
+async function pilihLokasi(from = "Gudang", to?: string) {
+  await userEvent.click(chip("Dari", from));
+  if (to) await userEvent.click(chip("Ke", to));
 }
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const tap = (name: string | RegExp) => userEvent.click(button(name));
+const plus = () => tap("Tambah 1 seri D-01-OSK Midi");
+const card = (kode = "D-01-OSK") =>
+  screen.getByRole("heading", { name: kode, level: 3 }).closest("article") as HTMLElement;
+const openColors = (kode = "D-01-OSK") => tap(`Ubah warna ${kode}`);
+const stepper = (name: string) => screen.getByLabelText(`Jumlah ${name}`);
+const submitButton = () => button(/^(Buat Surat Jalan|Perbarui)$/);
 
 describe("TransferForm", () => {
   it("menampilkan header 'Buat Transfer Stok' untuk mode baru", () => {
@@ -84,47 +89,32 @@ describe("TransferForm", () => {
 
   it("memanggil onClose saat klik backdrop", async () => {
     const onClose = vi.fn();
-    const { container } = render(<TransferForm onClose={onClose} onSaved={vi.fn()} />);
-    await userEvent.click(container.querySelector(".absolute.inset-0") as never);
+    render(<TransferForm onClose={onClose} onSaved={vi.fn()} />);
+    await userEvent.click(screen.getByTestId("backdrop"));
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("memanggil onClose saat klik ✕", async () => {
+  it("memanggil onClose saat klik Tutup", async () => {
     const onClose = vi.fn();
     render(<TransferForm onClose={onClose} onSaved={vi.fn()} />);
-    await userEvent.click(screen.getByText("✕"));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it("memanggil onClose saat klik Batal", async () => {
-    const onClose = vi.fn();
-    render(<TransferForm onClose={onClose} onSaved={vi.fn()} />);
-    await userEvent.click(screen.getByText("Batal"));
+    await userEvent.click(button("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 
   // Stok ngorder (dibawa keliling toko) bisa jadi "dari" maupun "ke" di
-  // Transfer, sama seperti gudang/cideng/tegalgubug — lihat TRANSFER_LOCATIONS
+  // Transfer, sama seperti gudang/cideng/tegalgubug, lihat TRANSFER_LOCATIONS
   // di marketDay.js.
-  it("Ngorder tersedia sbg pilihan Dari & Ke Lokasi, dan bisa dipilih sbg keduanya", async () => {
+  it("Ngorder tersedia sbg pilihan Dari & Ke, dan bisa dipilih sbg asal", async () => {
     stokState.items = [makeStokItem({ ngorder: 2 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    const [fromSelect, toSelect] = screen.getAllByRole("combobox");
-    const fromOptionValues = [...(fromSelect as HTMLSelectElement).options].map((o) => o.value);
-    const toOptionValues = [...(toSelect as HTMLSelectElement).options].map((o) => o.value);
-    expect(fromOptionValues).toEqual(
-      expect.arrayContaining(["gudang", "cideng", "tegalgubug", "ngorder"]),
-    );
-    expect(toOptionValues).toEqual(
-      expect.arrayContaining(["gudang", "cideng", "tegalgubug", "ngorder"]),
-    );
-
-    await userEvent.selectOptions(fromSelect, "ngorder");
-    expect((fromSelect as HTMLInputElement).value).toBe("ngorder");
-    await userEvent.selectOptions(toSelect, "gudang");
-
-    await userEvent.click(await screen.findByText("+"));
-    await userEvent.click(screen.getByText(/Buat Surat Jalan/));
+    for (const group of ["Dari", "Ke"] as const) {
+      for (const name of ["Gudang", "Cideng", "Tegalgubug", "Ngorder"]) {
+        expect(chip(group, name)).toHaveAttribute("aria-pressed", "false");
+      }
+    }
+    await pilihLokasi("Ngorder", "Gudang");
+    await plus();
+    await userEvent.click(submitButton());
     await waitFor(() =>
       expect(createTransferMock).toHaveBeenCalledWith(
         expect.objectContaining({ fromLocation: "ngorder", toLocation: "gudang" }),
@@ -132,86 +122,135 @@ describe("TransferForm", () => {
     );
   });
 
+  it("dua tap cukup untuk rute, lalu pilihannya melipat jadi satu baris", async () => {
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Cideng");
+    expect(screen.queryByRole("group", { name: "Dari" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang⇄Cideng");
+    await tap("Ubah");
+    expect(chip("Dari", "Gudang")).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("menampilkan pesan loading stok", async () => {
     stokState.loading = true;
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
+    await pilihLokasi("Gudang");
     expect(screen.getByText(/memuat stok/i)).toBeInTheDocument();
   });
 
   it("menampilkan pesan stok kosong saat items=[]", async () => {
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
+    await pilihLokasi("Gudang");
     expect(screen.getByText(/tidak ada stok/i)).toBeInTheDocument();
   });
 
   it("menampilkan pesan 'tidak ada hasil' saat search tidak match", async () => {
     stokState.items = [makeStokItem()];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
+    await pilihLokasi("Gudang");
     const searchInput = screen.getByPlaceholderText(/cari kode/i);
     await userEvent.type(searchInput, "XYZNOTFOUND");
     expect(screen.getByText(/tidak ada hasil/i)).toBeInTheDocument();
   });
 
-  it("menampilkan item stok dengan kode, size, warna, dan qty tersedia", async () => {
-    stokState.items = [makeStokItem()];
+  it("baris produk: kode, ukuran, stok, dan cukup berapa seri", async () => {
+    productsState = [{ kode: "D-01-OSK", warna: ["HITAM", "NAVY", "MAROON"] } as never];
+    stokState.items = [
+      makeStokItem({ gudang: 10 }),
+      makeStokItem({ id: "s2", warna: "NAVY", gudang: 4 }),
+    ];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
-    expect(screen.getByText("Midi")).toBeInTheDocument();
-    expect(screen.getByText("HITAM")).toBeInTheDocument();
-    expect(screen.getByText(/10 pcs tersedia/)).toBeInTheDocument();
+    await pilihLokasi("Gudang");
+    expect(card()).toHaveTextContent("Midi 14 pcs");
+    expect(card()).toHaveTextContent("2 dari 3 warna, cukup 4 seri");
   });
 
-  it("stepper +1 menambah qty", async () => {
+  describe("+ 1 seri", () => {
+    beforeEach(async () => {
+      stokState.items = [
+        makeStokItem({ id: "s1", warna: "HITAM", gudang: 5 }),
+        makeStokItem({ id: "s2", warna: "NAVY", gudang: 2 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("Gudang", "Cideng");
+    });
+
+    it("tap pertama jadi 1 seri, lalu bisa ditambah dan dikurangi", async () => {
+      await plus();
+      expect(card()).toHaveTextContent("1 seri2 pcs");
+      await plus();
+      expect(card()).toHaveTextContent("2 seri4 pcs");
+      await tap("Kurangi 1 seri D-01-OSK Midi");
+      expect(card()).toHaveTextContent("1 seri2 pcs");
+      await userEvent.click(submitButton());
+      await waitFor(() => expect(createTransferMock).toHaveBeenCalled());
+      expect(createTransferMock.mock.calls[0][0].items).toEqual([
+        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 1 },
+        { kode: "D-01-OSK", size: "Midi", warna: "NAVY", qty: 1 },
+      ]);
+    });
+
+    it("seri tidak lengkap tidak pernah masuk sendiri: lembar warna dibuka", async () => {
+      await plus();
+      await plus();
+      await tap("Pilih warna yang masih ada D-01-OSK Midi");
+      expect(card()).toHaveTextContent("2 seri4 pcs");
+      const sheet = screen.getByRole("dialog", { name: "D-01-OSK" });
+      expect(within(sheet).getByLabelText("Jumlah HITAM, Midi")).toHaveValue("2");
+    });
+
+    it("pcs di luar seri disebut terpisah", async () => {
+      await plus();
+      await openColors();
+      await userEvent.type(stepper("HITAM, Midi"), "{backspace}4");
+      await tap("Selesai");
+      expect(card()).toHaveTextContent("1 seri+ 3 pcs");
+    });
+  });
+
+  it("jumlah per warna lewat Ubah warna, tidak bisa di bawah 0", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("+"));
-    expect(screen.getByDisplayValue("1")).toBeInTheDocument();
+    await pilihLokasi("Gudang");
+    await openColors();
+    await tap("Tambah HITAM, Midi");
+    expect(stepper("HITAM, Midi")).toHaveValue("1");
+    await tap("Kurangi HITAM, Midi");
+    expect(stepper("HITAM, Midi")).toHaveValue("");
+    expect(button("Kurangi HITAM, Midi")).toBeDisabled();
   });
 
-  it("stepper -1 mengurangi qty (tidak di bawah 0)", async () => {
-    stokState.items = [makeStokItem({ gudang: 10 })];
+  it("Kosongkan menghapus semua jumlah dalam satu kode", async () => {
+    stokState.items = [
+      makeStokItem({ id: "s1", gudang: 5 }),
+      makeStokItem({ id: "s2", size: "Gamis", gudang: 5 }),
+      makeStokItem({ id: "s3", kode: "D-02-OSK", gudang: 5 }),
+    ];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText("−"));
-    const input = screen.getAllByPlaceholderText("0")[0];
-    expect((input as HTMLInputElement).value).toBe("");
-  });
-
-  it("Seri Penuh +1 per item kode", async () => {
-    stokState.items = [makeStokItem({ id: "s1", size: "Midi", gudang: 5 })];
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("Seri Penuh"));
-    expect(screen.getByDisplayValue("1")).toBeInTheDocument();
-  });
-
-  it("Reset menghapus semua qty dalam satu kode", async () => {
-    stokState.items = [makeStokItem({ id: "s1", gudang: 5 })];
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText("Reset"));
-    const input = screen.getAllByPlaceholderText("0")[0];
-    expect((input as HTMLInputElement).value).toBe("");
+    await pilihLokasi("Gudang");
+    await plus();
+    await tap("Tambah 1 seri D-01-OSK Gamis");
+    await tap("Tambah 1 seri D-02-OSK Midi");
+    await openColors();
+    await tap("Kosongkan");
+    await tap("Selesai");
+    expect(button("Tambah 1 seri D-01-OSK Midi")).toHaveTextContent("+ 1 seri");
+    expect(card("D-02-OSK")).toHaveTextContent("1 seri");
   });
 
   it("submit tanpa item: tombol submit disabled saat belum ada item dipilih", () => {
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(screen.getByText("Buat Surat Jalan")).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
   });
 
-  it("submit dari==tujuan: menampilkan error 'tidak boleh sama'", async () => {
+  it("dari==tujuan: peringatan tampil dan tidak bisa disimpan", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "gudang");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText("Buat Surat Jalan"));
+    await pilihLokasi("Gudang", "Gudang");
+    await plus();
     expect(screen.getByText(/tidak boleh sama/i)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+    expect(createTransferMock).not.toHaveBeenCalled();
   });
 
   it("submit berhasil: memanggil createTransfer, onSaved, clearDraft", async () => {
@@ -220,9 +259,9 @@ describe("TransferForm", () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     const onSaved = vi.fn();
     render(<TransferForm onClose={vi.fn()} onSaved={onSaved} />);
-    await pilihLokasi("gudang", "cideng");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText("Buat Surat Jalan"));
+    await pilihLokasi("Gudang", "Cideng");
+    await plus();
+    await userEvent.click(submitButton());
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedTransfer));
     expect(clearDraftMock).toHaveBeenCalled();
   });
@@ -231,9 +270,9 @@ describe("TransferForm", () => {
     createTransferMock.mockRejectedValue(new Error("Jaringan putus"));
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "cideng");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText("Buat Surat Jalan"));
+    await pilihLokasi("Gudang", "Cideng");
+    await plus();
+    await userEvent.click(submitButton());
     await waitFor(() => expect(screen.getByText("Jaringan putus")).toBeInTheDocument());
   });
 
@@ -261,66 +300,122 @@ describe("TransferForm", () => {
     expect(screen.queryByText(/draft tersimpan/i)).not.toBeInTheDocument();
   });
 
-  it("Lokasi lain → toggle custom to-loc input", async () => {
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await userEvent.click(screen.getByText(/lokasi lain/i));
-    expect(screen.getByPlaceholderText(/Cth: Reseller/i)).toBeInTheDocument();
-  });
-
-  it("customToLoc kosong: tombol submit disabled saat teks lokasi belum diisi", async () => {
+  it("Lokasi lain: isi nama tujuan sendiri, stok di sana tidak bertambah", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("+"));
-    await userEvent.click(screen.getByText(/lokasi lain/i));
-    expect(screen.getByText("Buat Surat Jalan")).toBeDisabled();
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await plus();
+    expect(submitButton()).toBeDisabled();
+    await userEvent.type(screen.getByPlaceholderText(/Cth: Reseller/i), "Reseller Bandung");
+    expect(screen.getByText(/stoknya tidak bertambah di sana/)).toBeInTheDocument();
+    await userEvent.click(submitButton());
+    await waitFor(() =>
+      expect(createTransferMock).toHaveBeenCalledWith(
+        expect.objectContaining({ fromLocation: "gudang", toLocation: "Reseller Bandung" }),
+      ),
+    );
   });
 
-  it("RingkasanAccordion toggle buka/tutup", async () => {
+  it("Lokasi lain yang sudah bernama tetap bisa diganti ke tempat di daftar dengan satu tap", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    await userEvent.click(screen.getByText("+"));
-    expect(screen.getByText(/ringkasan transfer/i)).toBeInTheDocument();
-    await userEvent.click(screen.getByText(/ringkasan transfer/i));
-    expect(screen.getAllByText("D-01-OSK").length).toBeGreaterThan(0);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(chip("Ke", "Cideng"));
+    await plus();
+    await userEvent.click(submitButton());
+    await waitFor(() =>
+      expect(createTransferMock).toHaveBeenCalledWith(
+        expect.objectContaining({ fromLocation: "gudang", toLocation: "cideng" }),
+      ),
+    );
   });
 
-  it("fromLoc change (lewat dialog konfirmasi) mereset selected", async () => {
+  it("Dari juga bisa diganti dengan satu tap sesudah mengetik lokasi lain", async () => {
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(chip("Dari", "Tegalgubug"));
+    expect(screen.getByText("Ganti Lokasi Asal?")).toBeInTheDocument();
+  });
+
+  it("rute lokasi lain melipat lewat Selesai, bukan sendiri", async () => {
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    const route = within(screen.getByRole("region", { name: "Rute" }));
+    expect(route.queryByRole("button", { name: "Selesai" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(screen.getByLabelText("Cari barang"));
+    expect(chip("Ke", "Cideng")).toBeInTheDocument();
+    await userEvent.click(route.getByRole("button", { name: "Selesai" }));
+    expect(screen.queryByRole("group", { name: "Ke" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang→Reseller");
+  });
+
+  it("bar bawah menyebut jumlah kode dan pcs, lihat isi membuka daftar pilihan", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    const fromSelect = screen.getAllByRole("combobox")[0];
-    await userEvent.selectOptions(fromSelect, "gudang");
-    await userEvent.click(screen.getByText("+"));
-    expect(screen.getByDisplayValue("1")).toBeInTheDocument();
+    await pilihLokasi("Gudang");
+    await plus();
+    await tap(/1 kode, lihat isi/);
+    const sheet = screen.getByRole("dialog", { name: "Isi transfer" });
+    expect(sheet).toHaveTextContent("D-01-OSKMidi: Hitam 11 pcs");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Ubah D-01-OSK" }));
+    expect(screen.getByRole("dialog", { name: "D-01-OSK" })).toBeInTheDocument();
+  });
 
-    await userEvent.selectOptions(fromSelect, "cideng");
+  it("catatan ikut tersimpan", async () => {
+    stokState.items = [makeStokItem({ gudang: 10 })];
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Cideng");
+    await tap("+ Catatan");
+    await userEvent.type(screen.getByLabelText("Catatan"), "Titip Wulan");
+    await plus();
+    await userEvent.click(submitButton());
+    await waitFor(() =>
+      expect(createTransferMock).toHaveBeenCalledWith({
+        fromLocation: "gudang",
+        toLocation: "cideng",
+        notes: "Titip Wulan",
+        items: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 1 }],
+      }),
+    );
+  });
+
+  it("ganti Dari yang sudah terisi: ditanya dulu, lalu pilihan direset", async () => {
+    stokState.items = [makeStokItem({ gudang: 10 })];
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang");
+    await plus();
+    expect(card()).toHaveTextContent("1 seri1 pcs");
+
+    await userEvent.click(chip("Dari", "Cideng"));
     expect(screen.getByText(/Ganti Lokasi Asal/i)).toBeInTheDocument();
     await userEvent.click(screen.getByText("Ya, Ganti"));
 
-    expect(screen.queryByDisplayValue("1")).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent("1 pcs");
+    expect(chip("Dari", "Cideng")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("ganti Dari Lokasi yang sudah terisi dibatalkan → selected TIDAK direset", async () => {
+  it("ganti Dari dibatalkan → pilihan TIDAK direset", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    const fromSelect = screen.getAllByRole("combobox")[0];
-    await userEvent.selectOptions(fromSelect, "gudang");
-    await userEvent.click(screen.getByText("+"));
-
-    await userEvent.selectOptions(fromSelect, "cideng");
-    expect(screen.getByText(/Ganti Lokasi Asal/i)).toBeInTheDocument();
-    await userEvent.click(screen.getAllByText("Batal").at(-1)!);
-
-    expect(screen.getByDisplayValue("1")).toBeInTheDocument();
-    expect(fromSelect).toHaveValue("gudang");
+    await pilihLokasi("Gudang");
+    await plus();
+    await userEvent.click(chip("Dari", "Cideng"));
+    await tap("Batal");
+    expect(card()).toHaveTextContent("1 seri1 pcs");
+    expect(chip("Dari", "Gudang")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("warningnya muncul saat from==to (preset)", async () => {
-    stokState.items = [makeStokItem({ gudang: 10 })];
+  it("ganti Ke yang sudah terisi juga ditanya dulu", async () => {
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "gudang");
-    expect(screen.getByText(/tidak boleh sama/i)).toBeInTheDocument();
+    await pilihLokasi("Gudang", "Cideng");
+    await tap("Ubah");
+    await userEvent.click(chip("Ke", "Tegalgubug"));
+    expect(screen.getByText(/Ganti Lokasi Tujuan/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Ya, Ganti"));
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang⇄Tegalgubug");
   });
 
   it("mengurutkan kode sesuai urutan produk resmi (dari useProducts), bukan alfabet (permintaan Denny 2026-08)", async () => {
@@ -333,8 +428,8 @@ describe("TransferForm", () => {
       makeStokItem({ id: "s2", kode: "D-009-LDN", size: "Midi Jumbo", warna: "COKLAT" }),
     ];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    const kodeHeaders = screen.getAllByText(/^D-(009-LDN|01-DNM)$/);
+    await pilihLokasi("Gudang");
+    const kodeHeaders = screen.getAllByRole("heading", { name: /^D-(009-LDN|01-DNM)$/ });
     expect(kodeHeaders.map((el) => el.textContent)).toEqual(["D-009-LDN", "D-01-DNM"]);
   });
 
@@ -345,67 +440,58 @@ describe("TransferForm", () => {
       makeStokItem({ id: "s2", kode: "D-01-DNM", size: "Midi", warna: "HITAM" }),
     ];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang");
-    const kodeHeaders = screen.getAllByText(/^D-(99-ZZZ|01-DNM)$/);
+    await pilihLokasi("Gudang");
+    const kodeHeaders = screen.getAllByRole("heading", { name: /^D-(99-ZZZ|01-DNM)$/ });
     expect(kodeHeaders.map((el) => el.textContent)).toEqual(["D-01-DNM", "D-99-ZZZ"]);
   });
 
-  it("tombol swap menukar Dari Lokasi <-> Ke Lokasi (preset)", async () => {
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "cideng");
-    const selects = screen.getAllByRole("combobox");
-    expect(selects[0]).toHaveValue("gudang");
-    expect(selects[1]).toHaveValue("cideng");
-
-    await userEvent.click(screen.getByRole("button", { name: /tukar lokasi/i }));
-
-    expect(selects[0]).toHaveValue("cideng");
-    expect(selects[1]).toHaveValue("gudang");
-  });
-
-  it("tombol swap mereset pilihan barang (fromLoc berubah -> stokItems scope beda)", async () => {
+  it("tombol tukar membalik Dari dan Ke, dan mereset pilihan barang", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "cideng");
-    await userEvent.click(screen.getByText("+"));
-    expect(screen.getByDisplayValue("1")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: /tukar lokasi/i }));
-
-    expect(screen.queryByDisplayValue("1")).not.toBeInTheDocument();
+    await pilihLokasi("Gudang", "Cideng");
+    await plus();
+    expect(card()).toHaveTextContent("1 seri1 pcs");
+    await tap(/tukar lokasi/i);
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Cideng⇄Gudang");
+    expect(card()).not.toHaveTextContent("1 pcs");
+    expect(submitButton()).toBeDisabled();
   });
 
-  it("tombol swap disabled saat belum pilih lokasi (preset)", () => {
+  it("tidak ada tombol tukar sebelum rute lengkap atau saat Ke lokasi lain", async () => {
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /tukar lokasi/i })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /tukar lokasi/i })).toBeNull();
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await userEvent.type(screen.getByPlaceholderText(/Cth: Reseller/i), "Reseller{Enter}");
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang→Reseller");
+    expect(screen.queryByRole("button", { name: /tukar lokasi/i })).toBeNull();
   });
 
-  it("tombol swap disabled saat Ke Lokasi custom (tidak ada swap simetris)", async () => {
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "cideng");
-    await userEvent.click(screen.getByText(/lokasi lain/i));
-    expect(screen.getByRole("button", { name: /tukar lokasi/i })).toBeDisabled();
-  });
-
-  it("klik swap saat custom aktif tidak mengubah apa pun (no-op)", async () => {
-    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-    await pilihLokasi("gudang", "cideng");
-    await userEvent.click(screen.getByText(/lokasi lain/i));
-    const swapBtn = screen.getByRole("button", { name: /tukar lokasi/i });
-    await userEvent.click(swapBtn);
-    const selects = screen.getAllByRole("combobox");
-    expect(selects[0]).toHaveValue("gudang");
-  });
-
-  it("mode edit: mengisi initialData ke form (from/to/notes)", () => {
+  it("mode edit: rute, jumlah, dan catatan terisi dari data lama", () => {
     const init = {
       from_location: "cideng",
       to_location: "tegalgubug",
+      notes: "Titipan",
       items: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 3 }],
     };
+    stokState.items = [makeStokItem()];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
-    const selects = screen.getAllByRole("combobox");
-    expect(selects[0]).toHaveValue("cideng");
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Cideng⇄Tegalgubug");
+    expect(screen.getByLabelText("Catatan")).toHaveValue("Titipan");
+    expect(card()).toHaveTextContent("3 seri3 pcs");
+  });
+
+  it("mode edit: barang yang stoknya sudah kosong disebut, bukan hilang diam-diam", () => {
+    const init = {
+      from_location: "gudang",
+      to_location: "cideng",
+      items: [
+        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 3 },
+        { kode: "D-09-OSK", size: "Midi", warna: "HITAM", qty: 2 },
+      ],
+    };
+    stokState.items = [makeStokItem()];
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
+    expect(screen.getByText("1 warna tidak ikut, stoknya sudah kosong di Gudang.")).toBeVisible();
   });
 
   // BUG FIX (November 2026) — laporan admin: "Edit Transfer" malah bikin
@@ -434,7 +520,7 @@ describe("TransferForm", () => {
       const onSaved = vi.fn();
       render(<TransferForm onClose={vi.fn()} onSaved={onSaved} initialData={init as never} />);
 
-      await userEvent.click(screen.getByText("Perbarui"));
+      await userEvent.click(submitButton());
 
       await waitFor(() =>
         expect(updateTransferMock).toHaveBeenCalledWith(
@@ -458,7 +544,7 @@ describe("TransferForm", () => {
         <TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={makeEditInit() as never} />,
       );
 
-      await userEvent.click(screen.getByText("Perbarui"));
+      await userEvent.click(submitButton());
 
       await waitFor(() => expect(updateTransferMock).toHaveBeenCalled());
       expect(clearDraftMock).not.toHaveBeenCalled();
@@ -472,7 +558,7 @@ describe("TransferForm", () => {
         <TransferForm onClose={vi.fn()} onSaved={onSaved} initialData={makeEditInit() as never} />,
       );
 
-      await userEvent.click(screen.getByText("Perbarui"));
+      await userEvent.click(submitButton());
 
       await waitFor(() =>
         expect(screen.getByText("Hanya transfer pending yang bisa diedit.")).toBeInTheDocument(),
@@ -506,9 +592,7 @@ describe("TransferForm", () => {
       render(
         <TransferForm onClose={vi.fn()} onSaved={vi.fn()} duplicateData={makeDuplicateData()} />,
       );
-      const selects = screen.getAllByRole("combobox");
-      expect(selects[0]).toHaveValue("cideng");
-      expect(selects[1]).toHaveValue("gudang");
+      expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Cideng⇄Gudang");
       expect(screen.getByDisplayValue(/Salin & balik dari SJ-20260101-ABC/)).toBeInTheDocument();
     });
 
@@ -525,7 +609,7 @@ describe("TransferForm", () => {
           })}
         />,
       );
-      await waitFor(() => expect(screen.getByDisplayValue("4")).toBeInTheDocument());
+      await waitFor(() => expect(card()).toHaveTextContent("4 seri4 pcs"));
     });
 
     it("qty tidak berubah kalau stok riil >= qty asli (di-cap ke qty asli, bukan stok penuh)", async () => {
@@ -541,7 +625,7 @@ describe("TransferForm", () => {
           })}
         />,
       );
-      await waitFor(() => expect(screen.getByDisplayValue("5")).toBeInTheDocument());
+      await waitFor(() => expect(card()).toHaveTextContent("5 seri5 pcs"));
     });
 
     it("item dgn stok riil 0 di-drop dan dihitung sbg info 'tidak disertakan'", async () => {
@@ -574,8 +658,8 @@ describe("TransferForm", () => {
           })}
         />,
       );
-      await waitFor(() => expect(screen.getByDisplayValue("5")).toBeInTheDocument());
-      await userEvent.click(screen.getByText("Buat Surat Jalan"));
+      await waitFor(() => expect(card()).toHaveTextContent("5 seri5 pcs"));
+      await userEvent.click(submitButton());
       await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedTransfer));
       expect(createTransferMock).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -607,75 +691,49 @@ describe("TransferForm", () => {
   // (Total)" BISA DICAMPUR dalam satu transfer — bukan mode eksklusif —
   // karena RPC approve_transfer memproses item satu per satu secara
   // berurutan terhadap stok yang live.
-  describe("tab Tanpa Warna (Total)", () => {
-    it("tab Per Warna / Tanpa Warna selalu tampil, termasuk saat edit", () => {
-      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      expect(screen.getByText("Per Warna")).toBeInTheDocument();
-      expect(screen.getByText(/Tanpa Warna \(Total\)/)).toBeInTheDocument();
+  describe("Tanpa pilih warna", () => {
+    const DUA_WARNA = [
+      makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
+      makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+    ];
+    const ADA = (n: number) => new RegExp(`ada ${n}, gabungan semua warna`);
 
-      const init = {
-        from_location: "gudang",
-        to_location: "cideng",
-        items: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 3 }],
-      };
-      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
-      expect(screen.getAllByText("Per Warna").length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/Tanpa Warna \(Total\)/).length).toBeGreaterThan(0);
+    it("ada di lembar warna, dengan total stok semua warna", async () => {
+      stokState.items = DUA_WARNA;
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("Gudang");
+      await openColors();
+      expect(screen.getByText("Hitam")).toBeInTheDocument();
+      expect(screen.getByText("Merah")).toBeInTheDocument();
+      expect(screen.getByText(ADA(17))).toBeInTheDocument();
     });
 
-    it("klik Tanpa Warna menggabungkan semua warna kode+size jadi satu baris dgn total stok", async () => {
-      stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
-      ];
+    it("tidak ada untuk kode+size yang cuma 1 warna", async () => {
+      stokState.items = [makeStokItem({ gudang: 10 })];
       render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      await pilihLokasi("gudang");
-      expect(screen.getByText("HITAM")).toBeInTheDocument();
-      expect(screen.getByText("MERAH")).toBeInTheDocument();
-
-      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
-
-      expect(screen.queryByText("HITAM")).not.toBeInTheDocument();
-      expect(screen.queryByText("MERAH")).not.toBeInTheDocument();
-      expect(screen.getByText(/17 pcs tersedia \(gabungan semua warna\)/)).toBeInTheDocument();
+      await pilihLokasi("Gudang");
+      await openColors();
+      expect(screen.queryByText("Tanpa pilih warna")).not.toBeInTheDocument();
     });
 
-    it("kode+size dgn cuma 1 warna disembunyikan dari tab Tanpa Warna", async () => {
-      stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-      ];
+    it("jumlah dibatasi total gabungan semua warna", async () => {
+      stokState.items = DUA_WARNA;
       render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      await pilihLokasi("gudang");
-      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
-      expect(screen.getByText(/cuma 1 warna/i)).toBeInTheDocument();
+      await pilihLokasi("Gudang");
+      await openColors();
+      await userEvent.type(stepper("Tanpa pilih warna, Midi"), "99");
+      expect(stepper("Tanpa pilih warna, Midi")).toHaveValue("17");
     });
 
-    it("qty di tab Tanpa Warna di-cap ke total gabungan semua warna", async () => {
-      stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
-      ];
+    it("dikirim sebagai item warna '_' dgn flag aggregate:true", async () => {
+      createTransferMock.mockResolvedValue({ transfer_no: "SJ-TOTAL-001", id: "t200", items: [] });
+      stokState.items = DUA_WARNA;
       render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      await pilihLokasi("gudang");
-      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
-
-      const input = screen.getByPlaceholderText("0");
-      await userEvent.type(input, "99");
-      expect((input as HTMLInputElement).value).toBe("17");
-    });
-
-    it("submit tab Tanpa Warna mengirim item warna '_' dgn flag aggregate:true", async () => {
-      const savedTransfer = { transfer_no: "SJ-TOTAL-001", id: "t200", items: [] };
-      createTransferMock.mockResolvedValue(savedTransfer);
-      stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
-      ];
-      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      await pilihLokasi("gudang", "cideng");
-      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
-      await userEvent.click(screen.getByText("+"));
-      await userEvent.click(screen.getByText("Buat Surat Jalan"));
+      await pilihLokasi("Gudang", "Cideng");
+      await openColors();
+      await tap("Tambah Tanpa pilih warna, Midi");
+      await tap("Selesai");
+      await userEvent.click(submitButton());
 
       await waitFor(() =>
         expect(createTransferMock).toHaveBeenCalledWith(
@@ -686,58 +744,82 @@ describe("TransferForm", () => {
       );
     });
 
-    it("mode edit dgn item aggregate: qty terisi di tab Tanpa Warna", async () => {
+    it("mode edit dgn item aggregate: jumlahnya terisi", async () => {
       const init = {
         from_location: "gudang",
         to_location: "cideng",
         items: [{ kode: "D-01-OSK", size: "Midi", warna: "_", qty: 5, aggregate: true }],
       };
-      stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
-      ];
+      stokState.items = DUA_WARNA;
       render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
-      await userEvent.click(screen.getAllByText(/Tanpa Warna \(Total\)/)[0]);
-      expect(await screen.findByDisplayValue("5")).toBeInTheDocument();
+      expect(card()).toHaveTextContent("5 pcs");
+      await openColors();
+      expect(stepper("Tanpa pilih warna, Midi")).toHaveValue("5");
     });
 
     // Permintaan user: "bisa ga campuran sekarang ada yang pake warna ada
-    // yang pakai total?" — jawabannya ya, keduanya boleh dipilih sekaligus
-    // dalam transfer yang sama.
-    it("campur: pilih qty di tab Per Warna DAN tab Tanpa Warna, keduanya terkirim dalam satu transfer", async () => {
-      const savedTransfer = { transfer_no: "SJ-MIX-001", id: "t300", items: [] };
-      createTransferMock.mockResolvedValue(savedTransfer);
+    // yang pakai total?", ya, keduanya boleh dalam transfer yang sama.
+    it("campur: per warna DAN tanpa pilih warna, keduanya terkirim dalam satu transfer", async () => {
+      createTransferMock.mockResolvedValue({ transfer_no: "SJ-MIX-001", id: "t300", items: [] });
+      stokState.items = DUA_WARNA;
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("Gudang", "Cideng");
+      await openColors();
+      await tap("Tambah HITAM, Midi");
+      await tap("Tambah HITAM, Midi");
+      // Sisa yang BELUM dipilih per warna (17 - 2 = 15) jadi batas.
+      expect(screen.getByText(ADA(15))).toBeInTheDocument();
+      await userEvent.type(stepper("Tanpa pilih warna, Midi"), "4");
+      await tap("Selesai");
+      await userEvent.click(submitButton());
+
+      await waitFor(() => expect(createTransferMock).toHaveBeenCalled());
+      expect(createTransferMock.mock.calls[0][0].items).toEqual([
+        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 },
+        { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 4, aggregate: true },
+      ]);
+    });
+
+    it("yang sudah dipilih tanpa warna mengurangi jatah seri dan warna", async () => {
       stokState.items = [
-        makeStokItem({ id: "s1", kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 }),
-        makeStokItem({ id: "s2", kode: "D-01-OSK", size: "Midi", warna: "MERAH", gudang: 7 }),
+        makeStokItem({ id: "s1", warna: "HITAM", gudang: 5 }),
+        makeStokItem({ id: "s2", warna: "MERAH", gudang: 5 }),
       ];
       render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
-      await pilihLokasi("gudang", "cideng");
+      await pilihLokasi("Gudang", "Cideng");
+      await openColors();
+      await userEvent.type(stepper("Tanpa pilih warna, Midi"), "10");
+      await userEvent.type(stepper("HITAM, Midi"), "2");
+      expect(stepper("HITAM, Midi")).toHaveValue("");
+      expect(screen.getAllByText(/ada 5, tinggal bisa 0/)).toHaveLength(2);
+      await tap("Selesai");
+      expect(card()).toHaveTextContent("10 pcs");
+      expect(button("Pilih warna yang masih ada D-01-OSK Midi")).toBeDisabled();
+      expect(submitButton()).toBeEnabled();
+    });
 
-      // Tab Per Warna: pilih 2 HITAM.
-      const hitamRow = screen.getByText("HITAM").closest("div.flex-1")!.parentElement;
-      await userEvent.click(within(hitamRow as never).getByText("+"));
-      await userEvent.click(within(hitamRow as never).getByText("+"));
-
-      // Tab Tanpa Warna: sisa yang BELUM dipilih per-warna (17 - 2 = 15) jadi batas, pilih 4.
-      await userEvent.click(screen.getByText(/Tanpa Warna \(Total\)/));
-      expect(screen.getByText(/15 pcs tersedia/)).toBeInTheDocument();
-      const totalInput = screen.getByPlaceholderText("0");
-      await userEvent.type(totalInput, "4");
-
-      await userEvent.click(screen.getByText("Buat Surat Jalan"));
-
-      await waitFor(() =>
-        expect(createTransferMock).toHaveBeenCalledWith(
-          expect.objectContaining({
-            items: expect.arrayContaining([
-              { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 },
-              { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 4, aggregate: true },
-            ]),
-          }),
-        ),
+    it("jumlah lama yang melebihi stok tidak bisa disimpan, alasannya tertulis", async () => {
+      const init = {
+        from_location: "gudang",
+        to_location: "cideng",
+        items: [
+          { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 5 },
+          { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 7, aggregate: true },
+        ],
+      };
+      stokState.items = [
+        makeStokItem({ id: "s1", warna: "HITAM", gudang: 5 }),
+        makeStokItem({ id: "s2", warna: "MERAH", gudang: 5 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "D-01-OSK Midi dipilih 12 pcs, stok di Gudang cuma 10. Kurangi dulu.",
       );
-      expect(createTransferMock.mock.calls[0][0].items).toHaveLength(2);
+      expect(submitButton()).toBeDisabled();
+      await openColors();
+      await tap("Kurangi Tanpa pilih warna, Midi");
+      expect(stepper("Tanpa pilih warna, Midi")).toHaveValue("5");
+      expect(screen.queryByRole("alert")).toBeNull();
     });
   });
 });

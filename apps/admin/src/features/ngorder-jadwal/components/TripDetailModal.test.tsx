@@ -3,12 +3,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: toastMock }));
-vi.mock("./TripTokoSection", () => ({ default: () => null }));
-vi.mock("./TripSampelSection", () => ({ default: () => null }));
-vi.mock("./TripBiayaSection", () => ({ default: () => null }));
+vi.mock("./TripTokoSection", () => ({ default: () => <div>IsiToko</div> }));
+vi.mock("./TripSampelSection", () => ({ default: () => <div>IsiSampel</div> }));
+vi.mock("./TripBiayaSection", () => ({
+  default: () => (
+    <div>
+      IsiBiaya
+      <input aria-label="Jumlah" />
+    </div>
+  ),
+}));
 
 const deleteMock = vi.fn();
 const createMock = vi.fn();
+const updateMock = vi.fn();
 const TRIP = {
   id: "t1",
   nama: "Ngorder Pantura",
@@ -29,7 +37,7 @@ vi.mock("../hooks", async () => {
     ...utils,
     useTripsQuery: () => ({ data: [TRIP] }),
     useTripOpensQuery: () => ({ data: [] }),
-    useUpdateTripMutation: () => ({ mutateAsync: vi.fn() }),
+    useUpdateTripMutation: () => ({ mutateAsync: updateMock }),
     useCreateTripMutation: () => ({ mutateAsync: createMock, isPending: false }),
     useDeleteTripMutation: () => ({ mutateAsync: deleteMock, isPending: false }),
     useUpdateTokoMutation: () => ({ mutateAsync: vi.fn() }),
@@ -47,22 +55,29 @@ function renderModal(props = {}) {
 
 beforeEach(() => vi.clearAllMocks());
 
+function pickMenu(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Menu jadwal" }));
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("TripDetailModal", () => {
-  it("tombol aksi bertulisan: Ubah, Bagikan ke WA, Salin Jadwal, Hapus", () => {
+  it("menu jadwal: Ubah, Bagikan ke WA, Salin Jadwal, Hapus", () => {
     const p = renderModal();
-    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    pickMenu("Ubah");
     expect(p.onEdit).toHaveBeenCalledWith(TRIP);
-    expect(screen.getByRole("link", { name: "Bagikan ke WA" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("wa.me"),
-    );
-    expect(screen.getByRole("button", { name: "Salin Jadwal" })).toBeInTheDocument();
+    const openMock = vi.fn();
+    vi.stubGlobal("open", openMock);
+    pickMenu("Bagikan ke WA");
+    expect(openMock.mock.calls[0][0]).toMatch(/^https:\/\/wa\.me\/\?text=.*Ngorder%20Pantura/);
+    fireEvent.click(screen.getByRole("button", { name: "Menu jadwal" }));
+    expect(screen.getByRole("menuitem", { name: "Salin Jadwal" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Hapus" })).toBeInTheDocument();
   });
 
   it("hapus memakai dialog konfirmasi Aurum lalu menutup modal", async () => {
     deleteMock.mockResolvedValue(undefined);
     const p = renderModal();
-    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    pickMenu("Hapus");
     const dialog = screen.getByRole("dialog", { name: "Hapus jadwal ini?" });
     expect(dialog).toHaveTextContent("Ngorder Pantura");
     fireEvent.click(within(dialog).getByRole("button", { name: "Hapus Jadwal" }));
@@ -74,7 +89,7 @@ describe("TripDetailModal", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     createMock.mockRejectedValue(new Error("duplicate key value violates unique constraint"));
     renderModal();
-    fireEvent.click(screen.getByRole("button", { name: "Salin Jadwal" }));
+    pickMenu("Salin Jadwal");
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
         "Gagal menyalin jadwal. Data yang sama sudah ada.",
@@ -87,5 +102,37 @@ describe("TripDetailModal", () => {
     expect(screen.getByRole("dialog", { name: "Ngorder Pantura" })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Tutup" })[0]);
     expect(p.onClose).toHaveBeenCalled();
+  });
+
+  it("dibuka di Toko, bagian lain lewat tab tanpa menggulir", () => {
+    renderModal();
+    expect(screen.getByRole("tab", { name: "Toko 0/0" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("IsiToko")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Biaya" }));
+    expect(screen.getByText("IsiBiaya")).toBeInTheDocument();
+    expect(screen.queryByText("IsiToko")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Sampel" }));
+    expect(screen.getByText("IsiSampel")).toBeInTheDocument();
+  });
+
+  it("biaya yang baru diketik separuh masih ada sesudah pindah tab", () => {
+    renderModal({ initialTab: "biaya" });
+    fireEvent.change(screen.getByLabelText("Jumlah"), { target: { value: "75000" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Toko 0/0" }));
+    expect(screen.getByText(/IsiBiaya/)).not.toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Biaya" }));
+    expect(screen.getByLabelText("Jumlah")).toBeVisible();
+    expect(screen.getByLabelText("Jumlah")).toHaveValue("75000");
+  });
+
+  it("status jadwal diganti lewat pilihan di tab Info", async () => {
+    updateMock.mockResolvedValue({});
+    renderModal({ initialTab: "info" });
+    fireEvent.click(screen.getByRole("button", { name: "Rencana" }));
+    expect(updateMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Berjalan" }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith({ id: "t1", patch: { status: "berjalan" } }),
+    );
   });
 });

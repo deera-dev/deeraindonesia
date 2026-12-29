@@ -1,41 +1,30 @@
-import { NumberField } from "@deera/shared/components/aurum";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import {
+  Button,
+  ChipSelect,
+  ChoiceChips,
+  Fold,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberField,
+} from "@deera/shared/components/aurum";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
-import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
+import { warnaName } from "../../../shared/warna";
+import {
+  FOTO_OPTIONS,
+  LOKASI_OPTIONS,
+  type Option,
+  PASAR_OPTIONS,
+  SORT_OPTIONS,
+  STATUS_OPTIONS,
+  STOK_OPTIONS,
+} from "../filterOptions";
 import type { ProductFilter } from "../store";
 
-const STOK_STATUS_OPTIONS = [
-  { value: "semua", label: "Semua" },
-  { value: "ada", label: "Ada Stok" },
-  { value: "habis", label: "Habis" },
+const SIZE_OPTIONS: Option[] = [
+  { value: "", label: "Semua" },
+  ...SIZE_PRESETS.map((p: { size: string }) => ({ value: p.size, label: p.size })),
 ];
-
-const STATUS_PRODUK_OPTIONS = [
-  { value: "aktif", label: "Aktif (sembunyikan sold out)" },
-  { value: "nonaktif", label: "Sold Out Permanen Saja" },
-  { value: "semua", label: "Semua (termasuk sold out)" },
-];
-
-const BELUM_KE_PASAR_OPTIONS = [
-  { value: "semua", label: "Semua" },
-  { value: "cideng", label: "Belum Pernah ke Cideng" },
-  { value: "tegalgubug", label: "Belum Pernah ke Tegalgubug" },
-];
-
-const SORT_OPTIONS = [
-  { value: "terbaru", label: "Tanggal: Terbaru" },
-  { value: "terlama", label: "Tanggal: Terlama" },
-  { value: "terlaris", label: "Terlaris (Banyak → Sedikit)" },
-  { value: "paling-sedikit", label: "Terlaris (Sedikit → Banyak)" },
-  { value: "kode-az", label: "Kode (A-Z)" },
-  { value: "kode-za", label: "Kode (Z-A)" },
-];
-
-const labelCls = "block mb-2 font-body text-xs text-aurum-text-muted";
-const selectCls =
-  "w-full px-4 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer";
-const numberCls =
-  "w-full px-3 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition";
 
 export interface ProductFilterModalProps {
   draft: ProductFilter;
@@ -56,198 +45,90 @@ export default function ProductFilterModal({
   onReset,
   onClose,
 }: ProductFilterModalProps) {
-  useBackButtonClose(true, onClose);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-body text-sm text-aurum-text">Filter Produk</h2>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-5">
-          <div>
-            <label className={labelCls}>Ukuran</label>
-            <select
-              value={draft.size}
-              onChange={(e) => onChange({ size: e.target.value })}
-              className={selectCls}
-            >
-              <option value="">Semua Ukuran</option>
-              {SIZE_PRESETS.map((preset: { size: string }) => (
-                <option key={preset.size} value={preset.size}>
-                  {preset.size}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {allWarna.length > 0 && (
-            <div>
-              <label className={labelCls}>Warna</label>
-              <select
-                value={draft.warna}
-                onChange={(e) => onChange({ warna: e.target.value })}
-                className={selectCls}
-              >
-                <option value="">Semua Warna</option>
-                {allWarna.map((warna) => (
-                  <option key={warna} value={warna}>
-                    {warna}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="filter-status-produk" className={labelCls}>
-              Status Produk
-            </label>
-            <select
-              id="filter-status-produk"
-              value={draft.statusProduk}
-              onChange={(e) => onChange({ statusProduk: e.target.value })}
-              className={selectCls}
-            >
-              {STATUS_PRODUK_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>Status Stok</label>
-            <select
-              value={draft.stokStatus}
-              onChange={(e) => onChange({ stokStatus: e.target.value })}
-              className={selectCls}
-            >
-              {STOK_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>Lokasi Stok</label>
-            <select
-              value={draft.lokasi}
-              onChange={(e) => onChange({ lokasi: e.target.value })}
-              className={selectCls}
-            >
-              <option value="semua">Semua Lokasi</option>
-              {LOCATIONS.map((loc: string) => (
-                <option key={loc} value={loc}>
-                  Ada di {(LOCATION_LABELS as Record<string, string>)[loc] ?? loc}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="filter-belum-ke-pasar" className={labelCls}>
-              Belum Pernah Ke Pasar
-            </label>
-            <select
-              id="filter-belum-ke-pasar"
-              value={draft.belumKePasar}
-              onChange={(e) => onChange({ belumKePasar: e.target.value })}
-              className={selectCls}
-            >
-              {BELUM_KE_PASAR_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className={labelCls}>Rentang Harga Jual</label>
-            <div className="flex items-center gap-2">
-              <NumberField
-                kind="money"
-                placeholder="Min"
-                value={draft.hargaMin}
-                onChange={(v) => onChange({ hargaMin: v })}
-                className={numberCls}
-              />
-              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <NumberField
-                kind="money"
-                placeholder="Max"
-                value={draft.hargaMax}
-                onChange={(v) => onChange({ hargaMax: v })}
-                className={numberCls}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Rentang HPP</label>
-            <div className="flex items-center gap-2">
-              <NumberField
-                kind="money"
-                placeholder="Min"
-                value={draft.hppMin}
-                onChange={(v) => onChange({ hppMin: v })}
-                className={numberCls}
-              />
-              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <NumberField
-                kind="money"
-                placeholder="Max"
-                value={draft.hppMax}
-                onChange={(v) => onChange({ hppMax: v })}
-                className={numberCls}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Urutkan</label>
-            <select
-              value={draft.sort}
-              onChange={(e) => onChange({ sort: e.target.value })}
-              className={selectCls}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-          <button
-            onClick={onReset}
-            className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
-          >
-            Reset
-          </button>
-          <button
-            onClick={onApply}
-            className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-          >
-            Terapkan ({previewCount})
-          </button>
-        </div>
+  const choice = (label: string, key: keyof ProductFilter, options: Option[]) => (
+    <ChoiceChips
+      label={label}
+      options={options}
+      value={[draft[key]]}
+      onToggle={(v) => onChange({ [key]: v })}
+    />
+  );
+  const range = (label: string, min: "hargaMin" | "hppMin", max: "hargaMax" | "hppMax") => (
+    <div role="group" aria-label={label}>
+      <span aria-hidden="true" className={fieldLabelClass}>
+        {label}
+      </span>
+      <div className="grid grid-cols-2 gap-2">
+        <NumberField
+          kind="money"
+          aria-label={`${label} paling rendah`}
+          placeholder="Dari"
+          value={draft[min]}
+          onChange={(v) => onChange({ [min]: v })}
+          className={fieldInputClass}
+        />
+        <NumberField
+          kind="money"
+          aria-label={`${label} paling tinggi`}
+          placeholder="Sampai"
+          value={draft[max]}
+          onChange={(v) => onChange({ [max]: v })}
+          className={fieldInputClass}
+        />
       </div>
     </div>
+  );
+  const hasRange = !!(draft.hargaMin || draft.hargaMax || draft.hppMin || draft.hppMax);
+
+  return (
+    <Modal
+      open
+      compact
+      closeOnBack
+      title="Filter Produk"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onReset}>
+            Reset
+          </Button>
+          <Button className="flex-1" onClick={onApply}>
+            Lihat {previewCount} produk
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {choice("Urutkan", "sort", SORT_OPTIONS)}
+        {choice("Ukuran", "size", SIZE_OPTIONS)}
+        {allWarna.length > 0 && (
+          <div>
+            <span aria-hidden="true" className={fieldLabelClass}>
+              Warna
+            </span>
+            <ChipSelect
+              label="Warna"
+              value={draft.warna}
+              onChange={(warna) => onChange({ warna })}
+              items={[
+                { value: "", label: "Semua" },
+                ...allWarna.map((w) => ({ value: w, label: warnaName(w) })),
+              ]}
+            />
+          </div>
+        )}
+        {choice("Ada stok di", "lokasi", LOKASI_OPTIONS)}
+        {choice("Status stok", "stokStatus", STOK_OPTIONS)}
+        {choice("Belum pernah ke pasar", "belumKePasar", PASAR_OPTIONS)}
+        {choice("Status produk", "statusProduk", STATUS_OPTIONS)}
+        {choice("Foto", "foto", FOTO_OPTIONS)}
+        <Fold title="Harga dan HPP" defaultOpen={hasRange}>
+          <div className="space-y-4">
+            {range("Harga jual", "hargaMin", "hargaMax")}
+            {range("HPP", "hppMin", "hppMax")}
+          </div>
+        </Fold>
+      </div>
+    </Modal>
   );
 }

@@ -7,6 +7,10 @@ const rows = [
   { id: "b", kode: "K", size: "Midi", warna: "MERAH", gudang: 1, cideng: 0, tegalgubug: 0 },
   { id: "p", kode: "K", size: "Midi", warna: "_", gudang: 6, cideng: 0, tegalgubug: 0 },
 ];
+const tip = () => {
+  fireEvent.click(screen.getByLabelText("Penjelasan Midi"));
+  return screen.getByRole("tooltip");
+};
 const base: any = {
   kode: "K",
   size: "Midi",
@@ -26,28 +30,33 @@ function setup(extra: any = {}) {
 describe("SizeCountSection", () => {
   it("menampilkan nilai sistem tiap warna dan tanda belum masukin warna", () => {
     setup();
-    expect(screen.getByText("stok sekarang 9 pcs")).toBeInTheDocument();
-    expect(screen.getByText("⚠ Belum masukin warna")).toBeInTheDocument();
+    expect(screen.getByTestId("size-Midi")).toHaveTextContent("Midicatatan 9");
+    expect(screen.getByTestId("pending-Midi")).toHaveTextContent("belum ada warna");
     expect(screen.getByTestId("pending-Midi")).toHaveTextContent("6 pcs");
   });
 
   it("placeholder kolom warna = nilai asli stok, bukan strip", () => {
     setup();
-    expect(screen.getByLabelText("HITAM, ukuran Midi")).toHaveAttribute("placeholder", "2");
-    expect(screen.getByLabelText("MERAH, ukuran Midi")).toHaveAttribute("placeholder", "1");
+    expect(screen.getByLabelText("Jumlah HITAM, ukuran Midi")).toHaveAttribute("placeholder", "2");
+    expect(screen.getByLabelText("Jumlah MERAH, ukuran Midi")).toHaveAttribute("placeholder", "1");
   });
 
   it("mengisi warna memanggil onEntry; selisih ditampilkan", () => {
     const { onEntry } = setup({ entries: { a: "5" } });
     expect(screen.getByText(/\(\+3\)/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("MERAH, ukuran Midi"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Jumlah MERAH, ukuran Midi"), {
+      target: { value: "4" },
+    });
     expect(onEntry).toHaveBeenCalledWith("b", "4");
   });
 
   it("isi total dulu: sisa dihitung dari total", () => {
     const { onTotal } = setup({ totalRaw: "20" });
+    expect(screen.queryByText("Isi total saja")).toBeNull();
     expect(screen.getByTestId("pending-Midi")).toHaveTextContent("17 pcs");
-    fireEvent.change(screen.getByLabelText("Total dihitung Midi"), { target: { value: "25" } });
+    fireEvent.change(screen.getByLabelText("Jumlah Total dihitung Midi"), {
+      target: { value: "25" },
+    });
     expect(onTotal).toHaveBeenCalledWith("Midi", "25");
   });
 
@@ -56,11 +65,25 @@ describe("SizeCountSection", () => {
     expect(screen.getByText(/lebih besar dari total/)).toBeInTheDocument();
   });
 
-  it("+ Seri lengkap menambah 1 ke setiap warna", () => {
+  it("total cuma muncul kalau diminta, lalu warnanya boleh menyusul", () => {
+    const { onTotal } = setup();
+    expect(screen.queryByLabelText("Jumlah Total dihitung Midi")).toBeNull();
+    fireEvent.click(screen.getByText("Isi total saja"));
+    fireEvent.change(screen.getByLabelText("Jumlah Total dihitung Midi"), {
+      target: { value: "12" },
+    });
+    expect(onTotal).toHaveBeenCalledWith("Midi", "12");
+  });
+
+  it("1 seri menambah atau mengurangi 1 di setiap warna", () => {
     const { onEntry } = setup({ entries: { a: "3" } });
-    fireEvent.click(screen.getByText(/Seri lengkap/));
+    fireEvent.click(screen.getByLabelText("Tambah 1 seri Midi"));
     expect(onEntry).toHaveBeenCalledWith("a", "4");
     expect(onEntry).toHaveBeenCalledWith("b", "2");
+    onEntry.mockClear();
+    fireEvent.click(screen.getByLabelText("Kurangi 1 seri Midi"));
+    expect(onEntry).toHaveBeenCalledWith("a", "2");
+    expect(onEntry).toHaveBeenCalledWith("b", "0");
   });
 
   it("info buku potongan: ringkasan ukuran + seharusnya per warna — loc='gudang' (default) pakai byLocation.gudang, BUKAN totalan semua lokasi", () => {
@@ -93,15 +116,15 @@ describe("SizeCountSection", () => {
       kodes: {},
     };
     setup({ buku });
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent("dipotong 15, terjual 4");
     // Admin: "seharusnya itu kan untuk semua lokasi, agak bingung" — sekarang
     // yang ditampilkan khusus lokasi yang sedang dihitung (gudang), bukan 11
     // (totalan semua lokasi), dan label-nya sebut nama lokasinya.
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent(
-      "seharusnya di Gudang masih ada 8 pcs",
-    );
-    expect(screen.queryByTestId("buku-Midi")).not.toHaveTextContent("(semua lokasi)");
-    expect(screen.getByText(/· seharusnya 3/)).toBeInTheDocument();
+    expect(screen.getByTestId("buku-Midi")).toHaveTextContent("buku 8");
+    expect(screen.getByText("catatan 2, buku 3")).toBeInTheDocument();
+    const text = tip();
+    expect(text).toHaveTextContent("dipotong 15, terjual 4");
+    expect(text).toHaveTextContent("seharusnya di Gudang masih ada 8 pcs");
+    expect(text).not.toHaveTextContent("semua lokasi");
   });
 
   it("info buku potongan: dikirim (keep terkirim) ikut ditampilkan terpisah dari terjual", () => {
@@ -119,10 +142,9 @@ describe("SizeCountSection", () => {
       kodes: {},
     };
     setup({ buku });
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent("dipotong 15, terjual 4, dikirim 3");
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent(
-      "seharusnya di Gudang masih ada 8 pcs",
-    );
+    const text = tip();
+    expect(text).toHaveTextContent("dipotong 15, terjual 4, dikirim 3");
+    expect(text).toHaveTextContent("seharusnya di Gudang masih ada 8 pcs");
   });
 
   it("loc='semua' -> seharusnya pakai totalan combined (semua lokasi), bukan byLocation", () => {
@@ -140,9 +162,8 @@ describe("SizeCountSection", () => {
       kodes: {},
     };
     setup({ buku, loc: "semua" });
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent(
-      "seharusnya masih ada 11 pcs (semua lokasi)",
-    );
+    expect(screen.getByTestId("buku-Midi")).toHaveTextContent("buku 11");
+    expect(tip()).toHaveTextContent("seharusnya di semua lokasi masih ada 11 pcs");
   });
 
   it("loc beda (cideng) -> seharusnya ikut beda dari gudang, bukan angka totalan yang sama", () => {
@@ -160,9 +181,8 @@ describe("SizeCountSection", () => {
       kodes: {},
     };
     setup({ buku, loc: "cideng" });
-    expect(screen.getByTestId("buku-Midi")).toHaveTextContent(
-      "seharusnya di Cideng masih ada 3 pcs",
-    );
+    expect(screen.getByTestId("buku-Midi")).toHaveTextContent("buku 3");
+    expect(tip()).toHaveTextContent("seharusnya di Cideng masih ada 3 pcs");
   });
 
   it("tanpa data buku potongan: tidak ada barisnya", () => {
@@ -175,8 +195,8 @@ describe("SizeCountSection", () => {
       { id: "x", kode: "K", size: "Midi", warna: "_", gudang: 4, cideng: 0, tegalgubug: 0 },
     ];
     setup({ sizeRows: plain });
-    expect(screen.queryByLabelText("Total dihitung Midi")).not.toBeInTheDocument();
+    expect(screen.queryByText("Isi total saja")).not.toBeInTheDocument();
     expect(screen.queryByTestId("pending-Midi")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Stok, ukuran Midi")).toBeInTheDocument();
+    expect(screen.getByLabelText("Jumlah Stok, ukuran Midi")).toBeInTheDocument();
   });
 });

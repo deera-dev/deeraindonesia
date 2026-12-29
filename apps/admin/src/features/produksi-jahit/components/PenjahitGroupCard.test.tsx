@@ -36,6 +36,25 @@ describe("PenjahitGroupCard", () => {
     expect(screen.queryByText("Gamis · HITAM")).toBeNull();
   });
 
+  it("shows the photo of each code, and an empty frame when there is none", () => {
+    const { container } = render(
+      <PenjahitGroupCard
+        now={now}
+        group={{
+          key: "k1",
+          nama: "Sri",
+          cards: [c({ id: "1" }), c({ id: "3", kode_produk: "D-12" })],
+          totalQty: 40,
+        }}
+        photos={new Map([["D-07", "https://foto.test/d07.jpg"]])}
+        onRow={vi.fn()}
+      />,
+    );
+    const photos = container.querySelectorAll("img");
+    expect(photos).toHaveLength(1);
+    expect(photos[0]!.closest("button")).toHaveTextContent("D-07");
+  });
+
   it("Belum dibagikan: bagikan dan cetak per kode", async () => {
     const onBagikan = vi.fn();
     const onPrintAll = vi.fn();

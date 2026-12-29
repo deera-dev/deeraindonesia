@@ -23,18 +23,24 @@ beforeEach(() => {
   ];
 });
 
+function askDelete() {
+  fireEvent.click(screen.getByRole("button", { name: "Menu Promo Lebaran" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Hapus" }));
+}
+
 describe("BlastHistoryList", () => {
   it("menampilkan progres dan status sebagai label", () => {
     render(<BlastHistoryList />);
     expect(screen.getByText("Promo Lebaran")).toBeInTheDocument();
     expect(screen.getByText("1 produk · 1/4 terkirim")).toBeInTheDocument();
     expect(screen.getByText("Berjalan")).toBeInTheDocument();
+    expect(screen.getByText("Lanjut kirim")).toBeInTheDocument();
   });
 
   it("hapus lewat dialog konfirmasi Aurum", async () => {
     deleteMock.mockResolvedValue(undefined);
     render(<BlastHistoryList />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    askDelete();
     const dialog = screen.getByRole("dialog", { name: "Hapus WA massal ini?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Hapus" }));
     await waitFor(() => expect(deleteMock).toHaveBeenCalledWith("k1"));
@@ -44,7 +50,7 @@ describe("BlastHistoryList", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     deleteMock.mockRejectedValue(new Error("Failed to fetch"));
     render(<BlastHistoryList />);
-    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    askDelete();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus" }));
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(

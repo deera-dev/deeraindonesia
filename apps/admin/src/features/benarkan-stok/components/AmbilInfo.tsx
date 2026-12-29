@@ -1,24 +1,20 @@
+import { RowMeta } from "@deera/shared/components/aurum";
+import { warnaName } from "../../../shared/warna";
 import { type AmbilLokasi, LOC_LABEL } from "../utils";
 
-export default function AmbilInfo({
-  ambil,
-  className = "",
-}: {
-  ambil: AmbilLokasi[] | null | undefined;
-  className?: string;
-}) {
+export default function AmbilInfo({ ambil }: { ambil: AmbilLokasi[] | null | undefined }) {
   if (!ambil?.length) return null;
   return (
-    <div className={`space-y-0.5 ${className}`} data-testid="ambil-info">
+    <span className="block" data-testid="ambil-info">
       {ambil.map((a) => (
-        <p key={a.loc} className="text-xs text-aurum-text">
-          <span className="font-semibold text-aurum-warning">
+        <RowMeta key={a.loc}>
+          <strong className="font-extrabold text-aurum-warning">
             {LOC_LABEL[a.loc]} −{a.total}
-          </span>
+          </strong>
           {": "}
-          {a.warna.map((w) => `${w.warna} ${w.jumlah}`).join(", ")}
-        </p>
+          {a.warna.map((w) => `${warnaName(w.warna)} ${w.jumlah}`).join(", ")}
+        </RowMeta>
       ))}
-    </div>
+    </span>
   );
 }

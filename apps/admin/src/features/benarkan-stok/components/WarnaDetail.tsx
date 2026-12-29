@@ -1,53 +1,41 @@
+import { warnaName } from "../../../shared/warna";
 import { fmtTanggalPendek, LOC_LABEL, type WarnaDetailRow } from "../utils";
 
 export default function WarnaDetail({ warna }: { warna: WarnaDetailRow[] | null | undefined }) {
   if (!warna?.length) {
     return (
-      <p className="text-xs text-aurum-text-muted/70">
+      <p className="font-body text-sm text-aurum-text-muted">
         Belum ada data stok per warna untuk ukuran ini.
       </p>
     );
   }
   return (
-    <div
-      className="divide-y divide-aurum-border border border-aurum-border"
-      data-testid="warna-detail"
-    >
+    <ul className="divide-y divide-aurum-border font-body" data-testid="warna-detail">
       {warna.map((w) => (
-        <div key={w.warna} className="px-3 py-2 space-y-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="text-sm font-semibold text-aurum-text">
-              {w.belumDibagi ? "Belum dibagi warna" : w.warna}
+        <li key={w.warna} className="py-2 flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block text-[15px] font-bold text-aurum-text">
+              {w.belumDibagi ? "Belum dibagi warna" : warnaName(w.warna)}
             </span>
-            <span className="text-sm text-aurum-text">
-              {w.total !== w.totalBaru ? (
-                <>
-                  {w.total} → <strong className="text-aurum-text">{w.totalBaru}</strong> pcs
-                </>
-              ) : (
-                <>{w.total} pcs</>
-              )}
-            </span>
-          </div>
-          {w.lokasi.length > 0 && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <span className="flex flex-wrap gap-x-3 text-sm font-semibold tabular-nums">
               {w.lokasi.map((l) => (
                 <span
                   key={l.loc}
-                  className={
-                    l.berubah ? "text-aurum-warning font-semibold" : "text-aurum-text-muted"
-                  }
+                  className={l.berubah ? "text-aurum-warning" : "text-aurum-text-muted"}
                 >
                   {LOC_LABEL[l.loc]} {l.berubah ? `${l.from} → ${l.to}` : l.from}
                 </span>
               ))}
-            </div>
-          )}
-          <p className="text-[11px] text-aurum-text-muted/70">
-            Terakhir di-opname/transfer: {fmtTanggalPendek(w.updatedAt)}
-          </p>
-        </div>
+            </span>
+            <span className="block text-sm text-aurum-text-muted">
+              Terakhir dihitung atau ditransfer: {fmtTanggalPendek(w.updatedAt)}
+            </span>
+          </span>
+          <span className="shrink-0 text-[15px] font-bold tabular-nums text-aurum-text">
+            {w.total !== w.totalBaru ? `${w.total} → ${w.totalBaru}` : w.total}
+          </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

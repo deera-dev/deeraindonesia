@@ -20,64 +20,62 @@ function renderModal(props = {}) {
 describe("HPPFilterModal", () => {
   it("menampilkan judul dan bagian filter", () => {
     renderModal();
-    expect(screen.getByText("Filter Template HPP")).toBeInTheDocument();
-    expect(screen.getByText("Rentang Total HPP")).toBeInTheDocument();
-    expect(screen.getByText("Urutkan")).toBeInTheDocument();
+    expect(screen.getByText("Urutkan dan saring")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "HPP per baju" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Urutkan" })).toBeInTheDocument();
   });
 
-  it("tombol Terapkan menampilkan previewCount", () => {
+  it("tombol Lihat menampilkan previewCount", () => {
     renderModal({ previewCount: 4 });
-    expect(screen.getByRole("button", { name: "Terapkan (4)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lihat 4 HPP" })).toBeInTheDocument();
   });
 
   it("ubah input hppMin memanggil onChange dengan patch yang benar", () => {
     const onChange = vi.fn();
     renderModal({ onChange });
-    fireEvent.change(screen.getByPlaceholderText("Min"), { target: { value: "50000" } });
+    fireEvent.change(screen.getByPlaceholderText("Dari"), { target: { value: "50000" } });
     expect(onChange).toHaveBeenCalledWith({ hppMin: "50000" });
   });
 
   it("ubah input hppMax memanggil onChange dengan patch yang benar", () => {
     const onChange = vi.fn();
     renderModal({ onChange });
-    fireEvent.change(screen.getByPlaceholderText("Max"), { target: { value: "150000" } });
+    fireEvent.change(screen.getByPlaceholderText("Sampai"), { target: { value: "150000" } });
     expect(onChange).toHaveBeenCalledWith({ hppMax: "150000" });
   });
 
-  it("ubah select Urutkan memanggil onChange", () => {
+  it("ubah pilih Urutkan memanggil onChange", () => {
     const onChange = vi.fn();
     renderModal({ onChange });
-    fireEvent.change(screen.getByDisplayValue("Produk: Terbaru"), {
-      target: { value: "hpp-terendah" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "HPP terendah" }));
     expect(onChange).toHaveBeenCalledWith({ sort: "hpp-terendah" });
   });
 
-  it("klik Terapkan memanggil onApply", () => {
+  it("klik Lihat memanggil onApply", () => {
     const onApply = vi.fn();
     renderModal({ onApply });
-    fireEvent.click(screen.getByRole("button", { name: /Terapkan/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Lihat/ }));
     expect(onApply).toHaveBeenCalled();
   });
 
-  it("klik Reset memanggil onReset", () => {
+  it("klik Hapus semua memanggil onReset", () => {
     const onReset = vi.fn();
     renderModal({ onReset });
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus semua" }));
     expect(onReset).toHaveBeenCalled();
   });
 
-  it("klik tombol close (×) memanggil onClose", () => {
+  it("klik tombol tutup memanggil onClose", () => {
     const onClose = vi.fn();
     renderModal({ onClose });
-    fireEvent.click(screen.getByText("×"));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 
   it("klik overlay memanggil onClose", () => {
     const onClose = vi.fn();
-    const { container } = renderModal({ onClose });
-    fireEvent.click(container.querySelector(".absolute.inset-0") as never);
+    renderModal({ onClose });
+    fireEvent.click(screen.getByRole("dialog").parentElement!.firstElementChild!);
     expect(onClose).toHaveBeenCalled();
   });
 });

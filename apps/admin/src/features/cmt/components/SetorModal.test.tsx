@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+vi.mock("@deera/shared/lib/bepUtils", () => ({ localDateStr: () => "2026-12-29" }));
 
 const mockSetorKirim = vi.fn();
 vi.mock("../hooks", () => ({
@@ -29,21 +29,25 @@ beforeEach(() => {
 
 describe("SetorModal", () => {
   it("hanya menampilkan baris berstatus dikirim utk dikoreksi, qty default = qty kirim", () => {
-    render(<SetorModal group={GROUP as never} onClose={vi.fn()} />);
-    expect(screen.getByTestId("setor-qty-r1")).toHaveValue("10");
-    expect(screen.getByTestId("setor-qty-r2")).toHaveValue("5");
-    expect(screen.queryByTestId("setor-qty-r3")).toBeNull();
+    render(<SetorModal group={GROUP as never} photoOf={() => null} onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Jumlah D-01-OSK HITAM Midi")).toHaveValue("10");
+    expect(screen.getByLabelText("Jumlah D-01-OSK MERAH Gamis")).toHaveValue("5");
+    expect(screen.queryByLabelText(/PUTIH/)).toBeNull();
   });
 
   it("submit mengirim itemsSetor dgn qty yg sudah dikoreksi", async () => {
     const onClose = vi.fn();
-    render(<SetorModal group={GROUP as never} onClose={onClose} />);
-    fireEvent.change(screen.getByTestId("setor-qty-r1"), { target: { value: "9" } });
-    fireEvent.click(screen.getByText("Simpan Setoran"));
+    render(<SetorModal group={GROUP as never} photoOf={() => null} onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText("Jumlah D-01-OSK HITAM Midi"), {
+      target: { value: "9" },
+    });
+    fireEvent.click(screen.getByText("Terima 14 dari 15 pcs"));
 
     await vi.waitFor(() => expect(mockSetorKirim).toHaveBeenCalled());
     const args = mockSetorKirim.mock.calls[0][0];
     expect(args.kirimNo).toBe("CMT-1");
+    expect(args.tanggalSetor).toBe("2026-12-29");
+    expect(args.catatan).toBe("");
     expect(args.itemsSetor).toEqual([
       { id: "r1", qtySetor: 9 },
       { id: "r2", qtySetor: 5 },
@@ -52,10 +56,20 @@ describe("SetorModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("an emptied quantity counts as 0", async () => {
+    render(<SetorModal group={GROUP as never} photoOf={() => null} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Jumlah D-01-OSK HITAM Midi"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByText("Terima 5 dari 15 pcs"));
+    await vi.waitFor(() => expect(mockSetorKirim).toHaveBeenCalled());
+    expect(mockSetorKirim.mock.calls[0][0].itemsSetor[0]).toEqual({ id: "r1", qtySetor: 0 });
+  });
+
   it("gagal submit -> toast.error", async () => {
     mockSetorKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
-    render(<SetorModal group={GROUP as never} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("Simpan Setoran"));
+    render(<SetorModal group={GROUP as never} photoOf={() => null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText("Terima 15 dari 15 pcs"));
     await vi.waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(
         expect.stringContaining("Gagal menyimpan setoran CMT"),
@@ -63,10 +77,10 @@ describe("SetorModal", () => {
     );
   });
 
-  it("klik Batal memanggil onClose", () => {
+  it("the close button calls onClose", () => {
     const onClose = vi.fn();
-    render(<SetorModal group={GROUP as never} onClose={onClose} />);
-    fireEvent.click(screen.getByText("Batal"));
+    render(<SetorModal group={GROUP as never} photoOf={() => null} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
 });

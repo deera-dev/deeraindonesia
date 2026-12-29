@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  useAvailablePotonganMutation,
   useBatalKirimCmtJahitMutation,
   useCmtFullKirimQuery,
   useCmtJahitKirimQuery,
@@ -21,20 +20,24 @@ import {
   useUpdateKirimCmtJahitMutation,
   useUpdateQtyKirimCmtJahitMutation,
 } from "./queries";
-import type { CmtVendor } from "./schema";
-import { nextUpahDariVendor } from "./utils";
+import type { CmtVendor, KirimGroup } from "./schema";
+import {
+  type CmtTab,
+  calcKasbonOutstandingByVendor,
+  calcTotalBersihKirim,
+  findCmtVendor,
+  groupKirimByNo,
+  isKirimDibayar,
+  nextUpahDariVendor,
+  sortByDue,
+  tabOfGroup,
+} from "./utils";
+
+export { usePilihPotongan } from "./usePilihPotongan";
 
 export function useCmtJahitKirim() {
   const { data, isLoading } = useCmtJahitKirimQuery();
   return { rows: data ?? [], loading: isLoading };
-}
-
-export function useAvailablePotongan() {
-  const { mutateAsync, isPending } = useAvailablePotonganMutation();
-  return {
-    fetchPotongan: (kode: string | null | undefined) => mutateAsync(kode),
-    fetching: isPending,
-  };
 }
 
 export function useCreateKirimCmtJahit() {
@@ -123,11 +126,6 @@ export function useDeleteCmtKasbon() {
   return (id: string) => mutateAsync(id);
 }
 
-export function useGajiCmtFinalizedIds() {
-  const { data } = useGajiCmtFinalizedQuery();
-  return new Set(data ?? []);
-}
-
 export function useTandaiCmtJahitDibayarLangsung() {
   const { mutateAsync, isPending } = useTandaiCmtJahitDibayarLangsungMutation();
   return {
@@ -167,3 +165,38 @@ export function useUpahVendor() {
       setState((prev) => nextUpahDariVendor(prev, vendor)),
   };
 }
+
+/** Every shipment with what the list and its page need to know about it. */
+export function useShipments() {
+  const { rows, loading } = useCmtJahitKirim();
+  const { rows: kasbonRows } = useCmtKasbon();
+  const { vendors } = useCmtVendors();
+  const finalized = useGajiCmtFinalizedQuery().data;
+
+  const shipments = useMemo(() => {
+    const kasbon = calcKasbonOutstandingByVendor(kasbonRows);
+    const ids = new Set(finalized ?? []);
+    return groupKirimByNo(rows).map((group) => {
+      const dibayar = isKirimDibayar(group, ids);
+      const kasbonVendor = kasbon[group.namaVendor] ?? 0;
+      return {
+        group,
+        dibayar,
+        tab: tabOfGroup(group, dibayar),
+        kasbon: kasbonVendor,
+        lokasi: findCmtVendor(vendors, group.namaVendor)?.lokasi ?? null,
+        money: calcTotalBersihKirim(group, kasbonVendor),
+      };
+    });
+  }, [rows, kasbonRows, vendors, finalized]);
+
+  const inTab = (tab: CmtTab) => {
+    const list = shipments.filter((s) => s.tab === tab);
+    if (tab !== "vendor") return list;
+    const order = sortByDue(list.map((s) => s.group));
+    return order.flatMap((g: KirimGroup) => list.find((s) => s.group === g) ?? []);
+  };
+  return { shipments, inTab, kasbonRows, loading };
+}
+
+export type Shipment = ReturnType<typeof useShipments>["shipments"][number];

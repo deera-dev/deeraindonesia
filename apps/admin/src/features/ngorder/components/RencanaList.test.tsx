@@ -61,13 +61,15 @@ describe("RencanaList", () => {
     expect(screen.getByText("Warna maroon")).toBeInTheDocument();
     expect(screen.getByText("Dipilih Denny")).toBeInTheDocument();
     expect(screen.getByText(/belum ada titik/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Lihat di peta" })).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Mulai / catat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Catat hasil Toko A" }));
     expect(onFeedback).toHaveBeenCalledWith(rows[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Lihat di peta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Menu Toko A" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Lihat di peta" }));
     expect(onFocus).toHaveBeenCalledWith(tokoById.get("t1"));
-    fireEvent.click(screen.getAllByRole("button", { name: "Keluarkan" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Menu Toko B" }));
+    expect(screen.queryByRole("menuitem", { name: "Lihat di peta" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Keluarkan dari rencana" }));
     expect(onRemove).toHaveBeenCalledWith(rows[1]);
   });
 

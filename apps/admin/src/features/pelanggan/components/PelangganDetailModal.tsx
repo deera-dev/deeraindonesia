@@ -5,6 +5,8 @@ import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
+import WaButton from "../../../shared/components/WaButton";
+import { normalizePhone } from "../../../shared/waLink";
 import { useSalesByPelanggan } from "../hooks";
 import type { Pelanggan } from "../schema";
 import { fmtDate, fmtRp, type GroupedSaleItem, groupSaleItems } from "../utils";
@@ -81,7 +83,22 @@ export default function PelangganDetailModal({
 
   return (
     <>
-      <Modal open size="wide" title={pelanggan?.nama || "Pelanggan"} onClose={onClose}>
+      <Modal
+        open
+        size="wide"
+        title={pelanggan?.nama || "Pelanggan"}
+        onClose={onClose}
+        footer={
+          normalizePhone(pelanggan?.no_hp) ? (
+            <WaButton
+              nama={pelanggan.nama}
+              noHp={pelanggan.no_hp}
+              label="Chat di WA"
+              className="w-full"
+            />
+          ) : undefined
+        }
+      >
         <div className="mb-4">
           {pelanggan?.no_hp && (
             <a

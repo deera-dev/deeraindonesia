@@ -344,7 +344,11 @@ describe("cutting", () => {
       }),
     );
     await tap(user, "Potong");
-    expect(screen.getByLabelText("Nomor kode")).toHaveValue("133");
+    const number = screen.getByLabelText("Nomor kode");
+    expect(number).toHaveValue("133");
+    await user.type(number, "b");
+    expect(number).toHaveValue("133B");
+    await user.type(number, "{Backspace}");
     expect(screen.getByLabelText("Huruf bahan")).toHaveValue("RYN");
     expect(screen.getByText("Model ini dulu dipotong Midi.")).toBeInTheDocument();
     await tap(user, "Mulai potong");

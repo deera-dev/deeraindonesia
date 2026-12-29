@@ -84,6 +84,14 @@ export function buildWeeklyData(sales: KeuanganSale[]): WeekRow[] {
   return Object.values(byWeek).sort((a, b) => b.key.localeCompare(a.key));
 }
 
+export function weekStats(weeks: WeekRow[]) {
+  return {
+    rataMingguan:
+      weeks.length > 0 ? Math.round(weeks.reduce((s, w) => s + w.omset, 0) / weeks.length) : 0,
+    bestWeek: weeks.length > 0 ? weeks.reduce((a, b) => (b.omset > a.omset ? b : a)) : null,
+  };
+}
+
 export function fmtSigned(n: number | null | undefined): string {
   const v = Math.round(n ?? 0);
   return (v < 0 ? "-" : "") + formatHarga(Math.abs(v));

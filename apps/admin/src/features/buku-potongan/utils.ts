@@ -41,13 +41,80 @@ export function flattenVariantMap(
 }
 
 export function selisihCls(selisih: number): string {
-  if (selisih === 0) return "text-green-600 font-bold";
-  if (selisih > 0) return "text-amber-600 font-bold";
-  return "text-red-600 font-bold";
+  if (selisih === 0) return "text-aurum-success";
+  if (selisih > 0) return "text-aurum-warning";
+  return "text-aurum-danger";
 }
 
 export function selisihLabel(selisih: number): string {
   if (selisih === 0) return "✓";
   if (selisih > 0) return `+${selisih}`;
   return `${selisih}`;
+}
+
+export interface BukuRow {
+  kode: string;
+  size: string;
+  warna: string;
+}
+
+export interface BukuMaps {
+  expected: Record<string, number>;
+  actual: Record<string, number>;
+  sold: Record<string, number>;
+  dikirim: Record<string, number>;
+}
+
+export interface BukuLine extends BukuRow {
+  key: string;
+  target: number;
+  terjual: number;
+  dikirim: number;
+  stok: number;
+  selisih: number;
+  changed: boolean;
+}
+
+/** Stock on hand plus sent plus sold, against the target. Typed targets win over saved ones. */
+export function bukuLines(
+  rows: BukuRow[],
+  maps: BukuMaps,
+  changed: Record<string, number>,
+): BukuLine[] {
+  return rows.map((r) => {
+    const key = rowKey(r.kode, r.size, r.warna);
+    const target = changed[key] ?? maps.expected[key] ?? 0;
+    const terjual = maps.sold[key] ?? 0;
+    const dikirim = maps.dikirim[key] ?? 0;
+    const stok = maps.actual[key] ?? 0;
+    return {
+      ...r,
+      key,
+      target,
+      terjual,
+      dikirim,
+      stok,
+      selisih: stok + dikirim + terjual - target,
+      changed: changed[key] !== undefined,
+    };
+  });
+}
+
+export function sumLines(lines: BukuLine[]) {
+  const t = { target: 0, terjual: 0, dikirim: 0, stok: 0, selisih: 0 };
+  for (const l of lines) {
+    t.target += l.target;
+    t.terjual += l.terjual;
+    t.dikirim += l.dikirim;
+    t.stok += l.stok;
+    t.selisih += l.selisih;
+  }
+  return t;
+}
+
+/** Nothing recorded at all is shown as "–", not as a match. */
+export function lineLabel(
+  l: Pick<BukuLine, "target" | "terjual" | "dikirim" | "stok" | "selisih">,
+) {
+  return l.target === 0 && l.stok + l.dikirim + l.terjual === 0 ? "–" : selisihLabel(l.selisih);
 }

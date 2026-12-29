@@ -10,8 +10,10 @@ import {
   dikerjakanKey,
   LOCS,
   SIZE_ORDER,
+  signed,
 } from "../utils";
-import ProductPhotoBanner from "./ProductPhotoBanner";
+import OverflowInfo from "./OverflowInfo";
+import PhotoLink from "./PhotoLink";
 import SizeCountSection from "./SizeCountSection";
 
 export default function ProductCountSheet({
@@ -83,13 +85,12 @@ export default function ProductCountSheet({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changesKey, loc, anyOver]);
-  const gudangTake = (overflowPlan?.sizes ?? []).reduce((s, z) => s + Number(z.take_total || 0), 0);
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;
     if (e.key !== "Enter" || target.tagName !== "INPUT" || !bodyRef.current) return;
     e.preventDefault();
-    const inputs = [...bodyRef.current.querySelectorAll<HTMLInputElement>("[data-count-input]")];
+    const inputs = [...bodyRef.current.querySelectorAll<HTMLInputElement>("[data-number-field]")];
     inputs[inputs.indexOf(target as HTMLInputElement) + 1]?.focus();
   }
 
@@ -107,119 +108,99 @@ export default function ProductCountSheet({
     }
   }
 
+  const footer = confirmClose ? (
+    <div className="w-full space-y-2">
+      <p role="alert" className="text-sm font-bold text-aurum-warning text-center">
+        Hitungan di layar ini belum disimpan.
+      </p>
+      <div className="flex gap-2">
+        <Button variant="danger" className="flex-1" onClick={onClose}>
+          Tutup tanpa simpan
+        </Button>
+        <Button className="flex-1" onClick={() => setConfirmClose(false)}>
+          Lanjut hitung
+        </Button>
+      </div>
+    </div>
+  ) : (
+    <div className="w-full space-y-2 font-body text-sm font-semibold">
+      {changes.length > 0 && (
+        <p className="text-aurum-text text-center">
+          Stok {locLabel} berubah: <b className="font-extrabold">{signed(selisih)} pcs</b>
+        </p>
+      )}
+      {overflowPlan && <OverflowInfo plan={overflowPlan} />}
+      {changes.length > 0 && cmp && (
+        <p
+          data-testid="buku-compare"
+          className={`text-center px-3 py-1.5 rounded-2xl ${
+            cmp.selisih === 0
+              ? "text-aurum-success bg-aurum-success-soft"
+              : "text-aurum-warning bg-aurum-warning-soft"
+          }`}
+        >
+          {cmp.selisih === 0
+            ? `✓ Cocok dengan buku potongan: total semua lokasi ${cmp.stok} pcs`
+            : `Total semua lokasi jadi ${cmp.stok} pcs, buku potongan ${cmp.seharusnya} pcs, ${cmp.selisih > 0 ? "lebih" : "kurang"} ${Math.abs(cmp.selisih)}. Cek lokasi lain yang belum dihitung.`}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button
+          variant={hasNext ? "outline" : "highlight"}
+          className="flex-1"
+          onClick={() => submit(false)}
+          loading={saving}
+          disabled={anyOver}
+        >
+          Simpan
+        </Button>
+        {hasNext && (
+          <Button
+            variant="highlight"
+            className="flex-[1.4]"
+            onClick={() => submit(true)}
+            disabled={saving || anyOver}
+          >
+            Simpan & Lanjut
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <Modal
       open
+      compact
+      photo={product.image ?? null}
       title={product.kode}
+      subtitle={locLabel}
       onClose={tryClose}
-      footer={
-        <div className="w-full space-y-2">
-          {changes.length > 0 && (
-            <p className="text-sm text-aurum-text text-center">
-              Stok {locLabel} berubah:{" "}
-              <b>
-                {selisih > 0 ? "+" : ""}
-                {selisih} pcs
-              </b>
-            </p>
-          )}
-          {overflowPlan && (
-            <div
-              data-testid="overflow-info"
-              className="text-xs px-2 py-1.5 border border-aurum-accent/40 bg-aurum-accent/10 text-aurum-accent space-y-0.5"
-            >
-              <p className="font-semibold">
-                Stok Gudang otomatis berkurang {gudangTake} pcs (stok + terjual tidak boleh melebihi
-                produksi)
-              </p>
-              {overflowPlan.sizes.flatMap((z) =>
-                z.adjustments.map((a) => (
-                  <p key={z.size + a.warna}>
-                    {z.size} · {a.warna === "_" ? "Tanpa warna" : a.warna}: gudang {a.gudang_from} →{" "}
-                    {a.gudang_to}
-                  </p>
-                )),
-              )}
-              {overflowPlan.sizes.some((z) => Number(z.unresolved) > 0) && (
-                <p className="text-aurum-warning">
-                  Stok gudang tidak cukup untuk menutup semuanya, periksa lagi hitungan.
-                </p>
-              )}
-            </div>
-          )}
-          {changes.length > 0 && cmp && (
-            <p
-              data-testid="buku-compare"
-              className={`text-xs text-center px-2 py-1.5 border ${
-                cmp.selisih === 0
-                  ? "text-aurum-success border-aurum-success/40 bg-aurum-success/10"
-                  : "text-aurum-warning border-aurum-warning/40 bg-aurum-warning/10"
-              }`}
-            >
-              {cmp.selisih === 0
-                ? `✓ Cocok dengan buku potongan: total semua lokasi ${cmp.stok} pcs`
-                : `Total semua lokasi setelah simpan ${cmp.stok} pcs, buku potongan ${cmp.seharusnya} pcs → ${cmp.selisih > 0 ? "lebih" : "kurang"} ${Math.abs(cmp.selisih)} (cek lokasi lain yang belum dihitung)`}
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button
-              variant={hasNext ? "outline" : "primary"}
-              className="flex-1"
-              onClick={() => submit(false)}
-              loading={saving}
-              disabled={anyOver}
-            >
-              Simpan
-            </Button>
-            {hasNext && (
-              <Button className="flex-1" onClick={() => submit(true)} disabled={saving || anyOver}>
-                Simpan & Lanjut
-              </Button>
-            )}
-          </div>
-        </div>
-      }
+      footer={footer}
     >
-      <div ref={bodyRef} onKeyDown={handleKeyDown} className="-m-5">
-        <p className="px-4 pt-3 pb-2 text-sm text-aurum-text-muted">
-          <b>{locLabel}</b>
-        </p>
-        <ProductPhotoBanner image={product.image} kode={product.kode} />
-        <div className="divide-y divide-aurum-border">
-          {confirmClose && (
-            <div className="px-4 py-3 bg-aurum-warning/10 text-sm text-aurum-warning" role="alert">
-              Hitungan di layar ini belum disimpan.{" "}
-              <button className="underline font-bold" onClick={onClose}>
-                Tutup tanpa simpan
-              </button>{" "}
-              ·{" "}
-              <button className="underline font-bold" onClick={() => setConfirmClose(false)}>
-                Lanjut hitung
-              </button>
-            </div>
-          )}
-          {sizes.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-aurum-text-muted/70 italic">
-              Belum ada data stok untuk produk ini.
-            </p>
-          ) : (
-            sizes.map((size) => (
-              <SizeCountSection
-                key={size}
-                kode={product.kode}
-                size={size}
-                sizeRows={bySize(size)}
-                loc={loc}
-                entries={entries}
-                totalRaw={totals[size] ?? ""}
-                dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
-                buku={buku}
-                onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
-                onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
-              />
-            ))
-          )}
-        </div>
+      <div ref={bodyRef} onKeyDown={handleKeyDown}>
+        <PhotoLink image={product.image} kode={product.kode} />
+        {sizes.length === 0 ? (
+          <p className="py-6 font-body text-sm text-aurum-text-muted">
+            Belum ada data stok untuk produk ini.
+          </p>
+        ) : (
+          sizes.map((size) => (
+            <SizeCountSection
+              key={size}
+              kode={product.kode}
+              size={size}
+              sizeRows={bySize(size)}
+              loc={loc}
+              entries={entries}
+              totalRaw={totals[size] ?? ""}
+              dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
+              buku={buku}
+              onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
+              onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
+            />
+          ))
+        )}
       </div>
     </Modal>
   );

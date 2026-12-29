@@ -38,4 +38,11 @@ describe("PetaMapControls", () => {
     setup({ locating: true });
     expect(screen.getByRole("button", { name: "Lokasi saya" })).toBeDisabled();
   });
+
+  it("naik kalau kartu toko berikutnya tampil", () => {
+    setup({ bottomClass: "bottom-[196px]" });
+    expect(screen.getByRole("button", { name: "Lokasi saya" }).parentElement).toHaveClass(
+      "bottom-[196px]",
+    );
+  });
 });

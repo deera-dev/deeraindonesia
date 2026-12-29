@@ -27,12 +27,14 @@ export interface CalonCustomerFormModalProps {
   initial?: CalonCustomer | null;
   onClose: () => void;
   onSaved?: (row: CalonCustomer) => void;
+  onDelete?: (row: CalonCustomer) => void;
 }
 
 export default function CalonCustomerFormModal({
   initial = null,
   onClose,
   onSaved,
+  onDelete,
 }: CalonCustomerFormModalProps) {
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [noHp, setNoHp] = useState(initial?.no_hp ?? "");
@@ -87,11 +89,21 @@ export default function CalonCustomerFormModal({
       onClose={saving ? () => {} : onClose}
       footer={
         <>
+          {initial && onDelete && (
+            <Button
+              variant="danger"
+              className="mr-auto"
+              onClick={() => onDelete(initial)}
+              disabled={saving}
+            >
+              Hapus
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
           <Button type="submit" form="calon-customer-form" loading={saving}>
-            Simpan Calon
+            {initial ? "Simpan" : "Simpan Calon"}
           </Button>
         </>
       }

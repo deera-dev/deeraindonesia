@@ -65,7 +65,7 @@ describe("SuratJalanPinjamModal", () => {
     expect(screen.getByText("SIFON")).toBeInTheDocument();
     expect(screen.getByText("WLF-01")).toBeInTheDocument();
     expect(screen.getByText("Rp 105.000")).toBeInTheDocument();
-    expect(screen.getByText(/SJ-20240115-C123/)).toBeInTheDocument();
+    expect(screen.getAllByText(/SJ-20240115-C123/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Tanggal:/)).toBeInTheDocument();
   });
 
@@ -85,11 +85,9 @@ describe("SuratJalanPinjamModal", () => {
   it("tombol × dan latar memanggil onClose", async () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
-    const { container } = render(
-      <SuratJalanPinjamModal items={baseItems as never} onClose={onClose} />,
-    );
-    await user.click(screen.getByLabelText("Tutup surat jalan"));
-    await user.click(container.querySelector(".absolute.inset-0") as never);
+    render(<SuratJalanPinjamModal items={baseItems as never} onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    await user.click(screen.getByRole("dialog").parentElement!.firstElementChild!);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 

@@ -8,6 +8,7 @@ export {
   useUpdateTripMutation,
 } from "./queries";
 export {
+  activeTrips,
   addBiaya,
   addSampelToTrip,
   addTokoToTrip,

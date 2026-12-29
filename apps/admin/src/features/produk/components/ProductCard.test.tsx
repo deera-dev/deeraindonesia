@@ -17,8 +17,6 @@ function renderCard(overrides = {}) {
       product={PRODUCT as never}
       stok={{ gudang: 5, cideng: 3, tegalgubug: 2 }}
       onTap={vi.fn()}
-      onCopyWA={vi.fn()}
-      isCopied={false}
       {...overrides}
     />,
   );
@@ -30,15 +28,12 @@ describe("ProductCard", () => {
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
   });
 
-  it("menampilkan gambar via cldUrl saat product.image ada", () => {
-    renderCard();
-    const img = screen.getByAltText("D-01-OSK");
-    expect(img).toHaveAttribute("src", "cld:gamis.jpg");
-  });
-
-  it("menampilkan placeholder '—' saat product.image null/falsy", () => {
-    renderCard({ product: { ...PRODUCT, image: null } });
-    expect(screen.getByText("—")).toBeInTheDocument();
+  it("menampilkan gambar via cldUrl saat product.image ada, tanpa gambar saat tidak ada", () => {
+    const { container, unmount } = renderCard();
+    expect(container.querySelector("img")).toHaveAttribute("src", "cld:gamis.jpg");
+    unmount();
+    const { container: empty } = renderCard({ product: { ...PRODUCT, image: null } });
+    expect(empty.querySelector("img")).toBeNull();
   });
 
   it("menghitung total stok (gudang + cideng + tegalgubug)", () => {
@@ -48,15 +43,15 @@ describe("ProductCard", () => {
 
   it("badge merah 'HABIS' saat total stok = 0", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   // Total ikut menghitung ngorder (stok dibawa keliling toko) supaya badge
-  // tidak salah tampil "HABIS" kalau produk sedang full dibawa ngorder.
+  // tidak salah tampil "Habis" kalau produk sedang full dibawa ngorder.
   it("menghitung total stok termasuk ngorder, TIDAK HABIS walau gudang/cideng/tegalgubug 0", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 4 } });
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.queryByText("HABIS")).not.toBeInTheDocument();
+    expect(screen.queryByText("Habis")).not.toBeInTheDocument();
   });
 
   it("badge amber saat total stok 1-4", () => {
@@ -66,45 +61,23 @@ describe("ProductCard", () => {
 
   it("stok fallback ke 0 saat key tidak ada di stok object", () => {
     renderCard({ stok: {} });
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("merender nilai stok per lokasi (GD, CD, TG)", () => {
     renderCard({ stok: { gudang: 4, cideng: 2, tegalgubug: 0 } });
     expect(screen.getByText("GD")).toBeInTheDocument();
-    expect(screen.getByText("CD")).toBeInTheDocument();
+    expect(screen.getByText("CD").parentElement).toBeInTheDocument();
     expect(screen.getByText("TG")).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
   });
 
-  it("klik article memanggil onTap", () => {
+  it("tap fotonya memanggil onTap", () => {
     const onTap = vi.fn();
     renderCard({ onTap });
-    fireEvent.click(screen.getByRole("article"));
+    fireEvent.click(screen.getByRole("button", { name: "Buka D-01-OSK" }));
     expect(onTap).toHaveBeenCalled();
-  });
-
-  it("klik WA button memanggil onCopyWA tanpa memicu onTap (stopPropagation)", () => {
-    const onTap = vi.fn();
-    const onCopyWA = vi.fn();
-    renderCard({ onTap, onCopyWA });
-    const waButton = screen.getByTitle("Kirim via WhatsApp");
-    fireEvent.click(waButton);
-    expect(onCopyWA).toHaveBeenCalled();
-    expect(onTap).not.toHaveBeenCalled();
-  });
-
-  it("menampilkan SVG ikon WA saat isCopied=false", () => {
-    const { container } = renderCard({ isCopied: false });
-    expect(container.querySelector("svg")).toBeInTheDocument();
-    expect(screen.queryByText(/Terkirim/)).toBeNull();
-  });
-
-  it("menampilkan '✓ Terkirim' saat isCopied=true", () => {
-    renderCard({ isCopied: true });
-    expect(screen.getByText("✓ Terkirim")).toBeInTheDocument();
-    expect(document.querySelector("svg")).toBeNull();
   });
 
   it("stok per lokasi nil val=0 dibaca dari stok[key]??0", () => {
@@ -113,31 +86,30 @@ describe("ProductCard", () => {
     expect(zeros.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("stok val < 3 & val === 0 menggunakan warna berbeda (class check)", () => {
-    const { container } = renderCard({ stok: { gudang: 0, cideng: 2, tegalgubug: 5 } });
-    const spans = container.querySelectorAll(".grid.grid-cols-3 span.text-2xl");
-    expect(spans[0]).toHaveClass("text-aurum-danger");
-    expect(spans[1]).toHaveClass("text-aurum-warning");
-    expect(spans[2]).toHaveClass("text-aurum-success");
+  it("angka 1 dan 2 berwarna peringatan, 0 redup, sisanya biasa", () => {
+    renderCard({ stok: { gudang: 0, cideng: 2, tegalgubug: 5 } });
+    expect(screen.getByText("GD").parentElement).toHaveClass("text-aurum-text-muted");
+    expect(screen.getByText("CD").parentElement).toHaveClass("text-aurum-warning");
+    expect(screen.getByText("TG").parentElement).toHaveClass("text-aurum-text");
   });
 });
 
 describe("ProductCard — belumKePasar (info kode belum pernah dibawa ke lokasi)", () => {
   it("label CD jadi amber + title saat stok cideng=0 & belumKePasar berisi 'cideng'", () => {
     renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: ["cideng"] });
-    expect(screen.getByText("CD")).toHaveClass("text-aurum-warning");
+    expect(screen.getByText("CD").parentElement).toHaveClass("text-aurum-warning");
     expect(screen.getByTitle("D-01-OSK belum pernah dibawa ke Cideng")).toBeInTheDocument();
   });
 
   it("tidak amber kalau stok lokasi itu > 0 walau ada di belumKePasar (data stale)", () => {
-    renderCard({ stok: { gudang: 4, cideng: 1, tegalgubug: 2 }, belumKePasar: ["cideng"] });
-    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
+    renderCard({ stok: { gudang: 4, cideng: 3, tegalgubug: 2 }, belumKePasar: ["cideng"] });
+    expect(screen.getByText("CD").parentElement).not.toHaveClass("text-aurum-warning");
     expect(screen.queryByTitle(/belum pernah dibawa/)).toBeNull();
   });
 
   it("tidak amber kalau stok=0 tapi lokasi tidak ada di belumKePasar", () => {
     renderCard({ stok: { gudang: 4, cideng: 0, tegalgubug: 2 }, belumKePasar: [] });
-    expect(screen.getByText("CD")).not.toHaveClass("text-aurum-warning");
+    expect(screen.getByText("CD").parentElement).not.toHaveClass("text-aurum-warning");
   });
 
   it("default belumKePasar=[] tidak menampilkan tooltip apapun", () => {
@@ -149,7 +121,7 @@ describe("ProductCard — belumKePasar (info kode belum pernah dibawa ke lokasi)
 describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau stok belum pernah diisi)", () => {
   it("hasStok=false + ada foto + total=0 -> BUKAN HABIS, tampil '–' netral", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 }, hasStok: false });
-    expect(screen.queryByText("HABIS")).not.toBeInTheDocument();
+    expect(screen.queryByText("Habis")).not.toBeInTheDocument();
     expect(screen.getByText("–")).toBeInTheDocument();
   });
 
@@ -159,12 +131,12 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
       stok: { gudang: 0, cideng: 0, tegalgubug: 0 },
       hasStok: false,
     });
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("hasStok=true + ada foto + total=0 -> tetap HABIS (stok beneran pernah diisi lalu terjual habis)", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 }, hasStok: true });
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("hasStok=false tapi total > 0 -> tampil angka seperti biasa, bukan '–' atau HABIS", () => {
@@ -172,15 +144,15 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
       stok: { gudang: 3, cideng: 0, tegalgubug: 0 },
       hasStok: false,
     });
-    const badge = container.querySelector('[class*="right-1.5"] [class*="rounded-full"]')!;
+    const badge = container.querySelector(".right-1\\.5")!;
     expect(badge).toHaveTextContent("3");
-    expect(badge).not.toHaveTextContent("HABIS");
+    expect(badge).not.toHaveTextContent("Habis");
     expect(badge).not.toHaveTextContent("–");
   });
 
   it("default hasStok (tidak di-pass) berperilaku sama seperti hasStok=true (backward compatible)", () => {
     renderCard({ stok: { gudang: 0, cideng: 0, tegalgubug: 0 } });
-    expect(screen.getByText("HABIS")).toBeInTheDocument();
+    expect(screen.getByText("Habis")).toBeInTheDocument();
   });
 
   it("lencana istimewa: border khusus + ikon kiri atas dengan label", () => {
@@ -233,23 +205,52 @@ describe("ProductCard — hasStok (permintaan Denny 2026-09: jangan HABIS kalau 
     });
 
     it("tidak menampilkan apa-apa saat product.variants kosong/tidak ada", () => {
-      const { container } = renderCard({ product: { ...PRODUCT, variants: [] } });
-      expect(container.querySelector(".uppercase.tracking-wide")).toBeNull();
+      renderCard({ product: { ...PRODUCT, variants: [] } });
+      expect(screen.getByRole("button")).toHaveTextContent(/^10D-01-OSK$/);
     });
   });
 
   // Admin: "fitur sold out atau barang udah ga ready lagi dan udah ga
-  // bakal ada lagi" — beda dari "HABIS" (badge stok, otomatis).
+  // bakal ada lagi" — beda dari "Habis" (badge stok, otomatis).
   describe("sold out permanen (discontinued)", () => {
-    it("menampilkan overlay 'Sold Out Permanen' & foto digrayscale saat product.discontinued", () => {
+    it("menampilkan label 'Sold out' & foto diredupkan saat product.discontinued", () => {
       renderCard({ product: { ...PRODUCT, discontinued: true } });
-      expect(screen.getByText("Sold Out Permanen")).toBeInTheDocument();
-      expect(screen.getByAltText("D-01-OSK")).toHaveClass("grayscale");
+      expect(screen.getByText("Sold out")).toBeInTheDocument();
+      expect(screen.getByRole("button")).toHaveClass("opacity-55");
     });
 
     it("tidak ada overlay saat product.discontinued falsy", () => {
       renderCard();
-      expect(screen.queryByText("Sold Out Permanen")).toBeNull();
+      expect(screen.queryByText("Sold out")).toBeNull();
     });
+  });
+});
+
+describe("ProductCard, mode Pilih", () => {
+  it("tombolnya jadi pilihan, stok diganti jenis foto yang akan dikirim", () => {
+    const { container } = renderCard({ selecting: true, selected: true, kolase: "k.jpg" });
+    const tile = screen.getByRole("button", { name: "Pilih D-01-OSK" });
+    expect(tile).toHaveAttribute("aria-pressed", "true");
+    expect(tile).toHaveTextContent("✓");
+    expect(screen.getByText("Kolase")).toBeInTheDocument();
+    expect(container.querySelector("img")).toHaveAttribute("src", "cld:k.jpg");
+    expect(screen.queryByText("GD")).toBeNull();
+  });
+
+  it("jenis foto: seri warna, foto utama, tanpa foto", () => {
+    const { unmount } = renderCard({
+      selecting: true,
+      product: { ...PRODUCT, seri_warna: "s.jpg" },
+    });
+    expect(screen.getByText("Seri warna")).toBeInTheDocument();
+    unmount();
+    renderCard({ selecting: true });
+    expect(screen.getByText("Foto utama")).toBeInTheDocument();
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("tanpa foto disebut", () => {
+    renderCard({ selecting: true, product: { ...PRODUCT, image: null } });
+    expect(screen.getByText("Tanpa foto")).toBeInTheDocument();
   });
 });

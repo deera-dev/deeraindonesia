@@ -8,6 +8,8 @@ const useStokWarnaRowsQuery = vi.fn();
 const useApplyKoreksiStokMutation = vi.fn();
 const useProducedByKodeQuery = vi.fn();
 const useDikirimByKodeQuery = vi.fn();
+const useSalesByKodeQuery = vi.fn();
+const useReturByKodeQuery = vi.fn();
 const useSalesDetailByKodeQuery = vi.fn();
 const useSaveProductMutation = vi.fn();
 const useDeleteProductCascadeMutation = vi.fn();
@@ -21,6 +23,8 @@ vi.mock("./queries", () => ({
   useApplyKoreksiStokMutation: (...args) => useApplyKoreksiStokMutation(...args),
   useProducedByKodeQuery: (...args) => useProducedByKodeQuery(...args),
   useDikirimByKodeQuery: (...args) => useDikirimByKodeQuery(...args),
+  useSalesByKodeQuery: (...args) => useSalesByKodeQuery(...args),
+  useReturByKodeQuery: (...args) => useReturByKodeQuery(...args),
   useSalesDetailByKodeQuery: (...args) => useSalesDetailByKodeQuery(...args),
   useSaveProductMutation: (...args) => useSaveProductMutation(...args),
   useDeleteProductCascadeMutation: (...args) => useDeleteProductCascadeMutation(...args),
@@ -36,6 +40,8 @@ const {
   useApplyKoreksiStok,
   useProducedByKode,
   useDikirimByKode,
+  useSalesByKode,
+  useReturBySize,
   useSalesDetailByKode,
   useSaveProduct,
   useDeleteProductCascade,
@@ -290,5 +296,18 @@ describe("useKolaseByKode", () => {
     rerender();
     expect(result.current.kolaseByKode).toEqual({ "D-01": { image: "a.png", thumb: "a.jpg" } });
     expect(useKolaseByKodeQuery).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("data untuk stok seharusnya: gagal dimuat tidak sama dengan 0", () => {
+  it.each([
+    ["useSalesByKode", useSalesByKode, useSalesByKodeQuery],
+    ["useDikirimByKode", useDikirimByKode, useDikirimByKodeQuery],
+    ["useReturBySize", useReturBySize, useReturByKodeQuery],
+    ["useProducedByKode", useProducedByKode, useProducedByKodeQuery],
+  ] as const)("%s meneruskan isError", (_, hook, query) => {
+    query.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    const { result } = renderHook(() => hook("D-01-OSK"));
+    expect(result.current.isError).toBe(true);
   });
 });

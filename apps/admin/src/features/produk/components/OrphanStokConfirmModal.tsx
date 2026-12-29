@@ -1,4 +1,6 @@
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { Button, Modal } from "@deera/shared/components/aurum";
+import { warnaName } from "../../../shared/warna";
+
 export interface OrphanStokConfirmModalProps {
   entries: Array<[string, number]> | null | undefined;
   onConfirm: () => void;
@@ -12,64 +14,46 @@ export default function OrphanStokConfirmModal({
   onCancel,
   loading,
 }: OrphanStokConfirmModalProps) {
-  useBackButtonClose(!!(entries && entries.length > 0), onCancel);
-
   if (!entries || entries.length === 0) return null;
   const totalQty = entries.reduce((s, [, qty]) => s + qty, 0);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
-      <div className="absolute inset-0" onClick={onCancel} />
-
-      <div className="relative bg-aurum-surface w-full max-w-sm mx-auto border border-aurum-border shadow-2xl overflow-hidden">
-        <div className="bg-aurum-danger px-4 py-3 flex items-center justify-between">
-          <span className="text-sm text-white font-medium">Stok Akan Hilang</span>
-          <button
-            aria-label="Tutup"
-            onClick={onCancel}
-            className="text-white/60 hover:text-white transition text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="p-5">
-          <p className="text-sm text-aurum-text leading-relaxed mb-3">
-            Warna berikut dihapus dari daftar tapi <strong>masih punya stok</strong>. Kalau
-            dilanjutkan, data stok warna ini akan <strong>dihapus permanen</strong> (bukan cuma
-            disembunyikan) — total <strong>{totalQty} pcs</strong>:
-          </p>
-          <ul className="mb-4 text-sm text-aurum-text bg-aurum-surface-raised border border-aurum-border px-3 py-2 space-y-1">
-            {entries.map(([warna, qty]) => (
-              <li key={warna} className="flex items-center justify-between">
-                <span className="font-medium">{warna}</span>
-                <span className="text-aurum-text-muted">{qty} pcs</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-aurum-text leading-relaxed mb-4">
-            Kalau ini cuma salah ketik nama warna, <strong>batalkan dulu</strong> dan pakai tombol
-            ganti nama warna (bukan hapus+tambah baru) supaya stoknya ikut pindah.
-          </p>
-
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={onCancel}
-              disabled={loading}
-              className="py-3 text-sm font-semibold text-aurum-text-muted border border-aurum-border hover:text-aurum-text hover:border-aurum-text transition disabled:opacity-40"
-            >
-              Batal
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={loading}
-              className="py-3 text-sm font-semibold text-white bg-aurum-danger hover:bg-aurum-danger/90 transition disabled:opacity-40"
-            >
-              {loading ? "Menyimpan..." : "Ya, Hapus & Simpan"}
-            </button>
-          </div>
-        </div>
+    <Modal
+      open
+      compact
+      closeOnBack
+      title="Stoknya ikut hilang"
+      subtitle={`Total ${totalQty} pcs`}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button variant="outline" className="flex-1" onClick={onCancel} disabled={loading}>
+            Batal
+          </Button>
+          <Button variant="danger" className="flex-1" onClick={onConfirm} loading={loading}>
+            {loading ? "Menyimpan..." : "Ya, hapus dan simpan"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 font-body text-base text-aurum-text">
+        <p>
+          Warna ini dihapus dari daftar, tapi <strong>masih punya stok</strong>. Kalau dilanjutkan,
+          data stoknya <strong>dihapus permanen</strong>.
+        </p>
+        <ul className="divide-y divide-aurum-border">
+          {entries.map(([warna, qty]) => (
+            <li key={warna} className="flex items-center justify-between gap-3 py-2">
+              <span className="font-bold">{warnaName(warna)}</span>
+              <span className="tabular-nums text-aurum-text-muted">{qty} pcs</span>
+            </li>
+          ))}
+        </ul>
+        <p>
+          Kalau cuma salah ketik nama warna, <strong>batalkan dulu</strong> dan pakai tombol ganti
+          nama warna, biar stoknya ikut pindah.
+        </p>
       </div>
-    </div>
+    </Modal>
   );
 }

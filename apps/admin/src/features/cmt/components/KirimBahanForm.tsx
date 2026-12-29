@@ -1,39 +1,49 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, fieldInputClass, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
-import { useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
+import TaskScreen from "../../../shared/components/TaskScreen";
+import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
+import { useCmtFullKirim, useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
 import type { BahanKirimItem } from "../schema";
 import { findCmtVendor, newBahanItem } from "../utils";
+import { cardCls, DateNoteFold } from "./fields";
 import VendorInput from "./VendorInput";
 
-const SATUAN_OPTIONS = ["yard", "meter", "cm", "kg", "lembar", "roll"];
+const SATUAN = ["yard", "meter", "cm", "kg", "lembar", "roll"];
 
 export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
-  useBackButtonClose(true, onClose);
+  const { rows } = useCmtFullKirim();
   const { createKirimBahan, creating } = useCreateCmtFullKirim();
   const { vendors } = useCmtVendors();
   const { saveVendor } = useSaveCmtVendor();
+  const options = useBahanOptions();
 
   const [namaVendor, setNamaVendor] = useState("");
-  const [tanggalKirim, setTanggalKirim] = useState(() => new Date().toISOString().slice(0, 10));
+  const [tanggalKirim, setTanggalKirim] = useState(() => localDateStr());
   const [estimasiSelesai, setEstimasiSelesai] = useState("");
   const [catatan, setCatatan] = useState("");
   const [bahan, setBahan] = useState<BahanKirimItem[]>([newBahanItem()]);
+  const [pickFor, setPickFor] = useState<number | null>(null);
+  const [error, setError] = useState("");
 
-  const setItem = <K extends keyof BahanKirimItem>(i: number, k: K, v: BahanKirimItem[K]) =>
-    setBahan((p) => p.map((it, idx) => (idx === i ? { ...it, [k]: v } : it)));
+  const patch = (i: number, updates: Partial<BahanKirimItem>) =>
+    setBahan((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...updates } : it)));
+  const cleanBahan = bahan.filter((b) => b.nama_bahan.trim() && Number(b.jumlah) > 0);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanBahan = bahan.filter((b) => b.nama_bahan.trim() && Number(b.jumlah) > 0);
-    if (cleanBahan.length === 0) {
-      toast.error("Isi minimal 1 bahan dengan jumlah > 0.");
-      return;
-    }
+  async function handleSubmit() {
+    const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
+    const problem = !nama
+      ? "Pilih vendornya dulu."
+      : cleanBahan.length === 0
+        ? "Isi minimal 1 bahan dan jumlahnya."
+        : !tanggalKirim
+          ? "Isi tanggal kirimnya dulu."
+          : "";
+    setError(problem);
+    if (problem) return;
     try {
-      const nama = findCmtVendor(vendors, namaVendor)?.nama ?? namaVendor.trim();
       await createKirimBahan({
         namaVendor: nama,
         tanggalKirim,
@@ -41,147 +51,116 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
         bahan: cleanBahan,
         catatan,
       });
-      toast.success("Pengiriman bahan ke CMT dicatat.");
+      toast.success(`Bahan ke ${nama} dicatat.`);
       saveVendor({ nama }).catch(() => {});
       onClose();
     } catch (err) {
-      toast.error(friendlyError("menyimpan pengiriman bahan", err));
+      const message = friendlyError("menyimpan pengiriman bahan", err);
+      setError(message);
+      toast.error(message);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <form onSubmit={handleSubmit} className="flex flex-col h-full min-h-0">
-          <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-            <h2 className="font-display text-aurum-accent text-lg">Kirim Bahan ke CMT</h2>
-            <button
-              aria-label="Tutup"
-              type="button"
-              onClick={onClose}
-              className="text-aurum-text-muted text-xl leading-none"
-            >
-              ×
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <VendorInput vendors={vendors} nama={namaVendor} onNamaChange={setNamaVendor} />
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs text-aurum-text-muted">Tgl Kirim *</label>
-                <input
-                  type="date"
-                  required
-                  value={tanggalKirim}
-                  onChange={(e) => setTanggalKirim(e.target.value)}
-                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs text-aurum-text-muted">Estimasi Selesai</label>
-                <input
-                  type="date"
-                  value={estimasiSelesai}
-                  onChange={(e) => setEstimasiSelesai(e.target.value)}
-                  className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs text-aurum-text-muted">Bahan yang dikirim</p>
-              <p className="text-[11px] text-aurum-text-muted/70">
-                Belum ada kode produk di tahap ini — kode & breakdown diisi nanti pas CMT setor
-                barang jadi.
-              </p>
-              {bahan.map((b, i) => (
-                <div key={i} className="bg-aurum-surface-raised p-2.5 space-y-2">
-                  <input
-                    type="text"
-                    placeholder="Nama bahan (cth: Wolfis)"
-                    value={b.nama_bahan}
-                    onChange={(e) => setItem(i, "nama_bahan", e.target.value)}
-                    className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Kode bahan (opsional)"
-                    value={b.kode_bahan ?? ""}
-                    onChange={(e) => setItem(i, "kode_bahan", e.target.value)}
-                    className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={b.satuan}
-                      onChange={(e) => setItem(i, "satuan", e.target.value)}
-                      className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
-                    >
-                      {SATUAN_OPTIONS.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                    <NumberField
-                      kind="decimal"
-                      min={0}
-                      placeholder="Jumlah"
-                      value={b.jumlah}
-                      onChange={(v) => setItem(i, "jumlah", v)}
-                      className="border border-aurum-border bg-aurum-surface px-2 py-2 text-sm text-aurum-text"
-                    />
-                  </div>
-                  {bahan.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setBahan((p) => p.filter((_, idx) => idx !== i))}
-                      className="text-xs font-body text-aurum-danger"
-                    >
-                      − Hapus
-                    </button>
-                  )}
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => setBahan((p) => [...p, newBahanItem()])}
-                className="font-body text-xs text-aurum-accent"
-              >
-                + Tambah bahan
-              </button>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs text-aurum-text-muted">Catatan</label>
+    <TaskScreen
+      title="Kirim bahan ke CMT"
+      note="Kode sama jumlah jadinya diisi nanti pas barangnya balik"
+      onBack={onClose}
+      summary={namaVendor.trim() || "Vendor belum dipilih"}
+      total={`${cleanBahan.length} bahan`}
+      error={error}
+      footer={
+        <Button variant="highlight" loading={creating} onClick={() => void handleSubmit()}>
+          Kirim
+        </Button>
+      }
+    >
+      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <section aria-label="Ke siapa" className={cardCls}>
+          <VendorInput
+            vendors={vendors}
+            recent={rows.map((r) => r.nama_vendor)}
+            nama={namaVendor}
+            onNamaChange={setNamaVendor}
+          />
+        </section>
+        <div className="space-y-3">
+          {bahan.map((b, i) => (
+            <section key={i} aria-label={`Bahan ${i + 1}`} className={`${cardCls} !space-y-3`}>
+              <Button variant="outline" onClick={() => setPickFor(i)}>
+                Pilih dari bahan yang ada
+              </Button>
               <input
-                type="text"
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-                className="w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text"
+                placeholder="Nama bahan (cth: Wolfis)"
+                value={b.nama_bahan}
+                onChange={(e) => patch(i, { nama_bahan: e.target.value })}
+                className={fieldInputClass}
               />
-            </div>
-          </div>
-
-          <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-3 text-sm font-body border border-aurum-border text-aurum-text"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={creating}
-              className="flex-1 py-3 text-sm font-body text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition disabled:opacity-50"
-            >
-              {creating ? "Menyimpan..." : "Kirim"}
-            </button>
-          </div>
-        </form>
+              <input
+                placeholder="Kode bahan (opsional)"
+                value={b.kode_bahan ?? ""}
+                onChange={(e) => patch(i, { kode_bahan: e.target.value })}
+                className={fieldInputClass}
+              />
+              <NumberField
+                kind="decimal"
+                min={0}
+                placeholder="Jumlah"
+                aria-label={`Jumlah bahan ${i + 1}`}
+                value={b.jumlah}
+                onChange={(v) => patch(i, { jumlah: v })}
+                className={fieldInputClass}
+              />
+              <ChoiceChips
+                label={`Satuan bahan ${i + 1}`}
+                hideLabel
+                options={[...new Set([...SATUAN, b.satuan])].map((s) => ({ value: s, label: s }))}
+                value={[b.satuan]}
+                onToggle={(satuan) => patch(i, { satuan })}
+              />
+              {bahan.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBahan((prev) => prev.filter((_, idx) => idx !== i))}
+                >
+                  Hapus bahan ini
+                </Button>
+              )}
+            </section>
+          ))}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setBahan((prev) => [...prev, newBahanItem()])}
+          >
+            + Bahan lain
+          </Button>
+        </div>
+        <DateNoteFold
+          dateLabel="Tanggal kirim"
+          date={tanggalKirim}
+          onDate={setTanggalKirim}
+          estimasi={estimasiSelesai}
+          onEstimasi={setEstimasiSelesai}
+          note={catatan}
+          onNote={setCatatan}
+        />
       </div>
-    </div>
+      {pickFor !== null && (
+        <BahanPickerModal
+          options={options}
+          onSelect={(o) => {
+            patch(pickFor, {
+              nama_bahan: o.nama_bahan,
+              kode_bahan: o.kode_bahan ?? "",
+              satuan: o.satuan,
+            });
+            setPickFor(null);
+          }}
+          onClose={() => setPickFor(null)}
+        />
+      )}
+    </TaskScreen>
   );
 }

@@ -1,4 +1,4 @@
-import { ConfirmDialog } from "@deera/shared/components/aurum";
+import { ConfirmDialog, OverflowMenu } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import { buildWaLink } from "../../blast";
 import { buildRencanaShareText, summarizeRencana, type usePetaRencana } from "../hooks";
@@ -10,6 +10,7 @@ export default function NgorderSheetRencana({
   tokoById,
   rencana,
   jarakByToko,
+  routeTokoIds,
   onFeedback,
   onFocus,
   onOpenToko,
@@ -18,6 +19,7 @@ export default function NgorderSheetRencana({
   tokoById: Map<string, Toko>;
   rencana: ReturnType<typeof usePetaRencana>;
   jarakByToko: ReadonlyMap<string, JarakInfo> | null;
+  routeTokoIds?: readonly string[];
   onFeedback: (row: TokoKunjungan) => void;
   onFocus: (t: Toko) => void;
   onOpenToko: (t: Toko) => void;
@@ -27,42 +29,50 @@ export default function NgorderSheetRencana({
   const finished = rows.filter((r) => r.status === "selesai" || r.status === "batal");
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-y border-aurum-border flex-shrink-0">
-        <span className="text-xs text-aurum-text-muted">
+      <div className="flex items-center justify-between gap-2 pl-5 pr-3 py-1 border-b border-aurum-border flex-shrink-0 font-body">
+        <span className="min-w-0 text-sm font-semibold text-aurum-text-muted">
           {counts.berlangsung > 0 && (
-            <span className="text-amber-600">{counts.berlangsung} berlangsung · </span>
+            <span className="text-aurum-warning">{counts.berlangsung} berlangsung · </span>
           )}
           {counts.rencana} rencana · {counts.selesai} selesai
-          <span className="block text-xs text-aurum-text-muted">
-            {jarakByToko ? "Diurutkan dari yang terdekat · " : ""}Tersinkron ke semua akun
+          <span className="block font-normal">
+            {routeTokoIds?.length
+              ? "Urut sesuai rute"
+              : jarakByToko
+                ? "Urut dari yang terdekat"
+                : "Dilihat semua akun"}
           </span>
         </span>
         {rows.length > 0 && (
-          <div className="flex items-center gap-3 text-xs font-semibold">
+          <div className="flex items-center flex-shrink-0">
             <a
               href={buildWaLink("", buildRencanaShareText(rows, tokoById))}
               target="_blank"
               rel="noreferrer"
-              className="text-green-700 dark:text-green-400 underline min-h-11 inline-flex items-center"
+              className="min-h-11 inline-flex items-center text-sm font-bold text-aurum-success underline underline-offset-4"
             >
               Bagikan ke WA
             </a>
-            {finished.length > 0 && (
-              <button
-                type="button"
-                onClick={() => rencana.clear(finished)}
-                className="text-aurum-text-muted hover:text-aurum-text underline min-h-11"
-              >
-                Arsipkan selesai
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setConfirmClear(true)}
-              className="text-aurum-text-muted hover:text-aurum-danger underline min-h-11"
-            >
-              Kosongkan
-            </button>
+            <OverflowMenu
+              label="Menu rencana"
+              items={[
+                ...(finished.length > 0
+                  ? [
+                      {
+                        key: "arsip",
+                        label: "Arsipkan selesai",
+                        onClick: () => rencana.clear(finished),
+                      },
+                    ]
+                  : []),
+                {
+                  key: "kosongkan",
+                  label: "Kosongkan",
+                  destructive: true,
+                  onClick: () => setConfirmClear(true),
+                },
+              ]}
+            />
           </div>
         )}
       </div>
@@ -71,6 +81,7 @@ export default function NgorderSheetRencana({
           rows={rows}
           tokoById={tokoById}
           jarakByToko={jarakByToko}
+          routeTokoIds={routeTokoIds}
           onFeedback={onFeedback}
           onRemove={rencana.remove}
           onFocus={onFocus}

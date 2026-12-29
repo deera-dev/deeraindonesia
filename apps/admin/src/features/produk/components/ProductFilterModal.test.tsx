@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ProductFilterModal from "./ProductFilterModal";
 
@@ -12,6 +12,7 @@ const DRAFT = {
   hppMin: "",
   hppMax: "",
   belumKePasar: "semua",
+  foto: "semua",
   sort: "terbaru",
   statusProduk: "aktif",
 };
@@ -31,51 +32,95 @@ function renderModal(overrides = {}) {
   );
 }
 
+const group = (name: string) => within(screen.getByRole("group", { name }));
+const labels = (name: string) =>
+  group(name)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+
 // Admin: "fitur sold out atau barang udah ga ready lagi ... bisa dengan
-// filter atau apapun itu" — filter "Status Produk" utk melihat kembali
+// filter atau apapun itu" — filter "Status produk" utk melihat kembali
 // produk yang ditandai sold out permanen (discontinued).
-describe("ProductFilterModal — Status Produk (sold out permanen)", () => {
-  it("menampilkan select Status Produk dengan value draft saat ini", () => {
+describe("ProductFilterModal — Status produk (sold out permanen)", () => {
+  it("menandai pilihan draft saat ini dan menampilkan semua pilihan", () => {
     renderModal({ draft: { ...DRAFT, statusProduk: "nonaktif" } });
-    expect(screen.getByLabelText("Status Produk")).toHaveValue("nonaktif");
+    expect(labels("Status produk")).toEqual(["Aktif", "Sold out permanen", "Semua"]);
+    expect(
+      group("Status produk").getByRole("button", { name: "Sold out permanen" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("ganti pilihan memanggil onChange dengan statusProduk baru", () => {
     const onChange = vi.fn();
     renderModal({ onChange });
-    fireEvent.change(screen.getByLabelText("Status Produk"), { target: { value: "semua" } });
+    fireEvent.click(group("Status produk").getByRole("button", { name: "Semua" }));
     expect(onChange).toHaveBeenCalledWith({ statusProduk: "semua" });
-  });
-
-  it("opsi mencakup aktif/nonaktif/semua", () => {
-    renderModal();
-    const select = screen.getByLabelText("Status Produk");
-    const values = [...select.querySelectorAll("option")].map((o) => o.value);
-    expect(values).toEqual(["aktif", "nonaktif", "semua"]);
   });
 });
 
 // Admin: "tambahin juga ke filter, mana aja yang belum pernah dibawa ke
 // cideng, mana aja yang belum pernah dibawa ke tegalgubug".
-describe("ProductFilterModal — Belum Pernah Ke Pasar", () => {
-  it("menampilkan select dengan value draft saat ini", () => {
+describe("ProductFilterModal — Belum pernah ke pasar", () => {
+  it("menandai pilihan draft saat ini", () => {
     renderModal({ draft: { ...DRAFT, belumKePasar: "cideng" } });
-    expect(screen.getByLabelText("Belum Pernah Ke Pasar")).toHaveValue("cideng");
+    expect(
+      group("Belum pernah ke pasar").getByRole("button", { name: "Belum ke Cideng" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("ganti pilihan memanggil onChange dengan belumKePasar baru", () => {
     const onChange = vi.fn();
     renderModal({ onChange });
-    fireEvent.change(screen.getByLabelText("Belum Pernah Ke Pasar"), {
-      target: { value: "tegalgubug" },
-    });
+    fireEvent.click(
+      group("Belum pernah ke pasar").getByRole("button", { name: "Belum ke Tegalgubug" }),
+    );
     expect(onChange).toHaveBeenCalledWith({ belumKePasar: "tegalgubug" });
   });
+});
 
-  it("opsi mencakup semua/cideng/tegalgubug", () => {
-    renderModal();
-    const select = screen.getByLabelText("Belum Pernah Ke Pasar");
-    const values = [...select.querySelectorAll("option")].map((o) => o.value);
-    expect(values).toEqual(["semua", "cideng", "tegalgubug"]);
+describe("ProductFilterModal — isian lain", () => {
+  it("urutan, ukuran, warna, lokasi, stok, dan foto dikirim dengan nilai yang sama seperti dulu", () => {
+    const onChange = vi.fn();
+    renderModal({ onChange, allWarna: ["HITAM", "NAVY"] });
+    const tap = (g: string, name: string) =>
+      fireEvent.click(group(g).getByRole("button", { name }));
+    tap("Urutkan", "Terlaris");
+    tap("Urutkan", "Stok paling sedikit");
+    tap("Ukuran", "Midi");
+    tap("Ada stok di", "Cideng");
+    tap("Status stok", "Habis");
+    tap("Foto", "Belum ada kolase");
+    fireEvent.click(screen.getByRole("radio", { name: "Navy" }));
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual([
+      { sort: "terlaris" },
+      { sort: "stok-sedikit" },
+      { size: "Midi" },
+      { lokasi: "cideng" },
+      { stokStatus: "habis" },
+      { foto: "tanpa-kolase" },
+      { warna: "NAVY" },
+    ]);
+  });
+
+  it("harga dan HPP terlipat, terbuka sendiri kalau sudah diisi", () => {
+    const { unmount } = renderModal();
+    expect(screen.queryByLabelText("Harga jual paling rendah")).toBeNull();
+    unmount();
+    const onChange = vi.fn();
+    renderModal({ onChange, draft: { ...DRAFT, hppMax: "90000" } });
+    fireEvent.change(screen.getByLabelText("Harga jual paling rendah"), {
+      target: { value: "100000" },
+    });
+    expect(onChange).toHaveBeenCalledWith({ hargaMin: "100000" });
+  });
+
+  it("tombol bawah menyebut jumlah hasil", () => {
+    const onApply = vi.fn();
+    const onReset = vi.fn();
+    renderModal({ previewCount: 12, onApply, onReset });
+    fireEvent.click(screen.getByRole("button", { name: "Lihat 12 produk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onApply).toHaveBeenCalled();
+    expect(onReset).toHaveBeenCalled();
   });
 });

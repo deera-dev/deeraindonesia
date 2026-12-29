@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -42,8 +41,8 @@ describe("TandaiDibayarModal", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getAllByText("100.000")).toHaveLength(2);
-    expect(screen.queryByText(/Dikurangi Kasbon/)).toBeNull();
+    expect(screen.getAllByText("Rp 100.000")).toHaveLength(2);
+    expect(screen.queryByText(/Potong kasbon/)).toBeNull();
   });
 
   it("menampilkan baris kasbon & total bersih kalau kasbonDipakai > 0", () => {
@@ -56,12 +55,12 @@ describe("TandaiDibayarModal", () => {
         onClose={vi.fn()}
       />,
     );
-    expect(screen.getByText(/Dikurangi Kasbon Pak Erik/)).toBeInTheDocument();
-    expect(screen.getByText("-30.000")).toBeInTheDocument();
-    expect(screen.getByText("70.000")).toBeInTheDocument();
+    expect(screen.getByText("Potong kasbon Pak Erik")).toBeInTheDocument();
+    expect(screen.getByText("-Rp 30.000")).toBeInTheDocument();
+    expect(screen.getByText("Rp 70.000")).toBeInTheDocument();
   });
 
-  it("klik Konfirmasi Dibayar memanggil tandaiDibayar tanpa baris berstatus batal", async () => {
+  it("confirming calls tandaiDibayar tanpa baris berstatus batal", async () => {
     const onClose = vi.fn();
     render(
       <TandaiDibayarModal
@@ -72,7 +71,7 @@ describe("TandaiDibayarModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(screen.getByText("Konfirmasi Dibayar"));
+    fireEvent.click(screen.getByRole("button", { name: "Udah, Rp 100.000" }));
 
     await vi.waitFor(() => expect(mockTandaiDibayar).toHaveBeenCalled());
     expect(mockTandaiDibayar).toHaveBeenCalledWith({
@@ -98,7 +97,7 @@ describe("TandaiDibayarModal", () => {
         onClose={onClose}
       />,
     );
-    fireEvent.click(screen.getByText("Konfirmasi Dibayar"));
+    fireEvent.click(screen.getByRole("button", { name: "Udah, Rp 100.000" }));
 
     await vi.waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith(

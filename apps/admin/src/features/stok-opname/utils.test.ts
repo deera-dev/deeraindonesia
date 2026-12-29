@@ -15,6 +15,7 @@ import {
   countedRowsToMap,
   daysSince,
   dikerjakanKey,
+  dueLabel,
   fillMissingStokRows,
   isRiskyUncounted,
   isSyntheticStokId,
@@ -30,6 +31,8 @@ import {
   SIZE_ORDER,
   sortProductsTerbaru,
   sortRows,
+  stillDue,
+  stockFirst,
   stokAllTotal,
   syntheticStokId,
 } from "./utils";
@@ -552,5 +555,41 @@ describe("Cycle Counting berbasis risiko", () => {
       loc: "gudang",
     });
     expect(due.map((d) => d.kode)).toEqual(["D-NEVER", "D-MORE", "D-LESS"]);
+  });
+});
+
+describe("due list on the count page", () => {
+  const due = (kode: string, kategori: "A" | "B" | "C", overdueBy: number) => ({
+    kode,
+    kategori,
+    lastCheckedAt: null,
+    umur: Number.POSITIVE_INFINITY,
+    overdueBy,
+  });
+  const ago = (days: number) => ({ at: new Date(Date.now() - days * 864e5).toISOString() });
+
+  it("drops a code confirmed within its schedule, keeps one confirmed too long ago", () => {
+    const list = [due("A1", "A", 3), due("A2", "A", 3), due("C1", "C", 9)];
+    const left = stillDue(list, { A1: ago(1), A2: ago(20) });
+    expect([...left.keys()]).toEqual(["A2", "C1"]);
+  });
+
+  it("says how late a code is", () => {
+    expect(dueLabel(due("A1", "A", 3))).toBe("Kategori A, telat 3 hari");
+    expect(dueLabel(due("A1", "B", Number.POSITIVE_INFINITY))).toBe(
+      "Kategori B, belum pernah dihitung",
+    );
+  });
+});
+
+describe("stockFirst", () => {
+  it("splits codes by recorded stock and keeps their order", () => {
+    const stock: Record<string, number> = { a: 0, b: 3, c: 1 };
+    const { withStock, empty } = stockFirst(
+      [{ kode: "a" }, { kode: "b" }, { kode: "c" }],
+      (kode) => stock[kode]!,
+    );
+    expect(withStock.map((p) => p.kode)).toEqual(["b", "c"]);
+    expect(empty.map((p) => p.kode)).toEqual(["a"]);
   });
 });

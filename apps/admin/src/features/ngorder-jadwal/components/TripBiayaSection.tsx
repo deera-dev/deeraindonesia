@@ -1,6 +1,14 @@
-import { Button, NumberField } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, fieldInputClass, NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { addBiaya, BIAYA_KATEGORI, BIAYA_LABEL, fmtRp, localDateStr, removeBiaya } from "../hooks";
+import {
+  addBiaya,
+  BIAYA_KATEGORI,
+  BIAYA_LABEL,
+  fmtRp,
+  fmtTanggalRange,
+  localDateStr,
+  removeBiaya,
+} from "../hooks";
 import type { Trip, UpdateTripPatch } from "../schema";
 
 export default function TripBiayaSection({
@@ -32,61 +40,61 @@ export default function TripBiayaSection({
 
   return (
     <div className="space-y-3">
+      <ChoiceChips
+        label="Biaya apa"
+        options={BIAYA_KATEGORI.map((k) => ({ value: k.key, label: k.label }))}
+        value={[kategori]}
+        onToggle={setKategori}
+      />
+      <NumberField
+        kind="money"
+        aria-label="Jumlah"
+        value={jumlah}
+        onChange={setJumlah}
+        placeholder="Jumlah (Rp)"
+        className={fieldInputClass}
+      />
       <div className="grid grid-cols-2 gap-2">
-        <select
-          value={kategori}
-          onChange={(e) => setKategori(e.target.value)}
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-        >
-          {BIAYA_KATEGORI.map((k) => (
-            <option key={k.key} value={k.key}>
-              {k.label}
-            </option>
-          ))}
-        </select>
         <input
           type="date"
+          aria-label="Tanggal biaya"
           value={tanggal}
           onChange={(e) => setTanggal(e.target.value)}
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
-        />
-        <NumberField
-          kind="money"
-          value={jumlah}
-          onChange={setJumlah}
-          placeholder="Jumlah (Rp)"
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          className={fieldInputClass}
         />
         <input
           value={catatan}
           onChange={(e) => setCatatan(e.target.value)}
-          placeholder="Catatan (opsional)"
-          className="w-full bg-aurum-bg border border-aurum-border px-3 py-2 text-sm text-aurum-text focus:outline-none focus:border-aurum-accent transition"
+          placeholder="Catatan"
+          aria-label="Catatan biaya"
+          className={fieldInputClass}
         />
       </div>
-      <Button size="sm" className="w-full" onClick={handleAdd} disabled={angka <= 0}>
+      <Button variant="highlight" className="w-full" onClick={handleAdd} disabled={angka <= 0}>
         + Catat Biaya
       </Button>
 
       {sorted.length === 0 && (
-        <p className="text-xs text-aurum-text-muted">Belum ada biaya tercatat.</p>
+        <p className="text-sm text-aurum-text-muted">Belum ada biaya tercatat.</p>
       )}
       <div className="divide-y divide-aurum-border">
         {sorted.map((b) => (
           <div key={b.id} className="flex items-center gap-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-aurum-text">
+              <p className="text-base font-semibold text-aurum-text">
                 {BIAYA_LABEL[b.kategori] ?? b.kategori}
                 {b.catatan ? <span className="text-aurum-text-muted"> · {b.catatan}</span> : null}
               </p>
-              <p className="text-xs text-aurum-text-muted">{b.tanggal}</p>
+              <p className="text-sm text-aurum-text-muted">
+                {fmtTanggalRange(b.tanggal, b.tanggal)}
+              </p>
             </div>
             <span className="text-sm font-semibold text-aurum-text">{fmtRp(b.jumlah)}</span>
             <button
               type="button"
               onClick={() => save({ biaya: removeBiaya(list, b.id) })}
               aria-label={`Hapus biaya ${b.kategori}`}
-              className="text-aurum-text-muted hover:text-aurum-danger text-lg leading-none"
+              className="shrink-0 w-11 h-11 rounded-full text-aurum-text-muted hover:text-aurum-danger text-xl leading-none"
             >
               ×
             </button>

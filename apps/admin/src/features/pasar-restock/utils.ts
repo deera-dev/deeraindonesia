@@ -1,3 +1,4 @@
+import { warnaName } from "../../shared/warna";
 import type { RestockCard } from "./schema";
 
 // Default target minimal pcs per warna di tiap pasar — admin: "sekarang
@@ -67,7 +68,7 @@ export type RestockSort = "terbaru" | "urgensi";
 export const RESTOCK_SORTS: RestockSort[] = ["terbaru", "urgensi"];
 
 export function restockSortLabel(sort: RestockSort): string {
-  return sort === "urgensi" ? "Urgensi" : "Terbaru";
+  return sort === "urgensi" ? "Mendesak" : "Terbaru";
 }
 
 export function sortRestockList(
@@ -90,4 +91,100 @@ export function sortRestockList(
     return (b.kode ?? "").localeCompare(a.kode ?? "");
   });
   return arr;
+}
+
+export interface RestockPick {
+  kode: string;
+  size: string;
+  warna: string;
+  qty: number;
+}
+
+/** Everything of this product that Gudang can send to the market now. */
+export function restockPicks(card: RestockCard): RestockPick[] {
+  return card.details.flatMap((d) => {
+    const qty = restockTransferQty(d);
+    return qty > 0 ? [{ kode: card.kode, size: d.size, warna: d.warna, qty }] : [];
+  });
+}
+
+const pickKey = (p: Omit<RestockPick, "qty">) => restockItemKey(p.kode, p.size, p.warna);
+
+/** Chosen product codes, each with the keys of its colors that stay behind. No amounts. */
+export type RestockSelection = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** What is chosen of this product, with the amounts the list has now. */
+export function chosenPicks(card: RestockCard, selection: RestockSelection): RestockPick[] {
+  const left = selection.get(card.kode);
+  return left ? restockPicks(card).filter((p) => !left.has(pickKey(p))) : [];
+}
+
+function withProduct(
+  selection: RestockSelection,
+  card: RestockCard,
+  left: ReadonlySet<string>,
+): RestockSelection {
+  const next = new Map(selection).set(card.kode, left);
+  if (chosenPicks(card, next).length === 0) next.delete(card.kode);
+  return next;
+}
+
+export function toggleColor(
+  selection: RestockSelection,
+  card: RestockCard,
+  key: string,
+): RestockSelection {
+  const colors = card.details.map((d) => pickKey({ kode: card.kode, ...d }));
+  const isIn = chosenPicks(card, selection).length > 0;
+  const left = new Set(isIn ? selection.get(card.kode) : colors);
+  if (!left.delete(key)) left.add(key);
+  return withProduct(selection, card, left);
+}
+
+/** One tap on a product: brings all its colors, or none when some are already in. */
+export function toggleProduct(selection: RestockSelection, card: RestockCard): RestockSelection {
+  const isIn = chosenPicks(card, selection).length > 0;
+  if (!isIn) return withProduct(selection, card, new Set());
+  const next = new Map(selection);
+  next.delete(card.kode);
+  return next;
+}
+
+export function selectAll(cards: RestockCard[]): RestockSelection {
+  return new Map(cards.filter((c) => restockPicks(c).length > 0).map((c) => [c.kode, new Set()]));
+}
+
+export const sumPicks = (picks: RestockPick[]) => picks.reduce((s, p) => s + p.qty, 0);
+
+const SHOWN_COLORS = 3;
+
+/** "Hitam 2, Navy 2, Maroon 2, +2 warna", one line per size. */
+export function pickLines(picks: RestockPick[]): { size: string; text: string }[] {
+  const bySize = new Map<string, RestockPick[]>();
+  for (const p of picks) bySize.set(p.size, [...(bySize.get(p.size) ?? []), p]);
+  return [...bySize].map(([size, rows]) => {
+    const shown = rows
+      .slice(0, SHOWN_COLORS)
+      .map((p) => (p.warna ? `${warnaName(p.warna)} ${p.qty}` : `${p.qty} pcs`));
+    const rest = rows.length - SHOWN_COLORS;
+    return { size, text: [...shown, ...(rest > 0 ? [`+${rest} warna`] : [])].join(", ") };
+  });
+}
+
+export interface RestockAlerts {
+  /** Colors Gudang can only partly fill. */
+  short: string[];
+  almostGone: string[];
+  pendingQty: number;
+}
+
+export function restockAlerts(card: RestockCard): RestockAlerts {
+  const name = (d: { warna: string; size: string }) => (d.warna ? warnaName(d.warna) : d.size);
+  return {
+    short: card.details
+      .filter((d) => restockTransferQty(d) > 0 && restockTransferQty(d) < d.butuh)
+      .map((d) => `${name(d)} ${restockTransferQty(d)} dari ${d.butuh}`),
+    almostGone: card.details.filter((d) => d.hampirHabis).map(name),
+    pendingQty: card.details.reduce((s, d) => s + (d.pendingQty ?? 0), 0),
+  };
 }

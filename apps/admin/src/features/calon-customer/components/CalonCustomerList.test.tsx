@@ -25,17 +25,37 @@ beforeEach(() => {
 });
 
 describe("CalonCustomerList", () => {
-  it("menampilkan daftar dengan tombol Ubah dan Hapus bertulisan", () => {
+  it("tap kartu membuka form Ubah, Hapus ada di dalam form", () => {
     render(<CalonCustomerList />);
     expect(screen.getByText("Toko Mawar")).toBeInTheDocument();
     expect(screen.getByText("Belum ada no HP")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Ubah" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Ubah / })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ubah Toko Mawar" }));
+    const dialog = screen.getByRole("dialog", { name: "Ubah Calon Pelanggan" });
+    expect(within(dialog).getByLabelText("Nama")).toHaveValue("Toko Mawar");
+    expect(within(dialog).getByRole("button", { name: "Hapus" })).toBeInTheDocument();
+  });
+
+  it("tombol WA hanya ada untuk yang punya nomor", () => {
+    render(<CalonCustomerList />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "WA Toko Mawar" })).toHaveAttribute(
+      "href",
+      "https://wa.me/62811?text=Halo%20Toko%20Mawar",
+    );
+  });
+
+  it("form tambah tidak punya tombol Hapus", () => {
+    render(<CalonCustomerList adding />);
+    expect(screen.queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
   });
 
   it("hapus memakai dialog konfirmasi Aurum yang menyebut akibatnya", async () => {
     deleteMock.mockResolvedValue(undefined);
     render(<CalonCustomerList />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Hapus" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Ubah Toko Mawar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
     const dialog = screen.getByRole("dialog", { name: "Hapus calon pelanggan?" });
     expect(dialog).toHaveTextContent("Toko Mawar akan dihapus");
     fireEvent.click(within(dialog).getByRole("button", { name: "Hapus" }));
@@ -47,7 +67,8 @@ describe("CalonCustomerList", () => {
     deleteMock.mockRejectedValue(new Error("network down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     render(<CalonCustomerList />);
-    fireEvent.click(screen.getAllByRole("button", { name: "Hapus" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Ubah Toko Mawar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Hapus" }));
     await waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(

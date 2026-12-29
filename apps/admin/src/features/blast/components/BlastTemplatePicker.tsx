@@ -1,4 +1,11 @@
-import { Button, ConfirmDialog, Modal } from "@deera/shared/components/aurum";
+import {
+  Button,
+  ConfirmDialog,
+  Modal,
+  OverflowMenu,
+  PhotoRow,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
@@ -11,7 +18,11 @@ import {
 } from "../hooks";
 import type { MessageTemplate } from "../schema";
 
-export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string) => void }) {
+export default function BlastTemplatePicker({
+  onPick,
+}: {
+  onPick: (pesan: string, nama: string) => void;
+}) {
   const { data: templates = [], isLoading } = useMessageTemplatesQuery();
   const createMutation = useCreateMessageTemplateMutation();
   const updateMutation = useUpdateMessageTemplateMutation();
@@ -22,6 +33,7 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
   const [formPesan, setFormPesan] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<MessageTemplate | null>(null);
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
 
   const saving = createMutation.isPending || updateMutation.isPending;
   useBackButtonClose(!!editing, () => !saving && setEditing(null));
@@ -68,53 +80,53 @@ export default function BlastTemplatePicker({ onPick }: { onPick: (pesan: string
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-body text-aurum-text-muted">Template Pesan</p>
-        <button
-          type="button"
-          onClick={openNew}
-          className="text-xs font-body text-aurum-accent hover:text-aurum-accent underline"
-        >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-body text-base font-extrabold text-aurum-text">Pilih template</h2>
+        <Button variant="ghost" size="sm" onClick={openNew}>
           + Template Baru
-        </button>
+        </Button>
       </div>
 
-      {isLoading && <p className="text-xs text-aurum-text-muted">Memuat template...</p>}
+      {isLoading && <p className="text-sm text-aurum-text-muted">Memuat template...</p>}
 
-      <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1">
+      <div className="space-y-2">
         {templates.map((tpl) => (
-          <div
+          <PhotoRow
             key={tpl.id}
-            className="flex items-center gap-2 border border-aurum-border px-3 py-2 hover:border-aurum-accent transition"
+            showPhoto={false}
+            className="pl-4"
+            title={tpl.nama}
+            pressed={picked === tpl.id}
+            selected={picked === tpl.id}
+            onOpen={() => {
+              setPicked(tpl.id);
+              onPick(tpl.pesan, tpl.nama);
+            }}
+            aside={
+              <span className="text-sm text-aurum-accent underline underline-offset-4">
+                {picked === tpl.id ? "Dipakai" : "Pakai"}
+              </span>
+            }
+            action={
+              <OverflowMenu
+                label={`Menu template ${tpl.nama}`}
+                items={[
+                  { key: "ubah", label: "Ubah", onClick: () => openEdit(tpl) },
+                  {
+                    key: "hapus",
+                    label: "Hapus",
+                    destructive: true,
+                    onClick: () => setConfirmDelete(tpl),
+                  },
+                ]}
+              />
+            }
           >
-            <button
-              type="button"
-              onClick={() => onPick(tpl.pesan)}
-              className="min-w-0 flex-1 text-left"
-            >
-              <p className="text-sm text-aurum-text font-semibold truncate">{tpl.nama}</p>
-              <p className="text-xs text-aurum-text-muted truncate">
-                {tpl.pesan.replace(/\n/g, " ")}
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => openEdit(tpl)}
-              className="flex-shrink-0 text-xs text-aurum-text-muted hover:text-aurum-accent underline"
-            >
-              Ubah
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(tpl)}
-              className="flex-shrink-0 text-xs text-aurum-text-muted hover:text-aurum-danger underline"
-            >
-              Hapus
-            </button>
-          </div>
+            <RowMeta truncate>{tpl.pesan.replace(/\n/g, " ")}</RowMeta>
+          </PhotoRow>
         ))}
         {!isLoading && templates.length === 0 && (
-          <p className="text-xs text-aurum-text-muted py-2">
+          <p className="text-sm text-aurum-text-muted py-2">
             Belum ada template. Buat lewat "+ Template Baru".
           </p>
         )}

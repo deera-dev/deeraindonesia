@@ -13,7 +13,7 @@ import {
   markTargetStatus,
   updateMessageTemplate,
 } from "./api";
-import type { CreateCampaignInput } from "./schema";
+import type { BlastTargetStatus, CampaignDetail, CreateCampaignInput } from "./schema";
 import { calcProgress } from "./utils";
 
 export const blastKeys = {
@@ -55,10 +55,24 @@ export function useMarkTargetMutation(campaignId: string) {
   return useMutation({
     mutationFn: ({ targetId, status }: { targetId: string; status: string }) =>
       markTargetStatus(targetId, status),
-    onSuccess: async () => {
+    onSuccess: async (_, { targetId, status }) => {
+      const queryKey = blastKeys.detail(campaignId);
+      // fetchQuery would join a read that started before this mark and bring the person back.
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData<CampaignDetail>(
+        queryKey,
+        (old) =>
+          old && {
+            ...old,
+            targets: old.targets.map((t) =>
+              t.id === targetId ? { ...t, status: status as BlastTargetStatus } : t,
+            ),
+          },
+      );
       const detail = await qc.fetchQuery({
-        queryKey: blastKeys.detail(campaignId),
+        queryKey,
         queryFn: () => fetchCampaignDetail(campaignId),
+        staleTime: 0,
       });
       const progress = calcProgress(detail.targets);
       if (progress.selesai && detail.campaign.status !== "selesai") {

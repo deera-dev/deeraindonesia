@@ -41,3 +41,16 @@ export function isPenerimaLengkap(pelanggan: PelangganLike | null | undefined): 
     pelanggan?.ekspedisi_biasa?.trim()
   );
 }
+
+export type PengirimMode = "DEERA" | "MARYAM" | "MANUAL";
+export const PENGIRIM_MODES: PengirimMode[] = ["DEERA", "MARYAM", "MANUAL"];
+export const PENGIRIM_NAMES: Record<"DEERA" | "MARYAM", string> = {
+  DEERA: "DEERA",
+  MARYAM: "MARYAM CIDENG",
+};
+
+export function resolvePengirimMode(namaPengirim: string): PengirimMode {
+  if (namaPengirim === PENGIRIM_NAMES.DEERA) return "DEERA";
+  if (namaPengirim === PENGIRIM_NAMES.MARYAM) return "MARYAM";
+  return "MANUAL";
+}

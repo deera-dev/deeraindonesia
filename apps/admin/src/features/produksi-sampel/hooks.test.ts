@@ -244,6 +244,12 @@ describe("useCutPlan", () => {
     expect(result).toMatchObject({ total: 7, cardsFailed: true, notMarked: true });
   });
 
+  it("passes on the prices that could not be put back", async () => {
+    record.createBatches.mockResolvedValue({ failures: [], lostPrices: ["D-133-JBF: Midi"] });
+    const result = await cut()(row({ status: "approved" }), input);
+    expect(result.lostPrices).toEqual(["D-133-JBF: Midi"]);
+  });
+
   it("does not mark the plan when the batch fails", async () => {
     record.createBatches.mockRejectedValue(new Error("boom"));
     await expect(cut()(row({ status: "approved" }), input)).rejects.toThrow("boom");

@@ -100,15 +100,34 @@ export interface SharedBatchFields {
 
 export interface SaveEntryResult {
   jahitCardsError: unknown;
+  lostPrice: string | null;
 }
 
 export interface CreateBatchesResult {
   failures: string[];
+  /** Codes whose price could not be put back, each with what it was. */
+  lostPrices?: string[];
+}
+
+/** What the product had before this cut. */
+export interface ExistingProduct {
+  bahan: string | null;
+  hpp: number | null;
+  variants: ProductSize[] | null;
+  warna: string[] | null;
+}
+
+export interface ProductSize {
+  size: string;
+  harga: number;
+  ld?: number;
+  pb?: number;
 }
 
 export interface UpdateBatchResult {
   jahitCardsError: unknown;
   extraFailures: string[];
+  lostPrices?: string[];
 }
 
 export interface UpdateBatchPayload {

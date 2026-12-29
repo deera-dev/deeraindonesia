@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SuratJalanPengiriman from "./SuratJalanPengiriman";
 
@@ -99,33 +98,24 @@ describe("SuratJalanPengiriman", () => {
     });
   });
 
-  it("chrome modal (bukan dokumen kertas) pakai bg-aurum-surface, BUKAN bg-white hardcode — kontras dark mode (permintaan Denny 2026-08)", () => {
-    const { container } = setup();
-    const outer = container.querySelector(".shadow-2xl")!;
-    expect(outer.className).toMatch(/\bbg-aurum-surface\b/);
-    expect(outer.className).not.toMatch(/\bbg-white\b/);
-  });
-
   it("default toggle lebar kertas 78mm aktif", () => {
     setup();
-    const btn78 = screen.getByText("78mm");
-    expect(btn78.className).toMatch(/text-aurum-accent/);
+    expect(screen.getByRole("button", { name: "78mm" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("bisa ganti ke 100mm", async () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByText("100mm"));
-    expect(screen.getByText("100mm").className).toMatch(/text-aurum-accent/);
+    expect(screen.getByRole("button", { name: "100mm" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("memanggil onClose saat ✕/Tutup/backdrop diklik", async () => {
+  it("memanggil onClose saat Tutup atau backdrop diklik", async () => {
     const user = userEvent.setup();
-    const { onClose, container } = setup();
-    await user.click(screen.getByText("✕"));
-    await user.click(screen.getByText("Tutup"));
-    await user.click(container.querySelector(".absolute.inset-0") as never);
-    expect(onClose).toHaveBeenCalledTimes(3);
+    const { onClose } = setup();
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    await user.click(document.querySelector(".aurum-modal-scrim") as never);
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it("Unduh memanggil toPng dan trigger anchor .click() dgn filename benar", async () => {

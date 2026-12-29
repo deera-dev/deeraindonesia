@@ -73,15 +73,16 @@ describe("PetaTokoChecklist", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByText("Belum ada titik").closest(".aurum-badge")).toHaveClass(
-      "aurum-badge--warning",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Taruh pin" }));
+    expect(screen.getByText(/Belum ada titik/)).toHaveClass("text-aurum-warning");
+    expect(checkB).toHaveTextContent("Belum ada titik");
+    fireEvent.click(screen.getByRole("button", { name: "Menu Toko B" }));
+    expect(screen.getByRole("menuitem", { name: "Cari titik otomatis" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Taruh pin di peta" }));
     expect(onPlacePin).toHaveBeenCalledWith(tokoList[1]);
-    expect(screen.getAllByRole("button", { name: "Cari titik" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Menu Toko A" })).not.toBeInTheDocument();
   });
 
-  it("menampilkan status approach + kesan dan tombol Edit/Detail", () => {
+  it("menampilkan status approach + kesan dengan Ubah di menu dan tombol Detail", () => {
     const onEdit = vi.fn();
     const onOpen = vi.fn();
     render(
@@ -94,12 +95,12 @@ describe("PetaTokoChecklist", () => {
         onOpen={onOpen}
       />,
     );
-    expect(screen.getByText("Tertarik").closest(".aurum-badge")).toHaveClass(
-      "aurum-badge--success",
-    );
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+    expect(screen.getByText(/Tertarik/)).toHaveClass("text-aurum-success");
+    expect(screen.getByText(/Sudah didatangi/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Menu Toko A" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ubah" }));
     expect(onEdit).toHaveBeenCalledWith(tokoList[0]);
-    fireEvent.click(screen.getByText("Toko B"));
+    fireEvent.click(screen.getByRole("button", { name: "Detail Toko B" }));
     expect(onOpen).toHaveBeenCalledWith(tokoList[1]);
   });
 });
