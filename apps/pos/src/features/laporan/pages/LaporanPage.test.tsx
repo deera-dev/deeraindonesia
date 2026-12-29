@@ -112,6 +112,20 @@ describe("LaporanPage", () => {
     expect(last).toMatch(/^\d{4}-\d{2}-01:\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("has one date on the market tab: today, whatever period was chosen before", () => {
+    render(<LaporanPage location="gudang" />);
+    fireEvent.click(screen.getByRole("button", { name: "Bulan ini" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Pasar" }));
+    expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
+    const [from, to] = vi.mocked(useSalesReport).mock.calls.at(-1)![0].split(":");
+    expect(from).toBe(to);
+    fireEvent.click(screen.getByRole("tab", { name: "Stok" }));
+    expect(screen.getByRole("button", { name: "Bulan ini" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("shows a loading text while the report loads", () => {
     vi.mocked(useSalesReport).mockReturnValue({
       sales: [],

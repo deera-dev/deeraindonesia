@@ -1,107 +1,33 @@
+import { EmptyState, Figure, GroupLabel } from "@deera/shared/components/aurum";
 import type { LocalSale } from "../../../lib/db";
-import { effectiveQty } from "../../../shared/lib/salesUtils";
+import { piecesByCode } from "../utils";
+import ProductTotals from "./ProductTotals";
 
 export default function LaporanStok({ sales }: { sales: LocalSale[] }) {
-  const realSales = sales.filter((s) => s.type !== "retur");
-  const returSales = sales.filter((s) => s.type === "retur");
-
-  const keluarMap: Record<string, number> = {};
-  for (const t of realSales) {
-    for (const item of t.items ?? []) {
-      const key = `${item.kode}|${item.size}`;
-      keluarMap[key] = (keluarMap[key] ?? 0) + effectiveQty(item);
-    }
-  }
-
-  const masukMap: Record<string, number> = {};
-  for (const t of returSales) {
-    for (const item of t.items ?? []) {
-      const key = `${item.kode}|${item.size}`;
-      masukMap[key] = (masukMap[key] ?? 0) + effectiveQty(item);
-    }
-  }
-
-  const keluarList = Object.entries(keluarMap)
-    .map(([key, qty]) => {
-      const [kode, size] = key.split("|");
-      return { kode, size, qty };
-    })
-    .sort((a, b) => b.qty - a.qty);
-
-  const masukList = Object.entries(masukMap)
-    .map(([key, qty]) => {
-      const [kode, size] = key.split("|");
-      return { kode, size, qty };
-    })
-    .sort((a, b) => b.qty - a.qty);
-
-  const totalKeluar = keluarList.reduce((s, r) => s + r.qty, 0);
-  const totalMasuk = masukList.reduce((s, r) => s + r.qty, 0);
+  const keluar = piecesByCode(sales.filter((s) => s.type !== "retur"));
+  const masuk = piecesByCode(sales.filter((s) => s.type === "retur"));
+  const totalKeluar = keluar.reduce((s, r) => s + r.qty, 0);
+  const totalMasuk = masuk.reduce((s, r) => s + r.qty, 0);
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted font-semibold">Stok Keluar</p>
-          <p className="text-3xl font-bold text-aurum-accent mt-1 font-body">{totalKeluar}</p>
-          <p className="text-xs text-aurum-text-muted mt-0.5">pcs terjual</p>
-        </div>
-        <div className="bg-aurum-surface border border-transparent px-4 py-4 text-center">
-          <p className="text-xs text-aurum-text-muted font-semibold">Stok Masuk</p>
-          <p className="text-3xl font-bold text-orange-500 mt-1">{totalMasuk}</p>
-          <p className="text-xs text-aurum-text-muted mt-0.5">pcs dari retur</p>
-        </div>
+    <div className="px-4 pb-6">
+      <div className="grid grid-cols-2 gap-2">
+        <Figure label="Stok keluar" value={totalKeluar} note="pcs terjual" />
+        <Figure label="Stok masuk" value={totalMasuk} note="pcs dari retur" />
       </div>
-
-      {keluarList.length > 0 && (
-        <div className="bg-aurum-surface border border-transparent">
-          <div className="px-4 py-3 border-b border-aurum-border flex items-center justify-between">
-            <p className="text-sm text-aurum-text-muted font-semibold">Stok Keluar — Ranking</p>
-            <p className="text-xs text-aurum-text-muted">{keluarList.length} varian</p>
-          </div>
-          <div className="divide-y divide-aurum-border">
-            {keluarList.map((row, idx) => (
-              <div key={idx} className="flex items-center px-4 py-3 gap-3">
-                <span className="text-sm text-aurum-text-muted/70 w-6 text-right flex-shrink-0">
-                  #{idx + 1}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-aurum-text">{row.kode}</p>
-                  <p className="text-sm text-aurum-text-muted">{row.size}</p>
-                </div>
-                <span className="text-xl font-bold text-aurum-text flex-shrink-0">
-                  {row.qty} <span className="text-sm font-normal text-aurum-text-muted">pcs</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {keluar.length > 0 && (
+        <>
+          <GroupLabel aside={`${keluar.length} kode`}>Terjual</GroupLabel>
+          <ProductTotals rows={keluar} />
+        </>
       )}
-
-      {masukList.length > 0 && (
-        <div className="bg-aurum-surface border-2 border-orange-200">
-          <div className="px-4 py-3 border-b border-orange-100">
-            <p className="text-sm text-orange-700 font-semibold">Stok Masuk (Retur)</p>
-          </div>
-          <div className="divide-y divide-orange-100">
-            {masukList.map((row, idx) => (
-              <div key={idx} className="flex items-center px-4 py-3 gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-aurum-text">{row.kode}</p>
-                  <p className="text-sm text-aurum-text-muted">{row.size}</p>
-                </div>
-                <span className="text-xl font-bold text-orange-500 flex-shrink-0">
-                  {row.qty} <span className="text-sm font-normal text-aurum-text-muted">pcs</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {masuk.length > 0 && (
+        <>
+          <GroupLabel aside={`${masuk.length} kode`}>Kembali dari retur</GroupLabel>
+          <ProductTotals rows={masuk} />
+        </>
       )}
-
-      {keluarList.length === 0 && masukList.length === 0 && (
-        <p className="text-center text-base text-aurum-text-muted/70 py-12">Belum ada data stok</p>
-      )}
+      {keluar.length === 0 && masuk.length === 0 && <EmptyState message="Belum ada data stok" />}
     </div>
   );
 }

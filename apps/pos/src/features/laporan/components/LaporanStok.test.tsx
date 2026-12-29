@@ -35,7 +35,25 @@ describe("LaporanStok", () => {
 
   it("aggregates stok keluar correctly", () => {
     render(<LaporanStok sales={sales as never} />);
-    expect(screen.getByText(/4/)).toBeInTheDocument();
+    expect(screen.getByText("4 pcs")).toBeInTheDocument();
+    expect(screen.getByText("6")).toBeInTheDocument();
+  });
+
+  it("shows one row per code with its sizes on one line", () => {
+    const both = [
+      {
+        id: "s1",
+        type: "sale",
+        items: [
+          { kode: "D-01", size: "Midi", qty: 1 },
+          { kode: "D-01", size: "Gamis", qty: 3 },
+        ],
+      },
+    ];
+    render(<LaporanStok sales={both as never} />);
+    expect(screen.getAllByText("D-01")).toHaveLength(1);
+    expect(screen.getByText("Gamis 3, Midi 1")).toBeInTheDocument();
+    expect(screen.getByText("4 pcs")).toBeInTheDocument();
   });
 
   it("shows stok masuk section for retur", () => {

@@ -8,9 +8,11 @@ vi.mock("@deera/shared/lib/constants", () => ({
 
 vi.mock("@deera/shared/lib/marketDay", () => ({
   getTodayInfo: vi.fn(() => ({ loc: "gudang", label: "Gudang", day: "Rabu" })),
+  LOCATIONS: ["gudang", "cideng", "tegalgubug"],
+  getMarketLabel: (loc) => ({ cideng: "Cideng", tegalgubug: "Tegalgubug" })[loc] ?? loc,
 }));
 
-vi.mock("../hooks", () => ({
+vi.mock("../api", () => ({
   fetchPasarHistorySales: vi.fn().mockResolvedValue([]),
 }));
 
@@ -24,10 +26,11 @@ vi.mock("../../../shared/lib/salesUtils", () => ({
 }));
 
 import { getTodayInfo } from "@deera/shared/lib/marketDay";
-import { fetchPasarHistorySales } from "../hooks";
+import { localDateStr } from "../../../shared/lib/localDate";
+import { fetchPasarHistorySales } from "../api";
 import LaporanPasar from "./LaporanPasar";
 
-const today = new Date().toISOString().split("T")[0];
+const today = localDateStr();
 
 const todayCidengSales = [
   {
@@ -54,22 +57,30 @@ beforeEach(() => {
   vi.mocked(fetchPasarHistorySales).mockResolvedValue([]);
 });
 
+const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+const oldSale = {
+  id: "h1",
+  date: yesterday,
+  location: "cideng",
+  type: "sale",
+  total: 100000,
+  created_at: yesterday + "T10:00:00Z",
+  items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 2, warna: null }],
+  discount: 0,
+};
+
 describe("LaporanPasar", () => {
-  it("shows Bukan Hari Pasar on non-market day", () => {
+  it("says it is not a market day, without share buttons", async () => {
     render(<LaporanPasar sales={[]} />);
-    expect(screen.getByText("Bukan Hari Pasar")).toBeInTheDocument();
+    expect(screen.getByText("Hari ini bukan hari pasar")).toBeInTheDocument();
+    expect(screen.queryByText("Bagikan")).not.toBeInTheDocument();
+    expect(await screen.findByText("Belum ada hari pasar sebelumnya.")).toBeInTheDocument();
   });
 
-  it("shows toggle tabs on non-market day", () => {
+  it("shows earlier market days right away on a non-market day", async () => {
+    vi.mocked(fetchPasarHistorySales).mockResolvedValue([oldSale]);
     render(<LaporanPasar sales={[]} />);
-    expect(screen.getByText("Hari Ini")).toBeInTheDocument();
-    expect(screen.getByText("History")).toBeInTheDocument();
-  });
-
-  it("shows history view when History tab clicked on non-market day", async () => {
-    render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    await waitFor(() => expect(screen.getByText("Belum ada history pasar.")).toBeInTheDocument());
+    expect(await screen.findByRole("button", { name: /Cideng/ })).toHaveTextContent("Rp 100000");
   });
 
   it("renders market day header when loc is cideng", () => {
@@ -87,17 +98,17 @@ describe("LaporanPasar", () => {
   it("shows stat cards when today sales exist", () => {
     vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     render(<LaporanPasar sales={todayCidengSales as never} />);
-    expect(screen.getByText("Omset")).toBeInTheDocument();
-    expect(screen.getByText("Barang")).toBeInTheDocument();
+    expect(screen.getByText("Omset").parentElement).toHaveTextContent("Rp 150000");
+    expect(screen.getByText("Barang").parentElement).toHaveTextContent("2 pcs");
     expect(screen.queryByText("Keuntungan")).not.toBeInTheDocument();
-    expect(screen.getByText("Transaksi")).toBeInTheDocument();
-    expect(screen.getByText("Retur")).toBeInTheDocument();
+    expect(screen.getByText("1 transaksi")).toBeInTheDocument();
+    expect(screen.getByText("1 retur, Rp 50000")).toBeInTheDocument();
   });
 
   it("shows top produk section when sales have items", () => {
     vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
     render(<LaporanPasar sales={todayCidengSales as never} />);
-    expect(screen.getByText("Top Produk Terjual")).toBeInTheDocument();
+    expect(screen.getByText("Paling laku")).toBeInTheDocument();
     expect(screen.getByText("D-01")).toBeInTheDocument();
   });
 
@@ -106,13 +117,6 @@ describe("LaporanPasar", () => {
     render(<LaporanPasar sales={todayCidengSales as never} />);
     expect(screen.getByText("Simpan PNG")).toBeInTheDocument();
     expect(screen.getByText("Bagikan")).toBeInTheDocument();
-  });
-
-  it("renders toggle tabs on market day", () => {
-    vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    render(<LaporanPasar sales={[]} />);
-    expect(screen.getByText("Hari Ini")).toBeInTheDocument();
-    expect(screen.getByText("History")).toBeInTheDocument();
   });
 
   it("calls toPng when Simpan PNG clicked", async () => {
@@ -154,84 +158,37 @@ describe("LaporanPasar", () => {
     Object.assign(navigator, { share: undefined });
   });
 
-  it("switches to history view when History tab clicked on market day", async () => {
+  it("lists earlier market days under today, never today itself", async () => {
     vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    await waitFor(() => expect(screen.getByText("Belum ada history pasar.")).toBeInTheDocument());
+    vi.mocked(fetchPasarHistorySales).mockResolvedValue([
+      oldSale,
+      { ...oldSale, id: "h2", date: localDateStr() },
+    ]);
+    render(<LaporanPasar sales={todayCidengSales as never} />);
+    expect(await screen.findAllByRole("button", { name: /Cideng/ })).toHaveLength(1);
   });
 
-  it("shows loading state while history is being fetched", async () => {
-    vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
+  it("shows loading state while earlier days are being fetched", () => {
     vi.mocked(fetchPasarHistorySales).mockReturnValue(new Promise(() => {}));
     render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    expect(screen.getByText("Memuat history...")).toBeInTheDocument();
+    expect(screen.getByText("Memuat hari pasar...")).toBeInTheDocument();
   });
 
-  it("shows history entries when data is loaded", async () => {
-    vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(fetchPasarHistorySales).mockResolvedValue([
-      {
-        id: "h1",
-        date: yesterday,
-        location: "cideng",
-        type: "sale",
-        total: 100000,
-        created_at: yesterday + "T10:00:00Z",
-        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
-        discount: 0,
-      },
-    ]);
+  it("says so when earlier days can't be loaded", async () => {
+    vi.mocked(fetchPasarHistorySales).mockResolvedValue(null);
     render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());
+    expect(await screen.findByText(/belum bisa dimuat/)).toBeInTheDocument();
   });
 
-  it("expands history entry when card header clicked", async () => {
-    vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(fetchPasarHistorySales).mockResolvedValue([
-      {
-        id: "h1",
-        date: yesterday,
-        location: "cideng",
-        type: "sale",
-        total: 100000,
-        created_at: yesterday + "T10:00:00Z",
-        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 2, warna: null }],
-        discount: 0,
-      },
-    ]);
+  it("opens and closes an earlier day", async () => {
+    vi.mocked(fetchPasarHistorySales).mockResolvedValue([oldSale]);
     render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /Cideng/ }));
-    expect(screen.getByText("Omset")).toBeInTheDocument();
-  });
-
-  it("collapses history entry when clicked again", async () => {
-    vi.mocked(getTodayInfo).mockReturnValue({ loc: "cideng", label: "Cideng", day: "Senin" });
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    vi.mocked(fetchPasarHistorySales).mockResolvedValue([
-      {
-        id: "h1",
-        date: yesterday,
-        location: "cideng",
-        type: "sale",
-        total: 100000,
-        created_at: yesterday + "T10:00:00Z",
-        items: [{ kode: "D-01", harga: 100000, hpp: 70000, qty: 1, warna: null }],
-        discount: 0,
-      },
-    ]);
-    render(<LaporanPasar sales={[]} />);
-    fireEvent.click(screen.getByText("History"));
-    await waitFor(() => expect(screen.getByText("Cideng")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: /Cideng/ }));
-    expect(screen.getByText("Omset")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Cideng/ }));
+    const row = await screen.findByRole("button", { name: /Cideng/ });
+    expect(screen.queryByText("Omset")).not.toBeInTheDocument();
+    fireEvent.click(row);
+    expect(screen.getByText("Omset").parentElement).toHaveTextContent("Rp 100000");
+    expect(screen.getByText("Barang").parentElement).toHaveTextContent("2 pcs");
+    fireEvent.click(row);
     expect(screen.queryByText("Omset")).not.toBeInTheDocument();
   });
 

@@ -37,7 +37,9 @@ export default function Laporan({
     if (nextTab) setStoredTab(nextTab as LaporanTab);
   });
 
-  const { sales, loading } = useSalesReport(`${period.from}:${period.to}`) as {
+  // The market report is always about today, whatever period the other tabs show.
+  const shown = tab === "pasar" ? periodRange("hari-ini") : period;
+  const { sales, loading } = useSalesReport(`${shown.from}:${shown.to}`) as {
     sales: LocalSale[];
     loading: boolean;
   };
@@ -52,9 +54,11 @@ export default function Laporan({
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        <div className="px-4 py-3 border-b border-aurum-border bg-aurum-surface">
-          <PeriodPicker value={period} onChange={setPeriod} />
-        </div>
+        {tab !== "pasar" && (
+          <div className="px-4 pb-3">
+            <PeriodPicker value={period} onChange={setPeriod} />
+          </div>
+        )}
         {loading ? (
           <p className="text-center text-base text-aurum-text-muted py-16">Memuat laporan...</p>
         ) : (
