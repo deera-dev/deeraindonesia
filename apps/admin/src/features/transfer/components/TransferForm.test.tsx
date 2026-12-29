@@ -316,6 +316,42 @@ describe("TransferForm", () => {
     );
   });
 
+  it("Lokasi lain yang sudah bernama tetap bisa diganti ke tempat di daftar dengan satu tap", async () => {
+    stokState.items = [makeStokItem({ gudang: 10 })];
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(chip("Ke", "Cideng"));
+    await plus();
+    await userEvent.click(submitButton());
+    await waitFor(() =>
+      expect(createTransferMock).toHaveBeenCalledWith(
+        expect.objectContaining({ fromLocation: "gudang", toLocation: "cideng" }),
+      ),
+    );
+  });
+
+  it("Dari juga bisa diganti dengan satu tap sesudah mengetik lokasi lain", async () => {
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(chip("Dari", "Tegalgubug"));
+    expect(screen.getByText("Ganti Lokasi Asal?")).toBeInTheDocument();
+  });
+
+  it("rute lokasi lain melipat lewat Selesai, bukan sendiri", async () => {
+    render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+    await pilihLokasi("Gudang", "Lokasi lain");
+    const route = within(screen.getByRole("region", { name: "Rute" }));
+    expect(route.queryByRole("button", { name: "Selesai" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Nama lokasi tujuan"), "Reseller");
+    await userEvent.click(screen.getByLabelText("Cari barang"));
+    expect(chip("Ke", "Cideng")).toBeInTheDocument();
+    await userEvent.click(route.getByRole("button", { name: "Selesai" }));
+    expect(screen.queryByRole("group", { name: "Ke" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang→Reseller");
+  });
+
   it("bar bawah menyebut jumlah kode dan pcs, lihat isi membuka daftar pilihan", async () => {
     stokState.items = [makeStokItem({ gudang: 10 })];
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -425,8 +461,7 @@ describe("TransferForm", () => {
     render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /tukar lokasi/i })).toBeNull();
     await pilihLokasi("Gudang", "Lokasi lain");
-    await userEvent.type(screen.getByPlaceholderText(/Cth: Reseller/i), "Reseller");
-    await userEvent.tab();
+    await userEvent.type(screen.getByPlaceholderText(/Cth: Reseller/i), "Reseller{Enter}");
     expect(screen.getByRole("region", { name: "Rute" })).toHaveTextContent("Gudang→Reseller");
     expect(screen.queryByRole("button", { name: /tukar lokasi/i })).toBeNull();
   });
@@ -743,6 +778,48 @@ describe("TransferForm", () => {
         { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 2 },
         { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 4, aggregate: true },
       ]);
+    });
+
+    it("yang sudah dipilih tanpa warna mengurangi jatah seri dan warna", async () => {
+      stokState.items = [
+        makeStokItem({ id: "s1", warna: "HITAM", gudang: 5 }),
+        makeStokItem({ id: "s2", warna: "MERAH", gudang: 5 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} />);
+      await pilihLokasi("Gudang", "Cideng");
+      await openColors();
+      await userEvent.type(stepper("Tanpa pilih warna, Midi"), "10");
+      await userEvent.type(stepper("HITAM, Midi"), "2");
+      expect(stepper("HITAM, Midi")).toHaveValue("");
+      expect(screen.getAllByText(/ada 5, tinggal bisa 0/)).toHaveLength(2);
+      await tap("Selesai");
+      expect(card()).toHaveTextContent("10 pcs");
+      expect(button("Pilih warna yang masih ada D-01-OSK Midi")).toBeDisabled();
+      expect(submitButton()).toBeEnabled();
+    });
+
+    it("jumlah lama yang melebihi stok tidak bisa disimpan, alasannya tertulis", async () => {
+      const init = {
+        from_location: "gudang",
+        to_location: "cideng",
+        items: [
+          { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qty: 5 },
+          { kode: "D-01-OSK", size: "Midi", warna: "_", qty: 7, aggregate: true },
+        ],
+      };
+      stokState.items = [
+        makeStokItem({ id: "s1", warna: "HITAM", gudang: 5 }),
+        makeStokItem({ id: "s2", warna: "MERAH", gudang: 5 }),
+      ];
+      render(<TransferForm onClose={vi.fn()} onSaved={vi.fn()} initialData={init as never} />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "D-01-OSK Midi dipilih 12 pcs, stok di Gudang cuma 10. Kurangi dulu.",
+      );
+      expect(submitButton()).toBeDisabled();
+      await openColors();
+      await tap("Kurangi Tanpa pilih warna, Midi");
+      expect(stepper("Tanpa pilih warna, Midi")).toHaveValue("5");
+      expect(screen.queryByRole("alert")).toBeNull();
     });
   });
 });

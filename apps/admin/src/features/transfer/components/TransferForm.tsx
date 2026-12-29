@@ -2,6 +2,7 @@ import { Button, StickyActions } from "@deera/shared/components/aurum";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useMemo, useState } from "react";
+import { warnaName } from "../../../shared/warna";
 import { type TransferSeed, useTransferForm } from "../useTransferForm";
 import { locLabel } from "../utils";
 import ColorSheet from "./ColorSheet";
@@ -12,6 +13,8 @@ import RouteBlock from "./RouteBlock";
 
 const note =
   "flex items-center justify-between gap-3 px-3 py-2 rounded-2xl font-body text-sm font-semibold";
+const alert =
+  "shrink-0 px-4 py-2 bg-aurum-danger-soft font-body text-sm font-semibold text-aurum-danger";
 const quiet = "py-10 text-center font-body text-sm text-aurum-text-muted";
 
 export default function TransferForm({
@@ -33,6 +36,7 @@ export default function TransferForm({
   const byKode = useMemo(() => new Map((products ?? []).map((p) => [p.kode, p])), [products]);
   const kodeCount = new Set(form.items.map((i) => i.kode)).size;
   const colorItem = form.lines.find((l) => l.kode === colorKode);
+  const over = form.over[0];
   const title = form.isEdit
     ? "Edit Transfer"
     : form.isDuplicate
@@ -126,11 +130,15 @@ export default function TransferForm({
           )}
         </div>
 
+        {over && (
+          <p role="alert" className={alert}>
+            {over.kode} {over.size}
+            {over.warna && ` ${warnaName(over.warna)}`} dipilih {over.qty} pcs, stok di{" "}
+            {locLabel(loc)} cuma {over.stok}. Kurangi dulu.
+          </p>
+        )}
         {form.error && (
-          <p
-            role="alert"
-            className="shrink-0 px-4 py-2 bg-aurum-danger-soft font-body text-sm font-semibold text-aurum-danger"
-          >
+          <p role="alert" className={alert}>
             {form.error}
           </p>
         )}

@@ -4,6 +4,7 @@ import {
   addSeri,
   buildTransferItems,
   kodeLines,
+  overStock,
   removeSeri,
   type SelectedMap,
   seedFromStock,
@@ -76,6 +77,37 @@ describe("series", () => {
   });
 });
 
+describe("never more than the stock of a size", () => {
+  const free = (selected: SelectedMap) =>
+    midi(selected).colors.map((c) => [c.warna, c.stok, c.available]);
+
+  it("uncolored pieces leave less for the colors and the series", () => {
+    expect(free({ "D-1__Midi___": 6 })).toEqual([
+      ["HITAM", 5, 4],
+      ["NAVY", 2, 2],
+    ]);
+    expect(midi({ "D-1__Midi___": 6 })).toMatchObject({ seriMax: 2, seriLeft: 2 });
+    expect(midi({ "D-1__Midi___": 7 })).toMatchObject({ seriLeft: 1, canAdd: true });
+    const full = { "D-1__Midi___": 10 };
+    expect(midi(full)).toMatchObject({ seriLeft: 0, canAdd: false });
+    expect(addSeri(full, midi(full))).toBe(full);
+  });
+
+  it("an odd remainder does not make a series that is too large", () => {
+    expect(midi({ "D-1__Midi___": 9 })).toMatchObject({ seriLeft: 0, canAdd: true });
+  });
+
+  it("names the size or the color that is above its stock", () => {
+    expect(overStock(linesOf({ "D-1__Midi___": 5, "D-1__Midi__HITAM": 5 }))).toEqual([]);
+    expect(overStock(linesOf({ "D-1__Midi___": 7, "D-1__Midi__HITAM": 5 }))).toEqual([
+      { kode: "D-1", size: "Midi", warna: null, qty: 12, stok: 10 },
+    ]);
+    expect(overStock(linesOf({ "D-1__Midi__NAVY": 3 }))).toEqual([
+      { kode: "D-1", size: "Midi", warna: "NAVY", qty: 3, stok: 2 },
+    ]);
+  });
+});
+
 describe("what gets saved", () => {
   it("lists items in stock order, uncolored pieces flagged, the shape the server knows", () => {
     const selected = { "D-2__Midi___": 4, "D-1__Midi___": 2, "D-1__Midi__HITAM": 1 };
@@ -125,7 +157,7 @@ describe("starting from an existing transfer", () => {
 
   it("a copy never takes more than the stock there now, and counts what is gone", () => {
     expect(seedFromStock(items, STOCK, "gudang")).toEqual({
-      selected: { "D-1__Midi__HITAM": 5, "D-1__Midi___": 8 },
+      selected: { "D-1__Midi__HITAM": 5, "D-1__Midi___": 5 },
       dropped: 1,
     });
   });

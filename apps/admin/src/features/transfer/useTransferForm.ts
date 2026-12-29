@@ -10,6 +10,7 @@ import {
   addSeri,
   buildTransferItems,
   kodeLines,
+  overStock,
   removeSeri,
   type SelectedMap,
   type SizeLine,
@@ -109,6 +110,7 @@ export function useTransferForm({
     () => (search ? kodeLines({ stock, uncolored, loc, selected, search, order }) : lines),
     [stock, uncolored, loc, selected, search, order, lines],
   );
+  const over = useMemo(() => overStock(lines), [lines]);
   const lost = stockLoading ? 0 : Object.keys(selected).length - items.length;
 
   const createTransfer = useCreateTransfer();
@@ -171,7 +173,7 @@ export function useTransferForm({
 
   async function submit() {
     setError("");
-    if (!fromLoc || !toName || items.length === 0 || isSameLoc) return;
+    if (!fromLoc || !toName || items.length === 0 || isSameLoc || over.length > 0) return;
     setSaving(true);
     try {
       const payload = { fromLocation: fromLoc, toLocation: toName, items, notes };
@@ -215,6 +217,7 @@ export function useTransferForm({
     dropDraft,
     duplicateDropped,
     lost,
+    over,
     search,
     setSearch,
     stockLoading,
@@ -228,7 +231,7 @@ export function useTransferForm({
     addSeri: (line: SizeLine) => setSelected((prev) => addSeri(prev, line)),
     removeSeri: (line: SizeLine) => setSelected((prev) => removeSeri(prev, line)),
     resetKode: (kode: string) => setSelected((prev) => withoutKode(prev, kode)),
-    canSave: items.length > 0 && !!fromLoc && !!toName && !isSameLoc,
+    canSave: items.length > 0 && !!fromLoc && !!toName && !isSameLoc && over.length === 0,
     saving,
     error,
     submit,

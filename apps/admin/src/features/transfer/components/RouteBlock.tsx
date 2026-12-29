@@ -1,4 +1,4 @@
-import { ChoiceChips, fieldInputClass } from "@deera/shared/components/aurum";
+import { Button, ChoiceChips, fieldInputClass } from "@deera/shared/components/aurum";
 import { TRANSFER_LOCATIONS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 import type { TransferFormState } from "../useTransferForm";
@@ -45,14 +45,21 @@ export default function RouteBlock({ form }: { form: TransferFormState }) {
             <input
               type="text"
               value={customToLocText}
-              onChange={(e) => form.setCustomToLocText(e.target.value)}
-              onFocus={() => setIsEditing(true)}
-              onBlur={() => setIsEditing(false)}
+              onChange={(e) => {
+                setIsEditing(true);
+                form.setCustomToLocText(e.target.value);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && setIsEditing(false)}
               aria-label="Nama lokasi tujuan"
               placeholder="Cth: Reseller Bandung"
               className={fieldInputClass}
               autoFocus
             />
+          )}
+          {isEditing && loc && toName && !form.isSameLoc && (
+            <Button variant="outline" onClick={() => setIsEditing(false)}>
+              Selesai
+            </Button>
           )}
         </div>
       ) : (

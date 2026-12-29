@@ -8,12 +8,14 @@ function StepperLine({
   line,
   name,
   label,
+  stok = line.available,
   note,
   onChange,
 }: {
   line: ColorLine;
   name: string;
   label: string;
+  stok?: number;
   note?: string;
   onChange: (qty: number) => void;
 }) {
@@ -24,7 +26,7 @@ function StepperLine({
         <span
           className={`block text-sm font-semibold leading-tight tabular-nums ${line.qty > line.available ? "text-aurum-danger" : "text-aurum-text-muted"}`}
         >
-          ada {line.available}
+          ada {stok}
           {note && `, ${note}`}
         </span>
       </span>
@@ -99,6 +101,8 @@ export default function ColorSheet({
                 line={c}
                 name={c.warna ? warnaName(c.warna) : "Stok"}
                 label={`${c.warna || "Stok"}, ${line.size}`}
+                stok={c.stok}
+                note={c.available < c.stok ? `tinggal bisa ${c.available}` : undefined}
                 onChange={(n) => form.setQty(c.key, n, c.available)}
               />
             ))}

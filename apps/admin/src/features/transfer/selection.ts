@@ -23,16 +23,23 @@ export function seedFromStock(
   loc: Loc,
 ): { selected: SelectedMap; dropped: number } {
   const selected: SelectedMap = {};
+  const taken = new Map<string, number>();
   let dropped = 0;
-  for (const item of items) {
+  // Colors first, so uncolored pieces only get what the colors leave.
+  const ordered = [...items].sort((a, b) => Number(!!a.aggregate) - Number(!!b.aggregate));
+  for (const item of ordered) {
+    const sizeId = `${item.kode}::${item.size}`;
     const rows = stock.filter((r) => r.kode === item.kode && r.size === item.size);
     const usable = item.aggregate
       ? rows
       : rows.filter((r) => (r.warna ?? "") === (item.warna ?? "")).slice(0, 1);
-    const available = usable.reduce((s, r) => s + stockAt(r, loc), 0);
-    const qty = Math.min(item.qty, available);
-    if (qty > 0) selected[itemKey(item)] = qty;
-    else dropped += 1;
+    const sum = (list: StokWarnaRow[]) => list.reduce((s, r) => s + stockAt(r, loc), 0);
+    const already = taken.get(sizeId) ?? 0;
+    const qty = Math.min(item.qty, sum(usable), sum(rows) - already);
+    if (qty > 0) {
+      selected[itemKey(item)] = qty;
+      taken.set(sizeId, already + qty);
+    } else dropped += 1;
   }
   return { selected, dropped };
 }
@@ -101,6 +108,8 @@ export function withoutKode(selected: SelectedMap, kode: string): SelectedMap {
 export interface ColorLine {
   key: string;
   warna: string;
+  stok: number;
+  /** The most this line can hold next to what the rest of the size already takes. */
   available: number;
   qty: number;
 }
@@ -130,32 +139,35 @@ export function sizeLine(
   selected: SelectedMap,
 ): SizeLine {
   const { kode, size } = rows[0]!;
-  const line = (row: StokWarnaRow): ColorLine => ({
-    key: itemKey(row),
-    warna: row.warna ?? "",
-    available: stockAt(row, loc),
-    qty: selected[itemKey(row)] ?? 0,
-  });
-  const colors = rows
-    .filter((r) => r.warna !== NO_COLOR)
-    .map(line)
-    .sort((a, b) => a.warna.localeCompare(b.warna));
+  const line = (row: StokWarnaRow): ColorLine => {
+    const stok = stockAt(row, loc);
+    const qty = selected[itemKey(row)] ?? 0;
+    return { key: itemKey(row), warna: row.warna ?? "", stok, available: stok, qty };
+  };
   const plain = uncoloredRow ?? rows.find((r) => r.warna === NO_COLOR);
   const uncolored = plain ? line(plain) : null;
-  const inColors = colors.reduce((s, c) => s + c.qty, 0);
-  const pcs = inColors + (uncolored?.qty ?? 0);
+  const chosen = rows.filter((r) => r.warna !== NO_COLOR).map(line);
+  const pcs = chosen.reduce((s, c) => s + c.qty, uncolored?.qty ?? 0);
+  const stok = rows.reduce((s, r) => s + stockAt(r, loc), 0);
+  const free = stok - pcs;
+  const colors = chosen
+    .map((c) => ({ ...c, available: Math.max(0, Math.min(c.stok, c.qty + free)) }))
+    .sort((a, b) => a.warna.localeCompare(b.warna));
   const seri = least(colors.map((c) => c.qty));
   return {
     kode,
     size,
-    stok: rows.reduce((s, r) => s + stockAt(r, loc), 0),
+    stok,
     colors,
     uncolored,
     pcs,
     seri,
     lebih: pcs - seri * colors.length,
-    seriMax: least(colors.map((c) => c.available)),
-    seriLeft: Math.max(0, least(colors.map((c) => c.available - c.qty))),
+    seriMax: least(colors.map((c) => c.stok)),
+    seriLeft: Math.max(
+      0,
+      Math.min(least(colors.map((c) => c.stok - c.qty)), Math.floor(free / (colors.length || 1))),
+    ),
     canAdd:
       colors.length > 0
         ? colors.some((c) => c.qty < c.available)
@@ -177,6 +189,27 @@ export function removeSeri(selected: SelectedMap, line: SizeLine): SelectedMap {
 export interface KodeLines {
   kode: string;
   sizes: SizeLine[];
+}
+
+export interface OverStock {
+  kode: string;
+  size: string;
+  /** Null when the whole size is above its stock. */
+  warna: string | null;
+  qty: number;
+  stok: number;
+}
+
+export function overStock(lines: KodeLines[]): OverStock[] {
+  return lines
+    .flatMap((k) => k.sizes)
+    .flatMap(({ kode, size, stok, pcs, colors }): OverStock[] => {
+      const over = colors
+        .filter((c) => c.qty > c.stok)
+        .map((c) => ({ kode, size, warna: c.warna, qty: c.qty, stok: c.stok }));
+      if (over.length > 0) return over;
+      return pcs > stok ? [{ kode, size, warna: null, qty: pcs, stok }] : [];
+    });
 }
 
 export function kodeLines({
