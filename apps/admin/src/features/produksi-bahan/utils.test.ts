@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BahanItemRow } from "./schema";
 import {
   addFourMonths,
   buildSuratJalanPinjamSpec,
+  collectBills,
   daysUntil,
+  dueNote,
   filterBahanItems,
   findRelatedPinjamRows,
   fmtBulan,
@@ -11,13 +14,14 @@ import {
   fmtRp,
   fmtTanggalLengkap,
   generateTagihanWA,
+  groupBills,
   groupTagihanPerBulan,
   hargaSatuanEfektif,
-  inputCls,
-  labelCls,
+  knownBahan,
+  splitStok,
   sumBelumLunas,
+  sumBills,
   suratJalanPinjamNo,
-  TABS,
 } from "./utils";
 
 describe("fmtRp", () => {
@@ -363,11 +367,6 @@ describe("findRelatedPinjamRows", () => {
   });
 });
 
-describe("constants", () => {
-  it("inputCls is a non-empty string", () => expect(typeof inputCls).toBe("string"));
-  it("labelCls is a non-empty string", () => expect(typeof labelCls).toBe("string"));
-});
-
 describe("buildSuratJalanPinjamSpec", () => {
   const items = [
     {
@@ -421,5 +420,85 @@ describe("buildSuratJalanPinjamSpec", () => {
     expect(s.note).toBeNull();
     expect(s.total.value).toBe("Rp 0");
     expect(buildSuratJalanPinjamSpec(undefined).rows).toEqual([]);
+  });
+});
+
+const row = (o: object) =>
+  ({
+    id: "x",
+    nama_bahan: "Wolfis",
+    satuan: "yard",
+    jumlah: 10,
+    total_harga: 100,
+    status_bayar: "belum",
+    tanggal: "2026-01-01",
+    jatuh_tempo: "2026-05-01",
+    ...o,
+  }) as BahanItemRow;
+
+describe("bills", () => {
+  const bills = collectBills(
+    [
+      row({ id: "a" }),
+      row({ id: "b", status_bayar: "lunas" }),
+      row({ id: "c", jatuh_tempo: null }),
+    ],
+    [
+      row({ id: "d", arah_pinjam: "masuk", jatuh_tempo: "2026-04-01" }),
+      row({ id: "e", arah_pinjam: "keluar" }),
+      row({ id: "f", jatuh_tempo: "2026-07-20", total_harga: 250 }),
+    ],
+    "belum",
+  );
+
+  it("leaves out paid rows and fabric we lent out", () => {
+    expect(bills.map((b) => b.row.id)).toEqual(["a", "c", "d", "f"]);
+    expect(sumBills(bills)).toBe(550);
+  });
+
+  it("groups overdue first, then per month, no date last", () => {
+    const groups = groupBills(bills, "2026-05-01");
+    expect(groups.map((g) => [g.label, g.total, g.bills.map((b) => b.row.id)])).toEqual([
+      ["Lewat jatuh tempo", 100, ["d"]],
+      ["Mei 2026", 100, ["a"]],
+      ["Jul 2026", 250, ["f"]],
+      ["Tanpa jatuh tempo", 100, ["c"]],
+    ]);
+  });
+});
+
+describe("knownBahan", () => {
+  it("keeps each fabric once, with the newest price", () => {
+    expect(
+      knownBahan([
+        row({ kode_bahan: "W1", harga_satuan: 10, tanggal: "2026-01-01" }),
+        row({ kode_bahan: "w1", nama_bahan: "wolfis ", harga_satuan: 12, tanggal: "2026-03-01" }),
+        row({ nama_bahan: "Sifon", tanggal: "2026-02-01" }),
+        row({ nama_bahan: " " }),
+      ]).map((b) => [b.nama_bahan, b.kode_bahan, b.harga]),
+    ).toEqual([
+      ["wolfis", "w1", 12],
+      ["Sifon", "", 10],
+    ]);
+  });
+});
+
+describe("splitStok", () => {
+  it("puts the lowest stock first and keeps the order of the rest", () => {
+    const s = (nama_bahan: string, stok_sisa: number) =>
+      ({ nama_bahan, stok_sisa, satuan: "yard", total_masuk: 0, total_keluar: 0 }) as const;
+    const { minus, rest } = splitStok([s("B", 1), s("A", 0), s("C", -1), s("D", -5)], "");
+    expect(minus.map((r) => r.nama_bahan)).toEqual(["D", "C"]);
+    expect(rest.map((r) => r.nama_bahan)).toEqual(["B", "A"]);
+  });
+});
+
+describe("dueNote", () => {
+  it("says nothing for paid rows or rows without a date", () => {
+    expect(dueNote({ status_bayar: "lunas", jatuh_tempo: "2020-01-01" })).toBeNull();
+    expect(dueNote({ status_bayar: "belum", jatuh_tempo: null })).toBeNull();
+  });
+  it("is loud when overdue", () => {
+    expect(dueNote({ status_bayar: "belum", jatuh_tempo: "2020-01-01" })?.tone).toBe("danger");
   });
 });

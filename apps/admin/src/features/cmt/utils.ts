@@ -17,10 +17,6 @@ type UpahRow = {
   created_at?: string | null;
 };
 
-export function newSetoranFullItem(): SetoranFullItem {
-  return { size: "", warna: "", qty: "" };
-}
-
 export function newBahanItem(): BahanKirimItem {
   return { nama_bahan: "", kode_bahan: "", satuan: "yard", jumlah: "" };
 }
@@ -60,13 +56,6 @@ export function kirimGroupStatus(
   if (rows.some((r) => r.status === "dikirim")) return "dikirim";
   if (rows.some((r) => r.status === "setor")) return "setor";
   return "selesai";
-}
-
-export function statusLabel(status: string | null | undefined): string {
-  if (status === "setor") return "Sudah Setor — Menunggu Finishing";
-  if (status === "selesai") return "Selesai";
-  if (status === "batal") return "Dibatalkan";
-  return "Dikirim ke Vendor";
 }
 
 export function groupKirimByNo(rows: CmtJahitKirimRow[] | null | undefined): KirimGroup[] {
@@ -144,18 +133,6 @@ export function isKirimDibayar(
   if (group.dibayarLangsung) return true;
   if (group.gajiCmtId && finalizedGajiCmtIds?.has(group.gajiCmtId)) return true;
   return false;
-}
-
-export function splitGroupsByStatus<T extends { status: string }>(
-  groups: T[] | null | undefined,
-): { aktif: T[]; riwayat: T[] } {
-  const aktif: T[] = [];
-  const riwayat: T[] = [];
-  for (const g of groups ?? []) {
-    if (g.status === "selesai" || g.status === "batal") riwayat.push(g);
-    else aktif.push(g);
-  }
-  return { aktif, riwayat };
 }
 
 export function calcTotalUpahSetoranFull(
@@ -385,7 +362,7 @@ export function buildSuratJalanCmtSpec(
   };
 }
 
-function fmtRp(n: number | string | null | undefined): string {
+export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
 }
 
@@ -477,4 +454,77 @@ export function buildInvoiceCmtSpec(
     ].filter(Boolean),
     signatures: [{ title: "Hormat kami", name: "DEERA INDONESIA" }],
   };
+}
+
+export type CmtTab = "vendor" | "bayar" | "selesai" | "full";
+
+/** Which tab a shipment sits in: what still has to happen decides it. */
+export function tabOfGroup(group: Pick<KirimGroup, "status">, dibayar: boolean): CmtTab {
+  if (group.status === "dikirim") return "vendor";
+  return group.status === "batal" || dibayar ? "selesai" : "bayar";
+}
+
+/** Days past the promised date; 0 on the day itself, null before it or without a date. */
+export function daysLate(estimasi: string | null | undefined, today: string): number | null {
+  if (!estimasi || estimasi > today) return null;
+  return Math.round((Date.parse(today) - Date.parse(estimasi)) / 86_400_000);
+}
+
+export function sortByDue(groups: KirimGroup[]): KirimGroup[] {
+  return [...groups].sort((a, b) =>
+    (a.estimasiSelesai || "9999").localeCompare(b.estimasiSelesai || "9999"),
+  );
+}
+
+/** Vendors used last come first, the rest keep their order. */
+export function vendorsByRecent(vendors: CmtVendor[], recent: string[]): CmtVendor[] {
+  const rank = new Map<string, number>();
+  for (const name of recent) {
+    const key = vendorKey(name);
+    if (!rank.has(key)) rank.set(key, rank.size);
+  }
+  const of = (v: CmtVendor) => rank.get(vendorKey(v.nama)) ?? rank.size;
+  return [...vendors].sort((a, b) => of(a) - of(b));
+}
+
+export function fmtTanggal(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+export const namaWarna = (warna: string | null | undefined): string =>
+  !warna || warna === "_" ? "Tanpa warna" : warna;
+
+type HeldCard = Pick<JahitCardAvailable, "id" | "kode_produk" | "qty" | "status"> & {
+  karyawan_nama?: string | null;
+};
+
+export interface CutKode {
+  kode: string;
+  /** Pieces nobody holds yet. */
+  free: number;
+  /** Pieces an own tailor already took along. */
+  held: number;
+}
+
+/** Codes with pieces that can go to a vendor, newest card first. */
+export function kodeDenganPotongan(cards: HeldCard[]): CutKode[] {
+  const byKode = new Map<string, CutKode>();
+  for (const c of cards) {
+    if (!bisaDikirimCmt(c)) continue;
+    const kept = byKode.get(c.kode_produk) ?? { kode: c.kode_produk, free: 0, held: 0 };
+    kept[c.karyawan_nama ? "held" : "free"] += Number(c.qty) || 0;
+    byKode.set(c.kode_produk, kept);
+  }
+  return [...byKode.values()];
+}
+
+/** Card id to the own tailor who already holds it. */
+export function kartuDiPenjahit(cards: HeldCard[]): Map<string, string> {
+  return new Map(
+    cards.flatMap((c) => (bisaDikirimCmt(c) && c.karyawan_nama ? [[c.id, c.karyawan_nama]] : [])),
+  );
 }

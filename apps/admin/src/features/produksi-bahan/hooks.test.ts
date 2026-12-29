@@ -24,14 +24,12 @@ import {
   useMergeDupes,
   useSaveBahan,
   useStokBahan,
-  useToggleLunas,
 } from "./hooks";
 import {
   useBahanItemsQuery,
   useDeleteBahanMutation,
   useMergeDupesMutation,
   useSaveBahanMutation,
-  useToggleLunasMutation,
 } from "./queries";
 
 const wrapper = createWrapper();
@@ -73,16 +71,6 @@ describe("useSaveBahan", () => {
       meta: {},
       activeTab: "pembelian",
     });
-  });
-});
-
-describe("useToggleLunas", () => {
-  it("returns a function that calls mutateAsync with item", async () => {
-    const mutateAsync = vi.fn().mockResolvedValue("lunas");
-    vi.mocked(useToggleLunasMutation).mockReturnValueOnce({ mutateAsync } as never);
-    const { result } = renderHook(() => useToggleLunas("bahan_pembelian"), { wrapper });
-    await result.current({ id: "x", status_bayar: "belum" } as never);
-    expect(mutateAsync).toHaveBeenCalledWith({ id: "x", status_bayar: "belum" });
   });
 });
 

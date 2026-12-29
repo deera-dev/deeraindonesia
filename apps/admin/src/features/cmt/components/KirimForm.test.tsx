@@ -1,227 +1,211 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { nextUpahDariVendor } from "../utils";
+import { createWrapper } from "../../../../../../test/utils";
+import { api, kirimRow, PRODUCTS, resetApi } from "./cmtTestKit";
 
-const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
-
-const mockUseProducts = vi.fn();
-vi.mock("@deera/shared/features/products/hooks", () => ({
-  useProducts: (...a: any[]) => (mockUseProducts as any)(...a),
+const h = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+  openCards: [] as unknown[],
 }));
 
-const mockCreateKirim = vi.fn();
-const mockFetchPotongan = vi.fn();
-const mockSaveVendor = vi.fn(() => Promise.resolve());
-let mockVendors = [];
-vi.mock("../hooks", () => ({
-  useCmtVendors: () => ({ vendors: mockVendors, loading: false }),
-  useSaveCmtVendor: () => ({ saveVendor: mockSaveVendor, saving: false }),
-  useCreateKirimCmtJahit: () => ({ createKirim: mockCreateKirim, creating: false }),
-  useAvailablePotongan: () => ({ fetchPotongan: mockFetchPotongan, fetching: false }),
-  useUpahVendor: () => {
-    const [state, setState] = React.useState({ hargaUpah: "", otomatis: false });
-    return {
-      hargaUpah: state.hargaUpah,
-      otomatis: state.otomatis,
-      ubahUpah: (value) => setState({ hargaUpah: value, otomatis: false }),
-      isiDariVendor: (vendor) => setState((prev) => nextUpahDariVendor(prev, vendor)),
-    };
-  },
+vi.mock("../api", async () => (await import("./cmtTestKit")).api);
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: h.toast }));
+vi.mock("@deera/shared/features/products/hooks", () => ({
+  useProducts: () => ({ products: PRODUCTS }),
+}));
+vi.mock("@deera/shared/lib/bepUtils", () => ({ localDateStr: () => "2026-12-29" }));
+vi.mock("../../produksi-jahit/hooks", () => ({
+  useJahitCards: () => ({ cards: h.openCards, loading: false }),
 }));
 
 import KirimForm from "./KirimForm";
 
-const PRODUCTS = [{ kode: "D-01-OSK" }];
-const CARDS = [
-  {
-    id: "c1",
-    kode_produk: "D-01-OSK",
-    size: "Midi",
-    warna: "HITAM",
-    qty: 10,
-  },
-  {
-    id: "c2",
-    kode_produk: "D-01-OSK",
-    size: "Midi",
-    warna: "PUTIH",
-    qty: 4,
-  },
+const card = (id: string, o = {}) => ({
+  id,
+  kode_produk: "D-01-OSK",
+  size: "Midi",
+  warna: "HITAM",
+  qty: 10,
+  status: "belum_assign",
+  ...o,
+});
+const C1 = card("c1");
+const C2 = card("c2", { warna: "PUTIH", qty: 4 });
+const S1 = card("s1", { kode_produk: "D-02-SFN", warna: "_", qty: 6 });
+const VENDORS = [
+  { nama: "Bu Ani", lokasi: null, upahTerakhir: null },
+  { nama: "Pak Ebot", lokasi: "Cideng", upahTerakhir: 27000 },
 ];
+
+const user = userEvent.setup();
+const press = async (name: string | RegExp) =>
+  user.click(await screen.findByRole("button", { name }));
+
+function open() {
+  const onClose = vi.fn();
+  render(<KirimForm onClose={onClose} />, { wrapper: createWrapper() });
+  return { onClose };
+}
+const sent = async () => {
+  await waitFor(() => expect(api.createKirimCmtJahit).toHaveBeenCalled());
+  return api.createKirimCmtJahit.mock.calls[0]?.[0];
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockUseProducts.mockReturnValue({ products: PRODUCTS, loading: false });
-  mockCreateKirim.mockResolvedValue(undefined);
-  mockFetchPotongan.mockResolvedValue(CARDS);
+  resetApi();
+  h.openCards = [C1, C2, S1];
+  api.fetchCmtVendors.mockResolvedValue(VENDORS);
+  api.fetchAvailablePotonganByKode.mockImplementation(async (kode: string) =>
+    kode === "D-01-OSK" ? [C1, C2] : [S1],
+  );
 });
 
-async function pickKode() {
-  fireEvent.change(screen.getByTestId("kirim-kode-0"), { target: { value: "D-01-OSK" } });
-  await waitFor(() => expect(mockFetchPotongan).toHaveBeenCalledWith("D-01-OSK"));
-}
-
 describe("KirimForm", () => {
-  it("pilih kode mengambil buku potongan otomatis & menampilkannya read-only (bukan input manual)", async () => {
-    render(<KirimForm onClose={vi.fn()} />);
-    await pickKode();
-
-    expect(await screen.findByText(/Midi · HITAM — 10 pcs/)).toBeInTheDocument();
-    expect(screen.getByText(/Midi · PUTIH — 4 pcs/)).toBeInTheDocument();
-    expect(document.querySelectorAll("select").length).toBe(0); // tidak ada dropdown warna
-    expect(document.querySelectorAll("input[data-number-field]").length).toBe(1); // cuma upah
-  });
-
-  it("kode tanpa potongan tersedia -> pesan peringatan, tidak ada baris qty", async () => {
-    mockFetchPotongan.mockResolvedValueOnce([]);
-    render(<KirimForm onClose={vi.fn()} />);
-    await pickKode();
-
-    expect(await screen.findByText(/Tidak ada potongan tersedia/)).toBeInTheDocument();
-  });
-
-  it("submit mengirim semua kartu yang terkumpul dari buku potongan, upah opsional", async () => {
-    const onClose = vi.fn();
-    render(<KirimForm onClose={onClose} />);
-    await pickKode();
-    await screen.findByText(/Midi · HITAM — 10 pcs/);
-
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Vendor A" },
+  it("vendor, codes, Kirim: sends every free piece of the ticked codes, with the last wage", async () => {
+    const { onClose } = open();
+    await press("Pak Ebot");
+    await press("D-01-OSK");
+    await press("D-02-SFN");
+    expect(await screen.findByText("2 kode, 20 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Midi: HITAM 10, PUTIH 4")).toBeInTheDocument();
+    await press("Kirim");
+    expect(await sent()).toEqual({
+      namaVendor: "Pak Ebot",
+      tanggalKirim: "2026-12-29",
+      estimasiSelesai: "",
+      hargaUpah: "27000",
+      catatan: "",
+      cards: [C1, C2, S1],
     });
-    fireEvent.change(screen.getByText("Tgl Kirim *").nextSibling!, {
-      target: { value: "2026-11-18" },
-    });
-    fireEvent.click(screen.getByText("Kirim"));
-
-    await waitFor(() => expect(mockCreateKirim).toHaveBeenCalled());
-    const args = mockCreateKirim.mock.calls[0][0];
-    expect(args.namaVendor).toBe("Vendor A");
-    expect(args.hargaUpah).toBe("");
-    expect(args.cards).toEqual(CARDS);
-    expect(mockToast.success).toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it("potongan yang sudah diterima tim jahit sendiri tampil dicoret dan tidak ikut dikirim", async () => {
-    mockFetchPotongan.mockResolvedValueOnce([CARDS[0], { ...CARDS[1], status: "ready_finishing" }]);
-    render(<KirimForm onClose={vi.fn()} />);
-    await pickKode();
-    expect(await screen.findByText(/sudah diterima tim jahit sendiri/)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Vendor A" },
-    });
-    fireEvent.click(screen.getByText("Kirim"));
-
-    await waitFor(() => expect(mockCreateKirim).toHaveBeenCalled());
-    expect(mockCreateKirim.mock.calls[0][0].cards).toEqual([CARDS[0]]);
-  });
-
-  it("semua potongan sudah diterima tim jahit sendiri -> pesan peringatan, tidak bisa kirim", async () => {
-    mockFetchPotongan.mockResolvedValueOnce(
-      CARDS.map((c) => ({ ...c, status: "ready_finishing" })),
-    );
-    render(<KirimForm onClose={vi.fn()} />);
-    await pickKode();
-    expect(await screen.findByText(/Tidak ada potongan tersedia/)).toBeInTheDocument();
-
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Vendor A" },
-    });
-    fireEvent.click(screen.getByText("Kirim"));
-    expect(mockToast.error).toHaveBeenCalled();
-    expect(mockCreateKirim).not.toHaveBeenCalled();
-  });
-
-  it("vendor lama dipilih (beda huruf besar) -> nama vendor tersimpan dipakai, lokasi ikut disimpan", async () => {
-    mockVendors = [{ nama: "Pak Ebot", lokasi: "Cideng" } as never];
-    const onClose = vi.fn();
-    render(<KirimForm onClose={onClose} />);
-    await pickKode();
-    await screen.findByText(/Midi · HITAM — 10 pcs/);
-
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "pak ebot" },
-    });
-    fireEvent.change(screen.getByText("Tgl Kirim *").nextSibling!, {
-      target: { value: "2026-11-18" },
-    });
-    fireEvent.click(screen.getByText("Kirim"));
-
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(mockCreateKirim.mock.calls[0][0].namaVendor).toBe("Pak Ebot");
-    expect(mockSaveVendor).toHaveBeenCalledWith({ nama: "Pak Ebot", lokasi: "Cideng" });
-    mockVendors = [];
+    expect(api.saveCmtVendor.mock.calls[0]?.[0]).toEqual({ nama: "Pak Ebot", lokasi: "Cideng" });
   });
 
-  it("pilih vendor lama -> upah/pcs terisi otomatis dari upah terakhir, tetap bisa diubah", async () => {
-    mockVendors = [{ nama: "Pak Ebot", lokasi: null, upahTerakhir: 27000 } as never];
-    render(<KirimForm onClose={vi.fn()} />);
-    const upah = screen.getByText(/Upah\/pcs/).nextSibling;
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Pak Ebot" },
-    });
-    expect(upah).toHaveValue("27.000");
-    expect(screen.getByText(/Terisi otomatis dari upah terakhir/)).toBeInTheDocument();
-
-    fireEvent.change(upah as never, { target: { value: "30000" } });
-    expect(upah).toHaveValue("30.000");
-    expect(screen.queryByText(/Terisi otomatis dari upah terakhir/)).toBeNull();
-    mockVendors = [];
+  it("a second tap leaves a code out again", async () => {
+    open();
+    await press("Bu Ani");
+    await press("D-01-OSK");
+    await press("D-02-SFN");
+    await press("D-01-OSK");
+    await press("Kirim");
+    expect((await sent()).cards).toEqual([S1]);
   });
 
-  it("belum pilih kode sama sekali -> submit toast.error, tidak memanggil createKirim", () => {
-    render(<KirimForm onClose={vi.fn()} />);
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Vendor A" },
-    });
-    fireEvent.click(screen.getByText("Kirim"));
-    expect(mockToast.error).toHaveBeenCalled();
-    expect(mockCreateKirim).not.toHaveBeenCalled();
+  it("the wage can be changed or left for later", async () => {
+    open();
+    await press("Pak Ebot");
+    const wage = screen.getByLabelText("Upah per pcs, boleh nyusul");
+    expect(wage).toHaveValue("27.000");
+    expect(screen.getByText(/Dari upah terakhir vendor ini/)).toBeInTheDocument();
+    await user.clear(wage);
+    expect(screen.queryByText(/Dari upah terakhir vendor ini/)).toBeNull();
+    await press("D-02-SFN");
+    await press("Kirim");
+    expect((await sent()).hargaUpah).toBe("");
   });
 
-  it("gagal createKirim -> toast.error, modal tidak ditutup", async () => {
-    mockCreateKirim.mockRejectedValueOnce(new Error("gagal jaringan"));
-    const onClose = vi.fn();
-    render(<KirimForm onClose={onClose} />);
-    await pickKode();
-    await screen.findByText(/Midi · HITAM — 10 pcs/);
-    fireEvent.change(screen.getByText("Nama Vendor *").nextSibling!, {
-      target: { value: "Vendor A" },
+  it("a new vendor typed in another case of a known one uses the known name", async () => {
+    open();
+    await press("Vendor lain");
+    await user.type(screen.getByLabelText("Nama vendor"), "pak ebot");
+    await press("D-02-SFN");
+    await press("Kirim");
+    expect((await sent()).namaVendor).toBe("Pak Ebot");
+  });
+
+  it("the vendor who was sent to last comes first", async () => {
+    api.fetchCmtJahitKirim.mockResolvedValue([kirimRow({ nama_vendor: "Pak Ebot" })]);
+    open();
+    await waitFor(() => {
+      const names = [...screen.getByRole("group", { name: "Vendor" }).querySelectorAll("button")];
+      expect(names.map((b) => b.textContent)).toEqual(["Pak Ebot", "Bu Ani"]);
     });
-    fireEvent.click(screen.getByText("Kirim"));
+  });
+
+  it("pieces an own tailor already has stay behind until they are ticked", async () => {
+    h.openCards = [C1, { ...C2, karyawan_nama: "Mbak Sri" }];
+    open();
+    await press("Bu Ani");
+    await press("D-01-OSK");
+    expect(await screen.findByText("1 kode, 10 pcs")).toBeInTheDocument();
+    await press("4 pcs lagi di Mbak Sri. Ikutin?");
+    expect(screen.getByText("1 kode, 14 pcs")).toBeInTheDocument();
+    await press("4 pcs dari Mbak Sri ikut dikirim");
+    await press("Kirim");
+    expect((await sent()).cards).toEqual([C1]);
+  });
+
+  it("pieces that own tailors handed in are named and never sent", async () => {
+    api.fetchAvailablePotonganByKode.mockResolvedValue([C1, { ...C2, status: "ready_finishing" }]);
+    open();
+    await press("Bu Ani");
+    await press("D-01-OSK");
+    expect(await screen.findByText(/^4 pcs udah diterima tim sendiri/)).toBeInTheDocument();
+    await press("Kirim");
+    expect((await sent()).cards).toEqual([C1]);
+  });
+
+  it("a code without cut pieces can still be looked up, and says there is nothing", async () => {
+    h.openCards = [S1];
+    api.fetchAvailablePotonganByKode.mockResolvedValue([]);
+    open();
+    expect(screen.queryByRole("button", { name: "D-01-OSK" })).toBeNull();
+    await user.type(screen.getByPlaceholderText("Cari kode"), "d-01");
+    await press("D-01-OSK");
+    expect(api.fetchAvailablePotonganByKode).toHaveBeenCalledWith("D-01-OSK", expect.anything());
+    expect(await screen.findByText("Nggak ada potongan yang bisa dikirim.")).toBeInTheDocument();
+    await press("Bu Ani");
+    await press("Kirim");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih potongan");
+    expect(api.createKirimCmtJahit).not.toHaveBeenCalled();
+  });
+
+  it("asks for the vendor and the pieces before sending", async () => {
+    open();
+    await press("Kirim");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih vendornya dulu.");
+    await press("Bu Ani");
+    await press("Kirim");
+    expect(screen.getByRole("alert")).toHaveTextContent("Pilih potongan yang mau dikirim dulu.");
+  });
+
+  it("stays open when sending fails, and says so when the pieces can't be read", async () => {
+    api.createKirimCmtJahit.mockRejectedValue(new Error("Failed to fetch"));
+    const { onClose } = open();
+    await press("Bu Ani");
+    await press("D-02-SFN");
+    await press("Kirim");
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(
+      expect(h.toast.error).toHaveBeenCalledWith(
         expect.stringContaining("Gagal menyimpan pengiriman ke CMT"),
       ),
     );
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("gagal ambil buku potongan -> toast.error, blok itu dianggap kosong", async () => {
-    mockFetchPotongan.mockRejectedValueOnce(new Error("db down"));
-    render(<KirimForm onClose={vi.fn()} />);
-    await pickKode();
+    api.fetchAvailablePotonganByKode.mockRejectedValue(new Error("x"));
+    await press("D-01-OSK");
     await waitFor(() =>
-      expect(mockToast.error).toHaveBeenCalledWith(
+      expect(h.toast.error).toHaveBeenCalledWith(
         expect.stringContaining("Gagal mengambil buku potongan"),
       ),
     );
   });
 
-  it("+ Tambah produk menambah blok kode baru", () => {
-    render(<KirimForm onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("+ Tambah produk"));
-    expect(screen.getByTestId("kirim-kode-1")).toBeInTheDocument();
+  it("date, expected date and note are one tap away and are sent along", async () => {
+    open();
+    await press("Bu Ani");
+    await press("D-02-SFN");
+    await press(/^Tanggal dan catatan/);
+    await user.type(screen.getByLabelText("Catatan"), "Rapihin");
+    await user.type(screen.getByLabelText("Perkiraan balik"), "2027-01-05");
+    await press("Kirim");
+    expect(await sent()).toMatchObject({ catatan: "Rapihin", estimasiSelesai: "2027-01-05" });
   });
 
-  it("klik × atau Batal memanggil onClose", () => {
-    const onClose = vi.fn();
-    render(<KirimForm onClose={onClose} />);
-    fireEvent.click(screen.getByText("Batal"));
+  it("back closes the form", async () => {
+    const { onClose } = open();
+    await press("Kembali");
     expect(onClose).toHaveBeenCalled();
   });
 });

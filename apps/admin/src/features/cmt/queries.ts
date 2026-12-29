@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { jahitCardsKeys } from "../produksi-jahit/queries";
 import {
   batalKirimCmtJahit,
   createCmtFullKirim,
@@ -41,7 +42,10 @@ export function useCreateKirimCmtJahitMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: createKirimCmtJahit,
-    onSuccess: () => qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+      qc.invalidateQueries({ queryKey: jahitCardsKeys.all });
+    },
   });
 }
 
@@ -57,7 +61,10 @@ export function useBatalKirimCmtJahitMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: batalKirimCmtJahit,
-    onSuccess: () => qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmtJahitKirimKeys.all });
+      qc.invalidateQueries({ queryKey: jahitCardsKeys.all });
+    },
   });
 }
 

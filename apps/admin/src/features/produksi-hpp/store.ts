@@ -15,6 +15,7 @@ interface HppTemplateFilterState {
   closeModal: () => void;
   setDraft: (patch: Partial<HppFilter>) => void;
   applyDraft: () => void;
+  patchApplied: (patch: Partial<HppFilter>) => void;
   resetAll: () => void;
 }
 
@@ -29,6 +30,8 @@ export const useHppTemplateFilterStore = create<HppTemplateFilterState>()((set) 
   setDraft: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
 
   applyDraft: () => set((s) => ({ applied: { ...s.draft }, isModalOpen: false })),
+
+  patchApplied: (patch) => set((s) => ({ applied: { ...s.applied, ...patch } })),
 
   resetAll: () =>
     set({

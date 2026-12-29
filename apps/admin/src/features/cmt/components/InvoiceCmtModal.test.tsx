@@ -56,11 +56,6 @@ describe("InvoiceCmtModal", () => {
     onClose = vi.fn();
   });
 
-  it("group null -> tidak render apapun", () => {
-    const { container } = render(<InvoiceCmtModal group={null} onClose={onClose} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("menampilkan nomor invoice, vendor, rincian, total upah, kasbon dipotong, total ditransfer", () => {
     render(
       <InvoiceCmtModal group={GROUP as never} kasbonRows={KASBON as never} onClose={onClose} />,
@@ -102,7 +97,7 @@ describe("InvoiceCmtModal", () => {
     render(
       <InvoiceCmtModal group={GROUP as never} kasbonRows={KASBON as never} onClose={onClose} />,
     );
-    expect(screen.getByTestId("invoice-cmt-body").className).toContain("[scrollbar-gutter:stable]");
+    expect(screen.getByTestId("pdf-body").className).toContain("[scrollbar-gutter:stable]");
   });
 
   it("tanpa kasbon -> tidak ada baris Sudah dibayar maupun sisanya, tidak ada kata kasbon", () => {
@@ -145,7 +140,7 @@ describe("InvoiceCmtModal", () => {
   it("tombol Tutup memanggil onClose", async () => {
     const user = userEvent.setup();
     render(<InvoiceCmtModal group={GROUP as never} onClose={onClose} />);
-    await user.click(screen.getByText("Tutup"));
+    await user.click(screen.getByLabelText("Tutup"));
     expect(onClose).toHaveBeenCalled();
   });
 

@@ -22,6 +22,7 @@ interface BatchFilterState {
   closeModal: () => void;
   setDraft: (patch: Partial<BatchFilter>) => void;
   applyDraft: () => void;
+  patchApplied: (patch: Partial<BatchFilter>) => void;
   resetAll: () => void;
 }
 
@@ -36,6 +37,8 @@ export const useBatchFilterStore = create<BatchFilterState>()((set) => ({
   setDraft: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
 
   applyDraft: () => set((s) => ({ applied: { ...s.draft }, isModalOpen: false })),
+
+  patchApplied: (patch) => set((s) => ({ applied: { ...s.applied, ...patch } })),
 
   resetAll: () =>
     set({

@@ -91,6 +91,7 @@ export interface ProduksiBatchLike {
   kode_produk?: string | null;
   batch_no?: string | null;
   created_at?: string | null;
+  tanggal_produksi?: string | null;
   sizes?: Array<{ warna?: Array<{ qty?: number | string }> }>;
 }
 

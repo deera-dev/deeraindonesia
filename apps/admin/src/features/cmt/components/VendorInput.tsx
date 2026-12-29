@@ -1,12 +1,18 @@
-import { useId } from "react";
+import {
+  ChoiceChips,
+  choiceChipClass,
+  fieldInputClass,
+  fieldLabelClass,
+} from "@deera/shared/components/aurum";
+import { useId, useState } from "react";
 import type { CmtVendor } from "../schema";
-import { findCmtVendor } from "../utils";
+import { findCmtVendor, vendorsByRecent } from "../utils";
 
-const inputCls =
-  "w-full border border-aurum-border bg-aurum-surface px-3 py-2 text-sm text-aurum-text";
+const SHOWN = 6;
 
 export default function VendorInput({
   vendors,
+  recent = [],
   nama,
   onNamaChange,
   lokasi,
@@ -14,14 +20,21 @@ export default function VendorInput({
   onVendorMatch,
 }: {
   vendors: CmtVendor[];
+  /** Vendor names, last used first. */
+  recent?: string[];
   nama: string;
   onNamaChange: (value: string) => void;
   lokasi?: string | null;
   onLokasiChange?: (value: string) => void;
   onVendorMatch?: (vendor: CmtVendor | null) => void;
 }) {
-  const listId = useId();
+  const id = useId();
   const known = findCmtVendor(vendors, nama);
+  const sorted = vendorsByRecent(vendors, recent);
+  const isListed = (name: string) =>
+    sorted.slice(0, SHOWN).some((v) => v.nama === findCmtVendor(vendors, name)?.nama);
+  const [isOther, setIsOther] = useState(() => nama.trim() !== "" && !isListed(nama));
+  const all = isOther || vendors.length === 0;
 
   function handleNama(value: string) {
     onNamaChange(value);
@@ -32,48 +45,51 @@ export default function VendorInput({
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1">
-        <label htmlFor={`${listId}-nama`} className="text-xs text-aurum-text-muted">
-          Nama Vendor *
-        </label>
-        <input
-          id={`${listId}-nama`}
-          type="text"
-          required
-          list={`${listId}-list`}
-          value={nama}
-          onChange={(e) => handleNama(e.target.value)}
-          placeholder="— Pilih vendor atau ketik baru —"
-          autoComplete="off"
-          className={inputCls}
-        />
-        <datalist id={`${listId}-list`}>
-          {(vendors ?? []).map((v) => (
-            <option
-              key={v.nama}
-              value={v.nama}
-              label={v.lokasi ? `${v.nama} — ${v.lokasi}` : v.nama}
-            />
-          ))}
-        </datalist>
-        {nama.trim() && (
-          <p className="text-[11px] text-aurum-text-muted/70">
-            {known ? "Vendor tersimpan" : "Vendor baru, otomatis tersimpan setelah disimpan"}
-          </p>
-        )}
-      </div>
-      {onLokasiChange && (
-        <div className="space-y-1">
-          <label htmlFor={`${listId}-lokasi`} className="text-xs text-aurum-text-muted">
-            Lokasi Vendor (info internal, tidak dicetak)
+      <ChoiceChips
+        label="Vendor"
+        options={(all ? sorted : sorted.slice(0, SHOWN)).map((v) => ({
+          value: v.nama,
+          label: v.nama,
+        }))}
+        value={known ? [known.nama] : []}
+        onToggle={(name) => handleNama(known?.nama === name ? "" : name)}
+      />
+      {!all && (
+        <button type="button" onClick={() => setIsOther(true)} className={choiceChipClass(false)}>
+          Vendor lain
+        </button>
+      )}
+      {all && (
+        <div>
+          <label htmlFor={`${id}-nama`} className={fieldLabelClass}>
+            Nama vendor
           </label>
           <input
-            id={`${listId}-lokasi`}
-            type="text"
+            id={`${id}-nama`}
+            value={nama}
+            onChange={(e) => handleNama(e.target.value)}
+            placeholder="Ketik nama vendor baru"
+            autoComplete="off"
+            className={fieldInputClass}
+          />
+          {nama.trim() && !known && (
+            <p className="mt-2 font-body text-sm text-aurum-text-muted">
+              Vendor baru, otomatis kesimpan.
+            </p>
+          )}
+        </div>
+      )}
+      {onLokasiChange && nama.trim() && (
+        <div>
+          <label htmlFor={`${id}-lokasi`} className={fieldLabelClass}>
+            Lokasi vendor, nggak ikut dicetak
+          </label>
+          <input
+            id={`${id}-lokasi`}
             value={lokasi ?? ""}
             onChange={(e) => onLokasiChange(e.target.value)}
-            placeholder="Mis. Kampung Cideng, Gg. Mawar no. 3"
-            className={inputCls}
+            placeholder="Kampung Cideng, Gg. Mawar 3"
+            className={fieldInputClass}
           />
         </div>
       )}

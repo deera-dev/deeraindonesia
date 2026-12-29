@@ -1,8 +1,7 @@
-import { NumberField } from "@deera/shared/components/aurum";
+import { fieldInputClass, NumberField } from "@deera/shared/components/aurum";
 import { useState } from "react";
 import BottomSheet from "../../../shared/components/BottomSheet";
 import type { HppConfigRow } from "../schema";
-import { fieldFullCls } from "../utils";
 
 function fmtTanggal(iso: string | null | undefined) {
   if (!iso) return null;
@@ -68,7 +67,7 @@ export default function ConfigEditSheet({
             autoFocus
             value={val}
             onChange={setVal}
-            className={fieldFullCls + " text-lg"}
+            className={`${fieldInputClass} text-lg`}
           />
         </div>
 

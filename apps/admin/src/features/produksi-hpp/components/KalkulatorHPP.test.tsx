@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import React from "react";
 import { describe, expect, it } from "vitest";
 import KalkulatorHPP from "./KalkulatorHPP";
 
@@ -34,63 +33,55 @@ const templates = [
   },
 ];
 
-const fmtRp = (n) => "Rp " + (Number(n) || 0).toLocaleString("id-ID");
-
 function setup(props = {}) {
-  render(
-    <KalkulatorHPP
-      fmtRp={fmtRp}
-      fieldFullCls=""
-      labelCls=""
-      config={config}
-      templates={templates as never}
-      {...props}
-    />,
-  );
+  render(<KalkulatorHPP config={config} templates={templates as never} {...props} />);
 }
+/** The bar that stays on screen. */
 const hasil = () => within(screen.getByTestId("kalkulator-hasil"));
+const hitungan = () => within(screen.getByRole("region", { name: "Hitungannya" }));
 
 describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)", () => {
   it("default 2 baris bahan: Motif (dicari) dan Polos (harga rata-rata template)", () => {
     setup();
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(2);
     expect(screen.getByDisplayValue("20.000")).toBeInTheDocument();
-    expect(screen.getByText("harga dicari")).toBeInTheDocument();
+    expect(screen.getByText("Harganya dicari")).toBeInTheDocument();
   });
 
-  it("tanpa target belum menampilkan hasil; tidak ada slider upah lama", () => {
+  it("tanpa target belum menampilkan hasil", () => {
     setup();
-    expect(screen.queryByTestId("kalkulator-hasil")).not.toBeInTheDocument();
-    expect(screen.queryByText("Upah & Jasa")).not.toBeInTheDocument();
+    expect(hasil().getByText("Isi targetnya dulu")).toBeInTheDocument();
+    expect(hasil().queryByText(/Rp/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Hitungannya" })).not.toBeInTheDocument();
   });
 
   it("mode HPP target: sisa setelah biaya tetap & polos dibagi pemakaian motif", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "182300");
     expect(hasil().getByText(/Rp 50\.000/)).toBeInTheDocument();
-    expect(hasil().getByText("− Rp 20.000")).toBeInTheDocument();
+    expect(hitungan().getByText("− Rp 20.000")).toBeInTheDocument();
   });
 
   it("mode harga jual memakai margin", async () => {
     setup();
-    await userEvent.type(screen.getByPlaceholderText(/285000/), "303833");
+    await userEvent.type(screen.getByLabelText("Harga jual per baju"), "303833");
     expect(hasil().getByText(/Rp 50\.000/)).toBeInTheDocument();
   });
 
   it("harga bahan lain bisa diubah manual", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "182300");
     const polos = screen.getByDisplayValue("20.000");
     await userEvent.clear(polos);
     await userEvent.type(polos, "40000");
-    expect(hasil().getByText(/Rp 40\.000/, { selector: "p" })).toBeInTheDocument();
+    expect(hasil().getByText("Rp 40.000 per yard")).toBeInTheDocument();
   });
 
   it("tambah bahan ke-3 dan hapus bahan", async () => {
     setup();
-    await userEvent.click(screen.getByText("+ Tambah Bahan"));
+    await userEvent.click(screen.getByText("+ Bahan"));
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(3);
     await userEvent.click(screen.getAllByLabelText("Hapus bahan")[2]);
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(2);
@@ -98,24 +89,24 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
 
   it("tanpa bahan yang dicari -> mode Cek Target", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
-    await userEvent.click(screen.getAllByLabelText("Cari harga maksimal")[0]);
-    expect(screen.getByText("Cek Target")).toBeInTheDocument();
-    expect(hasil().getByText(/Sisa Rp 30\.000/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "182300");
+    await userEvent.click(screen.getAllByRole("button", { name: "Cari harga maksimal" })[0]);
+    expect(hasil().getByText("Sisa dari target")).toBeInTheDocument();
+    expect(hasil().getByText("Rp 30.000 per baju")).toBeInTheDocument();
   });
 
   it("biaya tetap + bahan lain melebihi target: peringatan", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "70000");
-    expect(screen.getByText(/sudah melebihi target/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "70000");
+    expect(screen.getByText(/udah lebih dari target/)).toBeInTheDocument();
   });
 
   it("model Midi memakai upah jahit Midi (batas bahan naik Rp5.000/yard untuk 2 yard)", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "182300");
     await userEvent.click(screen.getByText("Midi"));
     expect(hasil().getByText(/Rp 55\.000/)).toBeInTheDocument();
   });
@@ -129,15 +120,14 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
 
   it("menjelaskan bahwa rata-rata otomatis mengikuti template", () => {
     setup();
-    expect(
-      screen.getByText(/otomatis ikut berubah saat template ditambah atau diubah/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/ikut berubah kalau ada HPP baru/)).toBeInTheDocument();
   });
 
   it("rincian biaya tetap memuat Poin Denny dan Poin Haikal", async () => {
     setup();
-    await userEvent.click(screen.getByText("Dari HPP Target"));
-    await userEvent.type(screen.getByPlaceholderText(/160000/), "182300");
+    await userEvent.click(screen.getByRole("button", { name: "HPP" }));
+    await userEvent.type(screen.getByLabelText("HPP paling tinggi per baju"), "182300");
+    await userEvent.click(screen.getByText("Isi biaya tetap"));
     expect(screen.getByText("Poin Denny")).toBeInTheDocument();
     expect(screen.getByText("Poin Haikal")).toBeInTheDocument();
   });
@@ -147,12 +137,12 @@ describe("KalkulatorHPP — harga maksimal bahan, multi bahan (Denny 2026-10-08)
     expect(screen.getAllByText(/Belum ada data/).length).toBeGreaterThan(0);
   });
 
-  it("Reset mengembalikan 2 baris default dan mengosongkan target", async () => {
+  it("Ulang dari awal mengembalikan 2 baris default dan mengosongkan target", async () => {
     setup();
-    await userEvent.click(screen.getByText("+ Tambah Bahan"));
-    await userEvent.type(screen.getByPlaceholderText(/285000/), "300000");
-    await userEvent.click(screen.getByText("Reset"));
+    await userEvent.click(screen.getByText("+ Bahan"));
+    await userEvent.type(screen.getByLabelText("Harga jual per baju"), "300000");
+    await userEvent.click(screen.getByRole("button", { name: "Ulang dari awal" }));
     expect(screen.getAllByTestId("kalkulator-bahan-row")).toHaveLength(2);
-    expect(screen.getByPlaceholderText(/285000/)).toHaveValue("");
+    expect(screen.getByLabelText("Harga jual per baju")).toHaveValue("");
   });
 });

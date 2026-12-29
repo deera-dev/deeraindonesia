@@ -11,11 +11,11 @@ interface UploadSizes {
 }
 
 const STATUS_LABEL: Record<UploadStatus, string> = {
-  ready: "Ready",
-  compressing: "Compressing...",
-  uploading: "Uploading...",
-  success: "Success",
-  failed: "Failed",
+  ready: "Pilih Foto",
+  compressing: "Ngecilin foto...",
+  uploading: "Ngunggah...",
+  success: "Kesimpan",
+  failed: "Pilih Foto",
 };
 
 export default function FotoUpload({
@@ -70,10 +70,10 @@ export default function FotoUpload({
         <img
           src={cldUrl(value, { width: 80, height: 80, crop: "fill" })}
           alt="Foto bahan"
-          className="w-16 h-16 object-cover border border-aurum-border shrink-0"
+          className="w-16 h-16 object-cover rounded-2xl shrink-0"
         />
         <div className="space-y-1.5">
-          <p className="text-xs text-aurum-text-muted">Foto tersimpan</p>
+          <p className="font-body text-sm text-aurum-text-muted">Foto kesimpan</p>
           <button
             type="button"
             onClick={() => {
@@ -82,7 +82,7 @@ export default function FotoUpload({
               setSizes(null);
               setErrMsg("");
             }}
-            className="text-xs text-aurum-danger hover:text-aurum-danger underline transition"
+            className="min-h-11 -my-2 font-body text-sm font-bold text-aurum-danger underline underline-offset-2"
           >
             Hapus foto
           </button>
@@ -98,7 +98,7 @@ export default function FotoUpload({
         type="button"
         disabled={isBusy}
         onClick={() => inputRef.current?.click()}
-        className="flex items-center gap-2 px-3 py-2 border border-dashed border-aurum-border text-xs text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition disabled:opacity-50"
+        className="flex items-center gap-2 min-h-11 px-4 rounded-full border border-dashed border-aurum-border-strong font-body text-sm font-bold text-aurum-text-muted hover:border-aurum-accent hover:text-aurum-accent transition disabled:opacity-50"
       >
         <svg
           viewBox="0 0 24 24"
@@ -114,13 +114,13 @@ export default function FotoUpload({
           />
         </svg>
         {status === "uploading"
-          ? `Uploading ${progress}%`
+          ? `Ngunggah ${progress}%`
           : status
             ? STATUS_LABEL[status]
             : "Pilih Foto"}
       </button>
       {sizes && (
-        <p className="mt-1 text-[10px] text-aurum-text-muted/70">
+        <p className="mt-1 font-body text-sm text-aurum-text-muted">
           {sizes.compressedSizeMB !== sizes.originalSizeMB ? (
             <>
               {sizes.originalSizeMB.toFixed(2)} MB →{" "}
@@ -131,7 +131,7 @@ export default function FotoUpload({
           )}
         </p>
       )}
-      {errMsg && <p className="mt-1 text-xs text-aurum-danger max-w-xs">{errMsg}</p>}
+      {errMsg && <p className="mt-1 font-body text-sm text-aurum-danger max-w-xs">{errMsg}</p>}
     </div>
   );
 }

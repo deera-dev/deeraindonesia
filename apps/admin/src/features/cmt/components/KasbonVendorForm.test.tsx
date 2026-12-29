@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -26,7 +25,7 @@ beforeEach(() => {
 describe("KasbonVendorForm", () => {
   it("nama vendor sudah terisi dari kartu, tidak ada input nama vendor", () => {
     render(<KasbonVendorForm namaVendor="Pak Ebot" onDone={vi.fn()} />);
-    expect(screen.getByText(/Kasbon baru · Pak Ebot/)).toBeInTheDocument();
+    expect(screen.getByText("Kasbon baru buat Pak Ebot")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Nama vendor")).toBeNull();
     expect(screen.getByLabelText("Tanggal kasbon")).toHaveValue("2026-12-14");
   });

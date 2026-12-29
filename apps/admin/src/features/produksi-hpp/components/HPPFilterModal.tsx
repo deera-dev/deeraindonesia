@@ -1,20 +1,13 @@
-import { NumberField } from "@deera/shared/components/aurum";
-import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import {
+  Button,
+  ChoiceChips,
+  fieldInputClass,
+  fieldLabelClass,
+  Modal,
+  NumberField,
+} from "@deera/shared/components/aurum";
 import type { HppFilter } from "../schema";
-
-const SORT_OPTIONS = [
-  { value: "terbaru", label: "Produk: Terbaru" },
-  { value: "kode-az", label: "Kode Produk (A-Z)" },
-  { value: "kode-za", label: "Kode Produk (Z-A)" },
-  { value: "hpp-tertinggi", label: "Total HPP: Tertinggi" },
-  { value: "hpp-terendah", label: "Total HPP: Terendah" },
-];
-
-const labelCls = "block mb-2 font-body text-xs text-aurum-text-muted";
-const selectCls =
-  "w-full px-4 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition cursor-pointer";
-const numberCls =
-  "w-full px-3 py-3 text-sm font-body border border-aurum-border bg-aurum-surface text-aurum-text focus:outline-none focus:border-aurum-accent transition";
+import { SORT_OPTIONS } from "../utils";
 
 export default function HPPFilterModal({
   draft,
@@ -31,76 +24,53 @@ export default function HPPFilterModal({
   onReset: () => void;
   onClose: () => void;
 }) {
-  useBackButtonClose(true, onClose);
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative bg-aurum-surface w-full max-w-lg h-[100dvh] md:h-auto md:max-h-[90dvh] flex flex-col border-t-2 md:border border-aurum-border shadow-xl">
-        <div className="flex items-center justify-between px-4 py-4 border-b border-aurum-border flex-shrink-0">
-          <h2 className="font-body text-sm text-aurum-text">Filter Template HPP</h2>
-          <button
-            aria-label="Tutup"
-            onClick={onClose}
-            className="text-aurum-text-muted hover:text-aurum-text text-2xl w-8 h-8 flex items-center justify-center"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-5">
-          <div>
-            <label className={labelCls}>Rentang Total HPP</label>
-            <div className="flex items-center gap-2">
-              <NumberField
-                kind="money"
-                placeholder="Min"
-                value={draft.hppMin}
-                onChange={(v) => onChange({ hppMin: v })}
-                className={numberCls}
-              />
-              <span className="text-aurum-text-muted/70 flex-shrink-0">—</span>
-              <NumberField
-                kind="money"
-                placeholder="Max"
-                value={draft.hppMax}
-                onChange={(v) => onChange({ hppMax: v })}
-                className={numberCls}
-              />
-            </div>
+    <Modal
+      open
+      compact
+      closeOnBack
+      title="Urutkan dan saring"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onReset}>
+            Hapus semua
+          </Button>
+          <Button className="flex-1" onClick={onApply}>
+            Lihat {previewCount} HPP
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <ChoiceChips
+          label="Urutkan"
+          options={SORT_OPTIONS}
+          value={[draft.sort]}
+          onToggle={(sort) => onChange({ sort })}
+        />
+        <div role="group" aria-label="HPP per baju">
+          <p className={fieldLabelClass}>HPP per baju</p>
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              kind="money"
+              placeholder="Dari"
+              aria-label="HPP per baju, dari"
+              value={draft.hppMin}
+              onChange={(hppMin) => onChange({ hppMin })}
+              className={fieldInputClass}
+            />
+            <NumberField
+              kind="money"
+              placeholder="Sampai"
+              aria-label="HPP per baju, sampai"
+              value={draft.hppMax}
+              onChange={(hppMax) => onChange({ hppMax })}
+              className={fieldInputClass}
+            />
           </div>
-
-          <div>
-            <label className={labelCls}>Urutkan</label>
-            <select
-              value={draft.sort}
-              onChange={(e) => onChange({ sort: e.target.value })}
-              className={selectCls}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex-shrink-0 border-t border-aurum-border p-4 flex gap-2">
-          <button
-            onClick={onReset}
-            className="flex-1 py-3 font-body text-sm border border-aurum-border text-aurum-text transition"
-          >
-            Reset
-          </button>
-          <button
-            onClick={onApply}
-            className="flex-1 py-3 font-body text-sm text-aurum-on-accent bg-aurum-accent hover:bg-aurum-accent-hover transition"
-          >
-            Terapkan ({previewCount})
-          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

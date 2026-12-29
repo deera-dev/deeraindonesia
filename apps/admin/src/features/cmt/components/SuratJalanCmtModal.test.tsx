@@ -60,11 +60,6 @@ describe("SuratJalanCmtModal", () => {
     share.mockResolvedValue("shared");
   });
 
-  it("group null -> tidak render apapun", () => {
-    const { container } = render(<SuratJalanCmtModal group={null} onClose={onClose} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("menampilkan logo, nomor kirim, vendor, breakdown per kode dan total", () => {
     render(<SuratJalanCmtModal group={GROUP as never} onClose={onClose} />);
     expect(screen.getByAltText("DEERA")).toBeInTheDocument();
@@ -85,9 +80,8 @@ describe("SuratJalanCmtModal", () => {
   it("tombol tutup memanggil onClose", async () => {
     const user = userEvent.setup();
     render(<SuratJalanCmtModal group={GROUP as never} onClose={onClose} />);
-    await user.click(screen.getByText("Tutup"));
-    await user.click(screen.getByLabelText("Tutup surat jalan"));
-    expect(onClose).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByLabelText("Tutup"));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("mengubah document.title otomatis jadi 'CMT [Vendor] - [semua kode] - Deera Indonesia' saat modal dibuka", () => {
