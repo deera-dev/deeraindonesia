@@ -159,6 +159,22 @@ describe("PhotoLightbox — slide video", () => {
     expect(onNavigate).toHaveBeenCalledWith(-1);
   });
 
+  it("geser di atas video (mis. menarik garis waktunya) tidak pindah ke foto lain", () => {
+    const onNavigate = vi.fn();
+    const { container } = render(
+      <PhotoLightbox
+        media={mixedMedia as never}
+        index={1}
+        onClose={vi.fn()}
+        onNavigate={onNavigate}
+      />,
+    );
+    const video = container.querySelector("video")!;
+    fireEvent.touchStart(video, { touches: [{ clientX: 100, clientY: 200 }] });
+    fireEvent.touchEnd(video, { changedTouches: [{ clientX: 300, clientY: 200 }] });
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
   it("bisa dipakai dengan keyboard: Escape menutup, panah pindah foto", () => {
     const onClose = vi.fn();
     const onNavigate = vi.fn();
@@ -186,5 +202,22 @@ describe("PhotoLightbox — slide video", () => {
     );
     fireEvent.keyDown(document, { key: "ArrowRight" });
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it("geser pindah foto, kecuali saat foto sedang diperbesar", () => {
+    const onNavigate = vi.fn();
+    const { container } = render(
+      <PhotoLightbox media={media as never} index={1} onClose={vi.fn()} onNavigate={onNavigate} />,
+    );
+    const img = container.querySelector("img")!;
+    const swipeLeft = () => {
+      fireEvent.touchStart(img, { touches: [{ clientX: 300, clientY: 200 }] });
+      fireEvent.touchEnd(img, { changedTouches: [{ clientX: 100, clientY: 200 }] });
+    };
+    swipeLeft();
+    expect(onNavigate).toHaveBeenCalledWith(1);
+    fireEvent.click(img);
+    swipeLeft();
+    expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 });

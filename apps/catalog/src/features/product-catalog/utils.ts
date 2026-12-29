@@ -1,4 +1,6 @@
+import type { TileBadge } from "../../shared/components/ProductTile";
 import type { Product } from "../../shared/products/schema";
+import type { CatalogStatus } from "./store";
 
 export function isBaru(createdAt: string | null | undefined, days = 14): boolean {
   if (!createdAt) return false;
@@ -65,6 +67,15 @@ export function filterByAttributes(
   });
 }
 
+export function filterByStatus(
+  products: Product[],
+  status: CatalogStatus | null,
+  { baru, terlaris }: { baru: Set<string>; terlaris: Map<string, string> },
+): Product[] {
+  if (!status) return products;
+  return products.filter((p) => (status === "baru" ? baru : terlaris).has(p.kode));
+}
+
 const PERIODE_PRIORITY = ["7d", "30d", "90d", "all"];
 
 export function pickBestPeriode(
@@ -87,4 +98,26 @@ export { GROSIR_POINTS, GROSIR_STEPS } from "../../shared/lib/wholesale";
 
 export function countSeriWarna(product: { warna?: string[] | null } | null | undefined): number {
   return (product?.warna ?? []).filter((w) => w && w !== "_").length;
+}
+
+/** One short line for a photo tile, e.g. "5 warna, Midi dan Gamis". */
+export function tileMeta(product: Pick<Product, "warna" | "variants">): string {
+  const warna = countSeriWarna(product);
+  const sizes = [...new Set((product.variants ?? []).map((v) => v.size).filter(Boolean))];
+  const sizeText = sizes.length > 2 ? `${sizes.length} ukuran` : sizes.join(" dan ");
+  return [warna > 0 && `${warna} warna`, sizeText].filter(Boolean).join(", ");
+}
+
+/** A tile has room for one label, so the one that matters most wins. */
+export function tileBadge(status: {
+  soldOut: boolean;
+  terlaris: boolean;
+  baru: boolean;
+  limited: boolean;
+}): TileBadge | null {
+  if (status.soldOut) return { text: "Habis", tone: "danger" };
+  if (status.terlaris) return { text: "Terlaris", tone: "lime" };
+  if (status.baru) return { text: "Baru", tone: "lime" };
+  if (status.limited) return { text: "Stok terbatas", tone: "danger" };
+  return null;
 }

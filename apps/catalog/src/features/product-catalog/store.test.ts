@@ -3,6 +3,7 @@ import {
   useCatalogFilterStore,
   useCatalogScrollStore,
   useCatalogSearchStore,
+  useCatalogViewStore,
   useGrosirInfoStore,
   useVisitUsModalStore,
 } from "./store";
@@ -11,7 +12,7 @@ beforeEach(() => {
   localStorage.clear();
   useVisitUsModalStore.setState({ seen: false, lastShownDate: null, open: false });
   useCatalogSearchStore.setState({ open: false, query: "" });
-  useCatalogFilterStore.setState({ open: false, bahan: null, ukuran: null });
+  useCatalogFilterStore.setState({ open: false, status: null, bahan: null, ukuran: null });
   useCatalogScrollStore.setState({ lastActiveKode: null });
   useGrosirInfoStore.setState({ open: false });
 });
@@ -142,5 +143,42 @@ describe("useGrosirInfoStore", () => {
     expect(useGrosirInfoStore.getState().open).toBe(true);
     useGrosirInfoStore.getState().close();
     expect(useGrosirInfoStore.getState().open).toBe(false);
+  });
+});
+
+describe("useCatalogFilterStore status", () => {
+  it("toggles a status and clears it on a second tap", () => {
+    useCatalogFilterStore.getState().setStatus("baru");
+    expect(useCatalogFilterStore.getState().status).toBe("baru");
+    useCatalogFilterStore.getState().setStatus("baru");
+    expect(useCatalogFilterStore.getState().status).toBeNull();
+  });
+
+  it("status and size replace each other, the fabric stays", () => {
+    useCatalogFilterStore.getState().setBahan("Ceruti");
+    useCatalogFilterStore.getState().setStatus("terlaris");
+    useCatalogFilterStore.getState().setUkuran("Midi");
+    expect(useCatalogFilterStore.getState()).toMatchObject({
+      status: null,
+      ukuran: "Midi",
+      bahan: "Ceruti",
+    });
+    useCatalogFilterStore.getState().setStatus("terlaris");
+    expect(useCatalogFilterStore.getState()).toMatchObject({ status: "terlaris", ukuran: null });
+  });
+
+  it("reset clears the status too", () => {
+    useCatalogFilterStore.getState().setStatus("terlaris");
+    useCatalogFilterStore.getState().reset();
+    expect(useCatalogFilterStore.getState().status).toBeNull();
+  });
+});
+
+describe("useCatalogViewStore", () => {
+  it("starts with two photos per row", () => {
+    expect(useCatalogViewStore.getState().view).toBe("grid");
+    useCatalogViewStore.getState().setView("slides");
+    expect(useCatalogViewStore.getState().view).toBe("slides");
+    useCatalogViewStore.getState().setView("grid");
   });
 });

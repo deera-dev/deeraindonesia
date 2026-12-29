@@ -28,4 +28,18 @@ describe("FavoriteButton", () => {
     render(<FavoriteButton active={false} onToggle={vi.fn()} size="lg" />);
     expect(screen.getByRole("button").className).toContain("w-11");
   });
+
+  it("names the product when a kode is given", () => {
+    const { rerender } = render(<FavoriteButton active={false} onToggle={vi.fn()} kode="D-07" />);
+    expect(screen.getByRole("button", { name: "Tambah D-07 ke favorit" })).toBeInTheDocument();
+    rerender(<FavoriteButton active onToggle={vi.fn()} kode="D-07" />);
+    expect(screen.getByRole("button", { name: "Hapus D-07 dari favorit" })).toBeInTheDocument();
+  });
+
+  it("keeps a full size touch target on a photo", () => {
+    render(<FavoriteButton active onToggle={vi.fn()} onPhoto />);
+    const btn = screen.getByRole("button", { name: "Hapus dari favorit" });
+    expect(btn.className).toContain("w-11 h-11");
+    expect(btn.querySelector("span")!.className).toContain("bg-aurum-lime");
+  });
 });

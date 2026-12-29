@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   countSeriWarna,
   filterByAttributes,
+  filterByStatus,
   filterProducts,
   GROSIR_POINTS,
   GROSIR_STEPS,
@@ -10,6 +11,8 @@ import {
   pickBestPeriode,
   sortCatalogProducts,
   TERLARIS_LABELS,
+  tileBadge,
+  tileMeta,
 } from "./utils";
 
 describe("isBaru", () => {
@@ -239,5 +242,48 @@ describe("GROSIR_POINTS & GROSIR_STEPS", () => {
       "Belum Melayani Satuan",
     ]);
     expect(GROSIR_STEPS.length).toBe(3);
+  });
+});
+
+describe("filterByStatus", () => {
+  const products = [{ kode: "A" }, { kode: "B" }] as never;
+  const sets = { baru: new Set(["A"]), terlaris: new Map([["B", "7d"]]) };
+
+  it("keeps every product without a status", () => {
+    expect(filterByStatus(products, null, sets)).toBe(products);
+  });
+
+  it("keeps only the products with the status", () => {
+    expect(filterByStatus(products, "baru", sets)).toEqual([{ kode: "A" }]);
+    expect(filterByStatus(products, "terlaris", sets)).toEqual([{ kode: "B" }]);
+  });
+});
+
+describe("tileMeta", () => {
+  it("names the colors and up to two sizes", () => {
+    const variants = [{ size: "Midi" }, { size: "Gamis" }];
+    expect(tileMeta({ warna: ["HITAM", "NAVY"], variants } as never)).toBe(
+      "2 warna, Midi dan Gamis",
+    );
+  });
+
+  it("counts the sizes when there are many, and skips what is missing", () => {
+    const variants = [{ size: "Midi" }, { size: "Gamis" }, { size: "Gamis Jumbo" }];
+    expect(tileMeta({ warna: ["_"], variants } as never)).toBe("3 ukuran");
+    expect(tileMeta({} as never)).toBe("");
+  });
+});
+
+describe("tileBadge", () => {
+  const none = { soldOut: false, terlaris: false, baru: false, limited: false };
+
+  it("shows only the most important label", () => {
+    expect(tileBadge(none)).toBeNull();
+    expect(tileBadge({ soldOut: true, terlaris: true, baru: true, limited: true })?.text).toBe(
+      "Habis",
+    );
+    expect(tileBadge({ ...none, terlaris: true, baru: true })?.text).toBe("Terlaris");
+    expect(tileBadge({ ...none, baru: true, limited: true })?.text).toBe("Baru");
+    expect(tileBadge({ ...none, limited: true })?.text).toBe("Stok terbatas");
   });
 });

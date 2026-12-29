@@ -4,7 +4,9 @@ vi.mock("@deera/shared/lib/cloudinary", () => ({
   cldUrl: (url) => (url ? `cld:${url}` : url),
 }));
 
-const { buildShareText, shareProductViaWA, getAdjacentKodes } = await import("./utils");
+const { buildShareText, shareProductViaWA, getAdjacentKodes, getNearbyProducts } = await import(
+  "./utils"
+);
 
 describe("buildShareText", () => {
   it("tidak menyertakan harga sama sekali", () => {
@@ -347,5 +349,25 @@ describe("buildProductSeo", () => {
     expect(seo.canonical).toBe("");
     expect(seo.image).toBeUndefined();
     expect(seo.jsonLd).toEqual({});
+  });
+});
+
+describe("getNearbyProducts", () => {
+  const products = ["A", "B", "C", "D"].map((kode, i) => ({
+    kode,
+    image: `${kode}.jpg`,
+    created_at: `2026-01-0${9 - i}`,
+  })) as never;
+  const kodes = (kode: string, limit?: number) =>
+    getNearbyProducts(products, kode, limit).map((p) => p.kode);
+
+  it("starts with the next model and wraps around, without the model itself", () => {
+    expect(kodes("B")).toEqual(["C", "D", "A"]);
+    expect(kodes("D", 2)).toEqual(["A", "B"]);
+  });
+
+  it("shows the newest models for an unknown code", () => {
+    expect(kodes("ZZZ", 2)).toEqual(["A", "B"]);
+    expect(getNearbyProducts(null, "A")).toEqual([]);
   });
 });

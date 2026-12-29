@@ -1,3 +1,5 @@
+import { LayoutGrid } from "lucide-react";
+
 function FilterIcon() {
   return (
     <svg
@@ -35,12 +37,18 @@ interface CatalogTopBarProps {
   hasActiveFilter: boolean;
   onSearch: () => void;
   onFilter: () => void;
+  onShowGrid: () => void;
 }
 
 const buttonCls =
   "relative h-11 px-3 flex items-center gap-2 border border-aurum-border/30 bg-black/40 backdrop-blur font-body text-sm text-aurum-text/90 hover:border-aurum-accent/70 active:scale-95 transition";
 
-export default function CatalogTopBar({ hasActiveFilter, onSearch, onFilter }: CatalogTopBarProps) {
+export default function CatalogTopBar({
+  hasActiveFilter,
+  onSearch,
+  onFilter,
+  onShowGrid,
+}: CatalogTopBarProps) {
   return (
     <div className="fixed top-6 left-6 z-50 flex items-center gap-2">
       <button type="button" onClick={onSearch} className={buttonCls}>
@@ -61,6 +69,14 @@ export default function CatalogTopBar({ hasActiveFilter, onSearch, onFilter }: C
             className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-aurum-accent"
           />
         )}
+      </button>
+      <button
+        type="button"
+        onClick={onShowGrid}
+        aria-label="Tampilan dua foto"
+        className={buttonCls}
+      >
+        <LayoutGrid className="w-[18px] h-[18px]" strokeWidth={1.6} aria-hidden="true" />
       </button>
     </div>
   );

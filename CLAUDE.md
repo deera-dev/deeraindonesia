@@ -702,8 +702,12 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
 ### apps/catalog
 
 - **Publik** — tidak butuh auth. Data diambil langsung dari Supabase anon.
-- Full-screen snap-scroll: satu slide per produk, scroll vertikal.
-- Dipecah jadi 3 fitur utama: `features/product-catalog/` (slide, sold-out
+- Halaman utama: dua foto per baris (`CatalogGrid`) dengan chip saring sekali tap.
+  Tampilan satu foto penuh (`CatalogSlides`, snap-scroll) dibuka lewat tombol di
+  bar atas; pilihannya di `useCatalogViewStore`.
+- Bintang = pilih model. `AskFavoritesBar` di `features/favorites/` mengirim semua
+  kode yang dibintangi ke WhatsApp toko dalam satu pesan.
+- Dipecah jadi 3 fitur utama: `features/product-catalog/` (grid, slide, sold-out
   stamp, modal "Visit Us"), `features/product-detail/` (`/code/:kode`), dan
   `features/market/` (halaman lapak `/pasar/:slug`).
 - Produk: `useProductsQuery()` dari `@deera/shared/features/products/hooks`

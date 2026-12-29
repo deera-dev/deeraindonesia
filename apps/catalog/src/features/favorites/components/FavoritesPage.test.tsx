@@ -12,6 +12,9 @@ vi.mock("../hooks", () => ({
   useFavorites: () => favState,
 }));
 
+const trackEvent = vi.fn();
+vi.mock("../../analytics", () => ({ trackEvent: (...args) => trackEvent(...args) }));
+
 const shareFavoritesViaWA = vi.fn().mockResolvedValue({ method: "share-file" });
 vi.mock("../utils", () => ({
   shareFavoritesViaWA: (...args) => shareFavoritesViaWA(...args),
@@ -33,6 +36,7 @@ beforeEach(() => {
   favState.count = 0;
   favState.toggle.mockReset();
   favState.clear.mockReset();
+  trackEvent.mockReset();
   shareFavoritesViaWA.mockReset().mockResolvedValue({ method: "share-file" });
 });
 
@@ -66,7 +70,7 @@ describe("FavoritesPage", () => {
     productsState.products = [{ kode: "A", image: "a.jpg" }];
     favState.favoriteKodes = new Set(["A"]);
     await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Hapus dari favorit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hapus A dari favorit" }));
     expect(favState.toggle).toHaveBeenCalledWith("A");
   });
 
@@ -78,13 +82,15 @@ describe("FavoritesPage", () => {
     favState.favoriteKodes = new Set(["A", "B"]);
     await renderPage();
 
-    fireEvent.click(screen.getByText("Bagikan 2 Produk"));
+    fireEvent.click(screen.getByRole("button", { name: "Bagikan 2 produk" }));
     expect(shareFavoritesViaWA).toHaveBeenCalledWith([
       { kode: "A", image: "a.jpg" },
       { kode: "B", image: "b.jpg" },
     ]);
 
-    await waitFor(() => expect(screen.getByText("Bagikan 2 Produk")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Bagikan 2 produk" })).toBeEnabled(),
+    );
   });
 
   it("Hapus Semua minta konfirmasi dulu, baru memanggil clear()", async () => {
@@ -107,5 +113,31 @@ describe("FavoritesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(favState.clear).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("tombol utama mengirim semua kode ke nomor Deera dalam satu pesan", async () => {
+    productsState.products = [
+      { kode: "A", image: "a.jpg" },
+      { kode: "B", image: "b.jpg" },
+    ];
+    favState.favoriteKodes = new Set(["A", "B"]);
+    await renderPage();
+
+    const link = screen.getByRole("link", { name: "Tanya 2 model" });
+    const href = decodeURIComponent(link.getAttribute("href") ?? "");
+    expect(href).toContain("https://wa.me/62811947254?text=");
+    expect(href).toMatch(/untuk 2 model:\n• A\n• B$/);
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith("click_wa", { place: "favorites", count: 2 });
+  });
+
+  it("kode yang sudah tidak ada di katalog tidak ikut dihitung", async () => {
+    productsState.products = [{ kode: "A", image: "a.jpg" }];
+    favState.favoriteKodes = new Set(["A", "SUDAH-DIHAPUS"]);
+    favState.count = 2;
+    await renderPage();
+    expect(screen.getByText("1 favorit")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Tanya 1 model" });
+    expect(link.getAttribute("href")).not.toContain("DIHAPUS");
   });
 });

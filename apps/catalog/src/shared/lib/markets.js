@@ -46,3 +46,8 @@ export const MARKETS = [
 export function findMarket(slug) {
   return MARKETS.find((m) => m.slug === slug) ?? null;
 }
+
+export function marketMapUrl(market) {
+  const query = `${market.name}, ${market.postalAddress.addressLocality}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}

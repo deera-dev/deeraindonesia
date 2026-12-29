@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSwipe } from "../../../shared/hooks/useSwipe";
 import type { Media } from "../utils";
 
 interface PhotoLightboxProps {
@@ -44,6 +45,10 @@ export default function PhotoLightbox({ media, index, onClose, onNavigate }: Pho
     };
   }, [isOpen]);
 
+  const swipe = useSwipe((delta) => {
+    if (!zoomed && index !== null && media[index + delta]) onNavigate(delta);
+  });
+
   if (index === null || index === undefined) return null;
 
   const item = media[index]!;
@@ -57,6 +62,7 @@ export default function PhotoLightbox({ media, index, onClose, onNavigate }: Pho
       aria-label="Galeri foto"
       className="fixed inset-0 z-[70] bg-aurum-bg flex items-center justify-center overflow-hidden"
       onClick={onClose}
+      {...(item.type === "video" ? {} : swipe)}
     >
       <button
         ref={closeRef}

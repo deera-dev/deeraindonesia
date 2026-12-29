@@ -40,6 +40,7 @@ const filterState = {
   reset: vi.fn(),
 };
 const scrollState = { lastActiveKode: null as unknown, setLastActiveKode: vi.fn() };
+const viewState = { view: "grid", setView: vi.fn() };
 const grosirState = { open: false, show: vi.fn(), close: vi.fn() };
 vi.mock("./store", () => ({
   useVisitUsModalStore: (selector) => selector(modalState),
@@ -47,6 +48,7 @@ vi.mock("./store", () => ({
   useCatalogFilterStore: (selector) => selector(filterState),
   useCatalogScrollStore: (selector) => selector(scrollState),
   useGrosirInfoStore: (selector) => selector(grosirState),
+  useCatalogViewStore: (selector) => selector(viewState),
 }));
 
 const {
@@ -58,6 +60,7 @@ const {
   useCatalogSearch,
   useCatalogFilter,
   useCatalogScrollPosition,
+  useCatalogView,
   useGrosirInfo,
   soldOutKeys,
   limitedStokKeys,
@@ -253,5 +256,26 @@ describe("useGrosirInfo", () => {
     result.current.close();
     expect(grosirState.show).toHaveBeenCalled();
     expect(grosirState.close).toHaveBeenCalled();
+  });
+});
+
+describe("useCatalogView", () => {
+  it("exposes the view and its setter", () => {
+    const { result } = renderHook(() => useCatalogView());
+    expect(result.current.view).toBe("grid");
+    result.current.setView("slides");
+    expect(viewState.setView).toHaveBeenCalledWith("slides");
+  });
+});
+
+describe("stable sets", () => {
+  it("keeps the same Baru and Terlaris objects while the data is the same", () => {
+    baruQueryState.data = ["A"];
+    terlarisQueryState.data = [{ kode: "A", periode: "7d" }];
+    const { result, rerender } = renderHook(() => [useBaruSet(), useTerlarisMap()]);
+    const before = result.current;
+    rerender();
+    expect(result.current[0]).toBe(before[0]);
+    expect(result.current[1]).toBe(before[1]);
   });
 });

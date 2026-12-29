@@ -9,4 +9,9 @@ describe("features/favorites barrel", () => {
   it("mengekspor useFavorites", () => {
     expect(barrel.useFavorites).toBeTypeOf("function");
   });
+
+  it("mengekspor AskFavoritesBar dan FavoriteButton", () => {
+    expect(barrel.AskFavoritesBar).toBeTypeOf("function");
+    expect(barrel.FavoriteButton).toBeTypeOf("function");
+  });
 });

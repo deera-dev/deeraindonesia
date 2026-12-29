@@ -69,6 +69,23 @@ describe("MarketPage", () => {
     );
   });
 
+  it("puts the address, the map and WhatsApp before everything else", async () => {
+    await renderAt("/pasar/tasik-cideng");
+    const card = screen.getByRole("region", { name: "Alamat dan jam buka" });
+    expect(card).toHaveTextContent("Samping Pom Bensin");
+    const map = screen.getByRole("link", { name: "Buka di Maps" });
+    expect(card).toContainElement(map);
+    expect(card).toContainElement(screen.getByRole("link", { name: "Tanya via WhatsApp" }));
+    expect(map).toHaveAttribute(
+      "href",
+      "https://www.google.com/maps/search/?api=1&query=Pasar%20Tasik%20Cideng%2C%20Jakarta%20Pusat",
+    );
+    expect(
+      card.compareDocumentPosition(screen.getByText("Ketentuan Grosir")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("redirects an unknown market to the catalog", async () => {
     await renderAt("/pasar/lain");
     expect(await screen.findByText("CATALOG-PAGE")).toBeInTheDocument();

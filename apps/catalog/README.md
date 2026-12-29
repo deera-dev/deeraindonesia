@@ -1,6 +1,6 @@
 # apps/catalog — Katalog Publik
 
-Katalog produk bergaya Instagram — scroll vertikal layar penuh, satu produk per "slide".
+Katalog produk publik: dua foto per baris di HP, dengan tampilan satu foto penuh sebagai pilihan.
 **Tidak membutuhkan login**. Dirancang untuk dibagikan ke pelanggan via link/QR.
 
 ---
@@ -22,7 +22,8 @@ apps/catalog/src/
 
 ## Fitur
 
-- **Scroll snap vertikal** — satu slide per produk, nyaman di mobile
+- **Dua foto per baris** dengan chip saring sekali tap, bintang untuk memilih, dan satu pesan WhatsApp untuk semua pilihan
+- **Tampilan satu foto penuh** (scroll snap vertikal) lewat tombol di bar atas
 - **Sold-out stamp** — overlay HABIS (grayscale + stempel merah) jika stok = 0
 - **Sort Z→A** — produk terbaru (kode terbesar) muncul paling atas
 - **Modal "Visit Us"** — muncul sekali per hari via localStorage

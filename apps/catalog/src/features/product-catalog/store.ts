@@ -46,12 +46,16 @@ export const useCatalogSearchStore = create<CatalogSearchState>((set) => ({
   setQuery: (query) => set({ query }),
 }));
 
+export type CatalogStatus = "terlaris" | "baru";
+
 interface CatalogFilterState {
   open: boolean;
+  status: CatalogStatus | null;
   bahan: string | null;
   ukuran: string | null;
   show: () => void;
   close: () => void;
+  setStatus: (status: CatalogStatus) => void;
   setBahan: (bahan: string) => void;
   setUkuran: (ukuran: string) => void;
   reset: () => void;
@@ -59,13 +63,17 @@ interface CatalogFilterState {
 
 export const useCatalogFilterStore = create<CatalogFilterState>((set) => ({
   open: false,
+  status: null,
   bahan: null,
   ukuran: null,
   show: () => set({ open: true }),
   close: () => set({ open: false }),
+  setStatus: (status) =>
+    set((s) => ({ status: s.status === status ? null : status, ukuran: null })),
   setBahan: (bahan) => set((s) => ({ bahan: s.bahan === bahan ? null : bahan })),
-  setUkuran: (ukuran) => set((s) => ({ ukuran: s.ukuran === ukuran ? null : ukuran })),
-  reset: () => set({ bahan: null, ukuran: null }),
+  setUkuran: (ukuran) =>
+    set((s) => ({ ukuran: s.ukuran === ukuran ? null : ukuran, status: null })),
+  reset: () => set({ status: null, bahan: null, ukuran: null }),
 }));
 
 interface GrosirInfoState {
@@ -88,4 +96,16 @@ interface CatalogScrollState {
 export const useCatalogScrollStore = create<CatalogScrollState>((set) => ({
   lastActiveKode: null,
   setLastActiveKode: (kode) => set({ lastActiveKode: kode }),
+}));
+
+export type CatalogView = "grid" | "slides";
+
+interface CatalogViewState {
+  view: CatalogView;
+  setView: (view: CatalogView) => void;
+}
+
+export const useCatalogViewStore = create<CatalogViewState>((set) => ({
+  view: "grid",
+  setView: (view) => set({ view }),
 }));

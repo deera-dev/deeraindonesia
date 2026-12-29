@@ -141,4 +141,12 @@ describe("MenuButton — Cara Order", () => {
     expect(onGrosirInfo).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Kunjungi Toko")).toBeNull();
   });
+
+  it("versi inline duduk di baris header, isi menunya sama", async () => {
+    await renderMenu({ inline: true });
+    const button = screen.getByRole("button", { name: "Menu" });
+    expect(button.parentElement!.className).not.toContain("fixed");
+    fireEvent.click(button);
+    expect(screen.getByText("Cara Order Grosir")).toBeInTheDocument();
+  });
 });

@@ -104,7 +104,13 @@ const routeTree = rootRoute.addChildren([
   favoritRoute,
 ]);
 
-export const router = createRouter({ routeTree, ...routerDefaults });
+export const router = createRouter({
+  routeTree,
+  ...routerDefaults,
+  // The catalog keeps one position, so its "back" links return there too, not only the back button.
+  getScrollRestorationKey: ({ pathname, state, href }) =>
+    pathname === "/catalog" ? pathname : (state.__TSR_key ?? href),
+});
 
 declare module "@tanstack/react-router" {
   interface Register {
