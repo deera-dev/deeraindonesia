@@ -695,6 +695,12 @@ html.dark .aurum-key-preview {
 html[data-keyboard] {
   scroll-padding-bottom: calc(var(--aurum-kb-h, 0px) + 88px);
 }
+/* Room for the label above the field, and air before a bar or the keyboard below it. */
+@media (min-height: 481px) {
+  html[data-keyboard] :is(input, textarea) {
+    scroll-margin: 32px 0 16px;
+  }
+}
 /* 4 rows of 48px, 3 gaps of 6px and 16px of padding. */
 html[data-keyboard="pad-quick"] {
   --aurum-kb-h: calc(276px + env(safe-area-inset-bottom));

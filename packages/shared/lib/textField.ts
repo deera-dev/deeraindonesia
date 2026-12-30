@@ -1,3 +1,5 @@
+import { revealCaret } from "./caretView";
+
 /** Finds and edits the text fields that our own text keyboard types into. */
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -94,12 +96,14 @@ export function insertText(field: TextField, text: string) {
   // A page that rewrites the value (capitals) sends the caret to the end.
   const caret = start + text.length;
   if (field.value.length === length && selection(field)[0] !== caret) select(field, caret);
+  revealCaret(field);
 }
 
 function deleteRange(field: TextField, start: number, end: number) {
   const length = field.value.length - (end - start);
   if (!nativeEdit("delete")) replace(field, start, end, "", "deleteContentBackward");
   if (field.value.length === length && selection(field)[0] !== start) select(field, start);
+  revealCaret(field);
 }
 
 /** Removes the selection, or the character (or word) before the caret. */
@@ -125,6 +129,7 @@ export function moveCaret(field: TextField, by: number) {
   const [start, end] = selection(field);
   const from = by < 0 ? start : end;
   select(field, Math.min(field.value.length, Math.max(0, from + by)));
+  revealCaret(field);
 }
 
 /** True where a phone keyboard would start with a capital by itself. */

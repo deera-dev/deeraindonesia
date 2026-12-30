@@ -273,6 +273,24 @@ describe("NumberField on a phone", () => {
   });
 });
 
+describe("a number longer than its field", () => {
+  it("keeps the newest digit in view while typing and deleting", async () => {
+    useFinger();
+    render(<Host start="123456789" />);
+    const el = field();
+    Object.defineProperty(el, "clientWidth", { value: 60 });
+    Object.defineProperty(el, "scrollWidth", { value: 140 });
+    await userEvent.click(el);
+    el.setSelectionRange(el.value.length, el.value.length);
+    await press("5");
+    expect(el).toHaveValue("1.234.567.895");
+    expect(el.scrollLeft).toBe(140);
+    el.scrollLeft = 0;
+    await press("Hapus satu angka");
+    expect(el.scrollLeft).toBe(140);
+  });
+});
+
 describe("quick values on the pad", () => {
   const quick = [
     { label: "Jadi 1.280.000", value: 7500 },
