@@ -74,6 +74,11 @@ kelihatan dari kode"). Tanyakan kalau ini jadi relevan beneran (lagi nulis
 komentar di kode baru) — jangan asumsi salah satu otomatis menang, dan
 jangan tanya ulang cuma karena topiknya ketemu lagi di dokumen.
 
+## Releases
+
+- Collect finished PRs instead of merging each one. When about 15 minutes pass with nothing new, merge everything once as a single PR with green CI. Merge right away only when Denny asks for it fast.
+- Every merge to `master` can cost up to 5 of Vercel's 100 deployments per day, so check for room first (`DEPLOYMENT.md` §6) and confirm afterwards that each changed app is live.
+
 ## Prinsip UX/Produk
 
 > Ditempel user 2026-11-09, berlaku untuk SEMUA app (bukan cuma Aurum) —
