@@ -103,8 +103,14 @@ export default function GajianDetailPage() {
     >
       <FinanceConfigError />
       <div
-        className={`md:grid md:gap-6 xl:gap-8 md:items-start ${
-          showRingkasanPanel ? "md:grid-cols-[minmax(0,1fr)_320px]" : ""
+        className={`md:grid md:gap-6 md:items-start ${
+          showRingkasanPanel
+            ? `md:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_300px] [[data-dock]_&]:grid-cols-1 ${
+                section
+                  ? "2xl:grid-cols-[minmax(0,1fr)_340px]"
+                  : "2xl:grid-cols-[minmax(0,1fr)_420px]"
+              }`
+            : ""
         }`}
       >
         <div className="min-w-0">
@@ -130,7 +136,7 @@ export default function GajianDetailPage() {
         </div>
 
         {showRingkasanPanel && (
-          <div className="hidden md:block md:sticky md:top-20">
+          <div className="hidden md:block md:sticky md:top-20 [[data-dock]_&]:hidden">
             <RingkasanPanel gajianId={id} gajian={gajian} />
           </div>
         )}

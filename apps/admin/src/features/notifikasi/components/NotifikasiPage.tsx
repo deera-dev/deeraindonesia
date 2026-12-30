@@ -37,7 +37,7 @@ export default function NotifikasiPage() {
         />
       </div>
 
-      <div className="px-4 py-4 md:px-8 max-w-3xl mx-auto space-y-2">
+      <div className="px-4 py-4 md:px-8 max-w-3xl mx-auto space-y-2 lg:max-w-none">
         {loading && (
           <p className="text-center text-sm text-aurum-text-muted py-16">Memuat notifikasi...</p>
         )}
@@ -45,44 +45,50 @@ export default function NotifikasiPage() {
         {!loading && !error && notifications.length === 0 && (
           <EmptyState message="Belum ada notifikasi." />
         )}
-        {notifications.map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            data-testid="notif-item"
-            onClick={() => open(n)}
-            className={`w-full text-left bg-aurum-surface border-2 px-4 py-3 transition hover:border-aurum-accent ${
-              n.is_unread ? "border-aurum-accent" : "border-aurum-border"
-            }`}
-          >
-            {n.section && (
-              <p
-                className="text-[10px] font-editorial tracking-[0.12em] uppercase text-aurum-accent mb-1"
-                data-testid="notif-section"
+        {notifications.length > 0 && (
+          <div className="space-y-2 lg:space-y-0 lg:grid lg:items-start lg:gap-3 lg:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
+            {notifications.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                data-testid="notif-item"
+                onClick={() => open(n)}
+                className={`w-full text-left bg-aurum-surface border-2 px-4 py-3 transition hover:border-aurum-accent ${
+                  n.is_unread ? "border-aurum-accent" : "border-aurum-border"
+                }`}
               >
-                {n.section}
-              </p>
-            )}
-            <div className="flex items-start gap-2">
-              <p className="font-editorial text-sm text-aurum-text font-semibold flex-1">
-                {n.title}
-              </p>
-              {n.is_unread && (
-                <span
-                  className="mt-1 w-2 h-2 rounded-full bg-aurum-accent flex-shrink-0"
-                  aria-label="Belum dibaca"
-                />
-              )}
-              <span className="text-[11px] text-aurum-text-muted flex-shrink-0">
-                {fmtRelative(n.created_at)}
-              </span>
-            </div>
-            {n.body && <p className="text-xs text-aurum-text mt-1 whitespace-pre-line">{n.body}</p>}
-            <p className="text-[11px] text-aurum-text-muted mt-2">
-              Buka {n.section ? n.section.split("›").pop()?.trim() : "halaman"} ›
-            </p>
-          </button>
-        ))}
+                {n.section && (
+                  <p
+                    className="text-[10px] font-editorial tracking-[0.12em] uppercase text-aurum-accent mb-1"
+                    data-testid="notif-section"
+                  >
+                    {n.section}
+                  </p>
+                )}
+                <div className="flex items-start gap-2">
+                  <p className="font-editorial text-sm text-aurum-text font-semibold flex-1">
+                    {n.title}
+                  </p>
+                  {n.is_unread && (
+                    <span
+                      className="mt-1 w-2 h-2 rounded-full bg-aurum-accent flex-shrink-0"
+                      aria-label="Belum dibaca"
+                    />
+                  )}
+                  <span className="text-[11px] text-aurum-text-muted flex-shrink-0">
+                    {fmtRelative(n.created_at)}
+                  </span>
+                </div>
+                {n.body && (
+                  <p className="text-xs text-aurum-text mt-1 whitespace-pre-line">{n.body}</p>
+                )}
+                <p className="text-[11px] text-aurum-text-muted mt-2">
+                  Buka {n.section ? n.section.split("›").pop()?.trim() : "halaman"} ›
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -26,16 +26,18 @@ export function useBlastFotoProduk(campaignId: string, productKodes: string[]) {
     .map((kode) => (products ?? []).find((p) => p.kode === kode))
     .filter((p): p is Product => !!p);
 
-  const [productFiles, setProductFiles] = useState<File[] | null>(null);
+  const [prepared, setPrepared] = useState<{ campaignId: string; files: File[] } | null>(null);
+  // The campaign can change while this stays mounted. Its photos must never go out with another one.
+  const productFiles = prepared?.campaignId === campaignId ? prepared.files : null;
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {
     let cancelled = false;
     if (blastProducts.length === 0) {
-      setProductFiles([]);
+      setPrepared({ campaignId, files: [] });
       return;
     }
-    setProductFiles(null);
+    setPrepared(null);
     (async () => {
       const { toPng } = await import("html-to-image");
       await Promise.all(cardRefs.current.map((el) => (el ? waitForCardImages(el) : null)));
@@ -50,7 +52,7 @@ export function useBlastFotoProduk(campaignId: string, productKodes: string[]) {
           files.push(new File([blob], `${blastProducts[i]!.kode}.png`, { type: "image/png" }));
         } catch {}
       }
-      if (!cancelled) setProductFiles(files);
+      if (!cancelled) setPrepared({ campaignId, files });
     })();
     return () => {
       cancelled = true;

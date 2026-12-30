@@ -1,9 +1,10 @@
 import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { useState } from "react";
-import { fmtRp, fmtTanggalPendek, linkCls } from "../../../shared/lib/format";
+import { fmtRp, linkCls } from "../../../shared/lib/format";
 import type { Kasbon, KasbonRiwayat } from "../schema";
-import { persenTerbayar, potonganGajianTanggal, type RiwayatJenis, riwayatKasbon } from "../utils";
+import { perubahanTerakhir, type RiwayatJenis } from "../utils";
 import KasbonDetail from "./KasbonDetail";
+import Terbayar from "./Terbayar";
 
 interface KasbonCardProps {
   k: Kasbon;
@@ -24,16 +25,6 @@ export default function KasbonCard({
   const [open, setOpen] = useState(false);
   const nama = k.karyawan?.nama ?? "—";
   const isLunas = k.status === "lunas";
-  const last = riwayatKasbon(k)[0];
-  const lastText = last
-    ? `${
-        last.jenis === "tambah"
-          ? "tambah"
-          : potonganGajianTanggal(last.keterangan)
-            ? "potong gaji"
-            : "bayar"
-      } ${fmtTanggalPendek(last.tanggal)}`
-    : `pinjam ${fmtTanggalPendek(k.tanggal)}`;
 
   function leave(action: () => void) {
     setOpen(false);
@@ -56,26 +47,10 @@ export default function KasbonCard({
             </Button>
           )
         }
-        footer={
-          !isLunas && (
-            <div
-              role="progressbar"
-              aria-label="Sudah dibayar"
-              aria-valuenow={persenTerbayar(k)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="mt-2 mr-1.5 h-1.5 rounded-full bg-aurum-surface-raised overflow-hidden"
-            >
-              <div
-                className="h-full rounded-full bg-aurum-accent"
-                style={{ width: `${persenTerbayar(k)}%` }}
-              />
-            </div>
-          )
-        }
+        footer={!isLunas && <Terbayar k={k} className="mt-2 mr-1.5" />}
       >
         <span className="flex flex-wrap items-baseline gap-x-3">
-          <RowMeta>{lastText}</RowMeta>
+          <RowMeta>{perubahanTerakhir(k)}</RowMeta>
           <span className={linkCls}>Riwayat</span>
         </span>
       </PhotoRow>

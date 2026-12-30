@@ -84,8 +84,10 @@ export default function CutPanel({
   }
 
   return (
-    <div className="space-y-5">
-      <h2 className="font-body text-xl font-bold leading-tight">Isi yang mau dipotong</h2>
+    <div className="space-y-5 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-5 xl:items-start">
+      <h2 className="font-body text-xl font-bold leading-tight xl:col-span-2">
+        Isi yang mau dipotong
+      </h2>
 
       <div>
         <p className={labelCls}>Kode produk</p>
@@ -148,7 +150,7 @@ export default function CutPanel({
         )}
       </div>
 
-      <div>
+      <div className="xl:col-span-2">
         <label htmlFor="cut-warna" className={labelCls}>
           Warna, pisah pakai koma
         </label>
@@ -162,7 +164,7 @@ export default function CutPanel({
       </div>
 
       {sizes.length > 0 && (
-        <div>
+        <div className="xl:col-span-2">
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <p className="flex-1 font-body text-sm font-bold text-aurum-text-muted">
               Jumlah, total {total} pcs
@@ -254,11 +256,18 @@ export default function CutPanel({
       </div>
 
       {tried && problem && (
-        <p role="alert" className="font-body text-sm font-semibold text-aurum-warning">
+        <p
+          role="alert"
+          className="xl:col-span-2 font-body text-sm font-semibold text-aurum-warning"
+        >
           {problem}
         </p>
       )}
-      <Button className="w-full" loading={saving} onClick={submit}>
+      <Button
+        className="w-full xl:col-span-2 xl:w-auto xl:min-w-[240px] xl:justify-self-end"
+        loading={saving}
+        onClick={submit}
+      >
         {total > 0 ? `Mulai potong ${total} pcs` : "Mulai potong"}
       </Button>
     </div>

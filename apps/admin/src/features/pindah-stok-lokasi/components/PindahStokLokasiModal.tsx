@@ -54,7 +54,7 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
 
       <form
         onSubmit={handleSubmit}
-        className="relative bg-aurum-surface w-full max-w-lg mx-auto border-t-2 md:border border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
+        className="relative bg-aurum-surface w-full max-w-lg lg:max-w-3xl mx-auto border-t-2 md:border border-aurum-border shadow-xl flex flex-col h-[100dvh] md:h-auto md:max-h-[90dvh]"
       >
         <div className="flex-shrink-0 flex items-center justify-between px-5 py-4 border-b-2 border-aurum-border">
           <h2 className="text-aurum-accent text-2xl leading-none font-display">
@@ -77,82 +77,83 @@ export default function PindahStokLokasiModal({ onClose, onDone }: PindahStokLok
             tujuan dan lokasi asal akan menjadi 0. Aksi ini tidak bisa dibatalkan.
           </div>
 
-          <div className="mb-5">
-            <label className={labelCls} htmlFor="pindah-stok-from">
-              Dari Lokasi
-            </label>
-            <select
-              id="pindah-stok-from"
-              value={fromLocation}
-              onChange={(e) => setFromLocation(e.target.value)}
-              disabled={saving}
-              className={inputCls}
-            >
-              <option value="">Pilih lokasi asal...</option>
-              {LOCATIONS.map((loc: string) => (
-                <option key={loc} value={loc}>
-                  {(LOCATION_LABELS as Record<string, string>)[loc]}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-5">
+            <div className="mb-5">
+              <label className={labelCls} htmlFor="pindah-stok-from">
+                Dari Lokasi
+              </label>
+              <select
+                id="pindah-stok-from"
+                value={fromLocation}
+                onChange={(e) => setFromLocation(e.target.value)}
+                disabled={saving}
+                className={inputCls}
+              >
+                <option value="">Pilih lokasi asal...</option>
+                {LOCATIONS.map((loc: string) => (
+                  <option key={loc} value={loc}>
+                    {(LOCATION_LABELS as Record<string, string>)[loc]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="mb-5">
-            <label className={labelCls} htmlFor="pindah-stok-to">
-              Ke Lokasi
-            </label>
-            <select
-              id="pindah-stok-to"
-              value={toLocation}
-              onChange={(e) => setToLocation(e.target.value)}
-              disabled={saving}
-              className={inputCls}
-            >
-              <option value="">Pilih lokasi tujuan...</option>
-              {LOCATIONS.map((loc: string) => (
-                <option key={loc} value={loc}>
-                  {(LOCATION_LABELS as Record<string, string>)[loc]}
-                </option>
-              ))}
-            </select>
-            {sameLocation && (
-              <p className="mt-2 text-sm text-aurum-danger">
-                Lokasi asal dan tujuan tidak boleh sama.
-              </p>
-            )}
-          </div>
+            <div className="mb-5">
+              <label className={labelCls} htmlFor="pindah-stok-to">
+                Ke Lokasi
+              </label>
+              <select
+                id="pindah-stok-to"
+                value={toLocation}
+                onChange={(e) => setToLocation(e.target.value)}
+                disabled={saving}
+                className={inputCls}
+              >
+                <option value="">Pilih lokasi tujuan...</option>
+                {LOCATIONS.map((loc: string) => (
+                  <option key={loc} value={loc}>
+                    {(LOCATION_LABELS as Record<string, string>)[loc]}
+                  </option>
+                ))}
+              </select>
+              {sameLocation && (
+                <p className="mt-2 text-sm text-aurum-danger">
+                  Lokasi asal dan tujuan tidak boleh sama.
+                </p>
+              )}
+            </div>
 
-          <div className="mb-5">
-            <label className={labelCls} htmlFor="pindah-stok-confirm">
-              Ketik <span className="text-aurum-accent">PINDAH</span> untuk konfirmasi
-            </label>
-            <input
-              id="pindah-stok-confirm"
-              type="text"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              disabled={saving}
-              placeholder="PINDAH"
-              className={inputCls}
-            />
-          </div>
+            <div className="mb-5">
+              <label className={labelCls} htmlFor="pindah-stok-confirm">
+                Ketik <span className="text-aurum-accent">PINDAH</span> untuk konfirmasi
+              </label>
+              <input
+                id="pindah-stok-confirm"
+                type="text"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                disabled={saving}
+                placeholder="PINDAH"
+                className={inputCls}
+              />
+            </div>
 
-          <div className="mb-2">
-            <label className={labelCls} htmlFor="pindah-stok-password">
-              Password Akun Anda
-            </label>
-            <input
-              id="pindah-stok-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={saving}
-              placeholder="Masukkan password untuk konfirmasi"
-              className={inputCls}
-              autoComplete="current-password"
-            />
+            <div className="mb-2">
+              <label className={labelCls} htmlFor="pindah-stok-password">
+                Password Akun Anda
+              </label>
+              <input
+                id="pindah-stok-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={saving}
+                placeholder="Masukkan password untuk konfirmasi"
+                className={inputCls}
+                autoComplete="current-password"
+              />
+            </div>
           </div>
-
           {errMsg && (
             <p className="mt-4 text-sm text-aurum-danger bg-aurum-danger-soft border border-aurum-danger/30 px-4 py-3">
               {errMsg}

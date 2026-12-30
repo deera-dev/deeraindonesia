@@ -22,7 +22,7 @@ export default function BepPage() {
         />
       </header>
       <GroupChips />
-      <div className="max-w-3xl md:px-4 xl:px-6">
+      <div className="max-w-3xl lg:max-w-none md:px-4 xl:px-6">
         <BepReport biayaOpen={biayaOpen} onBiayaOpenChange={setBiayaOpen} />
       </div>
       <BackToTop />

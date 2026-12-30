@@ -37,7 +37,7 @@ export default function OverviewTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Angka Penting</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
           <KpiCard
             label="Total Penjualan"
             value={fmtRpShort(kpi.totalRevenue)}
@@ -118,11 +118,11 @@ export default function OverviewTab() {
             Belum ada transaksi pada periode ini.
           </p>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-3">
             {marketSummary.map((m) => (
               <div
                 key={m.location}
-                className="bg-aurum-surface border border-transparent p-3 sm:p-4"
+                className="bg-aurum-surface border border-transparent p-3 sm:p-4 lg:rounded-[22px]"
               >
                 <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
                   {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}

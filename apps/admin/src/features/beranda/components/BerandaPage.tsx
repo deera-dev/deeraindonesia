@@ -55,11 +55,16 @@ export default function BerandaPage() {
           </div>
         }
       />
-      <div className="px-4 pb-4 md:px-8 space-y-3 max-w-3xl">
-        <p className="font-body text-sm font-semibold text-aurum-text-muted -mt-1">{tanggal}</p>
-        <SearchField className="w-full min-h-14 bg-aurum-surface text-base" />
+      <div className="px-4 pb-4 md:px-8 space-y-3 max-w-3xl lg:max-w-none lg:space-y-0 lg:grid lg:items-start lg:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_auto_auto_1fr]">
+        <p className="font-body text-sm font-semibold text-aurum-text-muted -mt-1 lg:col-span-2">
+          {tanggal}
+        </p>
+        <SearchField className="w-full min-h-14 bg-aurum-surface text-base lg:hidden" />
 
-        <section aria-labelledby="perlu-tindakan" className="aurum-tile aurum-tile--ink">
+        <section
+          aria-labelledby="perlu-tindakan"
+          className="aurum-tile aurum-tile--ink lg:col-start-1 lg:row-start-3 lg:row-span-2"
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 id="perlu-tindakan" className={tileLabel}>
               Perlu tindakan
@@ -104,17 +109,20 @@ export default function BerandaPage() {
           )}
         </section>
 
-        <nav aria-label="Tombol cepat" className="grid grid-cols-2 gap-3">
+        <nav
+          aria-label="Tombol cepat"
+          className="grid grid-cols-2 gap-3 lg:col-span-2 lg:row-start-2 lg:grid-cols-4"
+        >
           {CEPAT.map((c) => (
             <Link
               key={c.to}
               to={c.to}
               search={c.search}
-              className={`aurum-tile ${c.tile} min-h-[104px] flex flex-col justify-between gap-3 font-body text-base font-extrabold leading-tight hover:brightness-95`}
+              className={`aurum-tile ${c.tile} min-h-[104px] flex flex-col justify-between gap-3 font-body text-base font-extrabold leading-tight hover:brightness-95 lg:min-h-14 lg:!px-3 lg:!py-2 lg:flex-row lg:items-center lg:justify-start`}
             >
               <span
                 aria-hidden="true"
-                className="w-10 h-10 rounded-full bg-white/60 flex items-center justify-center"
+                className="w-10 h-10 lg:shrink-0 rounded-full bg-white/60 flex items-center justify-center"
               >
                 <c.Icon size={20} />
               </span>
@@ -123,7 +131,10 @@ export default function BerandaPage() {
           ))}
         </nav>
 
-        <section aria-label="Ringkas" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <section
+          aria-label="Ringkas"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-start-2 lg:row-start-3 lg:grid-cols-1 lg:gap-4 xl:grid-cols-2"
+        >
           <Link
             to="/laporan/dasbor"
             className="aurum-tile aurum-tile--plain block hover:brightness-[0.98]"
@@ -171,7 +182,10 @@ export default function BerandaPage() {
         </section>
 
         {b.notifTerbaru.length > 0 && (
-          <section aria-labelledby="notif-terbaru" className="aurum-tile aurum-tile--plain">
+          <section
+            aria-labelledby="notif-terbaru"
+            className="aurum-tile aurum-tile--plain lg:col-start-2 lg:row-start-4"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 id="notif-terbaru" className={tileLabel}>
                 Notifikasi terbaru
@@ -189,7 +203,7 @@ export default function BerandaPage() {
                   <button
                     type="button"
                     onClick={() => navigate({ href: n.url || "/notifikasi" })}
-                    className="block w-full text-left py-3"
+                    className="block w-full text-left py-3 lg:py-2"
                   >
                     <p className="font-body text-sm font-semibold">{n.title}</p>
                     {n.body && (

@@ -9,15 +9,16 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useCampaignDetailQuery,
   useCampaignsQuery,
   useDeleteCampaignMutation,
   useTargetCountsQuery,
 } from "../hooks";
-import type { BlastCampaign } from "../schema";
+import type { BlastCampaign, CampaignDetail } from "../schema";
 import BlastCampaignDetail from "./BlastCampaignDetail";
 
 const STATUS: Record<string, { label: string; tone: NonNullable<BadgeProps["status"]> }> = {
@@ -43,7 +44,14 @@ export default function BlastHistoryList({
     if (autoOpenId) setOpenCampaignId(autoOpenId);
   }, [autoOpenId]);
 
-  const { data: detail } = useCampaignDetailQuery(openCampaignId ?? "");
+  const { data: loaded } = useCampaignDetailQuery(openCampaignId ?? "");
+  // Beside the list the next campaign can be opened straight away. The old one stays until the new
+  // one is loaded, so the column doesn't close and open again.
+  const lastDetail = useRef<CampaignDetail | null>(null);
+  if (!openCampaignId) lastDetail.current = null;
+  else if (loaded) lastDetail.current = loaded;
+  const detail = lastDetail.current;
+  const docked = useWideScreen();
 
   async function handleDelete() {
     if (!confirmDelete) return;
@@ -76,6 +84,7 @@ export default function BlastHistoryList({
               key={c.id}
               showPhoto={false}
               className="pl-4"
+              selected={docked && openCampaignId === c.id}
               title={c.nama}
               onOpen={() => setOpenCampaignId(c.id)}
               action={

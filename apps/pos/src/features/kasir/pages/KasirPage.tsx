@@ -1,6 +1,7 @@
 import { OneLineActions } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLocation } from "@deera/shared/lib/marketDay";
 import { useMemo, useRef, useState } from "react";
@@ -221,6 +222,39 @@ export default function Kasir({
     setPelangganId(p.id);
   }
 
+  const wide = useWideScreen();
+  const actions = (
+    <OneLineActions
+      label="Aksi kasir"
+      chipClassName={actionChip}
+      items={[
+        ...(!cart.editingKeep && !exchange
+          ? [
+              {
+                key: "keep",
+                label: "Keep",
+                count: keepList?.length ?? 0,
+                testId: "open-keep-btn",
+                onClick: () => setShowKeepList(true),
+              },
+              {
+                key: "tukar",
+                label: "Tukar Tambah",
+                testId: "start-tukar-tambah-btn",
+                onClick: () => setShowTukarTambah(true),
+              },
+            ]
+          : []),
+        {
+          key: "gabungan",
+          label: "Semua lokasi",
+          pressed: cart.gabungan,
+          onClick: cart.toggleGabungan,
+        },
+      ]}
+    />
+  );
+
   return (
     <div className="flex flex-col flex-1 overflow-hidden relative">
       {syncError && navigator.onLine && (
@@ -270,39 +304,11 @@ export default function Kasir({
             words={words}
             showPhotos={showPhotos}
             onShowPhotosChange={setShowPhotos}
-          />
+          >
+            {wide && actions}
+          </SearchBar>
           <div ref={productListRef} className="flex-1 overflow-y-auto px-3 pt-1 pb-3">
-            <div className="pb-2">
-              <OneLineActions
-                label="Aksi kasir"
-                chipClassName={actionChip}
-                items={[
-                  ...(!cart.editingKeep && !exchange
-                    ? [
-                        {
-                          key: "keep",
-                          label: "Keep",
-                          count: keepList?.length ?? 0,
-                          testId: "open-keep-btn",
-                          onClick: () => setShowKeepList(true),
-                        },
-                        {
-                          key: "tukar",
-                          label: "Tukar Tambah",
-                          testId: "start-tukar-tambah-btn",
-                          onClick: () => setShowTukarTambah(true),
-                        },
-                      ]
-                    : []),
-                  {
-                    key: "gabungan",
-                    label: "Semua lokasi",
-                    pressed: cart.gabungan,
-                    onClick: cart.toggleGabungan,
-                  },
-                ]}
-              />
-            </div>
+            {!wide && <div className="pb-2">{actions}</div>}
             <ProductList
               products={filtered}
               cart={cart.cart}

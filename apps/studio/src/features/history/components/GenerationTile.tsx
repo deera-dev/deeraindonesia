@@ -7,7 +7,15 @@ const STATUS_TEXT: Record<string, string> = {
   failed: "Gagal",
 };
 
-export function GenerationTile({ gen, onOpen }: { gen: Generation; onOpen: () => void }) {
+export function GenerationTile({
+  gen,
+  selected,
+  onOpen,
+}: {
+  gen: Generation;
+  selected?: boolean;
+  onOpen: () => void;
+}) {
   const status = STATUS_TEXT[gen.status];
   const hasVideo = gen.video_status === "completed" && !!gen.video_url;
   return (
@@ -17,6 +25,7 @@ export function GenerationTile({ gen, onOpen }: { gen: Generation; onOpen: () =>
       label={status}
       meta={gen.status === "failed" ? "Tap buat lihat alasannya" : hasVideo ? "Ada video" : null}
       width={400}
+      selected={selected}
       onOpen={onOpen}
     />
   );

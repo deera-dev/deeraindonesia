@@ -30,7 +30,7 @@ function Leaderboard({
           key={`${String(item[labelKey] ?? item.pelangganId ?? i)}-${i}`}
           className="flex items-center justify-between gap-3 px-4 py-3"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className={`flex items-center gap-2.5 min-w-0 ${mono ? "lg:flex-shrink-0" : ""}`}>
             <span className="flex-shrink-0 min-w-6 h-6 rounded-full bg-aurum-bg text-aurum-text-muted text-sm font-bold flex items-center justify-center">
               {i + 1}
             </span>
@@ -41,7 +41,7 @@ function Leaderboard({
             </span>
           </div>
           <span
-            className={`flex-shrink-0 text-sm font-bold break-words text-right ${
+            className={`flex-shrink-0 text-sm font-bold break-words text-right ${mono ? "lg:flex-shrink" : ""} ${
               valueClassName ? valueClassName(item.value as MetricValue) : "text-aurum-accent"
             }`}
           >

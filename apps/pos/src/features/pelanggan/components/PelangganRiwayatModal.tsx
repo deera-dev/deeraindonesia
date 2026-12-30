@@ -37,12 +37,20 @@ export default function PelangganRiwayatModal({
   const returView = useMemo(() => buildReturView(sales), [sales]);
   const viewOf = returView.viewOf;
 
+  // Beside the list another customer can be opened over this one's sale.
+  const personKey = pelanggan?.id ?? pelanggan?.nama ?? "";
+  const [shownKey, setShownKey] = useState(personKey);
   const [detail, setDetail] = useState<LocalSale | null>(null);
   const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
   const [fotoSale, setFotoSale] = useState<LocalSale | null>(null);
   const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
   const [returSale, setReturSale] = useState<LocalSale | null>(null);
   const [returSaving, setReturSaving] = useState(false);
+
+  if (shownKey !== personKey) {
+    setShownKey(personKey);
+    setDetail(null);
+  }
 
   const totalBelanja = sales.reduce(
     (sum, s) => sum + (s.type === "retur" ? -1 : 1) * (Number(s.total) || 0),
@@ -71,7 +79,7 @@ export default function PelangganRiwayatModal({
 
   return (
     <>
-      <Modal open compact title={pelanggan?.nama || "Riwayat Belanja"} onClose={onClose}>
+      <Modal open dock compact title={pelanggan?.nama || "Riwayat Belanja"} onClose={onClose}>
         <div className="space-y-3 font-body">
           <div className="space-y-1">
             {pelanggan?.no_hp && (

@@ -223,7 +223,7 @@ export default function ProduksiJahitPage() {
                 }
               />
             ) : (
-              <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:items-start">
+              <div className="space-y-3 lg:space-y-0 lg:columns-[300px] lg:gap-3">
                 {groups.map((g) => (
                   <PenjahitGroupCard
                     key={g.key}

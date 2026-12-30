@@ -21,14 +21,14 @@ export default function CocokkanStokHeader({
       <GroupChips />
       <nav
         aria-label="Bagian Cocokkan Stok"
-        className="flex border-b border-aurum-border bg-aurum-bg"
+        className="flex border-b border-aurum-border bg-aurum-bg lg:px-4"
       >
         {TABS.map((t) => (
           <Link
             key={t.key}
             to={t.to}
             aria-current={t.key === active ? "page" : undefined}
-            className={`flex-1 min-h-11 flex items-center justify-center px-3 font-body text-sm border-b-2 ${
+            className={`flex-1 lg:flex-none lg:px-5 min-h-11 flex items-center justify-center px-3 font-body text-sm border-b-2 ${
               t.key === active
                 ? "border-aurum-accent text-aurum-accent font-semibold"
                 : "border-transparent text-aurum-text-muted hover:text-aurum-text"

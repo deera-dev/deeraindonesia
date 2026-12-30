@@ -134,9 +134,9 @@ export default function StokOpnamePage() {
       <GroupChips />
 
       {!loc ? (
-        <section className="px-4 py-4 md:px-8 max-w-xl space-y-3">
+        <section className="px-4 py-4 md:px-8 max-w-xl space-y-3 lg:max-w-none">
           <h2 className="font-body text-base font-extrabold">Hitung di mana?</h2>
-          <LocationList value={null} totals={locTotals} onPick={pickLocation} />
+          <LocationList inRow value={null} totals={locTotals} onPick={pickLocation} />
         </section>
       ) : (
         <>

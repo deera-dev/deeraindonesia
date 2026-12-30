@@ -142,25 +142,27 @@ export default function PasarRestockPage() {
           <EmptyState message={`Semua stok di ${marketLabel(market)} masih aman.`} />
         ) : (
           <section aria-label="Perlu dibawa" className="space-y-2">
-            <p className="px-1 font-body text-sm font-bold text-aurum-text-muted">
-              {restockList.length} produk perlu dibawa, target {target} per warna
-            </p>
-            <div className="flex items-center justify-between gap-2">
-              <ChoiceChips
-                label="Urutan"
-                hideLabel
-                options={RESTOCK_SORTS.map((s) => ({ value: s, label: restockSortLabel(s) }))}
-                value={[sortBy]}
-                onToggle={setSortBy}
-              />
-              <button
-                type="button"
-                onClick={() => setSelected(hasAll ? new Map() : selectAll(restockList))}
-                disabled={pickable === 0}
-                className="shrink-0 min-h-11 px-1 font-body text-sm font-bold text-aurum-text underline underline-offset-4 disabled:opacity-40"
-              >
-                {hasAll ? "Batal semua" : "Pilih semua"}
-              </button>
+            <div className="space-y-2 lg:space-y-0 lg:flex lg:flex-row-reverse lg:items-center lg:justify-end lg:gap-5">
+              <p className="px-1 font-body text-sm font-bold text-aurum-text-muted">
+                {restockList.length} produk perlu dibawa, target {target} per warna
+              </p>
+              <div className="flex items-center justify-between gap-2">
+                <ChoiceChips
+                  label="Urutan"
+                  hideLabel
+                  options={RESTOCK_SORTS.map((s) => ({ value: s, label: restockSortLabel(s) }))}
+                  value={[sortBy]}
+                  onToggle={setSortBy}
+                />
+                <button
+                  type="button"
+                  onClick={() => setSelected(hasAll ? new Map() : selectAll(restockList))}
+                  disabled={pickable === 0}
+                  className="shrink-0 min-h-11 px-1 font-body text-sm font-bold text-aurum-text underline underline-offset-4 disabled:opacity-40"
+                >
+                  {hasAll ? "Batal semua" : "Pilih semua"}
+                </button>
+              </div>
             </div>
             <RowList>
               {cards.map((card) => (

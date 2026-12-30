@@ -1,6 +1,7 @@
 import { Button, EmptyState, RowList, Tabs } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -10,7 +11,9 @@ import { fmtRp } from "../../../shared/lib/format";
 import { useKaryawanAktif } from "../../karyawan/hooks";
 import CicilanModal from "../components/CicilanModal";
 import KasbonCard from "../components/KasbonCard";
+import KasbonDetail from "../components/KasbonDetail";
 import KasbonForm from "../components/KasbonForm";
+import KasbonTable from "../components/KasbonTable";
 import RiwayatEditModal from "../components/RiwayatEditModal";
 import { useDeleteKasbon, useKasbonList } from "../hooks";
 import type { Kasbon, KasbonRiwayat } from "../schema";
@@ -21,6 +24,9 @@ export default function KasbonPage() {
   const loading = kasbonLoading || karyawanLoading;
   const deleteKasbon = useDeleteKasbon();
 
+  const wide = useWideScreen(TABLE_WIDTH);
+  /** Kasbon whose history stands beside the table on a laptop. */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Kasbon | null>(null);
   const [cicilanTarget, setCicilanTarget] = useState<Kasbon | null>(null);
@@ -62,6 +68,7 @@ export default function KasbonPage() {
   const totalSisa = rows.filter((r) => r.status === "belum").reduce((s, r) => s + (r.sisa || 0), 0);
 
   const belum = rows.filter((r) => r.status === "belum");
+  const opened = wide ? rows.find((r) => r.id === openId) : undefined;
 
   return (
     <FinanceLayout title="Kasbon">
@@ -95,6 +102,13 @@ export default function KasbonPage() {
           <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
         ) : filtered.length === 0 ? (
           <EmptyState message="Tidak ada kasbon." />
+        ) : wide ? (
+          <KasbonTable
+            rows={filtered}
+            openId={openId}
+            onOpen={(k) => setOpenId(k.id)}
+            onCicilan={setCicilanTarget}
+          />
         ) : (
           <RowList>
             {filtered.map((k) => (
@@ -112,6 +126,19 @@ export default function KasbonPage() {
           </RowList>
         )}
       </BarPage>
+
+      {opened && (
+        <KasbonDetail
+          k={opened}
+          onClose={() => setOpenId(null)}
+          onEdit={() => setEditTarget(opened)}
+          onCicilan={() => setCicilanTarget(opened)}
+          onDelete={() => handleDelete(opened.id)}
+          onEditRiwayat={(entry) =>
+            setRiwayatEditTarget({ kasbon: opened, jenis: entry.jenis, index: entry.index, entry })
+          }
+        />
+      )}
 
       {showForm && (
         <KasbonForm

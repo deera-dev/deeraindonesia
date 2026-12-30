@@ -38,14 +38,18 @@ export default function HistoryPage() {
 
   return (
     <>
-      <h1 className="mb-3 font-display text-[26px] leading-tight text-aurum-text">Hasil Foto</h1>
+      <div className="lg:mb-3 lg:flex lg:items-center lg:gap-6">
+        <h1 className="mb-3 font-display text-[26px] leading-tight text-aurum-text lg:mb-0">
+          Hasil Foto
+        </h1>
 
-      <div className="mb-2 max-w-xl">
-        <FilterBar
-          search={searchInput}
-          onSearch={setSearchInput}
-          placeholder="Cari kode atau nomor sampel"
-        />
+        <div className="mb-2 max-w-xl lg:mb-0 lg:flex-1">
+          <FilterBar
+            search={searchInput}
+            onSearch={setSearchInput}
+            placeholder="Cari kode atau nomor sampel"
+          />
+        </div>
       </div>
 
       <UngeneratedRow
@@ -80,7 +84,7 @@ export default function HistoryPage() {
           </PhotoGrid>
 
           {pages > 1 && (
-            <div className="flex items-center justify-between gap-3 text-sm text-aurum-text-muted">
+            <div className="flex items-center justify-between gap-3 text-sm text-aurum-text-muted lg:justify-start lg:gap-6">
               <span>
                 {page + 1} / {pages} · {total} hasil foto
               </span>

@@ -7,10 +7,12 @@ import {
   RowList,
   RowMeta,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useMemo, useState } from "react";
 import WaButton from "../../../shared/components/WaButton";
 import type { Pelanggan } from "../schema";
 import { applyPelangganFilter, matchesSearch, PELANGGAN_FILTERS } from "../utils";
+import PelangganTable from "./PelangganTable";
 
 function FilterModal({
   open,
@@ -50,13 +52,17 @@ export default function PelangganList({
   pelanggan,
   loading,
   error,
+  selectedId,
   onOpen,
 }: {
   pelanggan: Pelanggan[];
   loading: boolean;
   error: Error | null;
+  /** Customer whose detail stands beside the list. */
+  selectedId?: string | null;
   onOpen: (p: Pelanggan) => void;
 }) {
+  const showTable = useWideScreen(TABLE_WIDTH);
   const [search, setSearch] = useState("");
   const [filterMode, setFilterMode] = useState("semua");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -113,8 +119,10 @@ export default function PelangganList({
               : undefined
           }
         />
+      ) : showTable ? (
+        <PelangganTable pelanggan={filtered} selectedId={selectedId} onOpen={onOpen} />
       ) : (
-        <RowList className="sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <RowList className="sm:grid-cols-2">
           {filtered.map((p) => (
             <PhotoRow
               key={p.id}

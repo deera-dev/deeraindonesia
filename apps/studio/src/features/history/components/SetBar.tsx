@@ -7,10 +7,13 @@ export function SetBar({
   set,
   publishing,
   onPublish,
+  aside,
 }: {
   set: GenerationSet;
   publishing: boolean;
   onPublish: () => void;
+  /** Stands beside the photos on a laptop, so it needs no place at the bottom of the screen. */
+  aside?: boolean;
 }) {
   const navigate = useNavigate();
   const kode = set.product_kode;
@@ -28,7 +31,9 @@ export function SetBar({
 
   return (
     <StickyActions
-      className="-mx-4 mt-4 sm:-mx-6 lg:mx-0 lg:rounded-t-[22px]"
+      className={
+        aside ? "rounded-[22px] !border-t-0" : "-mx-4 mt-4 sm:-mx-6 lg:mx-0 lg:rounded-t-[22px]"
+      }
       summary={summary}
       total={empty ? kode : `${ready} foto siap`}
     >

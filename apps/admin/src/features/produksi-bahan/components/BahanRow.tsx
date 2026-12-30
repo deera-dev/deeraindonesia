@@ -3,6 +3,15 @@ import type { ReactNode } from "react";
 import type { BahanItemRow } from "../schema";
 import { dueNote, fmtDateShort, fmtJumlah, fmtRp } from "../utils";
 
+/** Price of one yard or meter, 0 when it can't be worked out. */
+export const unitPrice = (row: BahanItemRow): number =>
+  row.total_harga > 0 && row.jumlah > 0 ? Math.round(row.total_harga / row.jumlah) : 0;
+
+export const loanNote = (row: BahanItemRow): string =>
+  row.arah_pinjam === "keluar"
+    ? `Dipinjam ${row.nama_peminjam || "-"}`
+    : `Pinjam dari ${row.nama_pemberi || "-"}`;
+
 /** One purchase or loan. The whole row opens it. */
 export default function BahanRow({
   row,
@@ -16,8 +25,7 @@ export default function BahanRow({
   onOpen: () => void;
 }) {
   const due = dueNote(row);
-  const perUnit = row.total_harga > 0 && row.jumlah > 0 && row.total_harga / row.jumlah;
-  const isOut = row.arah_pinjam === "keluar";
+  const perUnit = unitPrice(row);
 
   return (
     <PhotoRow
@@ -32,16 +40,10 @@ export default function BahanRow({
       <RowMeta tone="strong">{fmtRp(row.total_harga)}</RowMeta>
       <RowMeta>
         {fmtJumlah(row.jumlah)} {row.satuan}
-        {perUnit ? `, ${fmtRp(Math.round(perUnit))}/${row.satuan}` : ""}
+        {perUnit ? `, ${fmtRp(perUnit)}/${row.satuan}` : ""}
         {isPinjam && (row.jumlah_warna ?? 0) > 1 ? `, ${row.jumlah_warna} warna` : ""}
       </RowMeta>
-      {isPinjam && (
-        <RowMeta>
-          {isOut
-            ? `Dipinjam ${row.nama_peminjam || "-"}`
-            : `Pinjam dari ${row.nama_pemberi || "-"}`}
-        </RowMeta>
-      )}
+      {isPinjam && <RowMeta>{loanNote(row)}</RowMeta>}
       {row.status_bayar === "lunas" ? (
         <RowMeta tone="success">Lunas</RowMeta>
       ) : (

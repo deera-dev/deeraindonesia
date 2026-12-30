@@ -120,7 +120,7 @@ export default function BahanForm({
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className="max-w-5xl lg:max-w-none 2xl:max-w-[1400px] space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
         <section aria-label="Bahan" className={cardCls}>
           <div className="grid grid-cols-2 gap-2">
             <Field label={`Jumlah (${unit})`}>
@@ -189,7 +189,12 @@ export default function BahanForm({
             </a>
           )}
         </section>
-        <section aria-label="Tanggal dan catatan" className={cardCls}>
+        <section
+          aria-label="Tanggal dan catatan"
+          className={`${cardCls} lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:[&>*:last-child]:col-span-2 ${
+            isPinjam ? "lg:[&>*:first-child]:col-span-2" : ""
+          }`}
+        >
           {isPinjam && (
             <>
               <ChoiceChips<Arah>

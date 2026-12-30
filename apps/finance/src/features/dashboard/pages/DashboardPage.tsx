@@ -42,8 +42,8 @@ export default function DashboardPage() {
 
   return (
     <FinanceLayout title="Beranda">
-      <div className="space-y-3 lg:max-w-2xl">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:col-start-2 lg:row-start-1 lg:gap-4">
           <FormTile tone="sky" Icon={Banknote} onClick={() => bukaForm("/pettycash")}>
             Catat pengeluaran
           </FormTile>
@@ -52,7 +52,9 @@ export default function DashboardPage() {
           </FormTile>
         </div>
         {loading ? (
-          <p className="text-base text-aurum-text-muted text-center py-12">Memuat...</p>
+          <p className="text-base text-aurum-text-muted text-center py-12 lg:col-span-2">
+            Memuat...
+          </p>
         ) : (
           <>
             <PekanIniCard
@@ -113,7 +115,7 @@ function FormTile({
     <button
       type="button"
       onClick={onClick}
-      className={`aurum-tile aurum-tile--${tone} min-h-[96px] flex flex-col justify-between gap-3 text-left font-body text-base font-extrabold leading-tight hover:brightness-95`}
+      className={`aurum-tile aurum-tile--${tone} min-h-[96px] lg:min-h-[156px] lg:p-5 lg:text-lg flex flex-col justify-between gap-3 text-left font-body text-base font-extrabold leading-tight hover:brightness-95`}
     >
       <span
         aria-hidden="true"

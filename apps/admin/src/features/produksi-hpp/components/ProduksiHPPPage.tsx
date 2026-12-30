@@ -2,6 +2,7 @@ import { Button, ConfirmDialog, Tabs } from "@deera/shared/components/aurum";
 import { useInvalidateProducts, useProducts } from "@deera/shared/features/products/hooks";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
@@ -48,7 +49,10 @@ export default function ProduksiHPPPage() {
   const [linkedSearch, setLinkedSearch] = useState("");
   const [isPicking, setIsPicking] = useState(false);
   const [form, setForm] = useState<HppFormStart | null>(null);
-  const [detail, setDetail] = useState<HppTemplate | null>(null);
+  const [openTpl, setDetail] = useState<HppTemplate | null>(null);
+  const canDock = useWideScreen();
+  // Beside the list it stays open, so it has to follow what is saved or deleted.
+  const detail = (openTpl && templates.find((t) => t.kode_produk === openTpl.kode_produk)) ?? null;
   const [share, setShare] = useState<HppTemplate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<HppTemplate | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -114,7 +118,7 @@ export default function ProduksiHPPPage() {
 
   const fromDetail = (next: (tpl: HppTemplate) => void) => () => {
     if (detail) next(detail);
-    setDetail(null);
+    if (!canDock) setDetail(null);
   };
 
   return (
@@ -134,6 +138,7 @@ export default function ProduksiHPPPage() {
           onChange={(next) => {
             setChosenTab(next);
             setLinkedSearch("");
+            setDetail(null);
           }}
           tabs={[
             { value: "belum", label: "Belum ada HPP", count: cut.length },
@@ -160,10 +165,11 @@ export default function ProduksiHPPPage() {
           onEdit={(tpl) => fill(tpl.kode_produk)}
           onShare={setShare}
           onDelete={setDeleteTarget}
+          selectedKode={canDock ? detail?.kode_produk : undefined}
         />
       )}
       {tab === "harga-dasar" && (
-        <div className="md:max-w-4xl">
+        <div className="md:max-w-4xl lg:max-w-none">
           <HargaDasarPanel
             rows={configRows.rows}
             loading={configRows.loading}
@@ -203,7 +209,8 @@ export default function ProduksiHPPPage() {
         <HppDetailModal
           tpl={detail}
           photo={photos.get(detail.kode_produk)}
-          onClose={() => setDetail(null)}
+          // Escape inside the form above must not close this column.
+          onClose={() => !form && setDetail(null)}
           onEdit={fromDetail((tpl) => fill(tpl.kode_produk))}
           onShare={fromDetail(setShare)}
           onDelete={fromDetail(setDeleteTarget)}

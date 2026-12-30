@@ -20,7 +20,7 @@ export function PhotoPicker({
       <p className="mb-1 text-sm font-bold text-aurum-text-muted">
         {multiple ? `Pilih sampai ${MAX_PHOTOS} foto, urutannya sesuai tap` : "Pilih satu foto"}
       </p>
-      <div className="flex gap-2 overflow-x-auto p-1">
+      <div className="flex gap-2 overflow-x-auto p-1 lg:flex-wrap">
         {options.map((o) => {
           const index = selected.indexOf(o.url);
           return (

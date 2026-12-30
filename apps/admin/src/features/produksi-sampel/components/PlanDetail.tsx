@@ -1,4 +1,5 @@
 import { Button, OverflowMenu, type OverflowMenuItem } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { useState } from "react";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
@@ -22,6 +23,14 @@ import CutPanel from "./CutPanel";
 import { cardCls, labelCls } from "./chip";
 import DecisionPanel from "./DecisionPanel";
 import PlanScreen from "./PlanScreen";
+
+/** Photos on the left, the rest of the card on the right. The last row takes what the photos need. */
+const PHOTOS_BESIDE_XL =
+  "xl:space-y-0 xl:grid xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:grid-rows-[repeat(4,auto)_1fr] xl:gap-x-6 xl:[&>*]:col-start-2 xl:[&>*]:!mb-5";
+const PHOTOS_BESIDE_2XL =
+  "2xl:space-y-0 2xl:grid 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] 2xl:grid-rows-[repeat(4,auto)_1fr] 2xl:gap-x-6 2xl:[&>*]:col-start-2 2xl:[&>*]:!mb-5";
+const PHOTOS_XL = "xl:!col-start-1 xl:row-start-1 xl:row-span-5";
+const PHOTOS_2XL = "2xl:!col-start-1 2xl:row-start-1 2xl:row-span-5";
 
 export default function PlanDetail({
   sampel,
@@ -48,12 +57,16 @@ export default function PlanDetail({
 }) {
   const [lightbox, setLightbox] = useState<number | null>(null);
   const produksi = useSampelProduksi(sampel.status === "approved" ? sampel.id : null);
+  const isWide = useWideScreen(TABLE_WIDTH);
   const stage = stageOf(sampel);
   const stageIndex = STAGES.findIndex((s) => s.key === stage);
   const fotos = planFotos(sampel);
   const images = fotos.map((u) => cldUrl(u, { width: 1400 }));
   const bahan = (sampel.bahan_items ?? []).map((b) => b?.nama_bahan).filter(Boolean);
   const marked = markedZones(sampel.wo_catatan_zona);
+  // Cutting fills a form, every other step is a question with a button or two.
+  const isCutting = stage === "siap";
+  const besidePhotos = isCutting ? PHOTOS_BESIDE_2XL : PHOTOS_BESIDE_XL;
   const step = (key: NextStepKey) => () => onStep(key, sampel);
 
   return (
@@ -88,7 +101,9 @@ export default function PlanDetail({
       <div className="lg:flex lg:items-start lg:gap-5">
         <section
           aria-label="Langkah sekarang"
-          className={`${cardCls} lg:flex-[1.2] min-w-0 mb-4 lg:mb-0`}
+          className={`${cardCls} ${
+            isCutting ? "lg:flex-[1.2]" : "lg:flex-none lg:w-[400px] 2xl:w-[440px]"
+          } min-w-0 mb-4 lg:mb-0`}
         >
           {stage === "rencana" && (
             <>
@@ -168,7 +183,9 @@ export default function PlanDetail({
           )}
         </section>
 
-        <div className={`${cardCls} lg:flex-1 min-w-0 space-y-5`}>
+        <div
+          className={`${cardCls} lg:flex-1 min-w-0 space-y-5 ${fotos.length > 0 ? besidePhotos : ""}`}
+        >
           <div>
             <p className={labelCls}>Work Order</p>
             <p className="font-body text-base text-aurum-text mb-3">
@@ -183,19 +200,24 @@ export default function PlanDetail({
             </Button>
           </div>
           {fotos.length > 0 && (
-            <div>
+            <div className={isCutting ? PHOTOS_2XL : PHOTOS_XL}>
               <p className={labelCls}>Foto</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]">
                 {fotos.map((u, i) => (
                   <button
                     key={u}
                     type="button"
                     aria-label={`Lihat foto ${i + 1}`}
                     onClick={() => setLightbox(i)}
-                    className="w-20 h-28 rounded-2xl overflow-hidden bg-aurum-surface-raised"
+                    className="w-20 h-28 lg:w-full lg:h-auto lg:aspect-[3/4] rounded-2xl overflow-hidden bg-aurum-surface-raised"
                   >
                     <img
-                      src={cldUrl(u, { width: 180, height: 250, crop: "fill" })}
+                      src={cldUrl(
+                        u,
+                        isWide
+                          ? { width: 480, height: 640, crop: "fill" }
+                          : { width: 180, height: 250, crop: "fill" },
+                      )}
                       alt=""
                       className="w-full h-full object-cover"
                     />
@@ -215,7 +237,7 @@ export default function PlanDetail({
               </div>
             ) : null,
           )}
-          <details>
+          <details open={isWide || undefined}>
             <summary className="min-h-11 flex items-center cursor-pointer font-body text-sm font-bold text-aurum-text-muted">
               Perjalanan
             </summary>

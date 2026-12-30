@@ -67,7 +67,7 @@ export default function GajianListPage() {
           action={{ label: "Buat Periode Pertama", onClick: () => setShowBuat(true) }}
         />
       ) : (
-        <RowList className="xl:grid-cols-3">
+        <RowList>
           {gajianList.map((g) => {
             const tanggal = fmtTanggalPendek(g.tanggal_sabtu);
             const isFinal = g.status === "final";

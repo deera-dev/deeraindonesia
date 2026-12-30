@@ -1,4 +1,5 @@
 import { ChoiceChips, Fold } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useEffect, useState } from "react";
 import { AddWarna } from "../../../shared/components/ui/AddWarna";
 import { Input } from "../../../shared/components/ui/Field";
@@ -26,6 +27,7 @@ export function PhotoBoard({
   onUploading?: (uploading: boolean) => void;
 }) {
   const { form } = api;
+  const wide = useWideScreen(TABLE_WIDTH);
   const [pickMain, setPickMain] = useState(false);
   const images = form.productImages;
   const warna = api.product?.warna ?? [];
@@ -70,7 +72,7 @@ export function PhotoBoard({
             );
           }}
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 lg:w-60 lg:flex-none">
             {warna.length > 0 ? (
               <>
                 <p className="break-words text-base font-extrabold text-aurum-text">{mainName}</p>
@@ -137,38 +139,45 @@ export function PhotoBoard({
           </div>
         )}
 
-        {seri.map((s) => (
-          <div key={s.warna} className="flex items-center gap-3 border-t border-aurum-border py-2">
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-base font-extrabold text-aurum-text">{s.warna}</p>
-              {s.back && (
-                <p className="text-sm font-semibold text-aurum-text-muted">
-                  Foto belakangnya disimpan, kepakai kalau jadi warna utama lagi.
-                </p>
-              )}
-              {s.typed && (
-                <button
-                  type="button"
-                  aria-label={`Hapus warna ${s.warna}`}
-                  disabled={isUploading(SERI + s.warna)}
-                  onClick={() => api.removeSeri(s.warna)}
-                  className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
-                >
-                  Hapus
-                </button>
-              )}
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 2xl:grid-cols-3">
+          {seri.map((s) => (
+            <div
+              key={s.warna}
+              className="flex items-center gap-3 border-t border-aurum-border py-2"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-base font-extrabold text-aurum-text">{s.warna}</p>
+                {s.back && (
+                  <p className="text-sm font-semibold text-aurum-text-muted">
+                    Foto belakangnya disimpan, kepakai kalau jadi warna utama lagi.
+                  </p>
+                )}
+                {s.typed && (
+                  <button
+                    type="button"
+                    aria-label={`Hapus warna ${s.warna}`}
+                    disabled={isUploading(SERI + s.warna)}
+                    onClick={() => api.removeSeri(s.warna)}
+                    className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+              <PhotoSlot
+                label="Depan"
+                name={`Depan ${s.warna}`}
+                value={s.image}
+                disabled={full && !s.image && !s.typed}
+                uploading={isUploading(SERI + s.warna)}
+                onFiles={([file]) => file && upload(SERI + s.warna, file)}
+                onClear={() =>
+                  s.typed ? api.setSeriImage(s.warna, null) : api.removeSeri(s.warna)
+                }
+              />
             </div>
-            <PhotoSlot
-              label="Depan"
-              name={`Depan ${s.warna}`}
-              value={s.image}
-              disabled={full && !s.image && !s.typed}
-              uploading={isUploading(SERI + s.warna)}
-              onFiles={([file]) => file && upload(SERI + s.warna, file)}
-              onClear={() => (s.typed ? api.setSeriImage(s.warna, null) : api.removeSeri(s.warna))}
-            />
-          </div>
-        ))}
+          ))}
+        </div>
 
         <div className="border-t border-aurum-border pt-2">
           <AddWarna
@@ -187,9 +196,10 @@ export function PhotoBoard({
 
       <Fold
         title="Foto detail"
+        defaultOpen={wide}
         summary={detailCount > 0 ? `${detailCount} terisi` : "Boleh kosong"}
       >
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-[repeat(auto-fill,minmax(104px,1fr))]">
           {DETAIL_SLOTS.map((s) => (
             <div key={s.key} className="min-w-0">
               <PhotoSlot

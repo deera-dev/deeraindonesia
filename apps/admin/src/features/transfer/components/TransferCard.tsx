@@ -38,11 +38,14 @@ export default function TransferCard({
   transfer,
   photos,
   isCreator,
+  selected,
   ...on
 }: {
   transfer: Transfer;
   photos: Map<string, string | null>;
   isCreator: boolean;
+  /** Its detail is open beside the list. */
+  selected?: boolean;
 } & TransferActions) {
   const { pcs, kodes } = transferSummary(transfer);
   const route = `${locLabel(transfer.from_location)} → ${locLabel(transfer.to_location)}`;
@@ -51,7 +54,10 @@ export default function TransferCard({
   const rest = kodes.length - shown.length;
 
   return (
-    <article data-record={transfer.id} className="p-2.5 pl-3.5 rounded-[22px] bg-aurum-surface">
+    <article
+      data-record={transfer.id}
+      className={`p-2.5 pl-3.5 rounded-[22px] bg-aurum-surface ${selected ? "ring-2 ring-aurum-accent" : ""}`}
+    >
       <div className="flex items-start gap-2">
         <button
           type="button"

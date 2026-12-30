@@ -63,21 +63,23 @@ export default function ReturItemRows({
         <RowMeta>Rp {formatHarga(item.harga)}</RowMeta>
         {!item.warna && <RowMeta>dibeli {item.qty ?? 0}</RowMeta>}
       </PhotoRow>
-      {item.warna?.map((w, warnaIdx) => (
-        <div key={warnaIdx} className="flex items-center justify-between gap-3 pt-1 font-body">
-          <p className="min-w-0 text-base font-semibold text-aurum-text break-words">
-            <span>{w.nama}</span>{" "}
-            <span className="text-sm text-aurum-text-muted">dibeli {w.qty}</span>
-          </p>
-          <NumberStepper
-            label={w.nama}
-            value={w.returQty}
-            max={w.qty}
-            offersAll
-            onChange={(qty) => onWarnaQty(warnaIdx, qty ?? 0)}
-          />
-        </div>
-      ))}
+      <div className="contents lg:grid lg:grid-cols-2 lg:gap-x-6">
+        {item.warna?.map((w, warnaIdx) => (
+          <div key={warnaIdx} className="flex items-center justify-between gap-3 pt-1 font-body">
+            <p className="min-w-0 text-base font-semibold text-aurum-text break-words">
+              <span>{w.nama}</span>{" "}
+              <span className="text-sm text-aurum-text-muted">dibeli {w.qty}</span>
+            </p>
+            <NumberStepper
+              label={w.nama}
+              value={w.returQty}
+              max={w.qty}
+              offersAll
+              onChange={(qty) => onWarnaQty(warnaIdx, qty ?? 0)}
+            />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

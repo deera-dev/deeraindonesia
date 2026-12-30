@@ -1,0 +1,117 @@
+import {
+  DataTable,
+  OverflowMenu,
+  type TableColumn,
+  TableItem,
+} from "@deera/shared/components/aurum";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
+import { CircleCheck } from "lucide-react";
+import { ubahColumn } from "../../../shared/components/ubahColumn";
+import { fmtRp } from "../../../shared/lib/format";
+import EntryCard from "./EntryCard";
+import { TeamList } from "./TeamList";
+
+/** The team page keeps its totals at the right, so its lists only fit a table from here. */
+export const TEAM_TABLE_WIDTH = 1340;
+
+interface EntryListProps<T> {
+  rows: T[];
+  /** Header of the first column. */
+  who?: string;
+  nama: (r: T) => string;
+  /** Second line of the card. */
+  sub: (r: T) => string;
+  /** What `sub` says, one column each. */
+  columns: TableColumn<T>[];
+  /** Extra line under the name in the table. */
+  note?: (r: T) => string | null;
+  onEdit: (r: T) => void;
+  onDelete: (id: string) => void;
+}
+
+/** Who is in this week's payroll for one team. */
+export default function EntryList<T extends { id: string; total_upah: number | null }>({
+  rows,
+  who = "Nama",
+  nama,
+  sub,
+  columns,
+  note,
+  onEdit,
+  onDelete,
+}: EntryListProps<T>) {
+  const wide = useWideScreen(TEAM_TABLE_WIDTH);
+
+  if (!wide) {
+    return (
+      <TeamList title="Sudah masuk gajian" count={rows.length}>
+        {rows.map((r) => (
+          <EntryCard
+            key={r.id}
+            done
+            nama={nama(r)}
+            sub={sub(r)}
+            amount={r.total_upah}
+            onEdit={() => onEdit(r)}
+            onDelete={() => onDelete(r.id)}
+          />
+        ))}
+      </TeamList>
+    );
+  }
+  return (
+    <TeamList title="Sudah masuk gajian" count={rows.length} table>
+      <DataTable
+        caption="Sudah masuk gajian"
+        rows={rows}
+        rowKey={(r) => r.id}
+        onOpen={onEdit}
+        openLabel={(r) => `Ubah ${nama(r)}`}
+        columns={[
+          {
+            key: "nama",
+            label: who,
+            grow: true,
+            cell: (r) => (
+              <TableItem
+                photo={
+                  <CircleCheck
+                    size={18}
+                    className="shrink-0 text-aurum-success"
+                    aria-hidden="true"
+                  />
+                }
+                note={note?.(r)}
+              >
+                {nama(r)}
+              </TableItem>
+            ),
+          },
+          ...columns,
+          {
+            key: "total",
+            label: "Total",
+            align: "right",
+            cell: (r) => (
+              <span className="font-extrabold whitespace-nowrap">{fmtRp(r.total_upah)}</span>
+            ),
+          },
+          ubahColumn(),
+        ]}
+        actions={(r) => (
+          <OverflowMenu
+            label={`Menu ${nama(r)}`}
+            items={[
+              {
+                key: "hapus",
+                label: "Hapus",
+                destructive: true,
+                onClick: () => onDelete(r.id),
+              },
+            ]}
+          />
+        )}
+      />
+    </TeamList>
+  );
+}

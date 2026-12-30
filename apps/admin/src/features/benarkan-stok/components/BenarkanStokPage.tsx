@@ -3,11 +3,13 @@ import {
   ChoiceChips,
   GroupLabel,
   InfoTip,
+  Modal,
   RowList,
   StickyActions,
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
@@ -15,7 +17,9 @@ import type { BenarkanHasil } from "../api";
 import { useApplyBenarkanStokMassal, useBenarkanStokList } from "../hooks";
 import { ringkasPilihan } from "../utils";
 import BenarkanStokCard from "./BenarkanStokCard";
+import BenarkanStokTable from "./BenarkanStokTable";
 import KonfirmasiModal from "./KonfirmasiModal";
+import RincianStok from "./RincianStok";
 
 function toggleSet(set: Set<string>, id: string): Set<string> {
   const next = new Set(set);
@@ -32,6 +36,8 @@ export default function BenarkanStokPage() {
   const { apply, applying } = useApplyBenarkanStokMassal();
   const [dikecualikan, setDikecualikan] = useState<Set<string>>(() => new Set());
   const [terbuka, setTerbuka] = useState<Set<string>>(() => new Set());
+  const asTable = useWideScreen(TABLE_WIDTH);
+  const [rincianId, setRincianId] = useState<string | null>(null);
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [hasil, setHasil] = useState<BenarkanHasil[] | null>(null);
@@ -69,6 +75,13 @@ export default function BenarkanStokPage() {
     }
   }
 
+  const isPicked = (id: string) => !dikecualikan.has(id);
+  const togglePick = (id: string) => setDikecualikan((s) => toggleSet(s, id));
+  const fixable = bisaDipilih.find((it) => it.id === rincianId);
+  const rincian = asTable
+    ? (fixable ?? [...perluDibenarkan, ...perluDicek].find((it) => it.id === rincianId))
+    : undefined;
+
   const card = (it: Parameters<typeof BenarkanStokCard>[0]["item"]) => ({
     item: it,
     terbuka: terbuka.has(it.id),
@@ -95,7 +108,7 @@ export default function BenarkanStokPage() {
           </div>
         ) : (
           <>
-            <div data-testid="pilihan-potong">
+            <div data-testid="pilihan-potong" className="lg:flex lg:items-end lg:gap-5">
               <ChoiceChips
                 label="Potong stok dari"
                 options={[
@@ -105,7 +118,7 @@ export default function BenarkanStokPage() {
                 value={[hanyaGudang ? "gudang" : "semua"]}
                 onToggle={(v) => setHanyaGudang(v === "gudang")}
               />
-              <p className="mt-2 font-body text-sm text-aurum-text-muted">
+              <p className="mt-2 font-body text-sm text-aurum-text-muted lg:mt-0 lg:pb-3">
                 {hanyaGudang
                   ? "Stok pasar dan Ngorder tidak diubah."
                   : "Gudang dulu, kalau kurang baru Cideng, Tegalgubug, atau Ngorder."}{" "}
@@ -137,14 +150,22 @@ export default function BenarkanStokPage() {
                 <p className="py-8 text-center font-body text-base text-aurum-text-muted">
                   Semua stok sudah sesuai dengan produksi. Tidak ada yang perlu dibenarkan.
                 </p>
+              ) : asTable ? (
+                <BenarkanStokTable
+                  items={perluDibenarkan}
+                  dipilih={isPicked}
+                  onToggle={togglePick}
+                  openId={rincianId}
+                  onRincian={setRincianId}
+                />
               ) : (
                 <RowList>
                   {perluDibenarkan.map((it) => (
                     <BenarkanStokCard
                       key={it.id}
                       {...card(it)}
-                      dipilih={it.changes.length > 0 && !dikecualikan.has(it.id)}
-                      onToggle={(id) => setDikecualikan((s) => toggleSet(s, id))}
+                      dipilih={it.changes.length > 0 && isPicked(it.id)}
+                      onToggle={togglePick}
                     />
                   ))}
                 </RowList>
@@ -158,11 +179,20 @@ export default function BenarkanStokPage() {
                   Yang laku sudah melebihi produksi, jadi salahnya bukan di stok. Tidak ikut
                   dibenarkan.
                 </p>
-                <RowList>
-                  {perluDicek.map((it) => (
-                    <BenarkanStokCard key={it.id} {...card(it)} mode="cek" />
-                  ))}
-                </RowList>
+                {asTable ? (
+                  <BenarkanStokTable
+                    items={perluDicek}
+                    mode="cek"
+                    openId={rincianId}
+                    onRincian={setRincianId}
+                  />
+                ) : (
+                  <RowList>
+                    {perluDicek.map((it) => (
+                      <BenarkanStokCard key={it.id} {...card(it)} mode="cek" />
+                    ))}
+                  </RowList>
+                )}
               </section>
             )}
           </>
@@ -184,6 +214,22 @@ export default function BenarkanStokPage() {
         </StickyActions>
       )}
 
+      {rincian && (
+        <Modal
+          open
+          dock
+          compact
+          closeOnBack
+          photo={rincian.image}
+          title={rincian.kode}
+          subtitle={rincian.size}
+          onClose={() => setRincianId(null)}
+        >
+          <div className="space-y-2">
+            <RincianStok item={rincian} canFix={!!fixable} />
+          </div>
+        </Modal>
+      )}
       {konfirmasi && (
         <KonfirmasiModal
           items={terpilih}

@@ -11,7 +11,7 @@ import type { BahanOption } from "../../produksi-hpp/schema";
 import { useCmtFullKirim, useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
 import type { BahanKirimItem } from "../schema";
 import { findCmtVendor, newBahanItem } from "../utils";
-import { cardCls, DateNoteFold } from "./fields";
+import { cardCls, DateNoteFold, formGridCls, formMainCls } from "./fields";
 import VendorInput from "./VendorInput";
 
 const SATUAN = ["yard", "meter", "cm", "kg", "lembar", "roll"];
@@ -124,7 +124,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className={formGridCls}>
         <section aria-label="Ke siapa" className={cardCls}>
           <VendorInput
             vendors={vendors}
@@ -133,9 +133,13 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
             onNamaChange={setNamaVendor}
           />
         </section>
-        <div className="space-y-3">
+        <div className={`space-y-3 ${formMainCls}`}>
           {bahan.map((b, i) => (
-            <section key={i} aria-label={`Bahan ${i + 1}`} className={`${cardCls} !space-y-3`}>
+            <section
+              key={i}
+              aria-label={`Bahan ${i + 1}`}
+              className={`${cardCls} !space-y-3 lg:!space-y-0 lg:grid lg:grid-cols-2 lg:gap-3 lg:[&>*]:col-span-2`}
+            >
               <Button variant="outline" onClick={() => setPickFor(i)}>
                 Pilih dari bahan yang ada
               </Button>
@@ -149,7 +153,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
                 placeholder="Kode bahan (opsional)"
                 value={b.kode_bahan ?? ""}
                 onChange={(e) => patch(i, { kode_bahan: e.target.value })}
-                className={fieldInputClass}
+                className={`${fieldInputClass} lg:!col-span-1`}
               />
               <NumberField
                 kind="decimal"
@@ -158,7 +162,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
                 aria-label={`Jumlah bahan ${i + 1}`}
                 value={b.jumlah}
                 onChange={(v) => patch(i, { jumlah: v })}
-                className={fieldInputClass}
+                className={`${fieldInputClass} lg:!col-span-1`}
               />
               <ChoiceChips
                 label={`Satuan bahan ${i + 1}`}
@@ -187,6 +191,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
         <DateNoteFold
+          openOnWide
           dateLabel="Tanggal kirim"
           date={tanggalKirim}
           onDate={setTanggalKirim}

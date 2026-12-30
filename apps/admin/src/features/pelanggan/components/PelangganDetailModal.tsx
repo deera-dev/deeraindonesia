@@ -1,6 +1,7 @@
 import { Modal } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useMemo, useState } from "react";
@@ -63,6 +64,7 @@ export default function PelangganDetailModal({
   onClose: () => void;
 }) {
   useBackButtonClose(true, onClose);
+  const docked = useWideScreen();
   const { sales, loading } = useSalesByPelanggan(pelanggan?.id);
   const { products } = useProducts();
 
@@ -85,7 +87,8 @@ export default function PelangganDetailModal({
     <>
       <Modal
         open
-        size="wide"
+        dock
+        size={docked ? "default" : "wide"}
         title={pelanggan?.nama || "Pelanggan"}
         onClose={onClose}
         footer={

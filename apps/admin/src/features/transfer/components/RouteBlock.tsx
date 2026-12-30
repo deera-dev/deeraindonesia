@@ -20,7 +20,7 @@ export default function RouteBlock({ form }: { form: TransferFormState }) {
   return (
     <section aria-label="Rute" className="space-y-2">
       {isOpen ? (
-        <div className="space-y-3 pb-1">
+        <div className="space-y-3 pb-1 xl:space-y-0 xl:flex xl:flex-wrap xl:items-end xl:gap-x-10 xl:gap-y-3">
           <ChoiceChips
             label="Dari"
             options={places}

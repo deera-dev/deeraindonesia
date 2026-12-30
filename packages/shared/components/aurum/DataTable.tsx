@@ -27,6 +27,8 @@ export interface DataTableProps<T> {
   rowKey: (row: T) => string;
   onOpen?: (row: T) => void;
   openLabel?: (row: T) => string;
+  /** Rows without a detail return false. */
+  canOpen?: (row: T) => boolean;
   /** Buttons at the end of the row. */
   actions?: (row: T) => ReactNode;
   /** Row whose detail is open. */
@@ -47,6 +49,7 @@ export function DataTable<T>({
   rowKey,
   onOpen,
   openLabel,
+  canOpen = () => true,
   actions,
   selectedKey,
   dimmed,
@@ -97,15 +100,16 @@ export function DataTable<T>({
             {g.rows.map((row) => {
               const key = rowKey(row);
               const selected = selectedKey === key;
+              const open = onOpen && canOpen(row) ? () => onOpen(row) : undefined;
               return (
                 <tr
                   key={key}
                   {...rowProps?.(row)}
                   aria-selected={selected || undefined}
-                  onClick={onOpen && (() => onOpen(row))}
+                  onClick={open}
                   className={[
                     "border-t border-aurum-border",
-                    onOpen && "cursor-pointer hover:bg-aurum-surface-raised/70",
+                    open && "cursor-pointer hover:bg-aurum-surface-raised/70",
                     selected && "bg-aurum-accent-soft",
                     dimmed?.(row) && "opacity-60",
                   ]
@@ -118,13 +122,13 @@ export function DataTable<T>({
                       data-p={c.priority}
                       className={`h-14 px-3 py-1.5 first:pl-4 last:pr-4 font-semibold leading-snug ${side(c.align)}`}
                     >
-                      {i === 0 && onOpen ? (
+                      {i === 0 && open ? (
                         <button
                           type="button"
                           aria-label={openLabel?.(row)}
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpen(row);
+                            open();
                           }}
                           className="block w-full text-left font-extrabold"
                         >

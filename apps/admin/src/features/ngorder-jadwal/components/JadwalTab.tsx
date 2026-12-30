@@ -1,5 +1,6 @@
 import { Button, EmptyState, ErrorState } from "@deera/shared/components/aurum";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useMemo, useState } from "react";
 import type { Toko } from "../../ngorder/schema";
 import {
@@ -25,6 +26,7 @@ export default function JadwalTab({
   daerahOptions: string[];
 }) {
   const { data: trips = [], isLoading, isError } = useTripsQuery();
+  const isWide = useWideScreen();
   const now = new Date();
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -68,28 +70,22 @@ export default function JadwalTab({
     if (create) openForm();
   });
 
-  return (
-    <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
-      {isError && (
-        <ErrorState message="Jadwal gagal dimuat. Periksa internet lalu buka lagi halaman ini." />
-      )}
-
-      {pinned.map((t) => (
-        <RunningTripCard key={t.id} trip={t} onOpen={openTrip} />
-      ))}
-
-      <JadwalKalender
-        year={cursor.year}
-        month={cursor.month}
-        trips={trips}
-        selectedDate={selectedDate}
-        onSelectDate={(d) => setSelectedDate((prev) => (prev === d ? null : d))}
-        onOpenTrip={openTrip}
-        onPrev={() => shiftMonth(-1)}
-        onNext={() => shiftMonth(1)}
-        onToday={goToday}
-      />
-
+  const running = pinned.map((t) => <RunningTripCard key={t.id} trip={t} onOpen={openTrip} />);
+  const calendar = (
+    <JadwalKalender
+      year={cursor.year}
+      month={cursor.month}
+      trips={trips}
+      selectedDate={selectedDate}
+      onSelectDate={(d) => setSelectedDate((prev) => (prev === d ? null : d))}
+      onOpenTrip={openTrip}
+      onPrev={() => shiftMonth(-1)}
+      onNext={() => shiftMonth(1)}
+      onToday={goToday}
+    />
+  );
+  const list = (
+    <>
       <div className="flex items-center justify-between gap-2">
         <p className="font-body text-base font-extrabold text-aurum-text">
           {selectedDate ? fmtTanggalRange(selectedDate, selectedDate) : "Jadwal bulan ini"}
@@ -116,11 +112,35 @@ export default function JadwalTab({
         />
       )}
       {shown.length > 0 && (
-        <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-1 gap-3">
           {shown.map((t) => (
             <TripCard key={t.id} trip={t} onOpen={openTrip} />
           ))}
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <div className="px-4 pt-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
+      {isError && (
+        <ErrorState message="Jadwal gagal dimuat. Periksa internet lalu buka lagi halaman ini." />
+      )}
+
+      {isWide ? (
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-6 items-start">
+          {calendar}
+          <div className="space-y-3">
+            {running}
+            {list}
+          </div>
+        </div>
+      ) : (
+        <>
+          {running}
+          {calendar}
+          {list}
+        </>
       )}
 
       {openId && (

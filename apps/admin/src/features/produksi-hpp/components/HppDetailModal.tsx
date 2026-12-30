@@ -69,6 +69,7 @@ export default function HppDetailModal({
   return (
     <Modal
       open
+      dock
       compact
       closeOnBack
       title={tpl.kode_produk}

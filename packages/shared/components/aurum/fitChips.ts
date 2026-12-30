@@ -57,7 +57,9 @@ export function useFitChips(active: number, key: string) {
       const cs = getComputedStyle(row);
       const pad =
         (Number.parseFloat(cs.paddingLeft) || 0) + (Number.parseFloat(cs.paddingRight) || 0);
-      const next = fitChips(items, more, gap, row.clientWidth - pad, active);
+      // From lg a row is exactly as wide as its chips, and whole-pixel widths can add up to a bit more.
+      const slack = window.innerWidth >= 1024 ? items.length : 0;
+      const next = fitChips(items, more, gap, row.clientWidth - pad + slack, active);
       setShown((prev) => (String(prev) === String(next) ? prev : next));
     };
     calc();

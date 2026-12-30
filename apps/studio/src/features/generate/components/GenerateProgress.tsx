@@ -110,7 +110,7 @@ export function GenerateProgress({
           Status terakhir gagal dibaca, sistem mencoba lagi otomatis.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
         {progress.generations.map((gen) => (
           <GenerationTile key={gen.id} gen={gen} />
         ))}

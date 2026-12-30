@@ -76,19 +76,27 @@ export default function TrafikKatalogPage() {
         </div>
       </header>
 
-      <main className="px-4 py-4 md:px-8 space-y-6 max-w-3xl">
-        {loading && <p className="text-sm text-aurum-text-muted py-10 text-center">Memuat…</p>}
-        {error && <ErrorState message={friendlyError("memuat data pengunjung", error)} />}
+      <main className="px-4 py-4 md:px-8 space-y-6 max-w-3xl lg:max-w-none lg:space-y-0 lg:grid lg:grid-cols-6 lg:gap-x-6 lg:gap-y-6 lg:items-start">
+        {loading && (
+          <p className="text-sm text-aurum-text-muted py-10 text-center lg:col-span-full">
+            Memuat…
+          </p>
+        )}
+        {error && (
+          <div className="lg:col-span-full">
+            <ErrorState message={friendlyError("memuat data pengunjung", error)} />
+          </div>
+        )}
         {stats && (
           <>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 lg:col-span-3">
               <Stat label="Kunjungan" value={stats.sessions} />
               <Stat label="Pengunjung" value={stats.visitors} />
               <Stat label="Dibuka" value={stats.views} />
             </div>
 
             <div
-              className="border border-aurum-border px-3 py-2 text-xs text-aurum-text-muted space-y-1"
+              className="border border-aurum-border px-3 py-2 text-xs text-aurum-text-muted space-y-1 lg:col-span-3"
               data-testid="internal-note"
             >
               <p>
@@ -106,7 +114,7 @@ export default function TrafikKatalogPage() {
               </p>
             </div>
 
-            <section>
+            <section className="lg:col-span-3">
               <h2 className="text-xs text-aurum-text-muted mb-2">Sumber kunjungan</h2>
               {channels.length === 0 && (
                 <p className="text-sm text-aurum-text-muted">
@@ -137,14 +145,17 @@ export default function TrafikKatalogPage() {
             </section>
 
             {bars.length > 0 && (
-              <section>
+              <section className="lg:col-span-3">
                 <h2 className="text-xs text-aurum-text-muted mb-2">Kunjungan per hari</h2>
-                <div className="flex items-end gap-px sm:gap-1 h-24" data-testid="daily-bars">
+                <div
+                  className="flex items-end gap-px sm:gap-1 h-24 lg:h-52"
+                  data-testid="daily-bars"
+                >
                   {bars.map((d) => (
                     <div
                       key={d.date}
                       title={`${fmtDay(d.date)}: ${d.sessions} kunjungan`}
-                      className="flex-1 max-w-[28px] bg-aurum-accent"
+                      className="flex-1 max-w-[28px] lg:max-w-[90px] bg-aurum-accent"
                       style={{ height: `${d.h}%` }}
                     />
                   ))}
@@ -156,7 +167,7 @@ export default function TrafikKatalogPage() {
               </section>
             )}
 
-            <section>
+            <section className="lg:col-span-3 xl:col-span-2">
               <h2 className="text-xs text-aurum-text-muted mb-2">Situs / sumber teratas</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.by_source ?? []).map((s, i) => (
@@ -174,7 +185,7 @@ export default function TrafikKatalogPage() {
             </section>
 
             {(stats.by_location ?? []).length > 0 && (
-              <section>
+              <section className="lg:col-span-3 xl:col-span-2">
                 <h2 className="text-xs text-aurum-text-muted mb-2">Lokasi pengunjung</h2>
                 <div className="divide-y divide-aurum-border border border-aurum-border">
                   {stats.by_location.map((loc, i) => (
@@ -196,7 +207,7 @@ export default function TrafikKatalogPage() {
               </section>
             )}
 
-            <section>
+            <section className="lg:col-span-3 xl:col-span-2">
               <h2 className="text-xs text-aurum-text-muted mb-2">Produk paling sering dibuka</h2>
               <div className="divide-y divide-aurum-border border border-aurum-border">
                 {(stats.top_products ?? []).map((p) => (

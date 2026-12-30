@@ -27,7 +27,7 @@ export default function ModelPicker({
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Cari kode, misalnya 118"
         aria-label="Cari kode model"
-        className="w-full h-12 px-5 mb-3 rounded-full border border-transparent bg-aurum-surface font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
+        className="w-full lg:block lg:max-w-md h-12 px-5 mb-3 rounded-full border border-transparent bg-aurum-surface font-body text-base text-aurum-text placeholder:text-aurum-text-muted focus:outline-none focus:border-aurum-accent"
       />
       {found.length === 0 ? (
         <p className="font-body text-sm text-aurum-text-muted">

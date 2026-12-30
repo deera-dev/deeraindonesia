@@ -5,13 +5,20 @@ export function LocationList({
   value,
   totals,
   onPick,
+  inRow,
 }: {
   value: string | null;
   totals: Record<string, number>;
   onPick: (loc: string) => void;
+  /** On a wide page the locations stand side by side. */
+  inRow?: boolean;
 }) {
   return (
-    <div role="group" aria-label="Lokasi" className="space-y-2">
+    <div
+      role="group"
+      aria-label="Lokasi"
+      className={`space-y-2 ${inRow ? "lg:space-y-0 lg:grid lg:grid-cols-5 lg:gap-3" : ""}`}
+    >
       {LOC_TABS.map((l) => (
         <button
           key={l.key}
@@ -22,7 +29,7 @@ export function LocationList({
             l.key === value
               ? "bg-aurum-accent text-aurum-on-accent"
               : "bg-aurum-surface-raised text-aurum-text"
-          }`}
+          } ${inRow ? "lg:min-h-24 lg:flex-col lg:items-start lg:justify-center lg:gap-1" : ""}`}
         >
           {l.label}{" "}
           <span className="text-sm font-semibold tabular-nums">

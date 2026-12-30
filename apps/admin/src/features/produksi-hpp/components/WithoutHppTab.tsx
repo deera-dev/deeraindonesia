@@ -7,6 +7,7 @@ import {
   RowList,
   RowMeta,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import { fmtDay, type KodeWithoutHpp } from "../utils";
 
@@ -25,6 +26,7 @@ export default function WithoutHppTab({
   onFill: (kode: string) => void;
 }) {
   const [search, setSearch] = useState("");
+  const isWide = useWideScreen(TABLE_WIDTH);
   const q = search.trim().toLowerCase();
   const found = (list: KodeWithoutHpp[]) => list.filter((k) => k.kode.toLowerCase().includes(q));
   const rows = (list: KodeWithoutHpp[], variant: "primary" | "outline") => (
@@ -88,7 +90,7 @@ export default function WithoutHppTab({
           key={q === "" ? "all" : "found"}
           title="Belum dipotong"
           summary={`${found(notCut).length} kode`}
-          defaultOpen={q !== ""}
+          defaultOpen={q !== "" || isWide}
         >
           <div className="-mx-2">
             {rows(notCut, "outline")}

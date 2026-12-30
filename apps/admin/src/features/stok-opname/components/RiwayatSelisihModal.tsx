@@ -57,6 +57,7 @@ export default function RiwayatSelisihModal({ kode, selisih, onClose }: RiwayatS
   return (
     <Modal
       open
+      dock
       title={`Riwayat ${kode}`}
       onClose={onClose}
       footer={

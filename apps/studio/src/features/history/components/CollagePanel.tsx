@@ -79,53 +79,68 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      {fromProduct.length > 0 && (
-        <ChoiceGroup
-          title="Foto di produk"
-          choices={fromProduct}
-          picked={picked}
-          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
-        />
-      )}
-      {generated.length > 0 && (
-        <ChoiceGroup
-          title={fromProduct.length > 0 ? "Hasil generate" : null}
-          choices={generated}
-          picked={picked}
-          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
-        />
-      )}
-      <label className="mb-3 flex items-center gap-2 text-sm text-aurum-text">
-        <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} />
-        Tampilkan kode dan ukuran di bawah kolase
-      </label>
-      {showInfo && (
-        <div className="mb-3 flex max-w-md flex-wrap gap-3">
-          <div className="min-w-[10rem] flex-1">
-            <Label htmlFor="collage-kode">Kode</Label>
-            <Input
-              id="collage-kode"
-              maxLength={30}
-              value={kode}
-              onChange={(e) => setKode(e.target.value)}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+        <div>
+          {fromProduct.length > 0 && (
+            <ChoiceGroup
+              title="Foto di produk"
+              choices={fromProduct}
+              picked={picked}
+              onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
             />
-          </div>
-          <div className="min-w-[10rem] flex-1">
-            <Label htmlFor="collage-size">Ukuran</Label>
-            <Input
-              id="collage-size"
-              maxLength={40}
-              placeholder="Contoh: Gamis · Gamis Jumbo"
-              value={size}
-              onChange={(e) => setSize(e.target.value)}
+          )}
+          {generated.length > 0 && (
+            <ChoiceGroup
+              title={fromProduct.length > 0 ? "Hasil generate" : null}
+              choices={generated}
+              picked={picked}
+              onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
             />
-          </div>
+          )}
         </div>
-      )}
-      <Button type="button" loading={creating} disabled={picked.length < 2} onClick={handleSubmit}>
-        Buat Kolase
-      </Button>
-      <p className="mt-2 text-xs text-aurum-text-muted">Gratis, tidak memakai saldo fal.ai.</p>
+        <div>
+          <label className="mb-3 flex items-center gap-2 text-sm text-aurum-text">
+            <input
+              type="checkbox"
+              checked={showInfo}
+              onChange={(e) => setShowInfo(e.target.checked)}
+            />
+            Tampilkan kode dan ukuran di bawah kolase
+          </label>
+          {showInfo && (
+            <div className="mb-3 flex max-w-md flex-wrap gap-3">
+              <div className="min-w-[10rem] flex-1">
+                <Label htmlFor="collage-kode">Kode</Label>
+                <Input
+                  id="collage-kode"
+                  maxLength={30}
+                  value={kode}
+                  onChange={(e) => setKode(e.target.value)}
+                />
+              </div>
+              <div className="min-w-[10rem] flex-1">
+                <Label htmlFor="collage-size">Ukuran</Label>
+                <Input
+                  id="collage-size"
+                  maxLength={40}
+                  placeholder="Contoh: Gamis · Gamis Jumbo"
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+          <Button
+            type="button"
+            loading={creating}
+            disabled={picked.length < 2}
+            onClick={handleSubmit}
+          >
+            Buat Kolase
+          </Button>
+          <p className="mt-2 text-xs text-aurum-text-muted">Gratis, tidak memakai saldo fal.ai.</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -152,7 +167,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
               aria-label={`Pilih ${choice.label}`}
               onClick={() => onPick(choice.key)}
               className={cn(
-                "relative w-20 overflow-hidden rounded-[10px] border-2",
+                "relative w-20 overflow-hidden lg:w-28 rounded-[10px] border-2",
                 index === -1 ? "border-transparent" : "border-aurum-accent",
               )}
             >

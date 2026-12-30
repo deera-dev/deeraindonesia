@@ -11,10 +11,12 @@ interface KasbonChipsProps {
   kb: KasbonBelumLunas;
   value: NumLike;
   onChange: (v: string) => void;
+  /** Without the line above, for a table row. */
+  plain?: boolean;
 }
 
 /** How much of a kasbon is cut from this week's pay. Last week's cut comes first. */
-export default function KasbonChips({ kb, value, onChange }: KasbonChipsProps) {
+export default function KasbonChips({ kb, value, onChange, plain }: KasbonChipsProps) {
   const current = Number(value) || 0;
   const last = Number(kb.cicilan?.at(-1)?.jumlah) || 0;
   const amounts = [...new Set([last, ...QUICK])].filter((n) => n > 0 && n < kb.sisa);
@@ -24,7 +26,7 @@ export default function KasbonChips({ kb, value, onChange }: KasbonChipsProps) {
   const nama = kb.karyawan?.nama ?? "—";
 
   return (
-    <div className="mt-2 pt-2.5 border-t border-aurum-border space-y-2">
+    <div className={plain ? "space-y-2" : "mt-2 pt-2.5 border-t border-aurum-border space-y-2"}>
       <ChoiceChips
         label={`Potong kasbon, sisa ${fmtRp(kb.sisa)}`}
         options={[

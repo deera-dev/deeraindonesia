@@ -21,7 +21,7 @@ export default function MoreModels({ products, kode }: MoreModelsProps) {
   return (
     <section className="space-y-2">
       <SectionLabel>Model lain</SectionLabel>
-      <PhotoGrid>
+      <PhotoGrid className="lg:!grid-cols-3">
         {nearby.map((p) => (
           <ProductTile key={p.kode} product={p} />
         ))}

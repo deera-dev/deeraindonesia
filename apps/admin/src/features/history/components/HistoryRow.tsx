@@ -1,7 +1,7 @@
-import { OverflowMenu, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
-import { historyName } from "@deera/shared/lib/productHistory";
-import type { HistoryEntry, HistorySnapshot } from "../schema";
-import { formatTime, getMeta, summarizeHistory } from "../utils";
+import { PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import type { HistoryEntry } from "../schema";
+import { describeHistory, formatTime, getMeta, summarizeHistory } from "../utils";
+import HistoryMenu from "./HistoryMenu";
 
 export default function HistoryRow({
   item,
@@ -15,13 +15,7 @@ export default function HistoryRow({
   onDelete: (id: string) => void;
 }) {
   const meta = getMeta(item.action);
-  const snapshot = item.snapshot as HistorySnapshot | null;
-  const hasDiff = !!(item.before_snapshot || item.snapshot);
-  const isPelanggan = item.action?.startsWith("pelanggan-");
-  const title = isPelanggan ? item.nama || snapshot?.nama || "Tanpa nama" : item.kode;
-  const sub = isPelanggan
-    ? [snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ")
-    : historyName(item);
+  const { title, sub, hasDiff } = describeHistory(item);
   const summary = summarizeHistory(item);
 
   return (
@@ -35,23 +29,7 @@ export default function HistoryRow({
           <span className="text-sm text-aurum-accent underline underline-offset-4">Lihat</span>
         ) : undefined
       }
-      action={
-        <OverflowMenu
-          label={`Menu entri ${title}`}
-          items={
-            deleting
-              ? []
-              : [
-                  {
-                    key: "hapus",
-                    label: "Hapus entri",
-                    destructive: true,
-                    onClick: () => onDelete(item.id),
-                  },
-                ]
-          }
-        />
-      }
+      action={<HistoryMenu item={item} deleting={deleting} onDelete={onDelete} />}
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 my-0.5">
         <span

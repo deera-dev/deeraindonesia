@@ -58,10 +58,10 @@ export default function HPPFormScreen({
         </Button>
       }
     >
-      <div className="max-w-6xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
-        <div className="space-y-3">
+      <div className="max-w-6xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-4 lg:items-start">
+        <div className="space-y-3 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-4 2xl:items-start">
           {!editing && <SimilarCard form={form} />}
-          <div className="flex items-center justify-between gap-3 px-1">
+          <div className="flex items-center justify-between gap-3 px-1 2xl:col-span-2">
             <h2 className={headingCls}>Bahan</h2>
             {isMany && <p className={mutedCls}>Sama buat {kodes.length} kode</p>}
           </div>
@@ -80,7 +80,7 @@ export default function HPPFormScreen({
             .filter((p) => p.extra_bahan.length > 0)
             .map((p) => (
               <Fragment key={p.kode}>
-                <div className="flex items-center justify-between gap-3 px-1 pt-2">
+                <div className="flex items-center justify-between gap-3 px-1 pt-2 2xl:col-span-2">
                   <h2 className={headingCls}>Gelar tambahan</h2>
                   <p className={mutedCls}>Cuma buat {p.kode}</p>
                 </div>

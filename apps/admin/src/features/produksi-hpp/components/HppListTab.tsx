@@ -6,6 +6,7 @@ import {
   RowList,
   RowMeta,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useMemo, useState } from "react";
 import { useHppTemplateFilter, useHppTemplates } from "../hooks";
 import type { HppTemplate } from "../schema";
@@ -17,6 +18,8 @@ import {
   type ProductLike,
 } from "../utils";
 import HPPFilterModal from "./HPPFilterModal";
+import HppTable from "./HppTable";
+import { bahanNames, hppMenu } from "./hppRow";
 
 const PAGE = 40;
 
@@ -28,6 +31,7 @@ export default function HppListTab({
   onEdit,
   onShare,
   onDelete,
+  selectedKode,
 }: {
   products: ProductLike[];
   photos: Map<string, string | null>;
@@ -36,11 +40,15 @@ export default function HppListTab({
   onEdit: (tpl: HppTemplate) => void;
   onShare: (tpl: HppTemplate) => void;
   onDelete: (tpl: HppTemplate) => void;
+  /** Code whose detail stands beside the list. */
+  selectedKode?: string | null;
 }) {
   const { templates, loading } = useHppTemplates();
   const filter = useHppTemplateFilter();
   const [search, setSearch] = useState(initialSearch);
   const [limit, setLimit] = useState(PAGE);
+  const isTable = useWideScreen(TABLE_WIDTH);
+  const handlers = { onEdit, onShare, onDelete };
   const shown = useMemo(
     () => filterAndSortHppTemplates(templates, filter.applied, { products, search }),
     [templates, filter.applied, products, search],
@@ -69,45 +77,47 @@ export default function HppListTab({
         onClearFilters={filter.resetAll}
       />
       {shown.length === 0 && <EmptyState message="Nggak ada HPP yang cocok." />}
-      <RowList>
-        {shown.slice(0, limit).map((tpl) => {
-          const bahan = (tpl.bahan_items ?? []).map((b) => b.nama_bahan).join(", ");
-          return (
-            <PhotoRow
-              key={tpl.id}
-              photo={photos.get(tpl.kode_produk)}
-              title={tpl.kode_produk}
-              onOpen={() => onOpen(tpl)}
-              openLabel={`Lihat HPP ${tpl.kode_produk}`}
-              action={
-                <OverflowMenu
-                  label={`Aksi lain untuk ${tpl.kode_produk}`}
-                  items={[
-                    { key: "ubah", label: "Ubah", onClick: () => onEdit(tpl) },
-                    { key: "bagikan", label: "Bagikan", onClick: () => onShare(tpl) },
-                    {
-                      key: "hapus",
-                      label: "Hapus",
-                      destructive: true,
-                      onClick: () => onDelete(tpl),
-                    },
-                  ]}
-                />
-              }
-            >
-              {hasHpp(tpl) ? (
-                <RowMeta tone="strong">{fmtRp(tpl.total_hpp)}</RowMeta>
-              ) : (
-                <RowMeta tone="warning">Belum diisi</RowMeta>
-              )}
-              {bahan && <RowMeta truncate>{bahan}</RowMeta>}
-              <span className="font-body text-sm font-bold text-aurum-accent underline underline-offset-2">
-                Rincian
-              </span>
-            </PhotoRow>
-          );
-        })}
-      </RowList>
+      {isTable && shown.length > 0 && (
+        <HppTable
+          templates={shown.slice(0, limit)}
+          photos={photos}
+          selectedKode={selectedKode}
+          onOpen={onOpen}
+          {...handlers}
+        />
+      )}
+      {!isTable && (
+        <RowList>
+          {shown.slice(0, limit).map((tpl) => {
+            const bahan = bahanNames(tpl);
+            return (
+              <PhotoRow
+                key={tpl.id}
+                photo={photos.get(tpl.kode_produk)}
+                title={tpl.kode_produk}
+                onOpen={() => onOpen(tpl)}
+                openLabel={`Lihat HPP ${tpl.kode_produk}`}
+                action={
+                  <OverflowMenu
+                    label={`Aksi lain untuk ${tpl.kode_produk}`}
+                    items={hppMenu(tpl, handlers)}
+                  />
+                }
+              >
+                {hasHpp(tpl) ? (
+                  <RowMeta tone="strong">{fmtRp(tpl.total_hpp)}</RowMeta>
+                ) : (
+                  <RowMeta tone="warning">Belum diisi</RowMeta>
+                )}
+                {bahan && <RowMeta truncate>{bahan}</RowMeta>}
+                <span className="font-body text-sm font-bold text-aurum-accent underline underline-offset-2">
+                  Rincian
+                </span>
+              </PhotoRow>
+            );
+          })}
+        </RowList>
+      )}
       {shown.length > limit && (
         <button
           type="button"

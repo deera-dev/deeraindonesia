@@ -28,17 +28,19 @@ function TimTile({
       <button
         type="button"
         onClick={onClick}
-        className="w-full min-h-[132px] flex flex-col items-start gap-1 p-4 pr-3 text-left rounded-[22px] hover:brightness-[0.98] transition"
+        className="w-full min-h-[132px] lg:min-h-[168px] lg:p-5 flex flex-col items-start gap-1 p-4 pr-3 text-left rounded-[22px] hover:brightness-[0.98] transition"
       >
         {filled ? (
           <CircleCheck size={24} className="text-aurum-success shrink-0" aria-label="Sudah diisi" />
         ) : (
           <Circle size={24} className="opacity-60 shrink-0" aria-label="Belum diisi" />
         )}
-        <span className="mt-1 font-body text-[17px] font-extrabold leading-tight">{label}</span>
+        <span className="mt-1 lg:mt-auto font-body text-[17px] font-extrabold leading-tight">
+          {label}
+        </span>
         <span className="font-body text-sm opacity-75 leading-snug">{detail}</span>
         {amount && (
-          <span className="font-body text-lg font-extrabold tabular-nums leading-tight">
+          <span className="font-body text-lg xl:text-[22px] font-extrabold tabular-nums leading-tight">
             {amount}
           </span>
         )}
@@ -94,7 +96,7 @@ export default function GajianLangkah({
       <h2 className={`${labelCls} px-1 pb-2`}>
         {loading ? "Isi per tim" : `Isi per tim, ${filledCount} dari 6 sudah`}
       </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3 gap-2.5 lg:gap-3">
         {tim.map((t) => (
           <TimTile
             key={t.key}

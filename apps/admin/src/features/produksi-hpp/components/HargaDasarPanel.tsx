@@ -73,16 +73,18 @@ export default function HargaDasarPanel({
         harga final — tetap bisa disesuaikan per Template.
       </p>
 
-      {groups.map((group) => (
-        <div key={group.label}>
-          <ConfigGroupHeader label={group.label} />
-          <div className="border border-aurum-border divide-y divide-aurum-border">
-            {group.rows.map((row) => (
-              <ConfigRow key={row.key} row={row} onOpenEdit={setEditingRow} />
-            ))}
+      <div className="lg:columns-2 2xl:columns-3 lg:gap-5">
+        {groups.map((group) => (
+          <div key={group.label} className="lg:break-inside-avoid lg:pb-5">
+            <ConfigGroupHeader label={group.label} />
+            <div className="border border-aurum-border divide-y divide-aurum-border">
+              {group.rows.map((row) => (
+                <ConfigRow key={row.key} row={row} onOpenEdit={setEditingRow} />
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
 
       {editingRow && (
         <ConfigEditSheet

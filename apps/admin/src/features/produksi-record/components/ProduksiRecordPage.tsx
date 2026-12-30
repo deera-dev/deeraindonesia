@@ -13,6 +13,7 @@ import {
   useSearchTarget,
 } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -25,6 +26,8 @@ import { activeBatchFilters, filterAndSortBatches, isBahanUnsynced, newestWage }
 import BatchCard from "./BatchCard";
 import BatchDetailScreen from "./BatchDetailScreen";
 import BatchFilterModal from "./BatchFilterModal";
+import BatchSummary from "./BatchSummary";
+import BatchTable from "./BatchTable";
 import NewBatchScreen from "./NewBatchScreen";
 
 type Quick = "semua" | "hpp" | "bahan";
@@ -42,7 +45,10 @@ export default function ProduksiRecordPage() {
   const resyncBahanDipakai = useResyncBahanDipakai();
   const routeSearch: { baru?: unknown } = useSearch({ strict: false });
   const [isNew, setIsNew] = useState(() => String(routeSearch.baru ?? "") === "1");
+  const isTable = useWideScreen(TABLE_WIDTH);
+  const canDock = useWideScreen();
   const [current, setCurrent] = useState<ProduksiBatch | null>(null);
+  const [shownId, setShownId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProduksiBatch | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
@@ -80,6 +86,7 @@ export default function ProduksiRecordPage() {
   const unsynced = found.filter(isBahanUnsynced);
   const shown = quick === "hpp" ? noHpp : quick === "bahan" ? unsynced : found;
   const active = activeBatchFilters(filter.applied);
+  const summary = canDock ? (batches.find((b) => b.id === shownId) ?? null) : null;
 
   async function handleDelete() {
     if (!deleteTarget) return;
@@ -164,6 +171,18 @@ export default function ProduksiRecordPage() {
           />
         ) : shown.length === 0 ? (
           <EmptyState message="Nggak ada batch yang cocok." />
+        ) : isTable ? (
+          <BatchTable
+            batches={shown}
+            photos={photos}
+            hasHpp={hasHpp}
+            syncingId={syncingId}
+            selectedId={summary?.id}
+            onOpen={canDock ? (b) => setShownId(b.id) : setCurrent}
+            onEdit={canDock && !summary ? setCurrent : undefined}
+            onFillHpp={fillHpp}
+            onSync={(batch) => void handleSync(batch)}
+          />
         ) : (
           <RowList>
             {shown.map((b) => (
@@ -204,6 +223,15 @@ export default function ProduksiRecordPage() {
         />
       )}
 
+      {summary && (
+        <BatchSummary
+          batch={summary}
+          photo={photos.get(summary.kode_produk)}
+          onEdit={() => setCurrent(summary)}
+          // Escape inside the form above must not close this column.
+          onClose={() => !current && setShownId(null)}
+        />
+      )}
       {current && (
         <BatchDetailScreen
           key={current.id}

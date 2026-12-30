@@ -7,6 +7,7 @@ import {
 } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import type { Pelanggan } from "../../pelanggan/schema";
@@ -16,6 +17,7 @@ import DaftarPenerimaModal from "./DaftarPenerimaModal";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import PengirimanCard from "./PengirimanCard";
 import PengirimanForm from "./PengirimanForm";
+import PengirimanTable from "./PengirimanTable";
 import SuratJalanPengiriman from "./SuratJalanPengiriman";
 
 export default function PengirimanTab({
@@ -33,6 +35,7 @@ export default function PengirimanTab({
   const [showDaftarPenerima, setShowDaftarPenerima] = useState(false);
   const [prefillPelanggan, setPrefillPelanggan] = useState<Pelanggan | null>(null);
 
+  const asTable = useWideScreen();
   const { pengirimanList, loading, reload } = usePengiriman(period.from, period.to);
   const deletePengiriman = useDeletePengiriman();
 
@@ -98,17 +101,27 @@ export default function PengirimanTab({
             action={{ label: "Buat pengiriman", onClick: () => onCreating(true) }}
           />
         )}
-        <RowList>
-          {pengirimanList.map((pengiriman) => (
-            <PengirimanCard
-              key={pengiriman.id}
-              pengiriman={pengiriman}
-              onSuratJalan={setSuratJalan}
-              onEdit={setEditTarget}
-              onDelete={setDeleteTarget}
-            />
-          ))}
-        </RowList>
+        {asTable && pengirimanList.length > 0 && (
+          <PengirimanTable
+            list={pengirimanList}
+            onSuratJalan={setSuratJalan}
+            onEdit={setEditTarget}
+            onDelete={setDeleteTarget}
+          />
+        )}
+        {!asTable && (
+          <RowList>
+            {pengirimanList.map((pengiriman) => (
+              <PengirimanCard
+                key={pengiriman.id}
+                pengiriman={pengiriman}
+                onSuratJalan={setSuratJalan}
+                onEdit={setEditTarget}
+                onDelete={setDeleteTarget}
+              />
+            ))}
+          </RowList>
+        )}
       </div>
 
       {creating && (

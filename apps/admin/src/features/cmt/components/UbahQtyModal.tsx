@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useUpdateQtyKirimCmtJahit } from "../hooks";
@@ -16,6 +17,7 @@ export default function UbahQtyModal({
   photoOf: (kode: string) => string | null | undefined;
   onClose: () => void;
 }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   const { updateQtyKirim, saving } = useUpdateQtyKirimCmtJahit();
   const rows = group.rows.filter((r) => r.status === "dikirim");
   const [qty, setQty] = useState<Record<string, string>>(() =>
@@ -40,6 +42,7 @@ export default function UbahQtyModal({
     <Modal
       open
       compact
+      size={isWide ? "wide" : "default"}
       closeOnBack
       title="Ubah jumlah kiriman"
       subtitle={`${group.namaVendor}, ${group.kirimNo}`}

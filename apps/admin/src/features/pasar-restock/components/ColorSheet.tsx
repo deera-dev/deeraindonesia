@@ -50,6 +50,7 @@ export default function ColorSheet({
   return (
     <Modal
       open
+      dock
       compact
       closeOnBack
       photo={image ?? null}

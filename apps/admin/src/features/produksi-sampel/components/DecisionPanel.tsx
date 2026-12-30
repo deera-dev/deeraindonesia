@@ -53,11 +53,15 @@ export default function DecisionPanel({
       <div className="flex flex-wrap gap-2 mt-3">
         {rejecting ? (
           <>
-            <Button variant="ghost" className="flex-1" onClick={() => setRejecting(false)}>
+            <Button
+              variant="ghost"
+              className="flex-1 lg:flex-none lg:min-w-[100px]"
+              onClick={() => setRejecting(false)}
+            >
               Nggak jadi
             </Button>
             <Button
-              className="flex-1"
+              className="flex-1 lg:flex-none lg:min-w-[100px]"
               loading={saving}
               disabled={!text}
               onClick={() => onDecide({ choice: "reject", alasan: text })}
@@ -68,7 +72,7 @@ export default function DecisionPanel({
         ) : (
           <>
             <Button
-              className="flex-1"
+              className="flex-1 lg:flex-none lg:min-w-[100px]"
               loading={saving}
               onClick={() => onDecide({ choice: "approve", catatan: text })}
             >
@@ -76,7 +80,7 @@ export default function DecisionPanel({
             </Button>
             <Button
               variant="outline"
-              className="flex-1"
+              className="flex-1 lg:flex-none lg:min-w-[100px]"
               disabled={saving}
               onClick={() => onDecide({ choice: "ditahan", catatan: text })}
             >
@@ -84,7 +88,7 @@ export default function DecisionPanel({
             </Button>
             <Button
               variant="outline"
-              className="flex-1"
+              className="flex-1 lg:flex-none lg:min-w-[100px]"
               disabled={saving}
               onClick={() => setRejecting(true)}
             >

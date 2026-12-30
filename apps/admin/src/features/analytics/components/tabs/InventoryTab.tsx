@@ -1,8 +1,16 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 import { FOCUS } from "../../constants";
 import { useAnalyticsInventory } from "../../hooks";
 import { fmtDecimal, fmtNumber, fmtRpShort } from "../../utils";
-import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
+import {
+  boards2,
+  sectionPair,
+  sectionTitleCls,
+  statLabelCls,
+  statValueCls,
+  subTitleCls,
+} from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
@@ -42,6 +50,7 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
     error,
     refetch,
   } = useAnalyticsInventory();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Persediaan." onRetry={refetch} />;
@@ -102,7 +111,7 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
 
       <section>
         <h2 className={sectionTitleCls}>Kesehatan Stok</h2>
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-center">
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 text-center lg:rounded-[22px] lg:bg-aurum-surface lg:p-4">
           <div className="min-w-0">
             <p className={statLabelCls}>Tidak Bergerak</p>
             <p className={statValueCls}>{fmtNumber(stockHealth.dead)}</p>
@@ -130,86 +139,92 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
         </div>
       </section>
 
-      <section id={FOCUS.restock} className="scroll-mt-32">
-        <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <h3 className={subTitleCls}>Saran Restock</h3>
-            <Leaderboard
-              items={suggestedRestock}
-              valueFormatter={(v) => `${fmtNumber(v)} pcs`}
-              emptyMessage="Tidak ada saran restock saat ini."
-            />
+      <div className={sectionPair}>
+        <section id={FOCUS.restock} className="scroll-mt-32">
+          <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
+          <div className={boards2}>
+            <div>
+              <h3 className={subTitleCls}>Saran Restock</h3>
+              <Leaderboard
+                items={suggestedRestock}
+                valueFormatter={(v) => `${fmtNumber(v)} pcs`}
+                emptyMessage="Tidak ada saran restock saat ini."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Prioritas Restock</h3>
+              <Leaderboard
+                items={restockPriority}
+                valueFormatter={(v) => `${fmtRpShort(v)} /hari`}
+                emptyMessage="Tidak ada produk prioritas restock saat ini."
+              />
+            </div>
           </div>
-          <div>
-            <h3 className={subTitleCls}>Prioritas Restock</h3>
-            <Leaderboard
-              items={restockPriority}
-              valueFormatter={(v) => `${fmtRpShort(v)} /hari`}
-              emptyMessage="Tidak ada produk prioritas restock saat ini."
-            />
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <details id={FOCUS.deadStock} open={focus === FOCUS.deadStock} className="group scroll-mt-32">
-        <DetailsHeader>Stok Tidak Bergerak</DetailsHeader>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <h3 className={subTitleCls}>Belum Pernah Terjual</h3>
-            <Leaderboard
-              items={deadStock}
-              valueFormatter={fmtDays}
-              emptyMessage="Tidak ada produk yang belum pernah terjual."
-            />
+        <details
+          id={FOCUS.deadStock}
+          open={isWide || focus === FOCUS.deadStock}
+          className="group scroll-mt-32"
+        >
+          <DetailsHeader>Stok Tidak Bergerak</DetailsHeader>
+          <div className={boards2}>
+            <div>
+              <h3 className={subTitleCls}>Belum Pernah Terjual</h3>
+              <Leaderboard
+                items={deadStock}
+                valueFormatter={fmtDays}
+                emptyMessage="Tidak ada produk yang belum pernah terjual."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Sudah Lama Tidak Terjual</h3>
+              <Leaderboard
+                items={agingStock}
+                valueFormatter={fmtDays}
+                emptyMessage="Belum ada data usia stok."
+              />
+            </div>
           </div>
-          <div>
-            <h3 className={subTitleCls}>Sudah Lama Tidak Terjual</h3>
-            <Leaderboard
-              items={agingStock}
-              valueFormatter={fmtDays}
-              emptyMessage="Belum ada data usia stok."
-            />
-          </div>
-        </div>
-      </details>
+        </details>
 
-      <details open={focus === FOCUS.stockShort} className="group">
-        <DetailsHeader>Stok Berlebih &amp; Kurang</DetailsHeader>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <h3 className={subTitleCls}>Stok Berlebih</h3>
-            <Leaderboard
-              items={overstock}
-              valueFormatter={fmtCoverDays}
-              emptyMessage="Tidak ada produk dengan stok berlebih."
-            />
+        <details open={isWide || focus === FOCUS.stockShort} className="group">
+          <DetailsHeader>Stok Berlebih &amp; Kurang</DetailsHeader>
+          <div className={boards2}>
+            <div>
+              <h3 className={subTitleCls}>Stok Berlebih</h3>
+              <Leaderboard
+                items={overstock}
+                valueFormatter={fmtCoverDays}
+                emptyMessage="Tidak ada produk dengan stok berlebih."
+              />
+            </div>
+            <div id={FOCUS.stockShort} className="scroll-mt-32">
+              <h3 className={subTitleCls}>Stok Kurang</h3>
+              <Leaderboard
+                items={understock}
+                valueFormatter={fmtCoverDays}
+                valueClassName={() => "text-amber-500"}
+                emptyMessage="Tidak ada produk dengan stok kurang."
+              />
+            </div>
           </div>
-          <div id={FOCUS.stockShort} className="scroll-mt-32">
-            <h3 className={subTitleCls}>Stok Kurang</h3>
-            <Leaderboard
-              items={understock}
-              valueFormatter={fmtCoverDays}
-              valueClassName={() => "text-amber-500"}
-              emptyMessage="Tidak ada produk dengan stok kurang."
-            />
-          </div>
-        </div>
-      </details>
+        </details>
 
-      <details className="group">
-        <DetailsHeader>Indikator Risiko Stok</DetailsHeader>
-        <Leaderboard
-          items={riskItems}
-          valueFormatter={(v) => v}
-          valueClassName={(v) =>
-            typeof v === "string" && v.startsWith("Tidak bergerak")
-              ? "text-red-600 dark:text-red-400"
-              : "text-amber-500"
-          }
-          emptyMessage="Tidak ada produk berisiko saat ini."
-        />
-      </details>
+        <details className="group" open={isWide}>
+          <DetailsHeader>Indikator Risiko Stok</DetailsHeader>
+          <Leaderboard
+            items={riskItems}
+            valueFormatter={(v) => v}
+            valueClassName={(v) =>
+              typeof v === "string" && v.startsWith("Tidak bergerak")
+                ? "text-red-600 dark:text-red-400"
+                : "text-amber-500"
+            }
+            emptyMessage="Tidak ada produk berisiko saat ini."
+          />
+        </details>
+      </div>
     </div>
   );
 }

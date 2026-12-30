@@ -8,6 +8,7 @@ import {
 } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { useRef, useState } from "react";
 import { useProductPhotos } from "../../../hooks/useProductPhotos";
@@ -62,6 +63,7 @@ export default function EditSaleModal({
   const { products: allProducts } = useProducts() as { products: PosProduct[] };
   const photoOf = useProductPhotos();
   const { recentSales } = useRecentSales();
+  const wide = useWideScreen(TABLE_WIDTH);
   const reasonRef = useRef<HTMLDivElement>(null);
   const originalItems = (sale.items ?? []) as EditItem[];
 
@@ -139,6 +141,7 @@ export default function EditSaleModal({
       <Modal
         open
         compact
+        size={wide ? "wide" : "default"}
         title="Ubah Transaksi"
         onClose={onClose}
         footer={
@@ -155,12 +158,12 @@ export default function EditSaleModal({
           </>
         }
       >
-        <div className="space-y-5 font-body">
-          <div ref={reasonRef}>
+        <div className="space-y-5 font-body lg:grid lg:grid-cols-[minmax(0,1fr)_260px] lg:grid-rows-[auto_auto_1fr] lg:gap-5 lg:space-y-0">
+          <div ref={reasonRef} className="lg:col-start-2">
             <EditReasonField note={note} onChange={setNote} />
           </div>
 
-          <section>
+          <section className="lg:col-start-1 lg:row-start-1 lg:row-span-3">
             <h3 className={fieldLabelClass}>Barang</h3>
             <div className="space-y-2">
               {items.map((item, idx) => (
@@ -200,7 +203,7 @@ export default function EditSaleModal({
             <EditAddProduct products={allProducts} saleLocation={saleLocation} onAdd={addItem} />
           </section>
 
-          <section className="space-y-2">
+          <section className="space-y-2 lg:col-start-2">
             <h3 className={fieldLabelClass}>Pembeli</h3>
             <BuyerInput
               value={buyerName}
@@ -223,7 +226,7 @@ export default function EditSaleModal({
             />
           </section>
 
-          <section>
+          <section className="lg:col-start-2">
             <label htmlFor="edit-sale-discount" className={fieldLabelClass}>
               Diskon (Rp)
             </label>

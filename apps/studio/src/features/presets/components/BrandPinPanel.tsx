@@ -25,7 +25,7 @@ export function BrandPinPanel() {
   }
 
   return (
-    <Card>
+    <Card className="lg:max-w-xl">
       <CardHeader>
         <CardTitle>Pin Brand</CardTitle>
       </CardHeader>

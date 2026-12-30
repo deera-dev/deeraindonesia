@@ -32,11 +32,13 @@ export default function SizeCountSection({
   buku,
   onEntry,
   onTotal,
+  twoColumns = false,
 }: Parameters<typeof computeSizeCount>[0] & {
   dikerjakan?: number;
   buku?: BukuPotonganData;
   onEntry: (id: string | number, value: string) => void;
   onTotal: (size: string, value: string) => void;
+  twoColumns?: boolean;
 }) {
   const [opensTotal, setOpensTotal] = useState(false);
   const c = computeSizeCount({ kode, size, sizeRows, loc, entries, totalRaw });
@@ -97,14 +99,19 @@ export default function SizeCountSection({
         </div>
       )}
 
-      <div className="divide-y divide-aurum-border">
+      <div
+        className={`divide-y divide-aurum-border ${twoColumns ? "grid grid-cols-2 gap-x-8" : ""}`}
+      >
         {c.items.map(({ row, old }) => {
           const hasColor = !!row.warna && row.warna !== NO_WARNA;
           const val = parseCount((entries ?? {})[String(row.id)]);
           const diff = val === null ? 0 : val - old;
           const rowBook = bukuRow(buku, row.kode, row.size, row.warna);
           return (
-            <div key={row.id} className="flex items-center gap-2 py-1">
+            <div
+              key={row.id}
+              className={`flex items-center gap-2 py-1 ${twoColumns ? "border-t border-aurum-border" : ""}`}
+            >
               <span className="flex-1 min-w-0 font-body">
                 <span className="block text-[15px] font-bold leading-tight break-words">
                   {hasColor ? warnaName(row.warna) : "Stok"}
@@ -133,7 +140,9 @@ export default function SizeCountSection({
       </div>
 
       {c.items.length > 1 && (
-        <div className="flex items-center gap-2 pt-2 border-t border-aurum-border">
+        <div
+          className={`flex items-center gap-2 pt-2 border-t border-aurum-border ${twoColumns ? "max-w-[calc(50%-1rem)] ml-auto" : ""}`}
+        >
           <span className="flex-1 font-body text-[15px] font-bold leading-tight">
             1 seri
             <span className="block text-sm font-semibold text-aurum-text-muted">

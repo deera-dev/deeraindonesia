@@ -9,8 +9,9 @@ import {
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { type Shipment, useBatalKirimCmtJahit, useShipments } from "../hooks";
 import type { KirimGroup, TandaiDibayarTarget } from "../schema";
@@ -23,6 +24,7 @@ import KirimForm from "./KirimForm";
 import SetorModal from "./SetorModal";
 import ShipmentRow from "./ShipmentRow";
 import ShipmentScreen, { type ShipmentDialog } from "./ShipmentScreen";
+import ShipmentTable from "./ShipmentTable";
 import SuratJalanCmtModal from "./SuratJalanCmtModal";
 import TandaiDibayarModal from "./TandaiDibayarModal";
 import UbahQtyModal from "./UbahQtyModal";
@@ -41,6 +43,8 @@ export default function CmtPage() {
     () => new Map((products ?? []).map((p) => [p.kode, p.image ?? null])),
     [products],
   );
+  const isTable = useWideScreen(TABLE_WIDTH);
+  const canDock = useWideScreen();
   const photoOf = (kode: string) => photos.get(kode);
 
   const [tab, setTab] = useState<CmtTab>("vendor");
@@ -57,6 +61,20 @@ export default function CmtPage() {
   const current = find(openNo);
   const target = find(dialog?.kirimNo);
   const closeDialog = () => setDialog(null);
+
+  // Beside the list a click elsewhere would drop what is typed in the open shipment.
+  const hasDraft = useRef(false);
+  const onDraft = useCallback((value: boolean) => {
+    hasDraft.current = value;
+  }, []);
+  function show(no: string | null) {
+    if (hasDraft.current && no !== openNo) {
+      toast.warn("Ada isian yang belum disimpan. Simpan dulu, atau tutup kirimannya.");
+      return false;
+    }
+    setOpenNo(no);
+    return true;
+  }
 
   useSearchTarget(
     "/produksi/vendor",
@@ -95,20 +113,11 @@ export default function CmtPage() {
     }
   }
 
-  const rows = (list: Shipment[]) => (
-    <RowList>
-      {list.map((s) => (
-        <ShipmentRow
-          key={s.group.kirimNo}
-          shipment={s}
-          photoOf={photoOf}
-          onOpen={() => setOpenNo(s.group.kirimNo)}
-          onReceive={() => setDialog({ kind: "terima", kirimNo: s.group.kirimNo })}
-          onPaid={() => setPaying({ group: s.group, ...s.money })}
-        />
-      ))}
-    </RowList>
-  );
+  const handlers = {
+    onOpen: (s: Shipment) => void show(s.group.kirimNo),
+    onReceive: (s: Shipment) => setDialog({ kind: "terima", kirimNo: s.group.kirimNo }),
+    onPaid: (s: Shipment) => setPaying({ group: s.group, ...s.money }),
+  };
   const list = tab === "full" ? [] : inTab(tab);
 
   return (
@@ -134,7 +143,7 @@ export default function CmtPage() {
         <Tabs<CmtTab>
           label="Kiriman CMT"
           value={tab}
-          onChange={setTab}
+          onChange={(next) => show(null) && setTab(next)}
           tabs={[
             { value: "vendor", label: "Di vendor", count: inTab("vendor").length },
             { value: "bayar", label: "Belum dibayar", count: inTab("bayar").length },
@@ -146,6 +155,7 @@ export default function CmtPage() {
 
       {tab === "full" ? (
         <CmtFullTab
+          isTable={isTable}
           kind={fullKind}
           onKind={setFullKind}
           isFormOpen={isFullForm}
@@ -161,18 +171,30 @@ export default function CmtPage() {
             tab === "vendor" ? { label: "+ Kirim", onClick: () => setIsSending(true) } : undefined
           }
         />
+      ) : isTable ? (
+        <ShipmentTable
+          shipments={list}
+          tab={tab}
+          photoOf={photoOf}
+          selectedNo={canDock ? current?.group.kirimNo : undefined}
+          {...handlers}
+        />
       ) : (
-        rows(list)
+        <RowList>
+          {list.map((s) => (
+            <ShipmentRow key={s.group.kirimNo} shipment={s} photoOf={photoOf} {...handlers} />
+          ))}
+        </RowList>
       )}
 
       {isSending && <KirimForm onClose={() => setIsSending(false)} />}
       {current && (
         <ShipmentScreen
-          key={current.group.kirimNo}
           shipment={current}
           photoOf={photoOf}
           onDialog={(kind) => setDialog({ kind, kirimNo: current.group.kirimNo })}
           onPaid={setPaying}
+          onDraft={onDraft}
           onBack={() => setOpenNo(null)}
         />
       )}

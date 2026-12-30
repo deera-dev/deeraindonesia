@@ -1,16 +1,8 @@
 import { PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { ChevronDown } from "lucide-react";
-import type { BenarkanBase, BenarkanItem } from "../utils";
+import { type BenarkanBase, type BenarkanItem, itemTitle, shortageText } from "../utils";
 import AmbilInfo from "./AmbilInfo";
-import WarnaDetail from "./WarnaDetail";
-
-function shortageText(item: BenarkanBase & Partial<BenarkanItem>, sisaKurang: number) {
-  if (!item.hanyaGudang)
-    return `Stok yang ada tidak cukup. Sisa ${sisaKurang} pcs kemungkinan salah di data lain.`;
-  return item.changes?.length
-    ? `Stok Gudang tidak cukup. Sisa ${sisaKurang} pcs ada di stok pasar, cek manual.`
-    : `Stok Gudang kosong, tidak ada yang dikurangi. Selisih ${sisaKurang} pcs ada di stok pasar, cek manual.`;
-}
+import RincianStok from "./RincianStok";
 
 export default function BenarkanStokCard({
   item,
@@ -30,9 +22,8 @@ export default function BenarkanStokCard({
   const sisaKurang = item.sisaKurang ?? 0;
   const changes = item.changes ?? [];
   const canFix = mode === "benarkan" && changes.length > 0;
-  const title = `${item.kode}${item.multiSize ? `, ${item.size}` : ""}`;
+  const title = itemTitle(item);
   const openDetail = () => onToggleDetail?.(item.id);
-  const retur = item.retur > 0 ? ` dikurangi retur ${item.retur}` : "";
 
   return (
     <div data-testid={`benarkan-card-${item.id}`}>
@@ -64,20 +55,7 @@ export default function BenarkanStokCard({
         footer={
           terbuka && (
             <div className="pt-3 space-y-2">
-              <p className="font-body text-sm text-aurum-text-muted">
-                Produksi {item.produksi}, sudah laku {item.sudahLaku} (terjual {item.terjual}
-                {retur}, dikirim {item.dikirim}). Stok harusnya {Math.max(item.target, 0)}, tercatat{" "}
-                {item.stok}.
-              </p>
-              <WarnaDetail warna={item.warna} />
-              {canFix && (
-                <p className="font-body text-sm text-aurum-text-muted">
-                  {item.pakaiPola
-                    ? "Dipotong rata antar warna mengikuti Buku Potongan: warna yang paling kelebihan dibanding potongan dikurangi terjual dipotong duluan."
-                    : "Buku Potongan belum lengkap, jadi warna yang stoknya paling banyak dipotong duluan sampai rata."}{" "}
-                  Gudang dulu, baru lokasi lain.
-                </p>
-              )}
+              <RincianStok item={item} canFix={canFix} />
             </div>
           )
         }
@@ -85,7 +63,7 @@ export default function BenarkanStokCard({
         {mode === "benarkan" ? (
           <>
             <AmbilInfo ambil={item.ambil} />
-            {sisaKurang > 0 && <RowMeta tone="warning">{shortageText(item, sisaKurang)}</RowMeta>}
+            {sisaKurang > 0 && <RowMeta tone="warning">{shortageText(item)}</RowMeta>}
           </>
         ) : (
           <RowMeta tone="danger">

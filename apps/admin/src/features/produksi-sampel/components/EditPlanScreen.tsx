@@ -47,7 +47,13 @@ export default function EditPlanScreen({
         </>
       }
     >
-      <div className={`${cardCls} max-w-2xl space-y-5`}>
+      <div
+        className={`${cardCls} max-w-2xl space-y-5 ${
+          forSampel
+            ? "lg:max-w-none"
+            : "lg:max-w-6xl lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start"
+        }`}
+      >
         <div>
           <p className={labelCls}>{forSampel ? "Foto sampel" : "Foto model atau kain"}</p>
           <PhotoRow

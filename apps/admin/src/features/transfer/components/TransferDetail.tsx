@@ -30,6 +30,7 @@ export default function TransferDetail({
   return (
     <Modal
       open
+      dock
       compact
       closeOnBack
       title={`${locLabel(transfer.from_location)} → ${locLabel(transfer.to_location)}`}

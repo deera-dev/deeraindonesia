@@ -1,5 +1,6 @@
 import { Button, Input, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { LatLng } from "@deera/shared/lib/geocode";
 import { type FormEvent, useState } from "react";
@@ -26,6 +27,7 @@ export default function TokoFormModal({
   onSaved?: (row: Toko) => void;
 }) {
   useBackButtonClose(true, onClose);
+  const isWide = useWideScreen(TABLE_WIDTH);
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [alamat, setAlamat] = useState(initial?.alamat ?? "");
   const [daerah, setDaerah] = useState(initial?.daerah ?? "");
@@ -83,6 +85,7 @@ export default function TokoFormModal({
   return (
     <Modal
       open
+      size={isWide ? "wide" : "default"}
       title={initial ? "Ubah Toko" : "Tambah Toko"}
       onClose={() => {
         if (!saving) onClose();
@@ -98,94 +101,101 @@ export default function TokoFormModal({
         </div>
       }
     >
-      <form id="toko-form" onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Nama Toko"
-          value={nama}
-          onChange={(e) => setNama(e.target.value)}
-          placeholder="Mis. UD Putra Toserba"
-          error={error && !nama.trim() ? error : undefined}
-        />
-
-        <div className="grid grid-cols-2 gap-3">
+      <form
+        id="toko-form"
+        onSubmit={handleSubmit}
+        className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:items-start"
+      >
+        <div className="space-y-4">
           <Input
-            label="Daerah"
-            list="toko-daerah-options"
-            value={daerah}
-            onChange={(e) => setDaerah(e.target.value)}
-            placeholder="Mis. Sidoarjo"
+            label="Nama Toko"
+            value={nama}
+            onChange={(e) => setNama(e.target.value)}
+            placeholder="Mis. UD Putra Toserba"
+            error={error && !nama.trim() ? error : undefined}
           />
-          <Input
-            label="No HP"
-            type="text"
-            inputMode="tel"
-            value={noHp}
-            onChange={(e) => setNoHp(e.target.value)}
-            placeholder="08xxxxxxxxxx"
-          />
-        </div>
-        <datalist id="toko-daerah-options">
-          {daerahOptions.map((d) => (
-            <option key={d} value={d} />
-          ))}
-        </datalist>
 
-        <FormTextArea label="Alamat" value={alamat} onChange={setAlamat} rows={2} />
-
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-sm font-semibold font-body text-aurum-text">
-              Titik di Peta {pin ? "· sudah ditandai" : ""}
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => setPinOpen((v) => !v)}>
-              {pinOpen ? "Tutup Peta" : pin ? "Ubah Titik" : "Tandai Titik"}
-            </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Daerah"
+              list="toko-daerah-options"
+              value={daerah}
+              onChange={(e) => setDaerah(e.target.value)}
+              placeholder="Mis. Sidoarjo"
+            />
+            <Input
+              label="No HP"
+              type="text"
+              inputMode="tel"
+              value={noHp}
+              onChange={(e) => setNoHp(e.target.value)}
+              placeholder="08xxxxxxxxxx"
+            />
           </div>
-          {pinOpen && <TokoPinPicker value={pin} onChange={handlePinChange} />}
+          <datalist id="toko-daerah-options">
+            {daerahOptions.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+
+          <FormTextArea label="Alamat" value={alamat} onChange={setAlamat} rows={2} />
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-sm font-semibold font-body text-aurum-text">
+                Titik di Peta {pin ? "· sudah ditandai" : ""}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => setPinOpen((v) => !v)}>
+                {pinOpen ? "Tutup Peta" : pin ? "Ubah Titik" : "Tandai Titik"}
+              </Button>
+            </div>
+            {pinOpen && <TokoPinPicker value={pin} onChange={handlePinChange} />}
+          </div>
         </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Nama Kontak"
+              value={kontakNama}
+              onChange={(e) => setKontakNama(e.target.value)}
+            />
+            <Input
+              label="Media Sosial"
+              value={mediaSosial}
+              onChange={(e) => setMediaSosial(e.target.value)}
+              placeholder="Mis. IG @namatoko"
+            />
+          </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            label="Nama Kontak"
-            value={kontakNama}
-            onChange={(e) => setKontakNama(e.target.value)}
+          <ChoicePills<StatusApproach>
+            label="Sudah didatangi?"
+            options={STATUS_APPROACH_OPTIONS}
+            value={statusApproach}
+            onChange={(v) => {
+              setStatusApproach(v);
+              if (v === "belum") setKesan("");
+            }}
           />
-          <Input
-            label="Media Sosial"
-            value={mediaSosial}
-            onChange={(e) => setMediaSosial(e.target.value)}
-            placeholder="Mis. IG @namatoko"
+
+          {statusApproach === "sudah" && (
+            <ChoicePills<Kesan | "">
+              label="Kesan mereka"
+              options={KESAN_OPTIONS}
+              value={kesan}
+              onChange={setKesan}
+            />
+          )}
+
+          <FormTextArea
+            label="Catatan (boleh kosong)"
+            value={catatan}
+            onChange={setCatatan}
+            rows={3}
+            placeholder="Mis. jam buka atau model yang disukai"
           />
         </div>
-
-        <ChoicePills<StatusApproach>
-          label="Sudah didatangi?"
-          options={STATUS_APPROACH_OPTIONS}
-          value={statusApproach}
-          onChange={(v) => {
-            setStatusApproach(v);
-            if (v === "belum") setKesan("");
-          }}
-        />
-
-        {statusApproach === "sudah" && (
-          <ChoicePills<Kesan | "">
-            label="Kesan mereka"
-            options={KESAN_OPTIONS}
-            value={kesan}
-            onChange={setKesan}
-          />
-        )}
-
-        <FormTextArea
-          label="Catatan (boleh kosong)"
-          value={catatan}
-          onChange={setCatatan}
-          rows={3}
-          placeholder="Mis. jam buka atau model yang disukai"
-        />
         {error && nama.trim() && (
-          <p role="alert" className="text-sm text-aurum-danger font-body">
+          <p role="alert" className="lg:col-span-2 text-sm text-aurum-danger font-body">
             {error}
           </p>
         )}
