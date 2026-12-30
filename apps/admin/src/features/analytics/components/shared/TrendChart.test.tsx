@@ -12,6 +12,7 @@ vi.mock("recharts", async () => {
   };
 });
 
+import { fmtRpCompact } from "../../utils";
 import TrendChart from "./TrendChart";
 
 const DATA = [
@@ -90,5 +91,26 @@ describe("TrendChart", () => {
     const { container } = render(<TrendChart data={DATA} series={SERIES as never} height={180} />);
     const wrapper = container.firstChild;
     expect((wrapper! as HTMLInputElement).style.height).toBe("180px");
+  });
+
+  it("writes money on the axis in short and counts in whole numbers", () => {
+    const { container } = render(
+      <TrendChart
+        data={[
+          { label: "a", revenue: 21_500_000, qty: 1 },
+          { label: "b", revenue: 78_000_000, qty: 3 },
+        ]}
+        series={[
+          { dataKey: "revenue", label: "Penjualan", color: "#000", axisFormatter: fmtRpCompact },
+          { dataKey: "qty", label: "Pcs", color: "#111", yAxisId: "right" },
+        ]}
+      />,
+    );
+    const ticks = [...container.querySelectorAll(".recharts-yAxis-tick-labels text")].map(
+      (t) => t.textContent,
+    );
+    expect(ticks).toContain("80 jt");
+    expect(ticks).toContain("3");
+    expect(ticks.join(" ")).not.toMatch(/\d{4}/);
   });
 });

@@ -97,7 +97,7 @@ describe("MarketsTab", () => {
 
   it("shows a note that the Market filter does not apply to this page", () => {
     render(<MarketsTab />);
-    expect(screen.getByText(/tidak berlaku di halaman ini/)).toBeInTheDocument();
+    expect(screen.getByText(/nggak berlaku di halaman ini/)).toBeInTheDocument();
   });
 
   it("shows empty message when markets is empty", () => {

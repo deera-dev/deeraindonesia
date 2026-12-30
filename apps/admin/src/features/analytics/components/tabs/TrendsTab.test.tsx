@@ -91,9 +91,9 @@ describe("TrendsTab", () => {
     expect(screen.getByText("Jumlah Terjual")).toBeInTheDocument();
   });
 
-  it("has a section description", () => {
+  it("says what one point of the chart is", () => {
     render(<TrendsTab />);
-    expect(screen.getByText(/Grafik naik-turun penjualan dari waktu ke waktu/)).toBeInTheDocument();
+    expect(screen.getByText(/Tiap titik satu hari/)).toBeInTheDocument();
   });
 
   it("active granularity button has highlighted style", () => {
@@ -102,8 +102,8 @@ describe("TrendsTab", () => {
     expect(screen.getByText("Mingguan").className).toContain("bg-aurum-accent");
   });
 
-  it("shows hint text soal klik legend untuk toggle series", () => {
+  it("says that a line can be hidden", () => {
     render(<TrendsTab />);
-    expect(screen.getByText(/Klik label pada legend/)).toBeInTheDocument();
+    expect(screen.getByText(/Klik nama garisnya/)).toBeInTheDocument();
   });
 });

@@ -194,7 +194,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
               <Empty>Riwayat penjualan belum cukup panjang untuk membuat perkiraan.</Empty>
             ) : (
               <InsightCard
-                label="Perkiraan Berikutnya"
+                label="Perkiraan penjualan seminggu"
                 primary={
                   forecastSummary.revenue.es != null
                     ? fmtRpShort(forecastSummary.revenue.es)

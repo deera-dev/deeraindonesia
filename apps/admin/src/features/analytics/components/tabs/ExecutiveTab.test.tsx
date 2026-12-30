@@ -331,7 +331,7 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
   it("renders Prediksi Singkat sebagai 1 kartu naratif (BUKAN 3 KpiCard terpisah)", () => {
     renderOpened();
     expect(screen.getByText("Prediksi Singkat")).toBeInTheDocument();
-    expect(screen.getByText("Perkiraan Berikutnya")).toBeInTheDocument();
+    expect(screen.getByText("Perkiraan penjualan seminggu")).toBeInTheDocument();
     expect(screen.getByText(/Keuntungan sekitar/)).toBeInTheDocument();
   });
 

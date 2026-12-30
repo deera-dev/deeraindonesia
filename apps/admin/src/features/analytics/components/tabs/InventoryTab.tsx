@@ -105,8 +105,8 @@ export default function InventoryTab({
           <KpiCard
             label="Perputaran Stok"
             value={`${fmtDecimal(summary.inventoryTurnover)}x`}
-            sub="periode filter"
-            hint="Berapa kali nilai stok yang ada sekarang udah kejual pada periode ini."
+            sub="di rentang tanggal yang dipilih"
+            hint="Berapa kali nilai stok yang ada sekarang udah kejual di rentang itu."
           />
         </div>
       </section>

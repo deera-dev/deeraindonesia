@@ -35,12 +35,16 @@ export function fmtPcs(n: number | null | undefined) {
   return (Math.round((n ?? 0) * 10) / 10).toLocaleString("id-ID");
 }
 
+/** For chart axes: "20 jt", "2,5 jt", "500 rb". */
 export function fmtRpCompact(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
   const abs = Math.abs(v);
   const sign = v < 0 ? "-" : "";
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}jt`;
-  if (abs >= 1_000) return `${sign}${(abs / 1_000).toFixed(0)}rb`;
+  const short = (unit: number, name: string) =>
+    `${sign}${(abs / unit).toLocaleString("id-ID", { maximumFractionDigits: 2 })} ${name}`;
+  if (abs >= 1_000_000_000) return short(1_000_000_000, "M");
+  if (abs >= 1_000_000) return short(1_000_000, "jt");
+  if (abs >= 1_000) return short(1_000, "rb");
   return `${sign}${abs}`;
 }
 

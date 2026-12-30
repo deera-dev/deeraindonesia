@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { fmtNumber } from "../../utils";
 
 export interface TrendSeries {
   dataKey: string;
@@ -16,11 +17,14 @@ export interface TrendSeries {
   color: string;
   yAxisId?: "left" | "right";
   formatter?: (v: number) => ReactNode;
+  /** Short form for the axis, "20 jt". Without it the axis counts in whole numbers. */
+  axisFormatter?: (v: number) => string;
 }
 
 interface TooltipEntry {
   dataKey?: unknown;
   value?: unknown;
+  payload?: { title?: string };
 }
 
 interface CustomTooltipProps {
@@ -36,7 +40,9 @@ function CustomTooltip({ active, payload, label, series, hidden }: CustomTooltip
   const visibleSeries = series.filter((s) => !hidden.has(s.dataKey));
   return (
     <div className="bg-aurum-surface border border-aurum-border px-3 py-2 shadow-lg">
-      <p className="text-sm font-semibold text-aurum-text mb-1.5">{label}</p>
+      <p className="text-sm font-semibold text-aurum-text mb-1.5">
+        {payload[0]?.payload?.title ?? label}
+      </p>
       <div className="space-y-1">
         {visibleSeries.map((s) => {
           const item = payload.find((p) => p.dataKey === s.dataKey);
@@ -73,11 +79,7 @@ export default function TrendChart({
 
   const hasData = data.length > 0 && series.length > 0;
   if (!hasData) {
-    return (
-      <p className="text-sm text-aurum-text-muted text-center py-8">
-        Belum ada data untuk periode ini.
-      </p>
-    );
+    return <p className="text-sm text-aurum-text-muted text-center py-8">Belum ada datanya.</p>;
   }
 
   function toggle(dataKey: string) {
@@ -89,8 +91,10 @@ export default function TrendChart({
     });
   }
 
-  const hasLeft = series.some((s) => (s.yAxisId ?? "left") === "left");
-  const hasRight = series.some((s) => s.yAxisId === "right");
+  const axes = (["left", "right"] as const).flatMap((id) => {
+    const first = series.find((s) => (s.yAxisId ?? "left") === id);
+    return first ? [{ id, format: first.axisFormatter }] : [];
+  });
 
   return (
     <div className="w-full text-aurum-text-muted" style={{ height }}>
@@ -104,32 +108,25 @@ export default function TrendChart({
           />
           <XAxis
             dataKey={xKey}
-            tick={{ fontSize: 10, fill: "currentColor" }}
+            tick={{ fontSize: 11, fill: "currentColor" }}
             stroke="currentColor"
             strokeOpacity={0.3}
             tickLine={false}
           />
-          {hasLeft && (
+          {axes.map(({ id, format }) => (
             <YAxis
-              yAxisId="left"
-              tick={{ fontSize: 10, fill: "currentColor" }}
+              key={id}
+              yAxisId={id}
+              orientation={id}
+              tick={{ fontSize: 11, fill: "currentColor" }}
+              tickFormatter={format ?? fmtNumber}
+              allowDecimals={Boolean(format)}
               stroke="currentColor"
               strokeOpacity={0.3}
               tickLine={false}
-              width={48}
+              width="auto"
             />
-          )}
-          {hasRight && (
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              tick={{ fontSize: 10, fill: "currentColor" }}
-              stroke="currentColor"
-              strokeOpacity={0.3}
-              tickLine={false}
-              width={40}
-            />
-          )}
+          ))}
           <Tooltip
             content={(props) => <CustomTooltip {...props} series={series} hidden={hidden} />}
             cursor={{ strokeOpacity: 0.2 }}

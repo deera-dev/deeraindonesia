@@ -1,9 +1,16 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
-import { TREND_GRANULARITIES } from "../../constants";
 import { leftText, useAnalyticsForecast } from "../../hooks";
 import type { ForecastSeries } from "../../schema";
-import { fmtDate, fmtNumber, fmtPeriode, fmtRp } from "../../utils";
+import {
+  addDaysTo,
+  fmtDate,
+  fmtNumber,
+  fmtPeriode,
+  fmtRp,
+  fmtRpCompact,
+  periodeTitle,
+} from "../../utils";
 import BarList from "../shared/BarList";
 import { sectionPair, sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
@@ -11,10 +18,6 @@ import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 import TrendChart from "../shared/TrendChart";
-
-function granularityLabel(value: string) {
-  return TREND_GRANULARITIES.find((g) => g.value === value)?.label ?? value;
-}
 
 function MethodCard({
   label,
@@ -34,7 +37,7 @@ function MethodCard({
       <KpiCard
         label={label}
         value="Data belum cukup"
-        sub="histori masih terlalu pendek"
+        sub="riwayat penjualannya masih terlalu pendek"
         hint={hint}
       />
     );
@@ -44,35 +47,37 @@ function MethodCard({
 
 function ForecastSeriesSection({
   title,
-  note,
+  line,
   forecast,
-  granularity,
   formatter,
+  axisFormatter,
   color,
   lookbackPeriods,
 }: {
   title: string;
-  note?: ReactNode;
+  /** What the line shows: the weeks that already passed, not the forecast. */
+  line: string;
   forecast: ForecastSeries;
-  granularity: string;
   formatter: (v: number) => ReactNode;
+  axisFormatter?: (v: number) => string;
   color: string;
   lookbackPeriods: number;
 }) {
   const isWide = useWideScreen();
   const chartData = forecast.history.map((h) => ({
-    label: fmtPeriode(h.periode, granularity),
+    label: fmtPeriode(h.periode, "week"),
+    title: periodeTitle(h.periode, "week"),
     value: h.value,
   }));
+  const weeks = Math.min(chartData.length, lookbackPeriods);
 
   return (
     <section>
       <h2 className={sectionTitleCls}>{title}</h2>
-      {note && <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">{note}</p>}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-5 xl:items-center">
         <TrendChart
           data={chartData}
-          series={[{ dataKey: "value", label: title, color, formatter }]}
+          series={[{ dataKey: "value", label: line, color, formatter, axisFormatter }]}
           height={isWide ? 340 : 220}
         />
         <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2.5 sm:gap-3 mt-3 xl:mt-0">
@@ -80,22 +85,22 @@ function ForecastSeriesSection({
             label="Stabil"
             value={forecast.ma}
             formatter={formatter}
-            sub={`rata-rata ${fmtNumber(lookbackPeriods)} periode terakhir`}
-            hint="Rata-rata sederhana dari beberapa periode terakhir."
+            sub={`rata-rata ${fmtNumber(weeks)} minggu terakhir`}
+            hint="Semua minggunya dihitung sama."
           />
           <MethodCard
             label="Menyesuaikan"
             value={forecast.wma}
             formatter={formatter}
-            sub="periode terbaru lebih diutamakan"
-            hint="Mirip rata-rata, tapi periode terbaru lebih berpengaruh."
+            sub="minggu terbaru lebih diutamakan"
+            hint="Mirip rata-rata, tapi minggu terbaru lebih berpengaruh."
           />
           <MethodCard
             label="Tren Terbaru"
             value={forecast.es}
             formatter={formatter}
             sub="paling mengikuti perubahan terbaru"
-            hint="Prediksi yang paling cepat menyesuaikan dengan tren terbaru."
+            hint="Paling cepat ikut kalau penjualan lagi naik atau turun."
           />
         </div>
       </div>
@@ -156,38 +161,32 @@ export default function ForecastTab() {
       <section>
         <h2 className={sectionTitleCls}>Tentang Prediksi Ini</h2>
         {meta.nextPeriodeLabel && (
-          <p className="text-sm text-aurum-text-muted">
-            Prediksi berlaku untuk periode berikutnya, mulai {fmtDate(meta.nextPeriodeLabel)}.
+          <p className="text-sm font-semibold text-aurum-text">
+            Perkiraan buat seminggu, dari {fmtDate(meta.nextPeriodeLabel)} sampai{" "}
+            {fmtDate(addDaysTo(meta.nextPeriodeLabel, 6))}.
           </p>
         )}
-        <details className="group mt-2">
-          <summary className="cursor-pointer select-none list-none">
-            <span className="inline-flex items-center gap-1.5 text-sm text-aurum-text-muted hover:text-aurum-text transition">
-              <span className="inline-block transition-transform group-open:rotate-90">›</span>
-              Detail Teknis
-            </span>
-          </summary>
-          <p className="text-sm text-aurum-text-muted mt-2">
-            Granularity {granularityLabel(meta.granularity)} · {fmtNumber(meta.historyBucketCount)}{" "}
-            periode histori · alpha (Exponential Smoothing) {meta.alpha} · lookback (Moving Average){" "}
-            {fmtNumber(meta.lookbackPeriods)} periode.
-          </p>
-        </details>
+        <p className="mt-1 text-sm text-aurum-text-muted">
+          Dihitung dari penjualan {fmtNumber(meta.historyBucketCount)} minggu sebelumnya. Tiap titik
+          di grafik satu minggu penuh, Senin sampai Minggu, dan tanggalnya hari Senin.
+        </p>
       </section>
 
       <ForecastSeriesSection
         title="Prediksi Penjualan (Rupiah)"
+        line="Penjualan tiap minggu"
         forecast={revenueForecast}
-        granularity={meta.granularity}
         formatter={fmtRp}
+        axisFormatter={fmtRpCompact}
         color="#CAB170"
         lookbackPeriods={meta.lookbackPeriods}
       />
       <ForecastSeriesSection
         title="Prediksi Keuntungan"
+        line="Keuntungan tiap minggu"
         forecast={profitForecast}
-        granularity={meta.granularity}
         formatter={fmtRp}
+        axisFormatter={fmtRpCompact}
         color="#4C9A6A"
         lookbackPeriods={meta.lookbackPeriods}
       />
@@ -202,18 +201,16 @@ export default function ForecastTab() {
         <div className="space-y-6 mt-1">
           <ForecastSeriesSection
             title="Prediksi Jumlah Terjual"
-            note="Perkiraan jumlah produk yang akan terjual (pcs) per periode."
+            line="Pcs terjual tiap minggu"
             forecast={salesForecast}
-            granularity={meta.granularity}
             formatter={fmtNumber}
             color="#5B8DEF"
             lookbackPeriods={meta.lookbackPeriods}
           />
           <ForecastSeriesSection
             title="Prediksi Jumlah Pelanggan"
-            note="Perkiraan jumlah pelanggan unik (bernama) per periode."
+            line="Pelanggan (yang ada namanya) tiap minggu"
             forecast={customerForecast}
-            granularity={meta.granularity}
             formatter={fmtNumber}
             color="#B565A7"
             lookbackPeriods={meta.lookbackPeriods}
@@ -232,7 +229,7 @@ export default function ForecastTab() {
           <BarList
             items={demandWithForecast}
             valueFormatter={(v) => `${fmtNumber(v)} pcs`}
-            emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
+            emptyMessage="Belum ada produk yang riwayat penjualannya cukup buat diprediksi."
           />
           {demandWithoutForecast.length > 0 && (
             <p className="text-sm text-aurum-text-muted mt-3">
@@ -250,7 +247,7 @@ export default function ForecastTab() {
           <Leaderboard
             items={stockLeft}
             valueFormatter={(v) => v}
-            emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
+            emptyMessage="Belum ada produk yang riwayat penjualannya cukup buat diprediksi."
           />
         </section>
       </div>

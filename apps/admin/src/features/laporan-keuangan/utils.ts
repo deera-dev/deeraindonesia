@@ -10,11 +10,11 @@ export function effectiveQty(item: KeuanganItem): number {
 }
 
 export function itemProfit(item: KeuanganItem): number {
-  return ((item.harga ?? 0) - (item.hpp ?? 0)) * effectiveQty(item);
+  return Math.round(((item.harga ?? 0) - (item.hpp ?? 0)) * effectiveQty(item));
 }
 
 function itemHpp(item: KeuanganItem): number {
-  return (item.hpp ?? 0) * effectiveQty(item);
+  return Math.round((item.hpp ?? 0) * effectiveQty(item));
 }
 
 function saleProfit(sale: KeuanganSale): number {

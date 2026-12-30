@@ -28,8 +28,10 @@ import type {
 import type { CodeFacts, LossItem } from "./stockSchema";
 
 export function fmtRp(n: number | string | null | undefined): string {
-  return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
+  return `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;
 }
+
+export { fmtRpCompact } from "../laporan-bep/utils";
 
 export function fmtRpShort(n: number | string | null | undefined): string {
   const v = Number(n) || 0;
@@ -78,6 +80,18 @@ export function fmtPeriode(periode: string | null | undefined, granularity: stri
   if (granularity === "month")
     return d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" });
   return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+}
+
+/** What one point of a chart stands for, for its tooltip. */
+export function periodeTitle(periode: string | null | undefined, granularity: string): string {
+  if (!periode || granularity !== "week") return fmtPeriode(periode, granularity);
+  return `${fmtPeriode(periode, "week")} sampai ${fmtPeriode(addDaysTo(periode, 6), "week")}`;
+}
+
+export function addDaysTo(date: string, days: number): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return localDateStr(d);
 }
 
 export function localDateStr(d: Date = new Date()): string {

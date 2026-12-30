@@ -30,6 +30,7 @@ describe("effectiveQty / itemProfit", () => {
 
   it("untung = (harga - hpp) x qty", () => {
     expect(itemProfit({ harga: 100, hpp: 60, qty: 3 })).toBe(120);
+    expect(itemProfit({ harga: 100, hpp: 60.25, qty: 3 })).toBe(119);
   });
 });
 

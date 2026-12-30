@@ -25,9 +25,11 @@ import {
   fmtPercent,
   fmtPeriode,
   fmtRp,
+  fmtRpCompact,
   fmtRpShort,
   fullWeeks,
   localDateStr,
+  periodeTitle,
   trendDirection,
 } from "./utils";
 
@@ -55,6 +57,30 @@ describe("fmtRp", () => {
     expect(fmtRp(null)).toBe("Rp 0");
     expect(fmtRp(undefined)).toBe("Rp 0");
     expect(fmtRp(0)).toBe("Rp 0");
+  });
+  it("has no decimals", () => {
+    expect(fmtRp(95718666.667)).toBe("Rp 95.718.667");
+  });
+});
+
+describe("fmtRpCompact", () => {
+  it.each([
+    [0, "0"],
+    [750, "750"],
+    [500_000, "500 rb"],
+    [2_500_000, "2,5 jt"],
+    [20_000_000, "20 jt"],
+    [-37_500_000, "-37,5 jt"],
+    [1_250_000_000, "1,25 M"],
+  ])("%s is %s", (value, text) => {
+    expect(fmtRpCompact(value)).toBe(text);
+  });
+});
+
+describe("periodeTitle", () => {
+  it("names both ends of a week, and only the day otherwise", () => {
+    expect(periodeTitle("2026-11-30", "week")).toBe("30 Nov sampai 06 Des");
+    expect(periodeTitle("2026-11-30", "day")).toBe("30 Nov");
   });
 });
 

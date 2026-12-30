@@ -2,11 +2,18 @@ import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { THEME } from "@deera/shared/lib/themeColors";
 import { TREND_GRANULARITIES } from "../../constants";
 import { useAnalyticsFilter, useAnalyticsTrend } from "../../hooks";
-import { fmtNumber, fmtPeriode, fmtRp } from "../../utils";
+import { fmtNumber, fmtPeriode, fmtRp, fmtRpCompact, periodeTitle } from "../../utils";
 import { sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import LoadingState from "../shared/LoadingState";
 import TrendChart, { type TrendSeries } from "../shared/TrendChart";
+
+const POINT_IS: Record<string, string> = {
+  day: "satu hari",
+  week: "satu minggu, mulai Senin",
+  month: "satu bulan",
+  year: "satu tahun",
+};
 
 export default function TrendsTab() {
   const { granularity, setGranularity } = useAnalyticsFilter();
@@ -15,6 +22,7 @@ export default function TrendsTab() {
 
   const data = buckets.map((b) => ({
     label: fmtPeriode(b.periode, granularity),
+    title: periodeTitle(b.periode, granularity),
     revenue: b.revenue,
     profit: b.profit,
     qty: b.qty,
@@ -27,6 +35,7 @@ export default function TrendsTab() {
       color: THEME.accent,
       yAxisId: "left",
       formatter: fmtRp,
+      axisFormatter: fmtRpCompact,
     },
     {
       dataKey: "profit",
@@ -34,6 +43,7 @@ export default function TrendsTab() {
       color: THEME.success,
       yAxisId: "left",
       formatter: fmtRp,
+      axisFormatter: fmtRpCompact,
     },
     {
       dataKey: "qty",
@@ -74,10 +84,8 @@ export default function TrendsTab() {
         <section>
           <h2 className={sectionTitleCls}>Penjualan · Keuntungan · Jumlah Terjual</h2>
           <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
-            Grafik naik-turun penjualan dari waktu ke waktu.
-          </p>
-          <p className="text-sm text-aurum-text-muted mb-3">
-            Klik label pada legend untuk menampilkan/menyembunyikan satu garis.
+            Tiap titik {POINT_IS[granularity] ?? "satu hari"}. Angka di kiri rupiah, di kanan pcs.
+            Klik nama garisnya buat nyembunyiin atau nampilin lagi.
           </p>
           <TrendChart data={data} series={series} height={isWide ? 420 : 280} />
         </section>

@@ -41,8 +41,7 @@ export default function MarketsTab() {
           Perbandingan penjualan tiap cabang/lokasi penjualan Anda.
         </p>
         <p className="text-sm text-aurum-text-muted mb-3">
-          Filter Pasar pada Global Filter tidak berlaku di halaman ini — seluruh cabang selalu
-          ditampilkan.
+          Pilihan pasar di atas nggak berlaku di halaman ini, semua cabang selalu ditampilin.
         </p>
 
         {markets.length === 0 ? (

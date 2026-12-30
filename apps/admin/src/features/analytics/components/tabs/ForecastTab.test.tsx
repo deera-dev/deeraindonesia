@@ -94,15 +94,22 @@ describe("ForecastTab", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("does NOT show raw technical meta (alpha/lookback) by default — hidden inside collapsed Detail Teknis", () => {
+  it("says which week the forecast is for and what one point is, without technical words", () => {
     const { container } = render(<ForecastTab />);
-    const details = Array.from(container.querySelectorAll("details")).find((d) =>
-      d.textContent.includes("Detail Teknis"),
-    );
-    expect(details).toBeTruthy();
-    expect(details!.open).toBe(false);
-    expect(details!.textContent).toMatch(/alpha \(Exponential Smoothing\) 0.3/);
-    expect(details!.textContent).toMatch(/lookback \(Moving Average\) 8 periode/);
+    expect(screen.getByText(/seminggu, dari 01 Apr 2024 sampai\s+07 Apr 2024/)).toBeInTheDocument();
+    expect(screen.getByText(/Tiap titik\s+di grafik satu minggu penuh/)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/periode|alpha|lookback|granularity|histori/i);
+  });
+
+  it("counts only the weeks that exist, and shows rupiah without decimals", () => {
+    vi.mocked(useAnalyticsForecast).mockReturnValue({
+      ...BASE,
+      revenueForecast: { ...BASE.revenueForecast, wma: 95718666.667, es: 89880230.5 },
+    } as never);
+    render(<ForecastTab />);
+    expect(screen.getAllByText("rata-rata 1 minggu terakhir").length).toBeGreaterThan(0);
+    expect(screen.getByText("Rp 95.718.667")).toBeInTheDocument();
+    expect(screen.getByText("Rp 89.880.231")).toBeInTheDocument();
   });
 
   it("tanpa paragraf penjelasan panjang", () => {
@@ -123,7 +130,7 @@ describe("ForecastTab", () => {
   it("Prediksi Jumlah Terjual & Pelanggan dan Prediksi Permintaan per Produk collapsed by default", () => {
     const { container } = render(<ForecastTab />);
     const detailsEls = container.querySelectorAll("details");
-    expect(detailsEls.length).toBe(3);
+    expect(detailsEls.length).toBe(2);
     detailsEls.forEach((d) => expect(d.open).toBe(false));
     expect(screen.getByText("Prediksi Jumlah Terjual & Pelanggan")).toBeInTheDocument();
     expect(screen.getByText("Prediksi Permintaan per Produk")).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { THEME } from "@deera/shared/lib/themeColors";
 import { useAnalyticsMarketDetail } from "../../hooks";
-import { fmtNumber, fmtPeriode, fmtRp, fmtRpShort } from "../../utils";
+import { fmtNumber, fmtPeriode, fmtRp, fmtRpCompact, fmtRpShort, periodeTitle } from "../../utils";
 import { statLabelCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
@@ -31,10 +31,17 @@ export default function MarketDetailPanel({ market }: { market: string }) {
 
   const trendData = trend.buckets.map((b) => ({
     label: fmtPeriode(b.periode, trend.granularity),
+    title: periodeTitle(b.periode, trend.granularity),
     revenue: b.revenue,
   }));
   const trendSeries: TrendSeries[] = [
-    { dataKey: "revenue", label: "Penjualan", color: THEME.accent, formatter: fmtRp },
+    {
+      dataKey: "revenue",
+      label: "Penjualan",
+      color: THEME.accent,
+      formatter: fmtRp,
+      axisFormatter: fmtRpCompact,
+    },
   ];
 
   return (
@@ -70,7 +77,7 @@ export default function MarketDetailPanel({ market }: { market: string }) {
           <Leaderboard
             items={produkTerlaris}
             valueFormatter={fmtQtyPcs}
-            emptyMessage="Belum ada penjualan di cabang ini pada periode filter."
+            emptyMessage="Belum ada penjualan di cabang ini di rentang tanggal yang dipilih."
           />
         </div>
 

@@ -98,7 +98,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
             yAxisId="net"
             tick={{ fontSize: 11, fill: CHART_MUTED }}
             tickFormatter={fmtRpCompact}
-            width={40}
+            width="auto"
             axisLine={false}
             tickLine={false}
           />
@@ -107,7 +107,7 @@ export default function SaldoTrendChart({ ledger }: { ledger: LedgerPoint[] }) {
             orientation="right"
             tick={{ fontSize: 11, fill: CHART_MUTED }}
             tickFormatter={fmtRpCompact}
-            width={40}
+            width="auto"
             axisLine={false}
             tickLine={false}
           />
