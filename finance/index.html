@@ -23,6 +23,19 @@
   const products = kode.map(([k, bahan, warna], i) => ({ id: "p" + i, kode: k, nama: "", bahan, hpp: 100000, image: null, video: null, detail: [], variants, warna, position: i, created_at: `2026-12-0${i + 1}T00:00:00Z` }));
   const stok = products.flatMap((p) => p.variants.flatMap((v) => p.warna.map((w, i) => ({ id: p.kode + v.size + w, kode: p.kode, size: v.size, warna: w, gudang: 12 + i, cideng: 8 + i, tegalgubug: 5 + i, updated_at: "2026-12-20T00:00:00Z" }))));
   const kas = [["2026-12-28", "isi", "Isi saldo", "Dari Bu Ani", 1500000], ["2026-12-28", "keluar", "Operasional", "Bensin ke Cideng", 85000]].map(([tanggal, jenis, kategori, keterangan, jumlah], i) => ({ id: "k" + i, tanggal, jenis, kategori, keterangan, jumlah, created_at: tanggal + "T03:00:00Z" }));
+  const people = [["IBU SARI", "081234567890"], ["TOKO ANUGERAH", "081311112222"], ["BU YANTI", "085600001111"], ["BU YANTI", "085699998888"], ["HJ. ROHMAH", "087712345678"]].map(([nama, no_hp], i) => ({ id: "c" + i, nama, no_hp, alamat: "Contoh", ekspedisi_biasa: null, updated_at: "2026-12-20T00:00:00Z" }));
+  const day = (n) => { const d = new Date(Date.now() - n * 864e5); return d.toISOString().slice(0, 10); };
+  const sold = [[0, 0, 2, "Gamis", 190000], [1, 0, 2, "Midi", 180000], [2, 1, 2, "Gamis", 195000], [3, 4, 0, "Gamis", 188000], [4, 0, 4, "Gamis", 195000], [5, 1, 4, "Midi", 185000], [6, 2, 2, "Gamis", 190000]];
+  const sales = sold.map(([n, who, k, size, harga]) => ({ date: day(n), created_at: day(n) + "T03:00:00Z", type: "sale", location: "cideng", status: "synced", supabase_id: "s" + n, buyer_name: people[who].nama, buyer_hp: people[who].no_hp, pelanggan_id: people[who].id, discount: 0, total: harga * 6, items: [{ kode: kode[k][0], size, harga, qty: null, warna: kode[k][2].map((nama) => ({ nama, qty: 2 })) }] }));
+  const kirim = [["IBU SARI", "BARAKA", "GAMIS CAMPUR"], ["TOKO ANUGERAH", "BARAKA", "GAMIS CAMPUR"], ["HJ. ROHMAH", "INDAH CARGO", "MIDI DAN GAMIS"]].map(([nama_penerima, nama_ekspedisi, isi_karung], i) => ({ id: "g" + i, pengiriman_no: "KRM-00" + (i + 1), tanggal: day(i), nama_penerima, no_telp_penerima: "0812", alamat: "PASAR CONTOH", pelanggan_id: "c" + i, jumlah_karung: 2, isi_karung, nama_ekspedisi, nama_pengirim: "DEERA", created_at: day(i) + "T03:00:00Z" }));
+  if (q.get("cart")) {
+    const line = (k, size, harga, qty) => ({ key: kode[k][0] + "-" + size, kode: kode[k][0], size, harga, hpp: 0, qty: null, image: null, warna: kode[k][2].map((nama) => ({ nama, qty, breakdown: [{ location: "cideng", qty }] })) });
+    localStorage.setItem("pos_kasir_draft_v1", JSON.stringify({ state: { cart: [line(2, "Gamis", 195000, 2), line(4, "Midi", 177500, 1)], showDiskon: true, diskonInput: "", diskonMode: "rp", editingKeep: null, exchange: null }, version: 0 }));
+  }
+  if (q.get("seed")) setTimeout(() => {
+    const open = indexedDB.open("deera_pos");
+    open.onsuccess = () => { const tx = open.result.transaction("sales", "readwrite"); tx.objectStore("sales").clear(); sales.forEach((x) => tx.objectStore("sales").add(x)); tx.oncomplete = () => { document.title = "SEEDED"; open.result.close(); }; };
+  }, 4000);
   const json = (v, h = {}) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json", ...h } });
   const real = window.fetch.bind(window);
   window.fetch = async (input, init) => {
@@ -36,13 +49,14 @@
       if (fn === "app-version") return json({ data: null });
       if (fn === "finance-pettycash") return json({ data: kas });
       if (fn === "products") return json({ data: products });
+      if (action === "pengiriman-list") return json({ data: kirim });
       if (fn === "stok") return json({ data: stok });
       return json({ data: [] });
     }
     if (url.includes("/rest/v1/")) {
       const t = url.split("/rest/v1/")[1].split("?")[0];
       const from = Number(new URL(url).searchParams.get("offset") ?? 0);
-      const rows = { products, stok_warna: stok }[t] ?? [];
+      const rows = { products, stok_warna: stok, pelanggan: people, sales }[t] ?? [];
       return json(from ? [] : rows, { "content-range": `0-${rows.length}/${rows.length}` });
     }
     return json([]);
@@ -65,8 +79,8 @@
     <link rel="manifest" href="./site.webmanifest" />
     <style>html{background:#f7f4ed}html.dark{background:#15141a}</style>
     <script>try{var t=localStorage.getItem("deera-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
-    <script type="module" crossorigin src="./assets/index-KL8ACPKK.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DFCKk-x5.css">
+    <script type="module" crossorigin src="./assets/index-BmmcWVWT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-hf8z6tbc.css">
   </head>
   <body>
     <div id="root"></div>
