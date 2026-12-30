@@ -20,8 +20,15 @@ import {
   useTransferTargetsQuery,
   useUngeneratedProductsQuery,
 } from "./queries";
-import type { LineupStartInput } from "./schema";
-import { isRunning, LINEUP_POLL_MS, sizeText, withPrevious } from "./utils";
+import type { GenerationSet, LineupStartInput } from "./schema";
+import {
+  isRunning,
+  LINEUP_POLL_MS,
+  lineupDraft,
+  savedColorPhotos,
+  sizeText,
+  withPrevious,
+} from "./utils";
 
 export function useGenerationSets(search: string, page: number) {
   const { data, isLoading, isFetching, error } = useGenerationSetsQuery(search, page);
@@ -96,6 +103,20 @@ export function useProductSizes(kode: string) {
     sizes: product ? sizeText(product.variants) : "",
     loading,
     failed: !!error && products === null,
+  };
+}
+
+/** Colours of the product and the photos of them that already exist, to start a lineup with. */
+export function useLineupColors(set: GenerationSet) {
+  const { products, loading } = useProducts();
+  const product = products?.find((p) => p.kode === set.product_kode);
+  const productColors = product?.warna ?? [];
+  const photos = savedColorPhotos(set, product?.warna_images);
+  return {
+    saved: lineupDraft(set, productColors, photos),
+    productColors,
+    photoOf: (warna: string) => photos.get(warna.trim().toUpperCase()) ?? null,
+    loading: !!set.product_kode && loading,
   };
 }
 
@@ -196,7 +217,6 @@ export {
   isSameWarna,
   LINEUP_MAX_COLORS,
   LINEUP_STYLE_OPTIONS,
-  lineupDraftFromSet,
   lineupProblem,
   MAX_ADD_SERI,
   MAX_COLLAGE_SIZE,

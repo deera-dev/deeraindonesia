@@ -24,7 +24,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   text_gen_group_storyboard: "Saran alur cerita (Foto Gabungan Produk)",
   text_gen_bottom_caption: "Saran caption bar bawah poster",
   text_gen_combo_scene: "Saran ide scene (Foto Gabungan Produk)",
-  text_gen_video_motion: "Saran catatan gaya video",
+  text_gen_video_motion: "Saran gerakan video",
 };
 
 const SET_STATUS_LABEL: Record<SetStatus, string> = {

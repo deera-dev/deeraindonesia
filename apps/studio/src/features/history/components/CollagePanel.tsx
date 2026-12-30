@@ -1,9 +1,12 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { X } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { PhotoSlot } from "../../../shared/components/ui/PhotoSlot";
+import { usePhotoUpload } from "../../../shared/lib/usePhotoUpload";
 import { cn } from "../../../shared/lib/utils";
 import {
+  cloudinaryThumb,
   collagePhotos,
   type GenerationSet,
   generationLabel,
@@ -42,6 +45,16 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
     thumb: p.thumb,
   }));
   const [picked, setPicked] = useState<string[]>([]);
+  const [uploads, setUploads] = useState<Choice[]>([]);
+  const { upload, uploading } = usePhotoUpload((_, url) => {
+    const key = productPhotoPickKey(url);
+    setUploads((all) => [
+      ...all,
+      { key, label: `Foto HP ${all.length + 1}`, thumb: cloudinaryThumb(url) },
+    ]);
+    setPicked((p) => (p.length < 2 ? [...p, key] : p));
+  });
+  const pick = (key: string) => setPicked((p) => pickCollagePhoto(p, key));
   const info = useCollageInfo(set.product_kode);
   const { createCollage, creating } = useCreateCollage();
 
@@ -84,7 +97,7 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
               title="Foto di produk"
               choices={fromProduct}
               picked={picked}
-              onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
+              onPick={pick}
             />
           )}
           {generated.length > 0 && (
@@ -92,9 +105,20 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
               title={fromProduct.length > 0 ? "Hasil generate" : null}
               choices={generated}
               picked={picked}
-              onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
+              onPick={pick}
             />
           )}
+          <ChoiceGroup title="Foto dari HP" choices={uploads} picked={picked} onPick={pick}>
+            <PhotoSlot
+              className="h-28 w-20 lg:w-28"
+              label="Upload"
+              name="dari HP buat kolase"
+              value={null}
+              uploading={uploading}
+              onFiles={([file]) => file && upload("collage", file)}
+              onClear={() => {}}
+            />
+          </ChoiceGroup>
         </div>
         <div>
           <CollageInfoFields info={info} />
@@ -118,9 +142,10 @@ interface ChoiceGroupProps {
   choices: Choice[];
   picked: string[];
   onPick: (key: string) => void;
+  children?: ReactNode;
 }
 
-function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
+function ChoiceGroup({ title, choices, picked, onPick, children }: ChoiceGroupProps) {
   return (
     <div className="mb-3">
       {title && <p className="mb-1.5 text-xs font-medium text-aurum-text-muted">{title}</p>}
@@ -152,6 +177,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
             </button>
           );
         })}
+        {children}
       </div>
     </div>
   );

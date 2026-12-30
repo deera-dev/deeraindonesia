@@ -26,6 +26,8 @@ export const generationSchema = z.object({
   output_thumb_url: z.string().nullable(),
   error_message: z.string().nullable(),
   variant_warna: z.string().nullable(),
+  /** The uploaded photo of a series colour. Missing until studio-data sends it. */
+  variant_product_images: z.object({ image: z.string().nullish() }).nullish().catch(null),
   video_status: z.string().nullable(),
   video_url: z.string().nullable(),
   created_at: z.string(),
@@ -52,6 +54,7 @@ export const generationSetSchema = z.object({
       usePin: z.boolean().optional(),
       front: z.string().nullish().catch(null),
       back: z.string().nullish().catch(null),
+      fullBody: z.string().nullish().catch(null),
     })
     .nullish()
     .catch(null),

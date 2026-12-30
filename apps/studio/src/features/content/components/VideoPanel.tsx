@@ -1,6 +1,6 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Clapperboard, Loader2 } from "lucide-react";
+import { Clapperboard, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
 import { FieldHint, Label, Select, Textarea } from "../../../shared/components/ui/Field";
@@ -8,26 +8,47 @@ import {
   clipProgress,
   estimateVideoCost,
   formatRupiah,
+  MOTION_COST,
+  useSuggestVideoMotion,
   useVideoGeneration,
   VIDEO_DURATION_OPTIONS,
 } from "../hooks";
 
 export function VideoPanel({
+  productKode,
+  notes,
   photos,
   onVideo,
 }: {
+  productKode: string;
+  notes: string;
   photos: string[];
   onVideo: (url: string | null) => void;
 }) {
   const [prompt, setPrompt] = useState("");
   const [seconds, setSeconds] = useState(5);
   const { state, start, starting, reset } = useVideoGeneration();
+  const { suggestMotion, suggestingMotion } = useSuggestVideoMotion();
   const cost = estimateVideoCost(photos.length, seconds);
   const videoUrl = state.status === "completed" ? state.videoUrl : null;
 
   useEffect(() => {
     onVideo(videoUrl);
   }, [videoUrl, onVideo]);
+
+  async function handleSuggest() {
+    try {
+      const result = await suggestMotion({
+        productKode,
+        durationSeconds: seconds,
+        extraNotes: notes,
+      });
+      setPrompt(result.motionPrompt);
+      toast.success("Gerakannya udah diisi. Ubah kalau perlu, lalu buat video.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Saran gerakan gagal dibuat. Coba lagi.");
+    }
+  }
 
   async function handleStart() {
     const ok = await confirmDialog({
@@ -81,6 +102,21 @@ export function VideoPanel({
         onChange={(e) => setPrompt(e.target.value)}
         placeholder="Contoh: model berjalan pelan ke arah kamera, kain gamis bergerak lembut"
       />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-start"
+        loading={suggestingMotion}
+        disabled={starting}
+        onClick={handleSuggest}
+      >
+        {!suggestingMotion && <Sparkles className="h-4 w-4" aria-hidden="true" />}
+        Saran Gerakan dari AI
+      </Button>
+      <FieldHint>
+        Kira-kira {formatRupiah(MOTION_COST)} sekali tap. Videonya belum dibuat.
+      </FieldHint>
       <div className="max-w-48">
         <Label htmlFor="video-seconds">Durasi tiap klip</Label>
         <Select
@@ -105,7 +141,7 @@ export function VideoPanel({
         variant="outline"
         className="self-start"
         loading={starting}
-        disabled={photos.length === 0 || !prompt.trim()}
+        disabled={photos.length === 0 || !prompt.trim() || suggestingMotion}
         onClick={handleStart}
       >
         {!starting && <Clapperboard className="h-4 w-4" />}

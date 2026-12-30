@@ -133,6 +133,15 @@ export type HeadlineResult = z.infer<typeof headlineResultSchema>;
 export const bottomCaptionResultSchema = z.object({ bottomCaption: z.string().min(1) });
 export type BottomCaptionResult = z.infer<typeof bottomCaptionResultSchema>;
 
+export const videoMotionResultSchema = z.object({ motionPrompt: z.string().min(1) });
+export type VideoMotionResult = z.infer<typeof videoMotionResultSchema>;
+
+export interface VideoMotionRequest {
+  productKode: string;
+  durationSeconds: number;
+  extraNotes?: string;
+}
+
 export interface BottomCaptionRequest {
   productKode: string;
   theme: string | null;

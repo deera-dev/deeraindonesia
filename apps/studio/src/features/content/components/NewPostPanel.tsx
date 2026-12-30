@@ -222,7 +222,12 @@ export function NewPostPanel({
                   onCombo={applyCombo}
                 />
                 <div hidden={contentType !== "reel"}>
-                  <VideoPanel photos={photos} onVideo={handleVideo} />
+                  <VideoPanel
+                    productKode={product.kode}
+                    notes={notes}
+                    photos={photos}
+                    onVideo={handleVideo}
+                  />
                 </div>
               </div>
               <CaptionFields

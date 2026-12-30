@@ -320,6 +320,8 @@ export function nextMonthValue(now: Date = new Date()): string {
 }
 
 export const VIDEO_COST_PER_SECOND = 2005;
+/** Estimate for one text answer of about 850 tokens in and 150 out. */
+export const MOTION_COST = 100;
 export const VIDEO_DURATION_OPTIONS = [3, 5, 7, 10];
 export const VIDEO_POLL_MS = 5000;
 
