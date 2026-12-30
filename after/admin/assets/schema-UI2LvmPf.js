@@ -1,1 +1,0 @@
-import{ar as r,aq as e,at as a,as as n,az as s}from"./index-g6R-dICC.js";const l=r({size:a(),ld:n(),pb:n(),harga:n()}),o=r({from:a(),to:a()}),i=r({isEdit:s(),originalKode:a().nullable(),finalKode:a(),image:a().nullable(),seriWarna:a().nullable(),video:a().nullable(),detail:e(a()),bahan:a(),variants:e(l),hpp:n(),warna:e(a()),warnaRenames:e(o)});export{i as s};
