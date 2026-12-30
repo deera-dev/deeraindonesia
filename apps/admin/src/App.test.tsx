@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../test/utils";
@@ -190,5 +191,11 @@ describe("App routing", () => {
   it("path yang tidak dikenal kembali ke /", async () => {
     await renderAtPath("/produksi/laporan");
     expect(await screen.findByText("BerandaPage")).toBeInTheDocument();
+  });
+
+  it("shows messages on every page", async () => {
+    await renderAtPath("/stok/transfer");
+    act(() => void toast.success("Transfer dibuat."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Transfer dibuat.");
   });
 });
