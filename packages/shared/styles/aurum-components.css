@@ -707,6 +707,13 @@ html {
   --kb-key: 45px;
 }
 @media (max-height: 480px) {
+  /* Sideways there is no room for choices above the digits. */
+  .aurum-number-pad__quick {
+    display: none;
+  }
+  html[data-keyboard="pad-quick"] {
+    --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
+  }
   html {
     --kb-bar: 34px;
     --kb-key: 32px;

@@ -79,7 +79,11 @@ export default function PenerimaField({
     searchPelanggan(p.nama)
       .then((found) => found.find((c) => c.id === p.id))
       .catch(() => undefined)
-      .then((current) => (current ? pick(current) : onType(p.nama)));
+      .then((current) => {
+        if (current)
+          pick({ ...current, ekspedisi_biasa: current.ekspedisi_biasa || p.ekspedisi_biasa });
+        else onType(p.nama);
+      });
   }
 
   function pick(p: Receiver) {
