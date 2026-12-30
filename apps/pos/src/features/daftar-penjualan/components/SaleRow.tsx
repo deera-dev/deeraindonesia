@@ -3,8 +3,9 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { Printer } from "lucide-react";
 import type { LocalSale } from "../../../lib/db";
+import { returGroupOf } from "../../../shared/lib/returUtils";
 import type { SaleAction, SaleView } from "../schema";
-import { canRetur, saleCodes, saleFlags, saleJam, salePcs, saleTanggal } from "../utils";
+import { saleCodes, saleJam, salePcs, saleTanggal } from "../utils";
 
 export default function SaleRow({
   sale,
@@ -27,8 +28,14 @@ export default function SaleRow({
 }) {
   const shown: SaleView = view ?? sale;
   const isRetur = sale.type === "retur";
+  const canRetur = !!onRetur && !isRetur && salePcs(shown) > 0;
   const codes = saleCodes(sale);
-  const flags = saleFlags(sale, shown, note);
+  const flags = [
+    isRetur && (returGroupOf(sale) ? "Retur gabungan" : "Retur"),
+    sale.status === "pending" && "Belum kirim",
+    shown.retur_info && `Diretur ${shown.retur_info.pcs} pcs`,
+    note,
+  ].filter(Boolean);
 
   return (
     <PhotoRow
@@ -50,12 +57,12 @@ export default function SaleRow({
             Rp {formatHarga(shown.total) || "0"}
           </button>
           <div className="flex items-center gap-1">
-            {onRetur && canRetur(sale, shown) && (
+            {canRetur && (
               <Button
                 variant="outline"
                 size="sm"
                 className="!text-sm"
-                onClick={() => onRetur(sale)}
+                onClick={() => onRetur?.(sale)}
               >
                 Retur
               </Button>

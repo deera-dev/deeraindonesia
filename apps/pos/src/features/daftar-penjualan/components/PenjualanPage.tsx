@@ -10,7 +10,6 @@ import {
 import BackToTop from "@deera/shared/components/BackToTop";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
@@ -28,7 +27,6 @@ import ReturModal from "./ReturModal";
 import SaleDetail from "./SaleDetail";
 import SaleList from "./SaleList";
 import SalesSummaryLine from "./SalesSummaryLine";
-import SaleTable from "./SaleTable";
 
 type Tab = "transaksi" | "keep";
 type Buyer = { id?: string | null; nama?: string | null; no_hp?: string | null };
@@ -62,7 +60,6 @@ export default function PenjualanPage() {
   const [buyer, setBuyer] = useState<Buyer | null>(null);
   const [returSaving, setReturSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const wide = useWideScreen(TABLE_WIDTH);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [wantedSale, setWantedSale] = useState<string | null>(null);
 
@@ -85,21 +82,6 @@ export default function PenjualanPage() {
     setDetail(sale);
     setWantedSale(null);
   }, [wantedSale, sales]);
-
-  const openStruk = (sale: LocalSale) => setStrukSale(returView.strukOf(sale));
-  const openRetur = (sale: LocalSale) => setReturSale(viewOf(sale));
-
-  // Beside an open detail the list and the tabs stay in reach.
-  function openDetail(sale: LocalSale) {
-    setBuyer(null);
-    setDetail(sale);
-  }
-
-  function changeTab(next: Tab) {
-    setTab(next);
-    setDetail(null);
-    setBuyer(null);
-  }
 
   async function handleRetur(parts: ReturPart[]) {
     setReturSaving(true);
@@ -135,30 +117,16 @@ export default function PenjualanPage() {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
       <h1 className="sr-only">Penjualan</h1>
-      <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-1 lg:shrink-0 lg:px-4 lg:pb-1">
-        <div className="-my-1 shrink-0 lg:my-0 lg:[&>*]:mx-0 lg:[&>*]:!max-w-full">
-          <Tabs
-            tabs={[
-              { value: "transaksi", label: "Transaksi" },
-              { value: "keep", label: "Keep" },
-            ]}
-            value={tab}
-            onChange={changeTab}
-            label="Jenis penjualan"
-          />
-        </div>
-        {tab === "transaksi" && (
-          <div className="px-4 pb-2 shrink-0 lg:flex-1 lg:min-w-[560px] lg:p-0">
-            <FilterBar
-              search={search}
-              onSearch={setSearch}
-              placeholder="Cari pembeli atau kode"
-              words={words}
-            >
-              {wide && <PeriodPicker value={period} onChange={setPeriod} />}
-            </FilterBar>
-          </div>
-        )}
+      <div className="-my-1 shrink-0">
+        <Tabs
+          tabs={[
+            { value: "transaksi", label: "Transaksi" },
+            { value: "keep", label: "Keep" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          label="Jenis penjualan"
+        />
       </div>
 
       {tab === "keep" ? (
@@ -166,54 +134,55 @@ export default function PenjualanPage() {
           <KeepList onPaid={reload} />
         </div>
       ) : (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
-          {!wide && <PeriodPicker value={period} onChange={setPeriod} />}
-          <SalesSummaryLine sales={sales} found={search.trim() ? shownSales.length : null} />
-          {loading ? (
-            <p className="text-center text-base text-aurum-text-muted py-16">Memuat...</p>
-          ) : shownSales.length > 0 && wide ? (
-            <SaleTable
-              sales={shownSales}
-              viewOf={viewOf}
-              openSale={detail}
-              onOpen={openDetail}
-              onStruk={openStruk}
-              onRetur={openRetur}
+        <>
+          <div className="px-4 pb-2 shrink-0">
+            <FilterBar
+              search={search}
+              onSearch={setSearch}
+              placeholder="Cari pembeli atau kode"
+              words={words}
             />
-          ) : shownSales.length > 0 ? (
-            <SaleList
-              sales={shownSales}
-              viewOf={viewOf}
-              onOpen={setDetail}
-              onStruk={openStruk}
-              onRetur={openRetur}
-            />
-          ) : (
-            <EmptyState
-              message={
-                search.trim()
-                  ? `Tidak ada transaksi yang cocok dengan "${search.trim()}" di periode ini.`
-                  : "Belum ada transaksi di periode ini."
-              }
-              action={
-                search.trim() && wider
-                  ? { label: `Cari di ${wider.label}`, onClick: () => setPeriod(wider.period) }
-                  : undefined
-              }
-            />
-          )}
-          <BackToTop scrollEl={scrollRef} threshold={150} />
-        </div>
+          </div>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
+            <PeriodPicker value={period} onChange={setPeriod} />
+            <SalesSummaryLine sales={sales} found={search.trim() ? shownSales.length : null} />
+            {loading ? (
+              <p className="text-center text-base text-aurum-text-muted py-16">Memuat...</p>
+            ) : shownSales.length > 0 ? (
+              <SaleList
+                sales={shownSales}
+                viewOf={viewOf}
+                onOpen={setDetail}
+                onStruk={(s) => setStrukSale(returView.strukOf(s))}
+                onRetur={(s) => setReturSale(viewOf(s))}
+              />
+            ) : (
+              <EmptyState
+                message={
+                  search.trim()
+                    ? `Tidak ada transaksi yang cocok dengan "${search.trim()}" di periode ini.`
+                    : "Belum ada transaksi di periode ini."
+                }
+                action={
+                  search.trim() && wider
+                    ? { label: `Cari di ${wider.label}`, onClick: () => setPeriod(wider.period) }
+                    : undefined
+                }
+              />
+            )}
+            <BackToTop scrollEl={scrollRef} threshold={150} />
+          </div>
+        </>
       )}
 
       <SaleDetail
         sale={detail}
         view={detail ? viewOf(detail) : undefined}
         onClose={() => setDetail(null)}
-        onStruk={openStruk}
+        onStruk={(s) => setStrukSale(returView.strukOf(s))}
         onFoto={(s) => setFotoSale(viewOf(s))}
         onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
-        onRetur={openRetur}
+        onRetur={(s) => setReturSale(viewOf(s))}
         onEdit={setEditSale}
         onDelete={setDeleteTarget}
         onBuyer={(s) =>

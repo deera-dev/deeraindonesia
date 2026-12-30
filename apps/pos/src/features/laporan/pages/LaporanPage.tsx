@@ -7,7 +7,6 @@ import {
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { useSalesReport } from "../../penjualan";
@@ -45,23 +44,17 @@ export default function Laporan({
     loading: boolean;
   };
 
-  const wide = useWideScreen(TABLE_WIDTH);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
       <PageHeader title="Laporan" />
-      <div className="flex-shrink-0 lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:px-4 lg:pb-1 lg:[&>div]:mx-0">
+      <div className="flex-shrink-0">
         <Tabs tabs={LAPORAN_TABS} value={tab} onChange={navigate} label="Jenis laporan" />
-        {wide && tab !== "pasar" && (
-          <div className="flex-1 min-w-[420px]">
-            <PeriodPicker value={period} onChange={setPeriod} />
-          </div>
-        )}
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
-        {!wide && tab !== "pasar" && (
+        {tab !== "pasar" && (
           <div className="px-4 pb-3">
             <PeriodPicker value={period} onChange={setPeriod} />
           </div>

@@ -55,7 +55,6 @@ export default function SaleDetail({
   return (
     <Modal
       open
-      dock
       compact
       title={isRetur ? "Detail Retur" : "Detail Transaksi"}
       subtitle={`${formatTime(sale.created_at)} · ${getMarketLabel(sale.location)}`}
@@ -81,7 +80,7 @@ export default function SaleDetail({
         </>
       }
     >
-      <div key={sale.id} className="space-y-3 font-body">
+      <div className="space-y-3 font-body">
         <div className="flex items-center justify-between gap-3 min-h-11">
           <p className="min-w-0 text-base font-extrabold text-aurum-text break-words">
             {sale.buyer_name || "Tanpa nama"}

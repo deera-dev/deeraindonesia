@@ -1,9 +1,9 @@
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
+import { historyName } from "@deera/shared/lib/productHistory";
 import { useState } from "react";
 import { formatSaleLocationBreakdown } from "../../../shared/lib/salesUtils";
-import { amountTone, itemName, saleAmount } from "../itemText";
 import type { RiwayatItem } from "../schema";
-import { formatTime, getMeta } from "../utils";
+import { formatRp, formatTime, getMeta } from "../utils";
 import { HistoryDetail, SaleDetail } from "./RiwayatDetail";
 
 export default function RiwayatCard({ item }: { item: RiwayatItem }) {
@@ -26,7 +26,9 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
 
         <div className="order-last basis-full min-w-0">
           <p className="text-base font-bold text-aurum-text leading-snug break-words">
-            {itemName(item)}
+            {item._type === "sale"
+              ? item.buyer_name || "Tanpa nama"
+              : historyName(item) || item.kode || "–"}
           </p>
           <p className="flex flex-wrap gap-x-2 text-sm text-aurum-text-muted mt-0.5">
             {item._type === "sale" && item.buyer_hp && (
@@ -43,9 +45,10 @@ export default function RiwayatCard({ item }: { item: RiwayatItem }) {
 
         {item._type === "sale" && (
           <span
-            className={`flex-shrink-0 text-base font-extrabold tabular-nums ${amountTone(item)}`}
+            className={`flex-shrink-0 text-base font-extrabold tabular-nums ${item.action === "retur" ? "text-aurum-danger" : "text-aurum-accent"}`}
           >
-            {saleAmount(item)}
+            {item.action === "retur" ? "–" : "+"}
+            {formatRp(item.total)}
           </span>
         )}
 

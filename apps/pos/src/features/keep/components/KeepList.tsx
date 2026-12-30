@@ -7,7 +7,6 @@ import {
   RowList,
 } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { useState } from "react";
 import { useProductPhotos } from "../../../hooks/useProductPhotos";
@@ -21,8 +20,7 @@ import {
   usePayKeep,
 } from "../hooks";
 import type { KeepOrder, KeepStruk } from "../schema";
-import KeepRow, { type KeepRowProps } from "./KeepRow";
-import KeepTable from "./KeepTable";
+import KeepRow from "./KeepRow";
 
 type ConfirmType = "edit" | "kirim" | "bayar" | "batal";
 
@@ -31,14 +29,11 @@ export default function KeepList({
   onEdit,
   cartHasItems = false,
   editingKeepId = null,
-  inSheet = false,
 }: {
   onPaid?: () => void;
   onEdit?: (keep: KeepOrder) => void;
   cartHasItems?: boolean;
   editingKeepId?: string | null;
-  /** Too narrow for a table. */
-  inSheet?: boolean;
 }) {
   const { data: allList = [], isLoading, isError } = useKeepOrdersQuery();
   const { kirimKeep, batalkanKeep, processingId } = useKeepFulfillment();
@@ -47,7 +42,6 @@ export default function KeepList({
   const [struk, setStruk] = useState<KeepStruk | null>(null);
   const [search, setSearch] = useState("");
   const photoOf = useProductPhotos();
-  const wide = useWideScreen(TABLE_WIDTH) && !inSheet;
 
   useBackButtonClose(!!confirm, () => setConfirm(null));
 
@@ -72,18 +66,6 @@ export default function KeepList({
     if (cartHasItems && keep.id !== editingKeepId) setConfirm({ type: "edit", keep });
     else onEdit?.(keep);
   }
-
-  const rowOf = (keep: KeepOrder): KeepRowProps => ({
-    keep,
-    photo: photoOf(keep.items?.[0]?.kode),
-    busy: processingId === keep.id || payingId === keep.id,
-    menuUp: list.length > 3 && lastIds.has(keep.id),
-    onShip: () => setConfirm({ type: "kirim", keep }),
-    onPay: () => setConfirm({ type: "bayar", keep }),
-    onStruk: () => setStruk(buildKeepStruk(keep)),
-    onEdit: onEdit && (() => handleEdit(keep)),
-    onCancel: () => setConfirm({ type: "batal", keep }),
-  });
 
   async function handleConfirm() {
     if (!confirm) return;
@@ -134,20 +116,28 @@ export default function KeepList({
               }
             />
           )}
-          {wide && groups.length > 0 && <KeepTable groups={groups} rowOf={rowOf} />}
-          {!wide &&
-            groups.map((group) => (
-              <section key={group.key}>
-                <GroupLabel aside={group.keeps.length}>{group.label}</GroupLabel>
-                <RowList className="!gap-1.5">
-                  {group.keeps.map((k) => (
-                    <div key={k.id} data-record={k.id} className="rounded-[22px]">
-                      <KeepRow {...rowOf(k)} />
-                    </div>
-                  ))}
-                </RowList>
-              </section>
-            ))}
+          {groups.map((group) => (
+            <section key={group.key}>
+              <GroupLabel aside={group.keeps.length}>{group.label}</GroupLabel>
+              <RowList className="!gap-1.5">
+                {group.keeps.map((k) => (
+                  <div key={k.id} data-record={k.id} className="rounded-[22px]">
+                    <KeepRow
+                      keep={k}
+                      photo={photoOf(k.items?.[0]?.kode)}
+                      busy={processingId === k.id || payingId === k.id}
+                      menuUp={list.length > 3 && lastIds.has(k.id)}
+                      onShip={() => setConfirm({ type: "kirim", keep: k })}
+                      onPay={() => setConfirm({ type: "bayar", keep: k })}
+                      onStruk={() => setStruk(buildKeepStruk(k))}
+                      onEdit={onEdit && (() => handleEdit(k))}
+                      onCancel={() => setConfirm({ type: "batal", keep: k })}
+                    />
+                  </div>
+                ))}
+              </RowList>
+            </section>
+          ))}
         </div>
       </div>
 

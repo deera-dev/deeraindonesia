@@ -61,7 +61,6 @@ export default function CartItem({
   return (
     <PhotoRow
       compact
-      className="lg:!p-2"
       photo={item.image}
       title={item.kode}
       note={item.size}
@@ -115,12 +114,10 @@ export default function CartItem({
     >
       {item.warna && (
         <RowMeta>
-          <span className="contents lg:flex lg:flex-wrap lg:gap-x-2">
-            <span className="line-clamp-2">{warnaSummary(item.warna, warnaTotal)}</span>
-            {canOpen && (
-              <span className="text-aurum-text underline underline-offset-4">Ubah warna</span>
-            )}
-          </span>
+          <span className="line-clamp-2">{warnaSummary(item.warna, warnaTotal)}</span>
+          {canOpen && (
+            <span className="text-aurum-text underline underline-offset-4">Ubah warna</span>
+          )}
         </RowMeta>
       )}
       {split && <RowMeta>{split}</RowMeta>}

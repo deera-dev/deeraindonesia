@@ -97,7 +97,7 @@ export default function LaporanPasar({ sales }: { sales: LocalSale[] }) {
                 Belum ada transaksi di {locLabel} hari ini
               </p>
             ) : (
-              <PasarFigures summary={summary} split />
+              <PasarFigures summary={summary} />
             )}
           </>
         ) : (

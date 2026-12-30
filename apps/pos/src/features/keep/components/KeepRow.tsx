@@ -10,7 +10,17 @@ import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { fmtKeepTanggal, keepPcs } from "../hooks";
 import type { KeepOrder } from "../schema";
 
-export interface KeepRowProps {
+export default function KeepRow({
+  keep,
+  photo,
+  busy,
+  menuUp,
+  onShip,
+  onPay,
+  onStruk,
+  onEdit,
+  onCancel,
+}: {
   keep: KeepOrder;
   photo: string | null;
   busy: boolean;
@@ -21,13 +31,9 @@ export interface KeepRowProps {
   onStruk: () => void;
   onEdit?: () => void;
   onCancel: () => void;
-}
-
-export const keepCodes = (keep: KeepOrder) => [
-  ...new Set((keep.items ?? []).map((i) => i.kode).filter(Boolean)),
-];
-
-export function keepMenu({ keep, busy, onStruk, onEdit, onCancel }: KeepRowProps) {
+}) {
+  const sent = keep.status === "terkirim";
+  const codes = [...new Set((keep.items ?? []).map((i) => i.kode).filter(Boolean))];
   const menu: OverflowMenuItem[] = [{ key: "struk", label: "Struk", onClick: onStruk }];
   if (onEdit && keep.status === "aktif") {
     menu.unshift({ key: "edit", label: "Edit", onClick: onEdit });
@@ -35,13 +41,6 @@ export function keepMenu({ keep, busy, onStruk, onEdit, onCancel }: KeepRowProps
   if (!busy) {
     menu.push({ key: "batal", label: "Batalkan", onClick: onCancel, destructive: true });
   }
-  return menu;
-}
-
-export default function KeepRow(props: KeepRowProps) {
-  const { keep, photo, busy, menuUp, onShip, onPay, onStruk } = props;
-  const sent = keep.status === "terkirim";
-  const codes = keepCodes(keep);
 
   return (
     <PhotoRow
@@ -58,10 +57,7 @@ export default function KeepRow(props: KeepRowProps) {
             <span className="font-body text-base font-extrabold tabular-nums text-aurum-text">
               Rp {formatHarga(keep.total) || "0"}
             </span>
-            <OverflowMenu
-              items={keepMenu(props)}
-              label={`Menu lainnya ${keep.buyer_name || "tanpa nama"}`}
-            />
+            <OverflowMenu items={menu} label={`Menu lainnya ${keep.buyer_name || "tanpa nama"}`} />
           </div>
           <Button
             size="sm"

@@ -1,16 +1,13 @@
 import { GroupLabel, PhotoRow, RowList, RowMeta } from "@deera/shared/components/aurum";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 import { usePasarHistory } from "../hooks";
 import { longDate, pasarSummary } from "../utils";
-import PasarDayTable from "./PasarDayTable";
 import PasarFigures from "./PasarFigures";
 
 export default function PasarHistory({ today }: { today: string }) {
   const { days, loading, failed } = usePasarHistory(today);
-  const wide = useWideScreen(TABLE_WIDTH);
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -24,8 +21,6 @@ export default function PasarHistory({ today }: { today: string }) {
               ? "Hari pasar sebelumnya belum bisa dimuat. Cek internet, lalu buka lagi."
               : "Belum ada hari pasar sebelumnya."}
         </p>
-      ) : wide ? (
-        <PasarDayTable days={days} openKey={open} onOpen={setOpen} />
       ) : (
         <RowList className="!gap-1.5">
           {days.map((day) => {

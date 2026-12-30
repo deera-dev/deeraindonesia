@@ -1,6 +1,5 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useEffect, useMemo, useState } from "react";
 import type { SaleLike } from "../../../shared/types";
 import { sharePhotos, useFotoCantik } from "../hooks";
@@ -13,7 +12,6 @@ export default function FotoCantikModal({
   onClose: () => void;
 }) {
   useBackButtonClose(true, onClose);
-  const wide = useWideScreen(TABLE_WIDTH);
   const { photos, loading } = useFotoCantik(sale);
   const urls = useMemo(
     () =>
@@ -44,7 +42,6 @@ export default function FotoCantikModal({
   return (
     <Modal
       open
-      size={wide ? "wide" : "default"}
       title="Kirim Foto"
       onClose={onClose}
       footer={
@@ -69,7 +66,7 @@ export default function FotoCantikModal({
           Transaksi ini tidak punya produk.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         {photos.map((p) => {
           const active = !off[p.kode];
           return (

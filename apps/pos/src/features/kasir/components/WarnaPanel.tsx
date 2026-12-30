@@ -1,5 +1,4 @@
 import { Button, ChoiceChips, Modal, RowMeta } from "@deera/shared/components/aurum";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import type { PosLocation, ProductVariant } from "../../../shared/types";
@@ -41,7 +40,6 @@ export default function WarnaPanel({
   onSetWarna: (warna: string, qty: number) => void;
   onSetWarnaLoc: (warna: string, location: PosLocation, qty: number) => void;
 }) {
-  const wide = useWideScreen(TABLE_WIDTH);
   if (!warnaPanel) return null;
   const { product, variant } = warnaPanel;
   const sizes = sizeInfos(product, cart, { location, gabungan });
@@ -59,7 +57,6 @@ export default function WarnaPanel({
       open
       compact
       closeOnBack
-      size={wide ? "wide" : "default"}
       photo={product.image ?? null}
       title={product.kode}
       subtitle={`Rp ${formatHarga(variant.harga)}, ${gabungan ? "semua lokasi" : getMarketLabel(location)}`}
@@ -126,7 +123,7 @@ export default function WarnaPanel({
         </RowMeta>
       )}
 
-      <div className="divide-y divide-aurum-border lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0 lg:[&>*]:border-t lg:[&>*]:border-aurum-border lg:[&>*:nth-child(-n+2)]:border-t-0">
+      <div className="divide-y divide-aurum-border">
         {(product.warna ?? []).map((w) => (
           <WarnaRow
             key={`${variant.size}-${w}`}

@@ -1,8 +1,6 @@
 import { type Period, periodRange } from "@deera/shared/components/aurum";
 import type { LocalSale } from "../../lib/db";
-import { returGroupOf } from "../../shared/lib/returUtils";
 import { effectiveQty } from "../../shared/lib/salesUtils";
-import type { SaleView } from "./schema";
 
 export function salePcs(sale: Pick<LocalSale, "items">): number {
   return (sale.items ?? []).reduce((s, item) => s + (effectiveQty(item) ?? 0), 0);
@@ -11,20 +9,6 @@ export function salePcs(sale: Pick<LocalSale, "items">): number {
 export function saleCodes(sale: Pick<LocalSale, "items">): string[] {
   return [...new Set((sale.items ?? []).map((i) => i.kode).filter(Boolean))];
 }
-
-/** What sets a sale apart from a normal one. */
-export function saleFlags(sale: LocalSale, view: SaleView = sale, note?: string | null): string[] {
-  return [
-    sale.type === "retur" && (returGroupOf(sale) ? "Retur gabungan" : "Retur"),
-    sale.status === "pending" && "Belum kirim",
-    view.retur_info && `Diretur ${view.retur_info.pcs} pcs`,
-    note,
-  ].filter((f): f is string => !!f);
-}
-
-/** Something is left to give back. */
-export const canRetur = (sale: LocalSale, view: SaleView = sale): boolean =>
-  sale.type !== "retur" && salePcs(view) > 0;
 
 export function searchSales(sales: LocalSale[], search: string): LocalSale[] {
   const q = search.trim().toLowerCase();

@@ -8,7 +8,6 @@ import {
 } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
-import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { matchWords } from "@deera/shared/lib/suggest";
@@ -39,7 +38,6 @@ export default function TukarTambahModal({
   photoOf: (kode: string) => string | null | undefined;
 }) {
   useBackButtonClose(true, onClose);
-  const wide = useWideScreen(TABLE_WIDTH);
   const [preset, setPreset] = useState("week");
   const [search, setSearch] = useState("");
   const [pickedSale, setPickedSale] = useState<LocalSale | null>(null);
@@ -87,7 +85,6 @@ export default function TukarTambahModal({
     <Modal
       open
       compact
-      size={wide ? "wide" : "default"}
       title="Tukar Tambah"
       subtitle="Pilih transaksi yang barangnya ditukar"
       onClose={onClose}
@@ -114,7 +111,7 @@ export default function TukarTambahModal({
         ) : filtered.length === 0 ? (
           <EmptyState message="Tidak ada transaksi di periode ini." />
         ) : (
-          <div className="space-y-1 lg:grid lg:grid-cols-2 lg:gap-1.5 lg:space-y-0">
+          <div className="space-y-1">
             {filtered.map((s) => {
               const kodes = [...new Set((s.items ?? []).map((i) => i.kode))];
               const more = kodes.length - 1;

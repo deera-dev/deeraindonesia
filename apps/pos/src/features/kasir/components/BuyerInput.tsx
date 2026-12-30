@@ -15,7 +15,6 @@ export default function BuyerInput({
   disabled,
   recentSales = NO_SALES,
   menuBelow = false,
-  inColumn = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -25,13 +24,11 @@ export default function BuyerInput({
   recentSales?: LocalSale[];
   /** Opens the suggestions under the field instead of above it. */
   menuBelow?: boolean;
-  /** At the top of a column that opens with the name filled in: suggestions wait for a change and open under the field. */
-  inColumn?: boolean;
 }) {
   const [suggestions, setSuggestions] = useState<LocalPelanggan[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const picked = useRef<string | null>(inColumn ? value : null);
+  const picked = useRef<string | null>(null);
   const regulars = useMemo(() => regularBuyers(recentSales), [recentSales]);
   const inputRef = useFieldPicks(
     value.trim()
@@ -99,7 +96,7 @@ export default function BuyerInput({
       {open && (
         <div
           className={`absolute left-0 right-0 rounded-2xl bg-aurum-surface border border-aurum-border shadow-lg z-40 max-h-48 overflow-y-auto ${
-            menuBelow || inColumn ? "top-full mt-1" : "bottom-full mb-1"
+            menuBelow ? "top-full mt-1" : "bottom-full mb-1"
           }`}
         >
           {suggestions.map((p) => (
