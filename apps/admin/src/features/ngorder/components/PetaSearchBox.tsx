@@ -80,6 +80,7 @@ export default function PetaSearchBox({
         value={text}
         onChange={(e) => setText(e.target.value)}
         onFocus={() => items.length && setOpen(true)}
+        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="Cari alamat / tempat..."
         className={

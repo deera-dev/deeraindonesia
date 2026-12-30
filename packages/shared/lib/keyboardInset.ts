@@ -1,6 +1,7 @@
 /**
  * Tells the page how much of its bottom edge a keyboard covers.
- * `data-keyboard` on <html> is "pad" (our number pad) or "text" (the phone's own),
+ * `data-keyboard` on <html> is "pad" (our number pad), "letters" (our text keyboard)
+ * or "text" (the phone's own),
  * and `--aurum-kb-h` holds the covered height. Styles live in aurum-components.css.
  */
 const VAR = "--aurum-kb-h";
@@ -10,20 +11,24 @@ let padUsers = 0;
 
 const root = () => document.documentElement;
 
-export function revealField(el: Element | null) {
-  requestAnimationFrame(() => el?.scrollIntoView?.({ block: "nearest" }));
+/** `beside` is shown too where both fit, e.g. the save button under the last field. */
+export function revealField(el: Element | null, beside?: Element | null) {
+  requestAnimationFrame(() => {
+    beside?.scrollIntoView?.({ block: "nearest" });
+    el?.scrollIntoView?.({ block: "nearest" });
+  });
 }
 
-/** Call when a number pad appears; run the result when it goes away. */
-export function holdPadInset(): () => void {
+/** Call when one of our keyboards appears; run the result when it goes away. */
+export function holdPadInset(kind: "pad" | "letters" = "pad"): () => void {
   padUsers += 1;
-  root().dataset.keyboard = "pad";
+  root().dataset.keyboard = kind;
   root().style.removeProperty(VAR);
   return () => {
     padUsers -= 1;
-    // Waits a tick so moving to the next number field doesn't move the page.
+    // Waits a tick so moving to the next field doesn't move the page.
     setTimeout(() => {
-      if (padUsers === 0 && root().dataset.keyboard === "pad") delete root().dataset.keyboard;
+      if (padUsers === 0 && root().dataset.keyboard !== "text") delete root().dataset.keyboard;
     });
   };
 }

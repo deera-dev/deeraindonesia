@@ -1,4 +1,4 @@
-import { AppUpdatePrompt } from "@deera/shared/components/aurum";
+import { AppUpdatePrompt, TextKeyboardHost } from "@deera/shared/components/aurum";
 import { installStaleChunkReload } from "@deera/shared/lib/appVersion";
 import { installErrorReporting, reactRootErrorOptions } from "@deera/shared/lib/errorReporting";
 import { installKeyboardInset } from "@deera/shared/lib/keyboardInset";
@@ -25,6 +25,7 @@ createRoot(document.getElementById("root")!, reactRootErrorOptions).render(
     <QueryClientProvider client={queryClient}>
       <App />
       <AppUpdatePrompt app="studio" />
+      <TextKeyboardHost />
     </QueryClientProvider>
   </StrictMode>,
 );
