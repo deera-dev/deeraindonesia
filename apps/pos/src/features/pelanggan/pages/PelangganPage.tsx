@@ -11,12 +11,15 @@ import {
 } from "@deera/shared/components/aurum";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { Pencil, Phone, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { LocalPelanggan } from "../../../lib/db";
+import PelangganActions from "../components/PelangganActions";
 import PelangganForm from "../components/PelangganForm";
 import PelangganRiwayatModal from "../components/PelangganRiwayatModal";
+import PelangganTable from "../components/PelangganTable";
 import {
   addPelanggan,
   deletePelanggan,
@@ -33,6 +36,7 @@ export default function Pelanggan() {
   const [form, setForm] = useState<FormState>(null);
   const [saving, setSaving] = useState(false);
   const [deleteConf, setDeleteConf] = useState<LocalPelanggan | null>(null);
+  const wide = useWideScreen(TABLE_WIDTH);
   const [riwayatPelanggan, setRiwayatPelanggan] = useState<LocalPelanggan | null>(null);
 
   useSearchTarget(
@@ -43,6 +47,10 @@ export default function Pelanggan() {
     },
     !loading,
   );
+
+  // Fresh after an edit made while the history stands beside the list.
+  const opened =
+    riwayatPelanggan && (pelanggan.find((p) => p.id === riwayatPelanggan.id) ?? riwayatPelanggan);
 
   const q = search.trim().toLowerCase();
   const filtered = pelanggan.filter(
@@ -72,6 +80,7 @@ export default function Pelanggan() {
     try {
       await deletePelanggan(id);
       setDeleteConf(null);
+      setRiwayatPelanggan((open) => (open?.id === id ? null : open));
       toast.success("Pelanggan dihapus.");
       reload();
     } catch (err) {
@@ -114,6 +123,13 @@ export default function Pelanggan() {
                 : { label: "Tambah Pelanggan", onClick: () => setForm({ mode: "add" }) }
             }
           />
+        ) : wide ? (
+          <PelangganTable
+            pelanggan={filtered}
+            openId={opened?.id ?? null}
+            onOpen={setRiwayatPelanggan}
+            onEdit={(p) => setForm({ mode: "edit", pelanggan: p })}
+          />
         ) : (
           <RowList className="!gap-1.5">
             {filtered.map((p) => (
@@ -124,25 +140,10 @@ export default function Pelanggan() {
                 title={p.nama}
                 onOpen={() => setRiwayatPelanggan(p)}
                 action={
-                  <>
-                    {p.no_hp && (
-                      <a
-                        href={`tel:${p.no_hp}`}
-                        aria-label={`Telepon ${p.no_hp}`}
-                        className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-accent hover:bg-aurum-surface-raised"
-                      >
-                        <Phone size={20} aria-hidden="true" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setForm({ mode: "edit", pelanggan: p })}
-                      aria-label={`Ubah ${p.nama}`}
-                      className="w-11 h-11 flex items-center justify-center rounded-full text-aurum-text-muted hover:bg-aurum-surface-raised hover:text-aurum-text"
-                    >
-                      <Pencil size={20} aria-hidden="true" />
-                    </button>
-                  </>
+                  <PelangganActions
+                    pelanggan={p}
+                    onEdit={() => setForm({ mode: "edit", pelanggan: p })}
+                  />
                 }
               >
                 {(p.alamat || p.no_hp) && <RowMeta truncate>{p.alamat || p.no_hp}</RowMeta>}
@@ -179,11 +180,8 @@ export default function Pelanggan() {
         onCancel={() => setDeleteConf(null)}
       />
 
-      {riwayatPelanggan && (
-        <PelangganRiwayatModal
-          pelanggan={riwayatPelanggan}
-          onClose={() => setRiwayatPelanggan(null)}
-        />
+      {opened && (
+        <PelangganRiwayatModal pelanggan={opened} onClose={() => setRiwayatPelanggan(null)} />
       )}
     </div>
   );

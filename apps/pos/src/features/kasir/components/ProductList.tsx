@@ -57,7 +57,7 @@ function RowMode({
   onRemoveSeri,
 }: ListProps) {
   return (
-    <div className="grid gap-2 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]">
+    <div className="grid gap-2 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
       {products.map((product) => {
         const sizes = sizeInfos(product, cart, { location, gabungan });
         const first = sizes.find((s) => s.sellable)?.variant;
@@ -66,7 +66,7 @@ function RowMode({
         return (
           <article
             key={product.kode}
-            className="flex items-start gap-3 p-2.5 rounded-[22px] bg-aurum-surface"
+            className="flex items-start gap-3 p-2.5 rounded-[22px] bg-aurum-surface lg:gap-2.5 lg:p-2"
           >
             {canOpen ? (
               <button
@@ -81,8 +81,8 @@ function RowMode({
               photo
             )}
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 min-h-11">
-                <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 min-h-11 lg:[@media(pointer:fine)]:min-h-9">
+                <div className="flex-1 min-w-0 lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-2">
                   <h3 className="font-body text-base font-extrabold leading-snug tabular-nums text-aurum-text break-words">
                     {product.kode}
                   </h3>
@@ -92,7 +92,7 @@ function RowMode({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="shrink-0 !bg-aurum-surface-raised"
+                    className="shrink-0 !bg-aurum-surface-raised lg:[@media(pointer:fine)]:!h-9"
                     onClick={() => onOpen(product, first)}
                     aria-label={`Pilih warna ${product.kode}`}
                   >
@@ -130,7 +130,7 @@ function PhotoMode({
 
   return (
     <>
-      <PhotoGrid className="md:max-lg:!grid-cols-3">
+      <PhotoGrid className="md:max-lg:!grid-cols-3 lg:!grid-cols-[repeat(auto-fill,minmax(108px,1fr))]">
         {products.map((product) => {
           const sizes = sizeInfos(product, cart, scope);
           const stok = sizes.reduce((s, i) => s + i.stok, 0);
