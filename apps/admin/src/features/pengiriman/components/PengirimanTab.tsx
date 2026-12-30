@@ -114,6 +114,7 @@ export default function PengirimanTab({
       {creating && (
         <PengirimanForm
           prefillPelanggan={prefillPelanggan}
+          previous={pengirimanList}
           onClose={() => {
             onCreating(false);
             setPrefillPelanggan(null);
@@ -132,6 +133,7 @@ export default function PengirimanTab({
       {editTarget && (
         <PengirimanForm
           initialData={editTarget}
+          previous={pengirimanList}
           onClose={() => setEditTarget(null)}
           onSaved={(pengiriman) => {
             setEditTarget(null);

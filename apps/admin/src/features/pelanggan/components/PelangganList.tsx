@@ -93,6 +93,7 @@ export default function PelangganList({
         search={search}
         onSearch={setSearch}
         placeholder="Cari nama atau no HP"
+        words={pelanggan.map((p) => p.nama)}
         onOpenFilter={() => setFilterOpen(true)}
         activeFilters={activeFilters}
         onRemoveFilter={() => setFilterMode("semua")}

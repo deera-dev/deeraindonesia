@@ -46,6 +46,7 @@ export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export { MultiSelectField, type MultiSelectFieldProps } from "./MultiSelectField";
 export { NumberField, type NumberFieldProps } from "./NumberField";
+export type { QuickNumber } from "./NumberPad";
 export { NumberStepper, type NumberStepperProps } from "./NumberStepper";
 export { type ActionItem, OneLineActions, type OneLineActionsProps } from "./OneLineActions";
 export { OverflowMenu, type OverflowMenuItem, type OverflowMenuProps } from "./OverflowMenu";

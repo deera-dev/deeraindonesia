@@ -19,6 +19,7 @@ import {
   useKeepOrdersQuery,
 } from "../../keep";
 import type { KeepOrder, KeepStruk } from "../../keep/schema";
+import { useRecentSales } from "../../penjualan";
 import CartBar from "../components/CartBar";
 import CartPanel from "../components/CartPanel";
 import ClearCartConfirm from "../components/ClearCartConfirm";
@@ -28,6 +29,7 @@ import TukarTambahModal from "../components/TukarTambahModal";
 import WarnaPanel from "../components/WarnaPanel";
 import { useCart, useCheckout, useExchange, useKasirView } from "../hooks";
 import type { CartItem, KasirStruk } from "../schema";
+import { productWords } from "../suggest";
 
 const actionChip = (active: boolean) =>
   `min-h-11 px-3 rounded-full font-body text-sm font-bold ${
@@ -51,6 +53,11 @@ export default function Kasir({
   const productListRef = useRef<HTMLDivElement>(null);
   const cart = useCart(location);
   const { exchange, startExchange, clearExchange } = useExchange();
+  const { recentSales, reloadRecent } = useRecentSales();
+  const words = useMemo(
+    () => productWords(products, recentSales, location),
+    [products, recentSales, location],
+  );
 
   const [search, setSearch] = useState("");
   useSearchTarget("/", ({ q }) => {
@@ -135,6 +142,10 @@ export default function Kasir({
       : getTotalStokVariant(product, item.size, location);
   }
 
+  function hargaDaftarOf(item: CartItem) {
+    return productByKode.get(item.kode)?.variants?.find((v) => v.size === item.size)?.harga;
+  }
+
   function clearBuyer() {
     setBuyerName("");
     setBuyerHp("");
@@ -152,6 +163,7 @@ export default function Kasir({
       setBuyerName("");
       setBuyerHp("");
       setPelangganId(null);
+      void reloadRecent();
       onSaleCreated?.();
     }
   }
@@ -255,6 +267,7 @@ export default function Kasir({
           <SearchBar
             value={search}
             onChange={setSearch}
+            words={words}
             showPhotos={showPhotos}
             onShowPhotosChange={setShowPhotos}
           />
@@ -359,6 +372,8 @@ export default function Kasir({
             exchange={exchange}
             warnaTotalOf={warnaTotalOf}
             stokOf={stokOf}
+            hargaDaftarOf={hargaDaftarOf}
+            recentSales={recentSales}
           />
         </div>
       </div>

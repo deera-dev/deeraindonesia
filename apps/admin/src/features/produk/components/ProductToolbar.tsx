@@ -23,6 +23,7 @@ export default function ProductToolbar({
         search={list.search}
         onSearch={list.setSearch}
         placeholder="Cari kode atau bahan"
+        words={list.words}
         onOpenFilter={filter.openModal}
         activeFilters={activePills(filter.applied, badge)}
         onRemoveFilter={(key) =>

@@ -38,6 +38,10 @@ export function usePelanggan() {
   return { pelanggan, loading, reload: load };
 }
 
+export async function findPelanggan(id: string): Promise<LocalPelanggan | undefined> {
+  return db.pelanggan.get(id);
+}
+
 export async function searchPelanggan(query: string): Promise<LocalPelanggan[]> {
   if (!query.trim()) return [];
   const q = query.toLowerCase();

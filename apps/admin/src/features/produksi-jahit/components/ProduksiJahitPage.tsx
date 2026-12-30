@@ -204,6 +204,7 @@ export default function ProduksiJahitPage() {
                 search={search}
                 onSearch={setSearch}
                 placeholder="Cari kode, warna, penjahit"
+                words={cards.map((c) => c.kode_produk)}
               />
             )}
             {tab === "setor" && groups.length > 0 && (

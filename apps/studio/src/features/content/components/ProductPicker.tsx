@@ -36,7 +36,12 @@ export function ProductPicker({
 
   return (
     <div className="flex flex-col gap-2">
-      <FilterBar search={input} onSearch={setInput} placeholder="Cari kode atau bahan" />
+      <FilterBar
+        search={input}
+        onSearch={setInput}
+        placeholder="Cari kode atau bahan"
+        words={[...products.map((p) => p.kode)]}
+      />
       {error ? (
         <p className="text-sm text-aurum-danger">Gagal memuat produk. Coba lagi.</p>
       ) : loading ? (

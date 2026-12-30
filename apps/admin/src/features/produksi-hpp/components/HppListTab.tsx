@@ -60,6 +60,7 @@ export default function HppListTab({
         search={search}
         onSearch={setSearch}
         placeholder="Cari kode atau bahan"
+        words={templates.map((t) => t.kode_produk)}
         onOpenFilter={filter.openModal}
         activeFilters={active}
         onRemoveFilter={(key) =>

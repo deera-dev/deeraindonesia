@@ -272,3 +272,33 @@ describe("NumberField on a phone", () => {
     expect(screen.queryByRole("group", { name: "Keyboard angka" })).not.toBeInTheDocument();
   });
 });
+
+describe("quick values on the pad", () => {
+  const quick = [
+    { label: "Jadi 1.280.000", value: 7500 },
+    { label: "Jadi 1.250.000", value: 37500 },
+  ];
+
+  it("fills the value, keeps the pad open and starts over with the next digit", async () => {
+    useFinger();
+    const onDone = vi.fn();
+    render(<Host start="100" quick={quick} onDone={onDone} />);
+    await userEvent.click(field());
+    await press("Jadi 1.280.000");
+    expect(field()).toHaveValue("7.500");
+    expect(onDone).not.toHaveBeenCalled();
+    await press("4");
+    expect(field()).toHaveValue("4");
+  });
+
+  it("makes room for its row only when there is something to offer", async () => {
+    useFinger();
+    const { unmount } = render(<Host quick={quick} />);
+    await userEvent.click(field());
+    expect(document.documentElement.dataset.keyboard).toBe("pad-quick");
+    unmount();
+    render(<Host quick={[]} />);
+    await userEvent.click(field());
+    expect(document.documentElement.dataset.keyboard).toBe("pad");
+  });
+});

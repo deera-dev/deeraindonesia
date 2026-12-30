@@ -22,7 +22,12 @@ export default function BahanPickerModal({
   return (
     <Modal open compact closeOnBack title="Pilih bahan" onClose={onClose}>
       <div className="[&_input]:!bg-aurum-surface-raised">
-        <FilterBar search={q} onSearch={setQ} placeholder="Cari nama atau kode" />
+        <FilterBar
+          search={q}
+          onSearch={setQ}
+          placeholder="Cari nama atau kode"
+          words={options.map((o) => o.nama_bahan)}
+        />
       </div>
       {filtered.length === 0 && <EmptyState message="Nggak ketemu." />}
       <ul className="mt-2">

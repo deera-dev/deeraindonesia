@@ -54,6 +54,7 @@ export default function ReturItemRows({
               label={name}
               value={item.returQty ?? 0}
               max={item.qty ?? 0}
+              offersAll
               onChange={(qty) => onQty(qty ?? 0)}
             />
           )
@@ -72,6 +73,7 @@ export default function ReturItemRows({
             label={w.nama}
             value={w.returQty}
             max={w.qty}
+            offersAll
             onChange={(qty) => onWarnaQty(warnaIdx, qty ?? 0)}
           />
         </div>

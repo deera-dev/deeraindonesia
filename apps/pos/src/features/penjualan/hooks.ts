@@ -313,6 +313,32 @@ export function useSalesReport(dateFilter: string) {
   return { sales, returs, loading, reload };
 }
 
+const RECENT_DAYS = 60;
+
+/** Sales of the last two months kept on this phone, newest first. Works offline. */
+export function useRecentSales() {
+  const [recentSales, setRecentSales] = useState<LocalSale[]>([]);
+  const reloadRecent = useCallback(async () => {
+    const from = new Date();
+    from.setDate(from.getDate() - RECENT_DAYS);
+    try {
+      const rows = await db.sales
+        .where("date")
+        .aboveOrEqual(localDateStr(from))
+        .filter((s) => s.type !== "retur")
+        .reverse()
+        .sortBy("created_at");
+      setRecentSales(rows);
+    } catch {
+      setRecentSales([]);
+    }
+  }, []);
+  useEffect(() => {
+    void reloadRecent();
+  }, [reloadRecent]);
+  return { recentSales, reloadRecent };
+}
+
 export async function isSaleSynced(localId: number): Promise<boolean> {
   return (await db.sales.get(localId))?.status === "synced";
 }

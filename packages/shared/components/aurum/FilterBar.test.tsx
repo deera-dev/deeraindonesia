@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { fieldPicks } from "../../lib/fieldPicks";
 import { FilterBar } from "./FilterBar";
 
 describe("FilterBar", () => {
@@ -8,6 +9,11 @@ describe("FilterBar", () => {
     render(<FilterBar search="" onSearch={onSearch} placeholder="Cari produk" />);
     fireEvent.change(screen.getByLabelText("Cari produk"), { target: { value: "D-07" } });
     expect(onSearch).toHaveBeenCalledWith("D-07");
+  });
+
+  it("menawarkan kata yang cocok ke keyboard teks", () => {
+    render(<FilterBar search="137" onSearch={() => {}} words={["D-140-OSK", "D-137-ZUR"]} />);
+    expect(fieldPicks(screen.getByRole("searchbox"))).toEqual([{ label: "D-137-ZUR" }]);
   });
 
   it("tombol Filter bertulisan dengan jumlah filter aktif", () => {

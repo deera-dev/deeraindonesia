@@ -59,6 +59,7 @@ export default function EditAddItemWarnaPicker({
                   label={w}
                   value={qty}
                   max={stok}
+                  offersAll
                   onChange={(n) => onSetQty(w, n ?? 0)}
                 />
               )}

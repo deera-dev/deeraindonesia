@@ -15,6 +15,8 @@ import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import BuyerInput from "../../kasir/components/BuyerInput";
+import { diskonQuick, hargaQuick } from "../../kasir/suggest";
+import { useRecentSales } from "../../penjualan";
 import EditAddProduct from "./EditAddProduct";
 import EditItemCard from "./EditItemCard";
 import EditReasonField from "./EditReasonField";
@@ -59,6 +61,7 @@ export default function EditSaleModal({
 
   const { products: allProducts } = useProducts() as { products: PosProduct[] };
   const photoOf = useProductPhotos();
+  const { recentSales } = useRecentSales();
   const reasonRef = useRef<HTMLDivElement>(null);
   const originalItems = (sale.items ?? []) as EditItem[];
 
@@ -175,6 +178,17 @@ export default function EditSaleModal({
                   onSimpleLocQty={(loc, qty) => updateLocQty(idx, null, loc, qty)}
                   editingHarga={editingHarga === idx}
                   hargaInput={hargaInput}
+                  hargaQuick={
+                    editingHarga === idx
+                      ? hargaQuick(item, {
+                          sales: recentSales.filter((s) => s.id !== sale.id),
+                          buyerName,
+                          hargaDaftar: allProducts
+                            .find((p) => p.kode === item.kode)
+                            ?.variants?.find((v) => v.size === item.size)?.harga,
+                        })
+                      : undefined
+                  }
                   onHargaInput={setHargaInput}
                   onStartEditHarga={() => startEditHarga(idx)}
                   onSaveHarga={() => saveHarga(idx)}
@@ -195,6 +209,7 @@ export default function EditSaleModal({
               }}
               onSelect={handleBuyerSelect}
               disabled={saving}
+              recentSales={recentSales}
             />
             <input
               type="tel"
@@ -215,6 +230,7 @@ export default function EditSaleModal({
               kind="money"
               value={discount}
               onChange={setDiscount}
+              quick={diskonQuick(subtotal)}
               placeholder="0"
               className={fieldInputClass}
             />

@@ -1,13 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../pelanggan", () => ({
   searchPelanggan: vi.fn().mockResolvedValue([]),
   addPelanggan: vi.fn().mockResolvedValue({ id: "np1", nama: "BUDI" }),
+  findPelanggan: vi.fn(),
 }));
 
-import { addPelanggan, searchPelanggan } from "../../pelanggan";
+import { fieldPicks } from "@deera/shared/lib/fieldPicks";
+import type { LocalSale } from "../../../lib/db";
+import { addPelanggan, findPelanggan, searchPelanggan } from "../../pelanggan";
 import BuyerInput from "./BuyerInput";
 
 beforeEach(() => {
@@ -87,6 +90,50 @@ describe("BuyerInput", () => {
     await waitFor(() => expect(menu()).toHaveClass("bottom-full"));
     rerender(<BuyerInput value="BU" onChange={vi.fn()} onSelect={vi.fn()} menuBelow />);
     expect(menu()).toHaveClass("top-full");
+  });
+
+  describe("choices on the keyboard", () => {
+    const input = () => screen.getByPlaceholderText("Nama pembeli (opsional)");
+    const choices = () => fieldPicks(input()) ?? [];
+    const choose = (label: string) =>
+      choices()
+        .find((c) => c.label === label)
+        ?.onPick?.();
+    const sale = (buyer_name: string, pelanggan_id: string | null = null) =>
+      ({ buyer_name, pelanggan_id }) as LocalSale;
+    const recentSales = [sale("Budi"), sale("SARI", "p7"), sale("sari")];
+
+    it("offers the regular buyers while empty and links the customer they belong to", async () => {
+      const sari = { id: "p7", nama: "SARI", no_hp: "0812" };
+      vi.mocked(findPelanggan).mockResolvedValue(sari);
+      const fns = { onChange: vi.fn(), onSelect: vi.fn() };
+      render(<BuyerInput value="" recentSales={recentSales} {...fns} />);
+      expect(choices().map((c) => c.label)).toEqual(["SARI", "BUDI"]);
+      choose("SARI");
+      await waitFor(() => expect(fns.onSelect).toHaveBeenCalledWith(sari));
+      choose("BUDI");
+      await waitFor(() => expect(fns.onChange).toHaveBeenCalledWith("BUDI"));
+      expect(addPelanggan).not.toHaveBeenCalled();
+    });
+
+    it("tells customers with the same name apart, and closes the list after a choice", async () => {
+      const twins = [
+        { id: "p1", nama: "BUDI", no_hp: "08121111" },
+        { id: "p2", nama: "BUDI", no_hp: "08122222" },
+      ];
+      vi.mocked(searchPelanggan).mockResolvedValue(twins);
+      const onSelect = vi.fn();
+      const ui = (value: string) => (
+        <BuyerInput value={value} onChange={vi.fn()} onSelect={onSelect} />
+      );
+      const { rerender } = render(ui("BU"));
+      await waitFor(() => expect(choices().map((c) => c.note)).toEqual(["1111", "2222"]));
+      act(() => choices()[1]?.onPick?.());
+      expect(onSelect).toHaveBeenCalledWith(twins[1]);
+      rerender(ui("BUDI"));
+      await waitFor(() => expect(searchPelanggan).toHaveBeenCalledWith("BUDI"));
+      expect(screen.queryByText("08122222")).not.toBeInTheDocument();
+    });
   });
 
   it("is disabled when disabled=true", () => {

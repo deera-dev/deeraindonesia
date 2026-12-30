@@ -595,22 +595,41 @@
 .aurum-text-keyboard__picks {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   height: 100%;
+}
+.aurum-number-pad__quick {
+  grid-column: 1 / -1;
+  min-width: 0;
+  height: 44px;
+}
+.aurum-quick {
+  display: flex;
+  gap: 2px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
-.aurum-text-keyboard__pick {
+/* The see-through border takes touches too. */
+.aurum-quick__pick {
   flex: none;
-  height: calc(100% - 8px);
+  height: 100%;
+  min-width: 56px;
   padding: 0 14px;
+  border: 3px solid transparent;
   border-radius: var(--radius-full);
-  background: rgb(var(--surface));
+  background: rgb(var(--surface)) padding-box;
+  color: rgb(var(--text));
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
+}
+.aurum-quick__pick:active {
+  opacity: 0.6;
+}
+.aurum-quick__note {
+  font-weight: 600;
+  color: rgb(var(--text-muted));
 }
 .aurum-text-keyboard__keys {
   position: relative;
@@ -677,11 +696,14 @@ html[data-keyboard] {
   scroll-padding-bottom: calc(var(--aurum-kb-h, 0px) + 88px);
 }
 /* 4 rows of 48px, 3 gaps of 6px and 16px of padding. */
+html[data-keyboard="pad-quick"] {
+  --aurum-kb-h: calc(276px + env(safe-area-inset-bottom));
+}
 html[data-keyboard="pad"] {
   --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
 }
 html {
-  --kb-bar: 40px;
+  --kb-bar: 44px;
   --kb-key: 45px;
 }
 @media (max-height: 480px) {

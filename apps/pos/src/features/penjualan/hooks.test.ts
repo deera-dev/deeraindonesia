@@ -48,6 +48,7 @@ import {
   deleteSaleFromSupabase,
   markSaleDeleted,
   saveSaleWithStok,
+  syncSalesForRange,
   updateSaleWithStok,
 } from "../../lib/sync";
 import {
@@ -57,6 +58,7 @@ import {
   useCreateRetur,
   useCreateSale,
   useDeleteSale,
+  useRecentSales,
   useReverseStokAdjustments,
   useSalesReport,
   useUpdateSale,
@@ -1087,5 +1089,28 @@ describe("isSaleSynced", () => {
     expect(await isSaleSynced(2)).toBe(false);
     vi.mocked(db.sales.get).mockResolvedValueOnce(undefined);
     expect(await isSaleSynced(3)).toBe(false);
+  });
+});
+
+describe("useRecentSales", () => {
+  it("reads the sales on this phone without returns, and stays empty when that fails", async () => {
+    const rows = [{ id: 1, type: "sale" }];
+    let keeps: ((s: { type: string }) => boolean) | undefined;
+    const query = {
+      aboveOrEqual: vi.fn().mockReturnThis(),
+      filter: vi.fn((f) => {
+        keeps = f;
+        return query;
+      }),
+      reverse: vi.fn().mockReturnThis(),
+      sortBy: vi.fn().mockResolvedValueOnce(rows).mockRejectedValueOnce(new Error("rusak")),
+    };
+    vi.mocked(db.sales.where).mockReturnValue(query as never);
+    const { result } = renderHook(() => useRecentSales());
+    await waitFor(() => expect(result.current.recentSales).toEqual(rows));
+    expect(keeps?.({ type: "retur" })).toBe(false);
+    expect(syncSalesForRange).not.toHaveBeenCalled();
+    await act(() => result.current.reloadRecent());
+    expect(result.current.recentSales).toEqual([]);
   });
 });

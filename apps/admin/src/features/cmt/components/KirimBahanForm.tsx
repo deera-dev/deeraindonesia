@@ -1,10 +1,13 @@
 import { Button, ChoiceChips, fieldInputClass, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { useState } from "react";
 import TaskScreen from "../../../shared/components/TaskScreen";
 import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
+import type { BahanOption } from "../../produksi-hpp/schema";
 import { useCmtFullKirim, useCmtVendors, useCreateCmtFullKirim, useSaveCmtVendor } from "../hooks";
 import type { BahanKirimItem } from "../schema";
 import { findCmtVendor, newBahanItem } from "../utils";
@@ -12,6 +15,48 @@ import { cardCls, DateNoteFold } from "./fields";
 import VendorInput from "./VendorInput";
 
 const SATUAN = ["yard", "meter", "cm", "kg", "lembar", "roll"];
+
+const fromOption = (o: BahanOption) => ({
+  nama_bahan: o.nama_bahan,
+  kode_bahan: o.kode_bahan ?? "",
+  satuan: o.satuan,
+});
+
+function NamaBahanInput({
+  value,
+  options,
+  onChange,
+  onPick,
+}: {
+  value: string;
+  options: BahanOption[];
+  onChange: (nama: string) => void;
+  onPick: (option: BahanOption) => void;
+}) {
+  const names = matchWords(
+    options.map((o) => o.nama_bahan),
+    value,
+  );
+  const ref = useFieldPicks(
+    names.map((name) => {
+      const found = options.filter((o) => o.nama_bahan.trim() === name);
+      // Several codes share the name, so the code stays open.
+      return {
+        label: name,
+        onPick: () => (found.length === 1 ? onPick(found[0]!) : onChange(name)),
+      };
+    }),
+  );
+  return (
+    <input
+      ref={ref}
+      placeholder="Nama bahan (cth: Wolfis)"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={fieldInputClass}
+    />
+  );
+}
 
 export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
   const { rows } = useCmtFullKirim();
@@ -90,11 +135,11 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
               <Button variant="outline" onClick={() => setPickFor(i)}>
                 Pilih dari bahan yang ada
               </Button>
-              <input
-                placeholder="Nama bahan (cth: Wolfis)"
+              <NamaBahanInput
                 value={b.nama_bahan}
-                onChange={(e) => patch(i, { nama_bahan: e.target.value })}
-                className={fieldInputClass}
+                options={options}
+                onChange={(nama_bahan) => patch(i, { nama_bahan })}
+                onPick={(o) => patch(i, fromOption(o))}
               />
               <input
                 placeholder="Kode bahan (opsional)"
@@ -151,11 +196,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
         <BahanPickerModal
           options={options}
           onSelect={(o) => {
-            patch(pickFor, {
-              nama_bahan: o.nama_bahan,
-              kode_bahan: o.kode_bahan ?? "",
-              satuan: o.satuan,
-            });
+            patch(pickFor, fromOption(o));
             setPickFor(null);
           }}
           onClose={() => setPickFor(null)}

@@ -92,7 +92,12 @@ export default function BukuPotonganPage() {
             <p>Hubungi admin untuk memeriksa tabel target produksi di database.</p>
           </div>
         )}
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode atau bahan">
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode atau bahan"
+          words={[...(products ?? []).map((p) => p.kode), ...(products ?? []).map((p) => p.bahan)]}
+        >
           <OneLineChips<View>
             mode="pressed"
             label="Tampilkan"

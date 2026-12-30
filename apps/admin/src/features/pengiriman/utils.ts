@@ -1,4 +1,4 @@
-import type { PelangganLike } from "./schema";
+import type { PelangganLike, Pengiriman } from "./schema";
 
 export function fmtDate(isoDate: string | null | undefined): string {
   if (!isoDate) return "-";
@@ -53,4 +53,31 @@ export function resolvePengirimMode(namaPengirim: string): PengirimMode {
   if (namaPengirim === PENGIRIM_NAMES.DEERA) return "DEERA";
   if (namaPengirim === PENGIRIM_NAMES.MARYAM) return "MARYAM";
   return "MANUAL";
+}
+
+/** What a receiver fills in; one from an earlier shipment may not be a customer. */
+export interface Receiver {
+  id: string | null;
+  nama: string;
+  no_hp?: string | null;
+  alamat?: string | null;
+  ekspedisi_biasa?: string | null;
+}
+
+/** Receivers of earlier shipments, each once, with the details used last. */
+export function previousReceivers(list: Pengiriman[], max = 12): Receiver[] {
+  const seen = new Map<string, Receiver>();
+  for (const p of [...list].sort((a, b) => b.tanggal.localeCompare(a.tanggal))) {
+    const nama = p.nama_penerima?.trim();
+    const key = p.pelanggan_id ?? nama?.toUpperCase();
+    if (!nama || !key || seen.has(key)) continue;
+    seen.set(key, {
+      id: p.pelanggan_id ?? null,
+      nama,
+      no_hp: p.no_telp_penerima,
+      alamat: p.alamat,
+      ekspedisi_biasa: p.nama_ekspedisi,
+    });
+  }
+  return [...seen.values()].slice(0, max);
 }

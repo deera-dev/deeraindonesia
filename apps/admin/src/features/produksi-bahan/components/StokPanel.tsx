@@ -51,7 +51,12 @@ export default function StokPanel() {
   if (data.length === 0) return <EmptyState message="Belum ada data bahan." />;
   return (
     <div>
-      <FilterBar search={search} onSearch={setSearch} placeholder="Cari bahan" />
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Cari bahan"
+        words={data.map((b) => b.nama_bahan)}
+      />
       {minus.length === 0 && rest.length === 0 && (
         <EmptyState message="Nggak ada bahan yang cocok." />
       )}

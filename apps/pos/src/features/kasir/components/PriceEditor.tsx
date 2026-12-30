@@ -1,12 +1,19 @@
-import { Button, fieldInputClass, NumberField } from "@deera/shared/components/aurum";
+import {
+  Button,
+  fieldInputClass,
+  NumberField,
+  type QuickNumber,
+} from "@deera/shared/components/aurum";
 import { useState } from "react";
 
 export default function PriceEditor({
   harga,
+  quick,
   onSave,
   onCancel,
 }: {
   harga: number;
+  quick?: QuickNumber[];
   onSave: (harga: number) => void;
   onCancel: () => void;
 }) {
@@ -24,6 +31,7 @@ export default function PriceEditor({
         aria-label="Harga per pcs"
         value={val}
         onChange={setVal}
+        quick={quick}
         autoFocus
         onDone={save}
         onKeyDown={(e) => {

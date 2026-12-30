@@ -17,6 +17,7 @@ import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import type { SaleItem } from "../../../shared/types";
 import { FotoCantikModal } from "../../foto-cantik";
+import { saleWords } from "../../kasir/suggest";
 import { KeepList } from "../../keep";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
@@ -143,7 +144,12 @@ export default function PenjualanPage() {
       ) : (
         <>
           <div className="px-4 pb-2 shrink-0">
-            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
+            <FilterBar
+              search={search}
+              onSearch={setSearch}
+              placeholder="Cari pembeli atau kode"
+              words={saleWords(sales)}
+            />
           </div>
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
             <PeriodPicker value={period} onChange={setPeriod} />

@@ -17,7 +17,7 @@ import {
   type NumberKind,
   parseNumberText,
 } from "../../lib/numberText";
-import { NumberPad } from "./NumberPad";
+import { NumberPad, type QuickNumber } from "./NumberPad";
 
 type NativeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -40,6 +40,8 @@ export interface NumberFieldProps extends NativeProps {
   allowNegative?: boolean;
   /** The pad's Selesai key, for fields that save on Enter. */
   onDone?: () => void;
+  /** Whole values offered above the pad's digits. */
+  quick?: QuickNumber[];
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -67,6 +69,7 @@ export function NumberField({
   max,
   allowNegative = false,
   onDone,
+  quick,
   ref,
   placeholder,
   disabled,
@@ -78,6 +81,7 @@ export function NumberField({
   const touch = useTouchDevice();
   const inputRef = useRef<HTMLInputElement>(null);
   const digitsRight = useRef<number | null>(null);
+  const selectAll = useRef(false);
   const [draft, setDraft] = useState<{ raw: string } | null>(null);
   const [focused, setFocused] = useState(false);
 
@@ -91,8 +95,9 @@ export function NumberField({
     const el = inputRef.current;
     if (!el || digitsRight.current === null || document.activeElement !== el) return;
     const at = caretFor(el.value, digitsRight.current);
-    el.setSelectionRange(at, at);
+    el.setSelectionRange(selectAll.current ? 0 : at, at);
     digitsRight.current = null;
+    selectAll.current = false;
   });
 
   useEffect(() => {
@@ -112,6 +117,11 @@ export function NumberField({
     const end = el?.selectionEnd ?? shown.length;
     const result = editNumberText(shown, start, end, insert);
     commit(result.text, result.digitsRight);
+  }
+  function fill(value: number) {
+    // Selected like on focus, so the next digit starts a new number.
+    selectAll.current = true;
+    commit(formatNumberText(value, kind), 0);
   }
   function toggleSign() {
     const shown = latest.current.display;
@@ -168,6 +178,8 @@ export function NumberField({
           onClear={() => commit("", 0)}
           onSign={allowNegative ? toggleSign : undefined}
           onDone={onDone}
+          quick={quick}
+          onQuick={fill}
         />
       )}
     </>

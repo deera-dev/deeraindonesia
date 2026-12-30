@@ -145,6 +145,7 @@ export default function StokOpnamePage() {
             total={list.total}
             counts={list.counts}
             search={search}
+            words={list.words}
             onSearch={setSearch}
             filter={filter}
             onFilter={setFilter}

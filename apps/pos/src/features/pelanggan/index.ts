@@ -2,6 +2,7 @@ export { default as PelangganRiwayatModal } from "./components/PelangganRiwayatM
 export {
   addPelanggan,
   deletePelanggan,
+  findPelanggan,
   searchPelanggan,
   updatePelanggan,
   usePelanggan,

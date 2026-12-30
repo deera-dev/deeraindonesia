@@ -1,4 +1,10 @@
-import { Button, NumberStepper, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import {
+  Button,
+  NumberStepper,
+  PhotoRow,
+  type QuickNumber,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
@@ -23,6 +29,7 @@ export default function CartItem({
   warnaTotal,
   stok,
   isEditingPrice,
+  hargaQuick,
   onEditPrice,
   onSavePrice,
   onCancelPrice,
@@ -36,6 +43,8 @@ export default function CartItem({
   /** Highest count for a product without colors. */
   stok?: number;
   isEditingPrice: boolean;
+  /** Prices offered while editing. */
+  hargaQuick?: QuickNumber[];
   onEditPrice: () => void;
   onSavePrice: (harga: number) => void;
   onCancelPrice: () => void;
@@ -93,7 +102,12 @@ export default function CartItem({
             </div>
           )}
           {isEditingPrice && (
-            <PriceEditor harga={item.harga} onSave={onSavePrice} onCancel={onCancelPrice} />
+            <PriceEditor
+              harga={item.harga}
+              quick={hargaQuick}
+              onSave={onSavePrice}
+              onCancel={onCancelPrice}
+            />
           )}
         </>
       }
@@ -131,6 +145,7 @@ function SimpleQty({
         value={empty ? null : qty}
         placeholder={String(qty)}
         max={stok === undefined ? undefined : Math.max(stok, qty)}
+        offersAll
         onChange={(n) => {
           setEmpty(n === null);
           if (n !== null) onUpdateQty(n - qty);

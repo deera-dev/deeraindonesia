@@ -7,8 +7,10 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { useMemo, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { buildReturView } from "../../../shared/lib/returUtils";
@@ -17,6 +19,7 @@ import type { SaleItem } from "../../../shared/types";
 import { ReturModal } from "../../daftar-penjualan";
 import { useSalesReport } from "../../penjualan";
 import type { ExchangeInput } from "../schema";
+import { saleWords } from "../suggest";
 
 const LABELS = LOCATION_LABELS as Record<string, string | undefined>;
 
@@ -46,6 +49,9 @@ export default function TukarTambahModal({
     loading: boolean;
   };
   const { viewOf } = useMemo(() => buildReturView(sales, returs ?? []), [sales, returs]);
+
+  const words = useMemo(() => saleWords(sales), [sales]);
+  const searchRef = useFieldPicks(matchWords(words, search));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,6 +90,7 @@ export default function TukarTambahModal({
     >
       <div className="space-y-3 font-body">
         <Input
+          ref={searchRef}
           type="search"
           aria-label="Cari transaksi"
           value={search}

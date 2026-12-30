@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { type FormEvent, type InputHTMLAttributes, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useFieldPicks } from "../../hooks/useFieldPicks";
+import type { FieldPick } from "../../lib/fieldPicks";
 import { Modal } from "./Modal";
 import { NumberField } from "./NumberField";
 import { TextKeyboardHost, type TextKeyboardHostProps } from "./TextKeyboard";
@@ -442,6 +444,69 @@ describe("around the keyboard", () => {
     expect(within(keyboard()).queryByRole("button", { name: "D-140-OSK" })).toBeNull();
     await userEvent.click(within(keyboard()).getByRole("button", { name: "D-137-ZUR" }));
     expect(field("Kode")).toHaveValue("D-137-ZUR");
+  });
+
+  function Offered({ picks, ...rest }: { picks: (string | FieldPick)[]; label?: string }) {
+    const [value, setValue] = useState("");
+    const ref = useFieldPicks(picks);
+    return (
+      <input
+        ref={ref}
+        type="text"
+        aria-label={rest.label ?? "Nama"}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+    );
+  }
+  const pick = (name: string) => within(keyboard()).getByRole("button", { name });
+
+  it("offers what the page suggests, with the keys in their usual place", async () => {
+    const onSubmit = vi.fn((e: FormEvent) => e.preventDefault());
+    const { container } = show(
+      <form onSubmit={onSubmit}>
+        <Offered picks={["JNE", "J&T"]} />
+        <button type="submit">Simpan</button>
+      </form>,
+    );
+    await userEvent.click(field());
+    expect(container.ownerDocument.querySelectorAll(".aurum-text-keyboard__row")).toHaveLength(5);
+    await userEvent.click(pick("JNE"));
+    expect(field()).toHaveValue("JNE");
+    expect(field()).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("lets a choice fill more than the field, and closes after one in a search box", async () => {
+    const onPick = vi.fn();
+    show(
+      <>
+        <Offered picks={[{ label: "IBU SARI", note: "7890", onPick }]} />
+        <Offered label="Cari kode" picks={["D-137-ZUR"]} />
+      </>,
+    );
+    await userEvent.click(field());
+    await userEvent.click(pick("IBU SARI 7890"));
+    expect(onPick).toHaveBeenCalledOnce();
+    expect(field()).toHaveValue("");
+    await userEvent.click(field("Cari kode"));
+    await userEvent.click(pick("D-137-ZUR"));
+    expect(field("Cari kode")).toHaveValue("D-137-ZUR");
+    expect(closed()).toBe(true);
+  });
+
+  it("follows the page when its suggestions change", async () => {
+    const ui = (picks: string[]) => (
+      <>
+        <Offered picks={picks} />
+        <TextKeyboardHost />
+      </>
+    );
+    const { rerender } = render(ui([]));
+    await userEvent.click(field());
+    expect(within(keyboard()).queryByRole("button", { name: "NAVY" })).toBeNull();
+    rerender(ui(["NAVY"]));
+    expect(pick("NAVY")).toBeInTheDocument();
   });
 
   it("sits inside an open dialog and its taps don't reach the page", async () => {

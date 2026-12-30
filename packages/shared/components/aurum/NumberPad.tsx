@@ -3,6 +3,11 @@ import { createPortal } from "react-dom";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
 import { neighbourField } from "../../lib/textField";
 
+export interface QuickNumber {
+  label: string;
+  value: number;
+}
+
 export interface NumberPadProps {
   field: HTMLInputElement;
   /** Key left of 0: "000" for money, "," for decimals. */
@@ -13,6 +18,9 @@ export interface NumberPadProps {
   /** Replaces the clear key; holding delete still empties the field. */
   onSign?: () => void;
   onDone?: () => void;
+  /** Whole values in a row above the digits. */
+  quick?: QuickNumber[];
+  onQuick?: (value: number) => void;
 }
 
 const HOLD_DELAY = 400;
@@ -71,6 +79,8 @@ export function NumberPad({
   onClear,
   onSign,
   onDone,
+  quick = [],
+  onQuick,
 }: NumberPadProps) {
   const [home] = useState(() => padHome(field));
   const [next] = useState(() => nextNumberField(field));
@@ -78,12 +88,13 @@ export function NumberPad({
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   const deleteRef = useRef(onDelete);
   deleteRef.current = onDelete;
+  const hasQuick = quick.length > 0;
 
   useLayoutEffect(() => {
-    const release = holdPadInset();
+    const release = holdPadInset(hasQuick ? "pad-quick" : "pad");
     revealField(field);
     return release;
-  }, [field]);
+  }, [field, hasQuick]);
 
   useBackCloses(field);
 
@@ -135,6 +146,21 @@ export function NumberPad({
       onClick={stop}
       onContextMenu={keepFocus}
     >
+      {hasQuick && (
+        <div className="aurum-number-pad__quick aurum-quick">
+          {quick.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              tabIndex={-1}
+              className="aurum-quick__pick"
+              onClick={() => onQuick?.(q.value)}
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      )}
       {["1", "2", "3"].map(digit)}
       <button
         type="button"

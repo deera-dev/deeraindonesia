@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Pelanggan } from "../pelanggan/schema";
 import { useCreatePengiriman, useUpdatePengiriman } from "./hooks";
 import type { Pengiriman } from "./schema";
-import { PENGIRIM_NAMES, type PengirimMode, resolvePengirimMode } from "./utils";
+import { PENGIRIM_NAMES, type PengirimMode, type Receiver, resolvePengirimMode } from "./utils";
 
 const upper = (v: string | null | undefined) => (v ?? "").toUpperCase();
 
@@ -54,7 +54,7 @@ export function usePengirimanForm({
     setPelangganId(null);
   }
 
-  function pickPenerima(p: Pelanggan) {
+  function pickPenerima(p: Receiver) {
     setNamaPenerima(upper(p.nama));
     setNoTelpPenerima(upper(p.no_hp));
     setAlamat(upper(p.alamat));

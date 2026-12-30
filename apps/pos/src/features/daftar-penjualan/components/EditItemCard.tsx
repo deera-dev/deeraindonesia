@@ -1,4 +1,10 @@
-import { Button, NumberField, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import {
+  Button,
+  NumberField,
+  PhotoRow,
+  type QuickNumber,
+  RowMeta,
+} from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { Trash2, X } from "lucide-react";
 import type { PosLocation, WarnaQty } from "../../../shared/types";
@@ -16,6 +22,7 @@ export interface EditItemCardProps {
   onSimpleLocQty: (loc: string, qty: number) => void;
   editingHarga: boolean;
   hargaInput: string;
+  hargaQuick?: QuickNumber[];
   onHargaInput: (value: string) => void;
   onStartEditHarga: () => void;
   onSaveHarga: () => void;
@@ -36,6 +43,7 @@ export default function EditItemCard({
   onSimpleLocQty,
   editingHarga,
   hargaInput,
+  hargaQuick,
   onHargaInput,
   onStartEditHarga,
   onSaveHarga,
@@ -90,6 +98,7 @@ export default function EditItemCard({
             autoFocus
             value={hargaInput}
             onChange={onHargaInput}
+            quick={hargaQuick}
             onDone={onSaveHarga}
             onKeyDown={(e) => {
               if (e.key === "Enter") onSaveHarga();

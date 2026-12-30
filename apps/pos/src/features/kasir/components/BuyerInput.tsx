@@ -1,25 +1,51 @@
 import { fieldInputClass } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { personPicks } from "@deera/shared/lib/fieldPicks";
 import { useEffect, useRef, useState } from "react";
-import type { LocalPelanggan } from "../../../lib/db";
-import { addPelanggan, searchPelanggan } from "../../pelanggan";
+import type { LocalPelanggan, LocalSale } from "../../../lib/db";
+import { addPelanggan, findPelanggan, searchPelanggan } from "../../pelanggan";
+import { regularBuyers } from "../suggest";
 
 export default function BuyerInput({
   value,
   onChange,
   onSelect,
   disabled,
+  recentSales = [],
   menuBelow = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSelect: (pelanggan: LocalPelanggan) => void;
   disabled?: boolean;
+  /** Offers the buyers who come most while the field is empty. */
+  recentSales?: LocalSale[];
   /** Opens the suggestions under the field instead of above it. */
   menuBelow?: boolean;
 }) {
   const [suggestions, setSuggestions] = useState<LocalPelanggan[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const picked = useRef<string | null>(null);
+  const inputRef = useFieldPicks(
+    value.trim()
+      ? personPicks(suggestions, (p) => pickAndClose(() => onSelect(p), p.nama))
+      : regularBuyers(recentSales).map(({ nama, pelangganId }) => ({
+          label: nama,
+          onPick: () => pickRegular(nama, pelangganId),
+        })),
+  );
+
+  function pickAndClose(fill: () => void, nama: string) {
+    picked.current = nama;
+    fill();
+    setOpen(false);
+    inputRef.current?.blur();
+  }
+  async function pickRegular(nama: string, id: string | null | undefined) {
+    const pelanggan = id ? await findPelanggan(id) : undefined;
+    pickAndClose(() => (pelanggan ? onSelect(pelanggan) : onChange(nama)), pelanggan?.nama ?? nama);
+  }
 
   useEffect(() => {
     if (!value.trim()) {
@@ -31,7 +57,8 @@ export default function BuyerInput({
     searchPelanggan(value).then((res: LocalPelanggan[]) => {
       if (!cancelled) {
         setSuggestions(res);
-        setOpen(res.length > 0);
+        setOpen(res.length > 0 && value !== picked.current);
+        picked.current = null;
       }
     });
     return () => {
@@ -52,6 +79,7 @@ export default function BuyerInput({
   return (
     <div ref={ref} className="relative">
       <input
+        ref={inputRef}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value.toUpperCase())}

@@ -4,7 +4,9 @@ import DiskonInput from "./DiskonInput";
 
 function setup(diskonMode: "rp" | "persen" = "rp", diskonInput = "") {
   const fns = { onInputChange: vi.fn(), onModeChange: vi.fn(), onRemove: vi.fn() };
-  render(<DiskonInput diskonMode={diskonMode} diskonInput={diskonInput} {...fns} />);
+  render(
+    <DiskonInput diskonMode={diskonMode} diskonInput={diskonInput} total={1287500} {...fns} />,
+  );
   return fns;
 }
 

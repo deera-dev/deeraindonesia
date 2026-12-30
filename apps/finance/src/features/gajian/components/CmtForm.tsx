@@ -142,6 +142,16 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
               min={0}
               value={f.jumlah_terima}
               onChange={(v) => set("jumlah_terima", v)}
+              quick={
+                rNum("jumlah_kirim") > 0
+                  ? [
+                      {
+                        label: `Sama kayak kirim, ${rNum("jumlah_kirim").toLocaleString("id-ID")}`,
+                        value: rNum("jumlah_kirim"),
+                      },
+                    ]
+                  : undefined
+              }
               placeholder={String(initial?.jumlah_terima ?? 0)}
               className={inputCls}
             />

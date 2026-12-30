@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import { useKeyTouches } from "../../hooks/useKeyTouches";
 import { useTouchDevice } from "../../hooks/useTouchDevice";
+import { type FieldPick, fieldPicks, onFieldPicks } from "../../lib/fieldPicks";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
 import { isChar, LETTERS, type Shift, SYMBOLS } from "../../lib/keyLayout";
 import {
@@ -19,6 +20,7 @@ import {
   enterAction,
   insertText,
   isPhoneNumberField,
+  isSearchField,
   listMatches,
   moveCaret,
   neighbourField,
@@ -59,6 +61,12 @@ const keepFocus = (e: SyntheticEvent) => {
   e.stopPropagation();
 };
 
+/** What the page offers, else the field's <datalist>; null when it has neither. */
+function readPicks(field: TextField): FieldPick[] | null {
+  const hasList = field instanceof HTMLInputElement && field.list !== null;
+  return fieldPicks(field) ?? (hasList ? listMatches(field).map((label) => ({ label })) : null);
+}
+
 function ShiftIcon({ locked }: { locked: boolean }) {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -85,7 +93,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const [home] = useState(() => padHome(field));
   const [page, setPage] = useState<"letters" | "symbols">("letters");
   const [shift, setShift] = useState<Shift>(() => (startsSentence(field) ? "once" : "off"));
-  const [picks, setPicks] = useState(() => listMatches(field));
+  const [picks, setPicks] = useState(() => readPicks(field));
   const boardRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const shiftedAt = useRef(0);
@@ -96,7 +104,6 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const hasPrevious = neighbourField(field, -1) !== null;
   const hasNext = neighbourField(field, 1) !== null;
   const upper = capitals || shift !== "off";
-  const hasList = field instanceof HTMLInputElement && field.list !== null;
 
   useBackCloses(field);
 
@@ -112,11 +119,11 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
     // The browser reports a key's caret move late, maybe after a tap on shift.
     if (!field.isConnected || at === settledAt.current) return;
     settledAt.current = at;
-    if (hasList) setPicks(listMatches(field));
+    setPicks(readPicks(field));
     // Typing can show or hide fields around this one, so the arrows look again.
     setLength(field.value.length);
     setShift((s) => (s === "lock" ? s : startsSentence(field) ? "once" : "off"));
-  }, [field, hasList]);
+  }, [field]);
 
   useEffect(() => {
     settledAt.current = `${field.value}|${field.selectionStart}`;
@@ -128,6 +135,22 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
       field.removeEventListener("input", settle);
     };
   }, [field, settle]);
+
+  useEffect(() => {
+    const read = () => setPicks(readPicks(field));
+    read();
+    return onFieldPicks(field, read);
+  }, [field]);
+
+  function choose(shown: FieldPick, at: number) {
+    const pick = readPicks(field)?.[at];
+    // The list may have changed under the finger.
+    if (pick?.label !== shown.label || pick.note !== shown.note) return;
+    if (pick.onPick) pick.onPick();
+    else replaceAll(field, pick.label);
+    if (isSearchField(field)) field.blur();
+    else requestAnimationFrame(settle);
+  }
 
   function pressShift() {
     const now = performance.now();
@@ -191,22 +214,26 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
           onClick={onPhoneKeyboard}
         >
           <Keyboard size={20} aria-hidden="true" />
-          {!hasList && "Keyboard HP"}
+          {!picks && "Keyboard HP"}
         </button>
-        <div className="aurum-text-keyboard__picks">
-          {picks.map((pick) => (
+        {/* A new list starts at its first choice again. */}
+        <div
+          key={picks?.map((p) => p.label).join("|")}
+          className="aurum-text-keyboard__picks aurum-quick"
+        >
+          {picks?.map((pick, i) => (
             <button
-              key={pick}
+              key={i}
               type="button"
               tabIndex={-1}
-              className="aurum-text-keyboard__pick"
-              onClick={() => replaceAll(field, pick)}
+              className="aurum-quick__pick"
+              onClick={() => choose(pick, i)}
             >
-              {pick}
+              {pick.label} {pick.note && <span className="aurum-quick__note">{pick.note}</span>}
             </button>
           ))}
         </div>
-        {!hasList && (
+        {!picks && (
           <>
             <button
               type="button"

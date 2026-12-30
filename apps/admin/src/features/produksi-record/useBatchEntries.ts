@@ -52,6 +52,12 @@ export function useWarna(initial: string[]) {
       setList(warna);
       setText("");
     },
+    /** Takes the color that is being typed from the known ones. */
+    pick: (w: string) => {
+      const typed = splitWarna(text.slice(0, text.lastIndexOf(",") + 1));
+      setList((prev) => [...new Set([...prev, ...typed, w.toUpperCase()])]);
+      setText("");
+    },
     remove: (w: string) => setList((prev) => prev.filter((x) => x !== w)),
   };
 }

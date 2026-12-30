@@ -16,6 +16,7 @@ vi.mock("../../../hooks/useProducts", () => ({
 vi.mock("../../penjualan", () => ({
   useCreateSale: () => vi.fn(),
   useCreateRetur: () => vi.fn(),
+  useRecentSales: () => ({ recentSales: [], reloadRecent: vi.fn() }),
   isSaleSynced: vi.fn().mockResolvedValue(true),
   newClientRef: () => "ref-exchange",
   isSaleUnchanged: vi.fn().mockResolvedValue(true),

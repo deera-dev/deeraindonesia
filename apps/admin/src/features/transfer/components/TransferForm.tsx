@@ -1,6 +1,8 @@
 import { Button, StickyActions } from "@deera/shared/components/aurum";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { byUse, matchWords } from "@deera/shared/lib/suggest";
 import { useMemo, useState } from "react";
 import { warnaName } from "../../../shared/warna";
 import { type TransferSeed, useTransferForm } from "../useTransferForm";
@@ -37,6 +39,14 @@ export default function TransferForm({
   const kodeCount = new Set(form.items.map((i) => i.kode)).size;
   const colorItem = form.lines.find((l) => l.kode === colorKode);
   const over = form.over[0];
+  const words = useMemo(
+    () => [
+      ...form.lines.map((l) => l.kode),
+      ...byUse(form.lines.flatMap((l) => l.sizes.flatMap((s) => s.colors.map((c) => c.warna)))),
+    ],
+    [form.lines],
+  );
+  const searchRef = useFieldPicks(matchWords(words, form.search));
   const title = form.isEdit
     ? "Edit Transfer"
     : form.isDuplicate
@@ -97,6 +107,7 @@ export default function TransferForm({
 
           <div className="sticky top-0 z-20 -mx-4 px-4 py-2 bg-aurum-bg">
             <input
+              ref={searchRef}
               type="search"
               value={form.search}
               onChange={(e) => form.setSearch(e.target.value)}

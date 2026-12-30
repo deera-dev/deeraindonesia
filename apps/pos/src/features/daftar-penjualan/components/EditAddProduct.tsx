@@ -7,7 +7,9 @@ import {
   PhotoRow,
   RowMeta,
 } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { formatHarga } from "@deera/shared/lib/constants";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { useMemo, useState } from "react";
 import { getStokWarna } from "../../../shared/lib/salesUtils";
 import type { PosLocation, PosProduct, ProductVariant } from "../../../shared/types";
@@ -38,6 +40,10 @@ export default function EditAddProduct({
       .filter((p) => p.kode.toLowerCase().includes(q) || (p.bahan ?? "").toLowerCase().includes(q))
       .slice(0, 20);
   }, [products, search]);
+
+  const searchRef = useFieldPicks(
+    matchWords([...products.map((p) => p.kode), ...products.map((p) => p.bahan)], search),
+  );
 
   function selectKode(next: string) {
     setKode(next);
@@ -126,6 +132,7 @@ export default function EditAddProduct({
     >
       <div className="flex items-center gap-1">
         <input
+          ref={searchRef}
           type="search"
           value={search}
           onChange={(e) => {
