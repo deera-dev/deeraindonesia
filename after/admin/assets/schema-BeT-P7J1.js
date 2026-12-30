@@ -1,1 +1,0 @@
-import{K as r,J as e,O as a,N as n,aB as l}from"./index-bBr7Eny6.js";const o=r({size:a(),ld:n(),pb:n(),harga:n()}),s=r({from:a(),to:a()}),i=r({isEdit:l(),originalKode:a().nullable(),finalKode:a(),image:a().nullable(),seriWarna:a().nullable(),video:a().nullable(),detail:e(a()),bahan:a(),variants:e(o),hpp:n(),warna:e(a()),warnaRenames:e(s)});export{i as s};

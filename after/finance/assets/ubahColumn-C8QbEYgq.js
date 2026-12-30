@@ -1,1 +1,0 @@
-import{j as s,l as a}from"./index-Bd05j-Ja.js";const n=()=>({key:"ubah",label:s.jsx("span",{className:"sr-only",children:"Ubah"}),align:"right",cell:()=>s.jsx("span",{className:a,children:"Ubah"})});export{n as u};
