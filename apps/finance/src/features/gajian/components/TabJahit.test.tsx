@@ -32,6 +32,7 @@ vi.mock("../api", async (importOriginal) => ({
 }));
 
 import { useJahitTeamStore } from "../jahitTeamStore";
+import { GajianLockProvider } from "../lock";
 import JahitForm from "./JahitForm";
 import TabJahit from "./TabJahit";
 
@@ -80,9 +81,12 @@ beforeEach(() => {
 });
 
 function open(status = "draft") {
-  return render(<TabJahit gajianId="g1" karyawanList={team} gajian={{ status } as never} />, {
-    wrapper: createWrapper(),
-  });
+  return render(
+    <GajianLockProvider status={status}>
+      <TabJahit gajianId="g1" karyawanList={team} />
+    </GajianLockProvider>,
+    { wrapper: createWrapper() },
+  );
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const tick = (nama: string) => screen.getByRole("checkbox", { name: `Masukkan ${nama}` });
@@ -359,14 +363,12 @@ describe("TabJahit: entries and final weeks", () => {
     total_upah: 100000,
   };
 
-  it("a final week offers no deposits, but its entries stay editable as before", async () => {
+  it("a final week offers no deposits and its entries are read only", async () => {
     rows = [entry];
     open("final");
     expect(await screen.findByText("1 kartu, 5 pcs")).toBeInTheDocument();
     expect(api.fetchJahitSetoran).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Scan kartu" })).not.toBeInTheDocument();
-    fireEvent.click(button("+ Tambah"));
-    expect(screen.getByText("Tambah Tim Jahit")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 
   it("Ketik opens the form, and warns when the person is in already", async () => {
@@ -543,7 +545,7 @@ describe("TabJahit: what was picked survives leaving the page", () => {
     expect(tick("ANI")).toBeInTheDocument();
     view.unmount();
     open("final");
-    await screen.findByText(/Belum ada setoran jahit/);
+    await screen.findByText("Belum ada entri.");
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 

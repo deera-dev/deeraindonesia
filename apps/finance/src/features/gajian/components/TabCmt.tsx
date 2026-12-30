@@ -3,7 +3,8 @@ import { useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt } from "../hooks";
-import type { GajianMinggu, GajiCmt } from "../schema";
+import { useGajianLocked } from "../lock";
+import type { GajiCmt } from "../schema";
 import CmtForm from "./CmtForm";
 import EntryCard from "./EntryCard";
 import SetoranCmt from "./SetoranCmt";
@@ -11,10 +12,10 @@ import { TeamList, useDeleteEntry } from "./TeamList";
 
 interface TabCmtProps {
   gajianId: string;
-  gajian?: Pick<GajianMinggu, "status">;
 }
 
-export default function TabCmt({ gajianId, gajian }: TabCmtProps) {
+export default function TabCmt({ gajianId }: TabCmtProps) {
+  const locked = useGajianLocked();
   const { rows, loading } = useCmt(gajianId);
   const handleDelete = useDeleteEntry(useDeleteCmt());
   const [form, setForm] = useState<GajiCmt | "new" | null>(null);
@@ -26,12 +27,14 @@ export default function TabCmt({ gajianId, gajian }: TabCmtProps) {
       summary={rows.length > 0 ? "Total CMT" : undefined}
       total={rows.length > 0 ? fmtRp(total) : undefined}
       bar={
-        <Button variant="highlight" onClick={() => setForm("new")}>
-          + Ketik manual
-        </Button>
+        !locked && (
+          <Button variant="highlight" onClick={() => setForm("new")}>
+            + Ketik manual
+          </Button>
+        )
       }
     >
-      {gajian?.status !== "final" && <SetoranCmt gajianId={gajianId} />}
+      {!locked && <SetoranCmt gajianId={gajianId} />}
       {loading ? (
         <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
       ) : rows.length === 0 ? (
@@ -52,7 +55,7 @@ export default function TabCmt({ gajianId, gajian }: TabCmtProps) {
         </TeamList>
       )}
 
-      {form && (
+      {form && !locked && (
         <CmtForm
           key={formKey}
           gajianId={gajianId}

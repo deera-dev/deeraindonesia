@@ -1,5 +1,6 @@
 import { StatusBadge } from "@deera/shared/components/aurum";
 import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
+import { CircleCheck } from "lucide-react";
 import { type ComponentType, useRef, useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { fmtTanggalPendek } from "../../../shared/lib/format";
@@ -17,6 +18,7 @@ import TabPotong from "../components/TabPotong";
 import TabQC from "../components/TabQC";
 import TimQuickForm from "../components/TimQuickForm";
 import { useGajianDetail } from "../hooks";
+import { GajianLockProvider } from "../lock";
 import type { GajianMinggu } from "../schema";
 import type { GajianSection, TimKey } from "../utils";
 
@@ -108,13 +110,21 @@ export default function GajianDetailPage() {
         }`}
       >
         <div className="min-w-0">
+          {isFinal && section && section !== "Cek" && (
+            <p className="flex items-center gap-2 px-1 pb-3 font-body text-sm font-bold text-aurum-success">
+              <CircleCheck size={18} className="shrink-0" aria-hidden="true" />
+              Gajian ini sudah dikunci, jadi isinya tidak bisa diubah.
+            </p>
+          )}
           {SectionComponent ? (
-            <SectionComponent
-              gajianId={id}
-              karyawanList={karyawanList}
-              gajian={gajian}
-              onOpen={openSection}
-            />
+            <GajianLockProvider status={gajian.status}>
+              <SectionComponent
+                gajianId={id}
+                karyawanList={karyawanList}
+                gajian={gajian}
+                onOpen={openSection}
+              />
+            </GajianLockProvider>
           ) : (
             <GajianLangkah
               gajianId={id}
@@ -136,7 +146,7 @@ export default function GajianDetailPage() {
         )}
       </div>
 
-      {quickTim && (
+      {quickTim && !isFinal && (
         <TimQuickForm
           tim={quickTim}
           gajianId={id}

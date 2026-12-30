@@ -318,8 +318,7 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Kartu tanpa upah di batch tetap dihitung Rp 20.000 seperti sebelumnya, tapi
   sekarang ditandai dan orangnya tidak ikut tercentang sampai upahnya dipilih.
 - Gajian final tidak menawarkan setoran, supaya setoran minggu ini tidak masuk
-  ke minggu yang sudah dikunci. Entri di dalamnya masih bisa diubah seperti
-  sebelumnya.
+  ke minggu yang sudah dikunci. Entri di dalamnya cuma bisa dibaca (§15).
 - Sebelum menyimpan, entri minggu ini dan setoran diambil ulang
   (`jahitTeamFresh.ts`). Kartu yang sudah digaji dari HP lain dilewati dan
   disebut di pesan, sisanya digabung ke entri terbaru. Dua HP yang menekan di
@@ -329,3 +328,27 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   digaji dibuang dari situ.
 - `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
   ulang sampai tombol Selesai ditekan.
+
+## 15. Gajian yang sudah dikunci tidak bisa diubah (2026-12-30)
+
+**File:** `lock.tsx` · `EntryCard.tsx` · keenam `Tab*.tsx` ·
+`GajianDetailPage.tsx` · `api.ts` (`changeWeek`, `isLockedError`) ·
+`queries.ts` (`refreshIfLocked`) ·
+`supabase/migrations/20261231_lock_final_gajian.sql`
+
+- Sebelumnya `status = 'final'` cuma menahan kunci kedua. Entri keenam tim,
+  tambahan, dan potongan kasbon masih bisa ditambah, diubah, dan dihapus, jadi
+  "Dibayar ke" dan teks WA bisa beda dengan total yang dikunci.
+- **Server:** trigger `lock_final_gajian` di enam tabel `gaji_*` dan
+  `gajian_minggu` menolak perubahan dari aplikasi, lewat jalan mana pun (edge
+  function, RPC, atau tabel langsung). Dua HP: simpanan yang datang saat gajian
+  sedang dikunci menunggu, lalu ditolak. SQL Editor dan service role tetap bisa,
+  buat perbaikan data.
+- **Aplikasi:** tombol tambah, Ubah, dan Hapus hilang. Kalau server menolak
+  karena dikunci dari HP lain, minggu itu dimuat ulang dan ikut terkunci di layar.
+- **Tetap boleh:** lihat, Bagikan, "Masukkan ke Stok Gudang" (cuma menyentuh stok
+  dan kartu, bukan upah), bayar kasbon di halaman Kasbon, dan "Hapus periode"
+  untuk satu minggu utuh.
+- "Hapus periode" pada minggu yang sudah dikunci tidak mengembalikan potongan
+  kasbon, isi kas, dan kartu jahit. Belum ada tombol buka kunci.
+- Tes database: `scripts/tes-lokal/locked-gajian.sql`.

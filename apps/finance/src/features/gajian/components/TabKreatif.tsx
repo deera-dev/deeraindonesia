@@ -4,6 +4,7 @@ import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteKreatif, useKreatif } from "../hooks";
+import { useGajianLocked } from "../lock";
 import type { GajiKreatif } from "../schema";
 import EntryCard from "./EntryCard";
 import KreatifForm from "./KreatifForm";
@@ -15,6 +16,7 @@ interface TabKreatifProps {
 }
 
 export default function TabKreatif({ gajianId, karyawanList }: TabKreatifProps) {
+  const locked = useGajianLocked();
   const { rows, loading } = useKreatif(gajianId);
   const handleDelete = useDeleteEntry(useDeleteKreatif());
   const [form, setForm] = useState<GajiKreatif | "new" | null>(null);
@@ -26,9 +28,11 @@ export default function TabKreatif({ gajianId, karyawanList }: TabKreatifProps) 
       summary={rows.length > 0 ? "Total Tim Kreatif" : undefined}
       total={rows.length > 0 ? fmtRp(total) : undefined}
       bar={
-        <Button variant="highlight" onClick={() => setForm("new")}>
-          + Tambah
-        </Button>
+        !locked && (
+          <Button variant="highlight" onClick={() => setForm("new")}>
+            + Tambah
+          </Button>
+        )
       }
     >
       {loading ? (
@@ -55,7 +59,7 @@ export default function TabKreatif({ gajianId, karyawanList }: TabKreatifProps) 
         </TeamList>
       )}
 
-      {form && (
+      {form && !locked && (
         <KreatifForm
           key={formKey}
           gajianId={gajianId}

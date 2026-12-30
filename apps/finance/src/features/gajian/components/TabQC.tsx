@@ -4,6 +4,7 @@ import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteQC, useQC } from "../hooks";
+import { useGajianLocked } from "../lock";
 import type { GajiQC } from "../schema";
 import EntryCard from "./EntryCard";
 import QCForm from "./QCForm";
@@ -15,6 +16,7 @@ interface TabQCProps {
 }
 
 export default function TabQC({ gajianId, karyawanList }: TabQCProps) {
+  const locked = useGajianLocked();
   const { rows, loading } = useQC(gajianId);
   const handleDelete = useDeleteEntry(useDeleteQC());
   const [form, setForm] = useState<GajiQC | "new" | null>(null);
@@ -26,9 +28,11 @@ export default function TabQC({ gajianId, karyawanList }: TabQCProps) {
       summary={rows.length > 0 ? "Total Tim QC" : undefined}
       total={rows.length > 0 ? fmtRp(total) : undefined}
       bar={
-        <Button variant="highlight" onClick={() => setForm("new")}>
-          + Tambah
-        </Button>
+        !locked && (
+          <Button variant="highlight" onClick={() => setForm("new")}>
+            + Tambah
+          </Button>
+        )
       }
     >
       {loading ? (
@@ -51,7 +55,7 @@ export default function TabQC({ gajianId, karyawanList }: TabQCProps) {
         </TeamList>
       )}
 
-      {form && (
+      {form && !locked && (
         <QCForm
           key={formKey}
           gajianId={gajianId}

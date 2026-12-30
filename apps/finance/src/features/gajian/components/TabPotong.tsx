@@ -4,6 +4,7 @@ import BarPage from "../../../shared/components/BarPage";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeletePotong, usePotong } from "../hooks";
+import { useGajianLocked } from "../lock";
 import type { GajiPotong } from "../schema";
 import EntryCard from "./EntryCard";
 import PotongForm from "./PotongForm";
@@ -15,6 +16,7 @@ interface TabPotongProps {
 }
 
 export default function TabPotong({ gajianId, karyawanList }: TabPotongProps) {
+  const locked = useGajianLocked();
   const { rows, loading } = usePotong(gajianId);
   const handleDelete = useDeleteEntry(useDeletePotong());
   const [form, setForm] = useState<GajiPotong | "new" | null>(null);
@@ -26,9 +28,11 @@ export default function TabPotong({ gajianId, karyawanList }: TabPotongProps) {
       summary={rows.length > 0 ? "Total Tim Potong" : undefined}
       total={rows.length > 0 ? fmtRp(total) : undefined}
       bar={
-        <Button variant="highlight" onClick={() => setForm("new")}>
-          + Tambah
-        </Button>
+        !locked && (
+          <Button variant="highlight" onClick={() => setForm("new")}>
+            + Tambah
+          </Button>
+        )
       }
     >
       {loading ? (
@@ -55,7 +59,7 @@ export default function TabPotong({ gajianId, karyawanList }: TabPotongProps) {
         </TeamList>
       )}
 
-      {form && (
+      {form && !locked && (
         <PotongForm
           key={formKey}
           gajianId={gajianId}

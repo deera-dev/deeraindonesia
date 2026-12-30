@@ -7,6 +7,7 @@ import { errorText } from "../../../shared/lib/errors";
 import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
+import { useGajianLocked } from "../lock";
 import type { FinishingItem } from "../schema";
 import EntryCard from "./EntryCard";
 import FinishingForm from "./FinishingForm";
@@ -18,6 +19,7 @@ interface TabFinishingProps {
 }
 
 export default function TabFinishing({ gajianId, karyawanList }: TabFinishingProps) {
+  const locked = useGajianLocked();
   const { record, loading } = useFinishing(gajianId);
   const deleteFinishing = useDeleteFinishing();
   const askConfirm = useConfirm();
@@ -63,7 +65,8 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
             Masukkan ke Stok Gudang
           </Button>
         ) : (
-          !record && (
+          !record &&
+          !locked && (
             <Button variant="highlight" onClick={() => setShowForm(true)}>
               + Input Finishing
             </Button>
@@ -104,7 +107,7 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
         </div>
       )}
 
-      {showForm && (
+      {showForm && !locked && (
         <FinishingForm
           gajianId={gajianId}
           initial={record}

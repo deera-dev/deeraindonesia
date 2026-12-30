@@ -1,6 +1,7 @@
 import { OverflowMenu, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { CircleCheck } from "lucide-react";
 import { fmtRp, linkCls } from "../../../shared/lib/format";
+import { useGajianLocked } from "../lock";
 
 interface EntryCardProps {
   nama: string;
@@ -13,6 +14,7 @@ interface EntryCardProps {
 }
 
 export default function EntryCard({ nama, sub, amount, done, onEdit, onDelete }: EntryCardProps) {
+  const locked = useGajianLocked();
   return (
     <PhotoRow
       showPhoto={false}
@@ -26,17 +28,19 @@ export default function EntryCard({ nama, sub, amount, done, onEdit, onDelete }:
         </span>
       }
       aside={fmtRp(amount)}
-      onOpen={onEdit}
+      onOpen={locked ? undefined : onEdit}
       openLabel={`Ubah ${nama}`}
       action={
-        <OverflowMenu
-          label={`Menu ${nama}`}
-          items={[{ key: "hapus", label: "Hapus", destructive: true, onClick: onDelete }]}
-        />
+        !locked && (
+          <OverflowMenu
+            label={`Menu ${nama}`}
+            items={[{ key: "hapus", label: "Hapus", destructive: true, onClick: onDelete }]}
+          />
+        )
       }
     >
       {sub && <RowMeta>{sub}</RowMeta>}
-      <span className={linkCls}>Ubah</span>
+      {!locked && <span className={linkCls}>Ubah</span>}
     </PhotoRow>
   );
 }
