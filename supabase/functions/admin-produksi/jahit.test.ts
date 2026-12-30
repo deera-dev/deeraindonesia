@@ -31,49 +31,23 @@ describe("syncBatchCards", () => {
     expect(calls).toEqual([]);
   });
 
-  it("inserts new cards, updates unassigned qty and reports kirim to resync", async () => {
-    const { db, calls } = fakeDb([
-      {
-        data: [
-          {
-            id: "c1",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 2,
-            status: "belum_assign",
-            cmt_jahit_kirim_id: "k1",
-          },
-          { id: "c2", size: "Midi", warna: "MERAH", qty: 1, status: "ready_finishing" },
-        ],
-      },
-      {},
-      { data: [{ id: "c3" }] },
-    ]);
-    const out = await syncBatchCards(db, {
-      batchId: "b1",
-      kode: "A",
-      sizes: [
-        {
-          size: "Midi",
-          warna: [
-            { warna: "HITAM", qty: 5 },
-            { warna: "MERAH", qty: 9 },
-            { warna: "PUTIH", qty: 3 },
-          ],
-        },
-      ],
+  it("leaves the matching of cards to the database and passes its answer on", async () => {
+    const answer = { inserted: [{ id: "c3" }], resyncKirimIds: ["k1"], moved: 0, removed: 0 };
+    const { db, raw } = fakeDb([{ data: answer }]);
+    const sizes = [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }];
+    expect(await syncBatchCards(db, { batchId: "b1", kode: "A", sizes })).toEqual(answer);
+    expect(raw.rpc).toHaveBeenCalledWith("sync_batch_jahit_cards", {
+      p_batch_id: "b1",
+      p_kode: "A",
+      p_sizes: sizes,
     });
-    expect(out).toEqual({ inserted: [{ id: "c3" }], resyncKirimIds: ["k1"] });
-    expect(opArgs(calls[1], "update")[0]![0]).toMatchObject({ qty: 5 });
-    expect(opArgs(calls[2], "insert")[0]![0]).toEqual([
-      {
-        batch_id: "b1",
-        kode_produk: "A",
-        size: "Midi",
-        warna: "PUTIH",
-        qty: 3,
-      },
-    ]);
+  });
+
+  it("reports a failed sync", async () => {
+    const { db } = fakeDb([{ error: new Error("down") }]);
+    await expect(
+      syncBatchCards(db, { batchId: "b1", kode: "A", sizes: [{ size: "Midi" }] }),
+    ).rejects.toThrow("down");
   });
 });
 

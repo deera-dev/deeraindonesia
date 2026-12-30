@@ -84,51 +84,15 @@ export async function setTukangPotong(db: SupabaseClient, raw: unknown) {
 export async function syncBatchCards(db: SupabaseClient, raw: unknown) {
   const r = asRaw(raw);
   const batchId = typeof r.batchId === "string" ? r.batchId : "";
-  const sizes = (Array.isArray(r.sizes) ? r.sizes : []).map(asRaw);
+  const sizes = Array.isArray(r.sizes) ? r.sizes : [];
   if (!batchId || sizes.length === 0) return { inserted: [], resyncKirimIds: [] };
-
-  const { data: existing, error: fetchErr } = await db
-    .from("jahit_cards")
-    .select("id, size, warna, qty, status, cmt_jahit_kirim_id")
-    .eq("batch_id", batchId);
-  check(fetchErr);
-  const byKey: Record<string, Row> = {};
-  for (const c of (existing ?? []) as Row[]) byKey[`${c.size}__${c.warna}`] = c;
-
-  const rows: Row[] = [];
-  const resync = new Set<string>();
-  for (const sz of sizes) {
-    for (const w of (Array.isArray(sz.warna) ? sz.warna : []).map(asRaw)) {
-      const qty = Number(w.qty) || 0;
-      const match = byKey[`${sz.size}__${w.warna}`];
-      if (!match) {
-        rows.push({
-          batch_id: batchId,
-          kode_produk: r.kode,
-          size: sz.size,
-          warna: w.warna,
-          qty,
-        });
-        continue;
-      }
-      if (match.status === "belum_assign" && Number(match.qty) !== qty) {
-        const { error } = await db
-          .from("jahit_cards")
-          .update({ qty, updated_at: new Date().toISOString() })
-          .eq("id", match.id);
-        check(error);
-        if (typeof match.cmt_jahit_kirim_id === "string") resync.add(match.cmt_jahit_kirim_id);
-      }
-    }
-  }
-
-  let inserted: unknown[] = [];
-  if (rows.length > 0) {
-    const { data, error } = await db.from("jahit_cards").insert(rows).select("*");
-    check(error);
-    inserted = (data ?? rows) as unknown[];
-  }
-  return { inserted, resyncKirimIds: [...resync] };
+  const { data, error } = await db.rpc("sync_batch_jahit_cards", {
+    p_batch_id: batchId,
+    p_kode: r.kode,
+    p_sizes: sizes,
+  });
+  check(error);
+  return data;
 }
 
 export async function renameBatchCards(db: SupabaseClient, raw: unknown) {
