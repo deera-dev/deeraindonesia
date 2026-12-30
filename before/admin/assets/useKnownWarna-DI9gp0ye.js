@@ -1,0 +1,1 @@
+import{d as o,r as s}from"./index-BgJ15_h-.js";import{b as t}from"./suggest-Dq_U3uwn.js";function n(){const{products:a}=o();return s.useMemo(()=>t((a??[]).flatMap(r=>r.warna??[]).map(r=>r.toUpperCase())).filter(r=>r!=="_"),[a])}export{n as u};

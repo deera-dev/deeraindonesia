@@ -820,6 +820,17 @@ const A_HPP = PRODUCTS.map((p, i) => {
   return { ...base, bahan_items: items, upah_jahit: 35000, bordir: 0, biaya_studio: rest - harga * 2, jumlah_baju_studio: "", kancing_qty: 5, kancing_extra: [], catatan: i % 6 === 1 ? "Harga kain naik, cek lagi kalau beli rol baru" : null, total_hpp: p.hpp };
 });
 
+/* long HPP sample: several fabrics, an extra spread and extra trims */
+{
+  const h = A_HPP[13], x = h.bahan_items[0];
+  const extra = { ...x, qty_dipakai: 20, untuk_n_baju: 20, qty_per_baju: 1, subtotal: x.harga_satuan, extra_spreads: undefined };
+  const add = (nama, qpb, harga) => ({ ...x, nama_bahan: nama, jenis: "tambahan", warna_qtys: [], harga_satuan: harga, qty_per_baju: qpb, qty_dipakai: qpb * 20, untuk_n_baju: 20, subtotal: Math.round(qpb * harga) });
+  h.bahan_items = [{ ...x, qty_per_baju: 3, subtotal: x.harga_satuan * 3, extra_spreads: [extra] }, add("Furing Hero Premium", 0.8, 9500), add("Brokat Tile Payet Bunga Kecil", 0.35, 42000)];
+  h.bordir = 10000; h.kancing_extra = [{ label: "Resleting Jepang", qty: 1, satuan: "pcs", harga_per: 3500 }, { label: "Renda katun", qty: 2, satuan: "meter", harga_per: 2750 }];
+  h.catatan = "Renda dipasang di lengan dan bawah, harga ikut beli bulan ini";
+  h.total_hpp += x.harga_satuan + 7600 + 14700 + 10000 + 3500 + 5500;
+}
+
 /* ---------- Cutting ---------- */
 
 const A_POTONG = ORANG.slice(10, 13).map((nama, k) => ({ id: `kp${k}`, nama }));
@@ -1693,7 +1704,7 @@ try { localStorage.setItem("studio_generate_last_pick_v1", JSON.stringify({ mode
       }
     </script>
     <style>html{background:#15141a}</style>
-    <script type="module" crossorigin src="./assets/index-DFv8qNIF.js"></script>
+    <script type="module" crossorigin src="./assets/index-DSR7dGKZ.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BGRnP-US.css">
   </head>
   <body>
