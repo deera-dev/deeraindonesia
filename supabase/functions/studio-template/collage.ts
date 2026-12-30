@@ -132,6 +132,58 @@ function panel(src: string, width: number): VNode {
   );
 }
 
+/** The green strip under a collage with the sizes and the code. */
+export function buildInfoBar(input: Pick<CollageInput, "kode" | "size">): VNode {
+  return el(
+    "div",
+    {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        width: COLLAGE_WIDTH,
+        height: INFO_BAR_HEIGHT,
+        backgroundColor: SEAM_COLOR,
+      },
+    },
+    input.size
+      ? el(
+          "span",
+          {
+            style: {
+              display: "flex",
+              fontFamily: "Poppins",
+              fontWeight: 600,
+              fontSize: 26,
+              letterSpacing: 3,
+              textTransform: "uppercase",
+              color: "#FFFFFF",
+            },
+          },
+          input.size,
+        )
+      : null,
+    input.kode
+      ? el(
+          "span",
+          {
+            style: {
+              display: "flex",
+              marginTop: input.size ? 6 : 0,
+              fontFamily: "Poppins",
+              fontWeight: 600,
+              fontSize: 38,
+              letterSpacing: 2,
+              color: "#FFFFFF",
+            },
+          },
+          input.kode,
+        )
+      : null,
+  );
+}
+
 export function buildCollage(input: CollageInput, topBadgeDataUri: string): VNode {
   const panelWidth = (COLLAGE_WIDTH - COLLAGE_GAP) / 2;
   const showInfo = hasInfo(input);
@@ -173,54 +225,6 @@ export function buildCollage(input: CollageInput, topBadgeDataUri: string): VNod
         },
       }),
     ),
-    showInfo &&
-      el(
-        "div",
-        {
-          style: {
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            width: COLLAGE_WIDTH,
-            height: INFO_BAR_HEIGHT,
-            backgroundColor: SEAM_COLOR,
-          },
-        },
-        input.size
-          ? el(
-              "span",
-              {
-                style: {
-                  display: "flex",
-                  fontFamily: "Poppins",
-                  fontWeight: 600,
-                  fontSize: 26,
-                  letterSpacing: 3,
-                  textTransform: "uppercase",
-                  color: "#FFFFFF",
-                },
-              },
-              input.size,
-            )
-          : null,
-        input.kode
-          ? el(
-              "span",
-              {
-                style: {
-                  display: "flex",
-                  marginTop: input.size ? 6 : 0,
-                  fontFamily: "Poppins",
-                  fontWeight: 600,
-                  fontSize: 38,
-                  letterSpacing: 2,
-                  color: "#FFFFFF",
-                },
-              },
-              input.kode,
-            )
-          : null,
-      ),
+    showInfo && buildInfoBar(input),
   );
 }

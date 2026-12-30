@@ -1,6 +1,7 @@
 import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ReuseCard } from "../../reuse";
 import { type ProductOption, useGenerateForm, useProductByKode } from "../hooks";
 import { GenerateBar } from "./GenerateBar";
 import { GenerateProgress } from "./GenerateProgress";
@@ -117,6 +118,7 @@ export default function GeneratePage({
                   : "Tanpa daftar warna"}
             </RowMeta>
           </PhotoRow>
+          {form.productKode && <ReuseCard key={form.productKode} kode={form.productKode} />}
           <LookCard api={api} />
         </div>
         <PhotoBoard key={form.productKode ?? "sampel"} api={api} onUploading={setUploading} />

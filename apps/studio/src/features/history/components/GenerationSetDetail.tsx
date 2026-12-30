@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
+import { ReuseForOtherCode } from "../../reuse";
 import {
   collagePhotos,
   displayLabel,
@@ -95,6 +96,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               <div className="flex flex-col gap-3">
                 <SetPhotos set={set} gens={gens} />
                 {!running && <AddSeriPanel set={set} />}
+                {!running && set.product_kode && <ReuseForOtherCode setId={set.id} />}
                 <p className="px-1 text-sm text-aurum-text-muted">
                   Biaya foto {formatRp(set.total_cost)}
                   {set.video_cost !== null && <>, biaya video {formatRp(set.video_cost)}</>}. Dibuat{" "}

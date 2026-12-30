@@ -24,6 +24,10 @@ vi.mock("../../presets", () => ({
   useBackgroundPresets: () => ({ presets: [], loading: false, error: null }),
 }));
 
+vi.mock("../../reuse", () => ({
+  ReuseForOtherCode: ({ setId }: { setId: string }) => <div data-testid="reuse">{setId}</div>,
+}));
+
 const mockUseGenerationSets = vi.fn();
 const mockUngenerated = vi.fn(() => []);
 const mockProductPhotos = vi.fn(() => []);
