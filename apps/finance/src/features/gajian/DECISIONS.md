@@ -70,6 +70,17 @@ kartu gagal, finalisasi juga batal (dulu finalisasi tetap tersimpan dan error
 baru muncul sesudahnya). Poin "Trigger & urutan" di bawah adalah catatan
 versi lama.
 
+**Sejak 2026-12-30** (`20261231_lock_keeps_other_sewers_cards.sql`): sync cuma
+untuk jahitan yang **diketik tangan** (tanpa `jahit_card_id`). Kartu hasil scan
+sudah ditandai `save_gaji_jahit`; dulu ikut dihitung lagi, sehingga kartu
+penjahit lain dengan kode yang sama ikut `done`, namanya ketimpa, dan
+setorannya tidak ditawarkan lagi untuk digaji. Sekarang yang boleh diambil cuma
+kartu milik penjahit itu sendiri, lalu kartu yang belum dipegang siapa pun.
+Kartu penjahit lain, kartu di vendor CMT, dan kartu yang qty-nya lebih besar
+dari sisa yang digaji tidak disentuh. Aturan matching di bawah yang
+bertentangan dengan ini sudah tidak berlaku. Tes:
+`scripts/tes-lokal/lock-sewing-cards.sql`.
+
 **Latar:** admin sering kekurangan tangan untuk jalanin papan Jahit manual
 (assign penjahit → geser On Progress → Ready Finishing → tandai Selesai),
 kartu suka kelewat/menumpuk. Begitu Finance sudah mencatat gaji Jahit
