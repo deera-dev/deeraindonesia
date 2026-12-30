@@ -66,6 +66,7 @@ describe("GeneratePage", () => {
     expect(screen.getByText("2 warna")).toBeInTheDocument();
     expect(screen.getByLabelText("Foto Depan")).toBeInTheDocument();
     expect(screen.queryByLabelText("Foto Depan NAVY")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "HITAM" }));
     fireEvent.click(screen.getByRole("button", { name: "Tambah warna" }));
     fireEvent.click(screen.getByRole("button", { name: "NAVY" }));
     expect(screen.getByLabelText("Foto Depan NAVY")).toBeInTheDocument();

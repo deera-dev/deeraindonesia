@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Input } from "../../../shared/components/ui/Field";
 import { PhotoSlot } from "../../../shared/components/ui/PhotoSlot";
 import { usePhotoUpload } from "../../../shared/lib/usePhotoUpload";
-import { type GenerateForm, type GenerateFormApi, mainWarnaWarning } from "../hooks";
+import { type GenerateForm, type GenerateFormApi } from "../hooks";
 import { DetailPhotos } from "./DetailPhotos";
 import { OtherColors } from "./OtherColors";
 
@@ -26,7 +26,7 @@ export function PhotoBoard({
     if (key.startsWith(SERI)) api.setSeriImage(key.slice(SERI.length), url);
     else api.setImage(key as SlotKey, url);
   });
-  const warning = mainWarnaWarning(form.productWarna, warna);
+  const unchosen = warna.length > 0 && !form.productWarna.trim();
 
   useEffect(() => {
     onUploading?.(uploading);
@@ -39,7 +39,7 @@ export function PhotoBoard({
     if (second && first === "front") upload("back", second);
   }
 
-  const mainName = form.productWarna.trim() || "Warna utama";
+  const mainName = form.productWarna.trim() || "Pilih warna";
 
   return (
     <div className="flex flex-col gap-2">
@@ -65,7 +65,7 @@ export function PhotoBoard({
               <>
                 <p className="break-words text-base font-extrabold text-aurum-text">{mainName}</p>
                 <p className="text-sm font-semibold text-aurum-text-muted">warna utama</p>
-                {warna.length > 1 && (
+                {warna.length > 1 && !unchosen && (
                   <button
                     type="button"
                     aria-expanded={pickMain}
@@ -101,18 +101,10 @@ export function PhotoBoard({
           ))}
         </div>
 
-        {warning && (
-          <p role="status" className="pb-2 text-sm font-semibold text-aurum-warning">
-            {warning}
-          </p>
-        )}
-
-        {pickMain && !uploading && (
+        {(pickMain || unchosen) && !uploading && (
           <div className="pb-3">
-            {!warning && (
-              <p className="mb-2 text-sm font-semibold text-aurum-text-muted">
-                Di katalog, foto utama selalu dikasih nama {warna[0]}.
-              </p>
+            {unchosen && (
+              <p className="mb-2 text-sm font-semibold text-aurum-text">Foto utamanya warna apa?</p>
             )}
             <ChoiceChips
               label="Warna foto utama"

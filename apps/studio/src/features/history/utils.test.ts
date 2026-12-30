@@ -230,6 +230,17 @@ describe("mainWarna", () => {
     expect(mainWarna(set(), [])).toEqual({ warna: null, sure: false });
   });
 
+  it("goes by the colour that was chosen, whatever the rest says", () => {
+    const chosen = { ...set("HITAM"), product_warna: "maroon" };
+    expect(mainWarna(chosen, colors)).toEqual({ warna: "MAROON", sure: true });
+    expect(publishWarnaText(chosen, colors)).toBe(
+      "Foto utamanya dikasih nama MAROON, sesuai warna utama yang dipilih.",
+    );
+    expect(publishWarnaText({ ...set(), product_warna: "KHAKI" }, colors)).toContain(
+      "KHAKI nggak ada di daftar warna",
+    );
+  });
+
   it("has none without a main photo", () => {
     expect(mainWarna({ ai_generations: [] }, colors)).toEqual({ warna: null, sure: true });
   });

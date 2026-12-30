@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   deleteBlockReason,
   deriveDefaultImageIds,
+  mainWarnaToSave,
   mergeWarnaImages,
   parseDeleteInput,
   parseTransferInput,
   slugifyWarna,
+  withoutMainPhoto,
 } from "./selection.ts";
 
 const gen = (id: string, image_role: string, status = "completed") => ({ id, image_role, status });
@@ -56,6 +58,32 @@ describe("parseTransferInput", () => {
       "Kode produk tujuan",
     );
     expect(() => parseTransferInput(null)).toThrow();
+  });
+});
+
+describe("mainWarnaToSave", () => {
+  const colors = ["HITAM", "BIRU"];
+
+  it("saves the chosen colour in the product's spelling", () => {
+    expect(mainWarnaToSave(" biru ", colors)).toBe("BIRU");
+  });
+
+  it("saves nothing when the first colour already names the photo right, or nothing fits", () => {
+    expect(mainWarnaToSave("Hitam", colors)).toBeNull();
+    expect(mainWarnaToSave("KHAKI", colors)).toBeNull();
+    expect(mainWarnaToSave(null, colors)).toBeNull();
+    expect(mainWarnaToSave("BIRU", null)).toBeNull();
+  });
+});
+
+describe("withoutMainPhoto", () => {
+  it("forgets the colour that pointed at the overwritten main photo", () => {
+    const folder = "https://res.cloudinary.com/x/image/upload/v1/deera/products/D-1";
+    const hijau = { image: `${folder}/ai-seri-hijau.jpg` };
+    expect(withoutMainPhoto({ BIRU: { image: `${folder}/ai-utama.jpg` }, HIJAU: hijau })).toEqual({
+      HIJAU: hijau,
+    });
+    expect(withoutMainPhoto(null)).toEqual({});
   });
 });
 

@@ -54,6 +54,29 @@ export const REPUBLISH_FAILED =
 
 export type WarnaImages = Record<string, { image: string }>;
 
+/**
+ * The colour the main photo has to be saved under, in the product's own spelling. Null when the
+ * catalog already gives it the right name (the first colour) or the product doesn't have it.
+ */
+export function mainWarnaToSave(
+  chosen: string | null | undefined,
+  productColors: string[] | null | undefined,
+): string | null {
+  const name = chosen?.trim().toUpperCase();
+  const colors = productColors ?? [];
+  const own = name ? colors.find((w) => w.trim().toUpperCase() === name) : undefined;
+  return own && own !== colors[0] ? own : null;
+}
+
+/** The main photo is overwritten in place, so a colour that still points at it would change too. */
+export function withoutMainPhoto(existing: WarnaImages | null | undefined): WarnaImages {
+  return Object.fromEntries(
+    Object.entries(existing ?? {}).filter(
+      ([, entry]) => !/\/ai-utama\.[a-z0-9]+$/i.test(entry?.image ?? ""),
+    ),
+  );
+}
+
 export function mergeWarnaImages(
   existing: WarnaImages | null | undefined,
   previousFromSet: Record<string, string> | null | undefined,
