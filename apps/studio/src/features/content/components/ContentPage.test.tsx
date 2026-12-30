@@ -124,10 +124,9 @@ describe("ContentPage", () => {
   it("opens and closes the monthly schedule panel", () => {
     mockUseContentPosts.mockReturnValue(page([]));
     render(<ContentPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Aksi lain" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Isi jadwal sebulan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Isi Jadwal" }));
     expect(screen.getByText("Jadwal Konten Sebulan")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Aksi lain" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Isi Jadwal" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tutup jadwal" }));
     expect(screen.queryByText("Jadwal Konten Sebulan")).toBeNull();
   });

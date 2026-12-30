@@ -1,12 +1,20 @@
 import { PhotoTile } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
-import { coverImage, displayLabel, formatShortDate, type GenerationSet, setTodo } from "../hooks";
+import {
+  coverImage,
+  displayLabel,
+  formatShortDate,
+  type GenerationSet,
+  type SetTab,
+  setTodo,
+} from "../hooks";
 
-export function HistorySetRow({ set }: { set: GenerationSet }) {
+export function HistorySetRow({ set, tab }: { set: GenerationSet; tab?: SetTab }) {
   return (
     <Link
       to="/hasil-foto/$setId"
       params={{ setId: set.id }}
+      search={tab ? { bagian: tab } : {}}
       className="block min-w-0 rounded-[18px] transition-transform active:scale-[0.98]"
     >
       <PhotoTile

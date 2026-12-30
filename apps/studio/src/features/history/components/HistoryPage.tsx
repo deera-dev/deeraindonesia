@@ -4,15 +4,20 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card } from "../../../shared/components/ui/Card";
-import { totalPages, useEnsureProductSet, useGenerationSets } from "../hooks";
+import { type SetTab, totalPages, useEnsureProductSet, useGenerationSets } from "../hooks";
 import { HistorySetRow } from "./HistorySetRow";
-import { CollageToggle, UngeneratedRow } from "./UngeneratedRow";
+import { UngeneratedRow } from "./UngeneratedRow";
+
+const TOOLS: { tab: SetTab; label: string }[] = [
+  { tab: "kolase", label: "Kolase" },
+  { tab: "jejer", label: "Jejer Warna" },
+];
 
 export default function HistoryPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [collage, setCollage] = useState(false);
+  const [tool, setTool] = useState<SetTab | null>(null);
   const navigate = useNavigate();
   const { ensureSet, ensuring, ensuringKode } = useEnsureProductSet();
   const { sets, total, loading, error } = useGenerationSets(search, page);
@@ -25,10 +30,10 @@ export default function HistoryPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  async function openCollage(kode: string) {
+  async function openTool(kode: string, tab: SetTab) {
     try {
       const setId = await ensureSet(kode);
-      navigate({ to: "/hasil-foto/$setId", params: { setId } });
+      navigate({ to: "/hasil-foto/$setId", params: { setId }, search: { bagian: tab } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal membuka produk. Coba lagi.");
     }
@@ -52,12 +57,29 @@ export default function HistoryPage() {
         </div>
       </div>
 
+      <div className="mb-1 flex min-h-11 flex-wrap items-center gap-2">
+        {tool ? (
+          <>
+            <p role="status" className="text-base font-bold text-aurum-text">
+              Pilih produknya buat {TOOLS.find((t) => t.tab === tool)?.label}
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => setTool(null)}>
+              Batal
+            </Button>
+          </>
+        ) : (
+          TOOLS.map((t) => (
+            <Button key={t.tab} variant="outline" size="sm" onClick={() => setTool(t.tab)}>
+              {t.label}
+            </Button>
+          ))
+        )}
+      </div>
+
       <UngeneratedRow
         query={searchInput}
-        title={collage ? "Pilih produk buat kolase" : undefined}
         busyKode={ensuring ? ensuringKode : null}
-        onPick={collage ? openCollage : undefined}
-        action={<CollageToggle on={collage} onToggle={() => setCollage((v) => !v)} />}
+        onPick={tool ? (kode) => openTool(kode, tool) : undefined}
       />
 
       {error ? (
@@ -79,7 +101,7 @@ export default function HistoryPage() {
         <div className="flex flex-col gap-4">
           <PhotoGrid columns={2}>
             {sets.map((set) => (
-              <HistorySetRow key={set.id} set={set} />
+              <HistorySetRow key={set.id} set={set} tab={tool ?? undefined} />
             ))}
           </PhotoGrid>
 

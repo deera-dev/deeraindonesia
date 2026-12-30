@@ -14,6 +14,13 @@ import type {
 export const PAGE_SIZE = 10;
 export const SET_POLL_MS = 5000;
 
+/** Parts of a result page, also in its address as `bagian`. */
+export type SetTab = "foto" | "kolase" | "jejer";
+
+export function parseSetTab(value: string | undefined): SetTab {
+  return value === "kolase" || value === "jejer" ? value : "foto";
+}
+
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
   angle: "Belakang",

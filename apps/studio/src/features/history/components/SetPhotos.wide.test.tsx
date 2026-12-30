@@ -34,11 +34,10 @@ const dock = () => document.documentElement.dataset.dock;
 describe("SetPhotos on a laptop", () => {
   it("keeps the photo beside the grid, and is centred while something is typed", async () => {
     render(<SetPhotos set={set as never} gens={gens as never} />);
-    const [first, second] = screen.getAllByRole("button");
-    await userEvent.click(first as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Utama" }));
     expect(dock()).toBe("default");
     const title = screen.getByRole("dialog").getAttribute("aria-label");
-    await userEvent.click(second as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Belakang" }));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByRole("dialog").getAttribute("aria-label")).not.toBe(title);
     await userEvent.click(screen.getByRole("button", { name: "Generate Ulang" }));

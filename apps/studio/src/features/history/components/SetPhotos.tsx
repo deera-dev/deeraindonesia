@@ -19,6 +19,7 @@ import {
   useDeleteGeneration,
 } from "../hooks";
 import { GenerationTile } from "./GenerationTile";
+import { PhotoActions } from "./PhotoActions";
 import { RegeneratePanel } from "./RegeneratePanel";
 
 const openTab = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
@@ -37,11 +38,13 @@ function viewerPhoto(set: GenerationSet, gen: Generation): ViewerPhoto {
   };
 }
 
-/** Clean photo grid. Checking, fixing, saving and deleting happen in the viewer. */
+const videoUrl = (gen: Generation) => (gen.video_status === "completed" ? gen.video_url : null);
+
+/** Photos with their buttons right under them. A tap on a photo opens it large. */
 export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[] }) {
   const wide = useWideScreen();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [fixing, setFixing] = useState(false);
+  const [fixing, setFixing] = useState<"tile" | "viewer" | null>(null);
   const { deleteGeneration, deletingId } = useDeleteGeneration();
   const gen = gens.find((g) => g.id === openId);
 
@@ -64,15 +67,36 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
     }
   }
 
+  const deletable = (g: Generation) => canDelete(g, set.status) && deletingId !== g.id;
+
+  function actionsFor(g: Generation) {
+    const image = g.output_image_url;
+    const clip = videoUrl(g);
+    return (
+      <PhotoActions
+        label={generationLabel(g)}
+        onFix={
+          canRegenerate(g, set.status)
+            ? () => {
+                setFixing("tile");
+                setOpenId(g.id);
+              }
+            : undefined
+        }
+        onVideo={clip ? () => openTab(clip) : undefined}
+        onDownload={image ? () => downloadImage(image, downloadFileName(set, g)) : undefined}
+        onDelete={deletable(g) ? () => handleDelete(g) : undefined}
+      />
+    );
+  }
+
   const url = gen?.output_image_url;
+  const video = gen && videoUrl(gen);
   const canFix = !!gen && canRegenerate(gen, set.status);
   const menu: MoreMenuItem[] = [];
   if (url) menu.push({ label: "Buka ukuran asli", onSelect: () => openTab(url) });
-  if (gen?.video_status === "completed" && gen.video_url) {
-    const video = gen.video_url;
-    menu.push({ label: "Buka video", onSelect: () => openTab(video) });
-  }
-  if (gen && canDelete(gen, set.status) && deletingId !== gen.id) {
+  if (video) menu.push({ label: "Buka video", onSelect: () => openTab(video) });
+  if (gen && deletable(gen)) {
     menu.push({ label: "Hapus foto", onSelect: () => handleDelete(gen), danger: true });
   }
 
@@ -80,15 +104,17 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
     <>
       <PhotoGrid columns={2}>
         {gens.map((g) => (
-          <GenerationTile
-            key={g.id}
-            gen={g}
-            selected={wide && openId === g.id}
-            onOpen={() => {
-              setFixing(false);
-              setOpenId(g.id);
-            }}
-          />
+          <div key={g.id} className="min-w-0">
+            <GenerationTile
+              gen={g}
+              selected={wide && openId === g.id}
+              onOpen={() => {
+                setFixing(null);
+                setOpenId(g.id);
+              }}
+            />
+            {actionsFor(g)}
+          </div>
         ))}
       </PhotoGrid>
       <PhotoViewer
@@ -101,7 +127,7 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
           gen && (
             <>
               {canFix && (
-                <Button variant="highlight" className="flex-1" onClick={() => setFixing(true)}>
+                <Button variant="highlight" className="flex-1" onClick={() => setFixing("viewer")}>
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   Generate Ulang
                 </Button>
@@ -129,7 +155,10 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
             gen={gen}
             setId={set.id}
             initialUsePin={setUsesPin(set)}
-            onClose={() => setFixing(false)}
+            onClose={() => {
+              if (fixing === "tile") setOpenId(null);
+              setFixing(null);
+            }}
           />
         )}
       </PhotoViewer>

@@ -71,7 +71,7 @@ const openSheet = () =>
   fireEvent.click(screen.getByRole("button", { name: "Buka konten D-01-OSK" }));
 
 describe("PostRow", () => {
-  it("shows a short row with one button, and the full post after a tap", () => {
+  it("shows a short row, and the full post after a tap", () => {
     render(
       <PostRow
         post={
@@ -84,12 +84,36 @@ describe("PostRow", () => {
       />,
     );
     expect(screen.getByText("Sen 4 Jan, 09.00")).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(2);
     openSheet();
     expect(screen.getByText("Dijadwalkan, Feed carousel")).toBeInTheDocument();
     expect(screen.getByText("Tema Promo / CTA")).toBeInTheDocument();
     expect(screen.getByAltText("Foto D-01-OSK")).toHaveAttribute("src", "https://img/1.jpg");
     expect(screen.getByLabelText(/Hashtag/)).toHaveValue("#deera");
+  });
+
+  it("keeps editing, copying and saving the photo in sight", async () => {
+    ig.connected = true;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<PostRow post={post() as never} group="draft" />);
+    fireEvent.click(screen.getByRole("button", { name: "Unduh" }));
+    expect(mockDownload).toHaveBeenCalledWith("https://img/1.jpg", "d-01-osk-1.jpg");
+    fireEvent.click(screen.getByRole("button", { name: "Salin" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("Caption lama\n\n#deera"));
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    expect(screen.getByLabelText("Caption")).toHaveValue("Caption lama");
+  });
+
+  it("offers Lihat for a posted post, and copying only once", () => {
+    render(
+      <PostRow
+        post={post({ status: "published", published_at: "2026-12-02T03:00:00Z" }) as never}
+        group="published"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Ubah" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Salin" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Lihat" })).toBeInTheDocument();
   });
 
   it("edits caption and hashtags", async () => {
