@@ -6,5 +6,5 @@ const q=new URLSearchParams(location.hash.slice(1));const w=+(q.get("w")||1440),
 const s=(1920-6*(c-1))/c/w;
 setTimeout(()=>{for(const p of q.getAll("p")){const [app,rest]=p.split("!");const [to,...x]=rest.split("~");
 const d=document.createElement("div");d.setAttribute("aria-hidden","true");d.style.cssText=`width:${w*s}px;height:${h*s}px`;
-const f=document.createElement("iframe");f.width=w;f.height=h;f.style.transform=`scale(${s})`;f.src=`${app}/index.html#to=${encodeURIComponent(to)}${x.map(y=>"&"+y).join("")}${q.get("dark")?"&dark=1":""}`;d.append(f);document.body.append(d);}},+(q.get("d")||1800));
+const f=document.createElement("iframe");f.width=w;f.height=h;f.style.transform=`scale(${s})`;f.src=`${app}/index.html#to=${encodeURIComponent(to)}${x.map(y=>"&"+y).join("")}${q.get("dark")?"&dark=1":""}`;d.append(f);document.body.append(d);}},+(q.get("d")||8000));
 </script>
