@@ -82,6 +82,28 @@ begin
     'Midi/COKLAT/9/done Midi/PINK/12/done/TES');
 
   delete from public.jahit_cards where batch_id = v_id;
+  v_out := pg_temp.edit('{"Midi": {"ABU": 8, "BIRU": 8, "CREAM": 8}}');
+  update public.jahit_cards set status = 'done' where batch_id = v_id and warna <> 'CREAM';
+  perform public.rename_produk_warna('TES-B1', 'BIRU', 'NAVY');
+  perform public.rename_produk_warna('TES-B1', 'CREAM', 'KREM');
+  perform pg_temp.same('a renamed color is renamed on finished and open cards', pg_temp.cards(),
+    'Midi/ABU/8/done Midi/KREM/8/belum_assign Midi/NAVY/8/done');
+  v_out := pg_temp.edit('{"Midi": {"ABU": 8, "NAVY": 8, "KREM": 8}}');
+  perform pg_temp.same('saving after a rename makes no new cards', jsonb_array_length(v_out -> 'inserted')::text, '0');
+  insert into public.jahit_cards (batch_id, kode_produk, size, warna, qty) values (v_id, 'TES-B1', 'Midi', 'TOSCA', 1);
+  perform public.rename_produk_warna('TES-B1', 'TOSCA', 'KREM');
+  perform pg_temp.same('a rename to a color that has a card leaves both', pg_temp.cards(),
+    'Midi/ABU/8/done Midi/KREM/8/belum_assign Midi/NAVY/8/done Midi/TOSCA/1/belum_assign');
+
+  delete from public.jahit_cards where batch_id = v_id and warna = 'TOSCA';
+  update public.jahit_cards set status = 'done' where batch_id = v_id;
+  v_out := pg_temp.edit('{"Midi": {"A1": 8, "A2": 8, "A3": 8}}');
+  perform pg_temp.same('several renamed colors of one amount get no double for finished cards', pg_temp.cards(),
+    'Midi/ABU/8/done Midi/KREM/8/done Midi/NAVY/8/done');
+  v_out := pg_temp.edit('{"Midi": {"A1": 8, "A2": 8, "A3": 8, "A4": 8}}');
+  perform pg_temp.same('one color more than there were cards is not guessed', jsonb_array_length(v_out -> 'inserted')::text, '4');
+
+  delete from public.jahit_cards where batch_id = v_id;
   v_out := pg_temp.edit('{"Midi": {"HIJAU": 5, "HITAM": 5, "KREM": 5, "UNGU": 5}}');
   update public.jahit_cards set karyawan_id = 'bbbbbbbb-0000-4000-8000-000000000009', karyawan_nama = 'TES'
   where batch_id = v_id and warna = 'HIJAU';
