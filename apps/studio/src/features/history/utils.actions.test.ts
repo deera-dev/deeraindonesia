@@ -82,6 +82,13 @@ describe("transferConfirmText", () => {
     expect(text).toContain("otomatis dipasang ulang");
     expect(text).toContain('nama warna pertama "D-02"');
   });
+  it("says that a chosen colour goes along when the other product has it", () => {
+    const text = transferConfirmText(
+      { product_kode: "D-01", published_at: "2026-12-01", product_warna: "biru" },
+      { kode: "D-02" },
+    );
+    expect(text).toContain('dikasih nama BIRU kalau "D-02" punya warna itu');
+  });
 });
 
 describe("add seri helpers", () => {

@@ -148,9 +148,14 @@ export interface MainWarna {
   sure: boolean;
 }
 
-/** The colour of the main photo. The server doesn't send it, so it is worked out from the rest. */
-export function mainWarna(set: Pick<GenerationSet, "ai_generations">, colors: string[]): MainWarna {
+type ChosenWarna = Pick<GenerationSet, "ai_generations" | "product_warna">;
+
+/** The colour of the main photo: the chosen one, or worked out for a set that has none. */
+export function mainWarna(set: ChosenWarna, colors: string[]): MainWarna {
   if (!set.ai_generations.some((g) => g.image_role === "utama")) return { warna: null, sure: true };
+  const chosen = set.product_warna?.trim();
+  if (chosen)
+    return { warna: colors.find((w) => upper(w) === upper(chosen)) ?? chosen, sure: true };
   const missing = missingWarna(colors, set);
   const [only] = missing;
   if (only && missing.length === 1) return { warna: only, sure: true };
@@ -171,12 +176,15 @@ export function doublePayWarning(warna: string[], main: MainWarna): string | nul
   return `Cek foto utamanya dulu. Kalau warnanya ${warna.join(" atau ")}, kamu bayar warna yang sama dua kali.`;
 }
 
-/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
-export function publishWarnaText(
-  set: Pick<GenerationSet, "ai_generations">,
-  colors: string[],
-): string {
+/** Says which name the main photo gets. Without a chosen colour that is the product's first one. */
+export function publishWarnaText(set: ChosenWarna, colors: string[]): string {
   const [first] = colors;
+  const chosen = set.product_warna?.trim();
+  if (first && colors.length > 1 && chosen) {
+    return colors.some((w) => isSameWarna(w, chosen))
+      ? `Foto utamanya dikasih nama ${upper(chosen)}, sesuai warna utama yang dipilih.`
+      : `Awas salah warna: ${upper(chosen)} nggak ada di daftar warna produk ini, jadi foto utamanya dikasih nama ${first}.`;
+  }
   if (!first) return "Foto utamanya dikasih nama warna pertama produk ini. Pastiin warnanya sama.";
   if (colors.length === 1) return "";
   if (set.ai_generations.some((g) => isSameWarna(g.variant_warna ?? "", first))) {
@@ -259,12 +267,16 @@ export function publishPlan(
 }
 
 export function transferConfirmText(
-  set: Pick<GenerationSet, "product_kode" | "published_at">,
+  set: Pick<GenerationSet, "product_kode" | "published_at" | "product_warna">,
   target: TransferTarget,
 ): string {
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}". Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
-  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
+  const chosen = set.product_warna?.trim();
+  const mainName = chosen
+    ? `Foto utamanya dikasih nama ${upper(chosen)} kalau "${target.kode}" punya warna itu. Kalau nggak punya, dikasih nama warna pertamanya.`
+    : `Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
+  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. ${mainName}`;
 }
 
 export const MAX_ADD_SERI = 6;

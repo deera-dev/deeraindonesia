@@ -27,6 +27,8 @@ export const generationSetSchema = z.object({
   id: z.string(),
   product_kode: z.string().nullable(),
   sampel_nomor: z.string().nullable(),
+  /** The main colour chosen on Generate. Missing until studio-data sends it. */
+  product_warna: z.string().nullish(),
   status: generationSetStatusSchema,
   total_cost: z.number().nullable(),
   video_cost: z.number().nullable(),

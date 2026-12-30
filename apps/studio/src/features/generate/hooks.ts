@@ -106,7 +106,6 @@ export {
   IMAGE_SLOTS,
   isFinished,
   MAX_SERI,
-  mainWarnaWarning,
   missingItems,
   optionsSummary,
   otherWarna,

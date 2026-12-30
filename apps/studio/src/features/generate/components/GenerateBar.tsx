@@ -26,7 +26,7 @@ export function GenerateBar({
   const hasBackPose = useHasBackPose(form.modelId);
   const { start, starting } = useStartGenerate();
   const { photos, cost } = estimate(form);
-  const missing = missingItems(form, hasBackPose);
+  const missing = missingItems(form, hasBackPose, api.product?.warna ?? []);
 
   async function handleGenerate() {
     const ok = await confirmDialog({

@@ -18,8 +18,12 @@ export interface ProductMedia {
 
 export function buildProductMedia(product: Product, selectedWarna: string | null): ProductMedia {
   const warnaImages = product.warna_images ?? {};
-  const hasWarnaImages = Object.keys(warnaImages).length > 0;
-  const defaultWarna = product.warna?.[0] ?? null;
+  const isMainPhoto = (image: string | null | undefined) => !!image && image === product.image;
+  // The main photo's own entry alone doesn't count: there is no other colour to switch to.
+  const hasWarnaImages = Object.values(warnaImages).some((entry) => !isMainPhoto(entry?.image));
+  // Studio marks the main photo's colour by giving that colour the same photo.
+  const defaultWarna =
+    product.warna?.find((w) => isMainPhoto(warnaImages[w]?.image)) ?? product.warna?.[0] ?? null;
   const activeWarna = selectedWarna ?? defaultWarna;
   const isDefaultWarna = !hasWarnaImages || activeWarna === defaultWarna;
   const colorImage = isDefaultWarna ? product.image : warnaImages[activeWarna!]?.image;

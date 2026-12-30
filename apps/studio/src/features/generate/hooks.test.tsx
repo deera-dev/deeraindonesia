@@ -50,7 +50,7 @@ describe("useGenerateForm", () => {
     expect(result.current.form.poseId).toBe("");
   });
 
-  it("selects a product with its first warna", () => {
+  it("selects a product and leaves its main colour to the user", () => {
     const { result } = renderHook(() => useGenerateForm());
     act(() =>
       result.current.selectProduct({
@@ -60,7 +60,9 @@ describe("useGenerateForm", () => {
       }),
     );
     expect(result.current.form.productKode).toBe("D-01");
-    expect(result.current.form.productWarna).toBe("HITAM");
+    expect(result.current.form.productWarna).toBe("");
+    act(() => result.current.pickMainWarna("MERAH"));
+    expect(result.current.form.productWarna).toBe("MERAH");
     act(() => result.current.setPickerMode("sampel"));
     expect(result.current.form.productKode).toBeNull();
   });
