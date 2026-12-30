@@ -1571,6 +1571,7 @@ try { localStorage.setItem("studio_generate_last_pick_v1", JSON.stringify({ mode
   window.addEventListener("error", (e) => { document.title = "ERR " + e.message; });
   /* #click=Label|Label opens things after the page has loaded. #scroll=600 scrolls. */
   addEventListener("DOMContentLoaded", async () => {
+    if (!q.get("aria")) { document.documentElement.setAttribute("aria-hidden", "true"); document.body.setAttribute("aria-hidden", "true"); }
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const label of (q.get("click") || "").split("|").filter(Boolean)) {
       let el;
