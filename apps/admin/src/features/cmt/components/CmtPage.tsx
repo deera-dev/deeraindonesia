@@ -27,7 +27,11 @@ import SuratJalanCmtModal from "./SuratJalanCmtModal";
 import TandaiDibayarModal from "./TandaiDibayarModal";
 import UbahQtyModal from "./UbahQtyModal";
 
-const EMPTY: Record<Exclude<CmtTab, "full">, string> = {
+type PageTab = "semua" | CmtTab;
+
+const PAGE = 40;
+const EMPTY: Record<Exclude<PageTab, "full">, string> = {
+  semua: "Belum ada kiriman ke vendor.",
   vendor: "Nggak ada potongan di vendor.",
   bayar: "Semua kiriman yang balik udah dibayar.",
   selesai: "Belum ada kiriman yang selesai.",
@@ -43,7 +47,8 @@ export default function CmtPage() {
   );
   const photoOf = (kode: string) => photos.get(kode);
 
-  const [tab, setTab] = useState<CmtTab>("vendor");
+  const [tab, setTab] = useState<PageTab>("semua");
+  const [limit, setLimit] = useState(PAGE);
   const [fullKind, setFullKind] = useState<FullKind>("bahan");
   const [isSending, setIsSending] = useState(false);
   const [isFullForm, setIsFullForm] = useState(false);
@@ -109,7 +114,9 @@ export default function CmtPage() {
       ))}
     </RowList>
   );
-  const list = tab === "full" ? [] : inTab(tab);
+  const list = tab === "full" ? [] : tab === "semua" ? shipments : inTab(tab);
+  // Only finished shipments wait behind the button.
+  const shown = list.filter((s, i) => i < limit || tab !== "semua" || s.tab !== "selesai");
 
   return (
     <ProduksiLayout
@@ -131,11 +138,12 @@ export default function CmtPage() {
       }
     >
       <div className="-mx-4 -mt-2 mb-2">
-        <Tabs<CmtTab>
+        <Tabs<PageTab>
           label="Kiriman CMT"
           value={tab}
           onChange={setTab}
           tabs={[
+            { value: "semua", label: "Semua" },
             { value: "vendor", label: "Di vendor", count: inTab("vendor").length },
             { value: "bayar", label: "Belum dibayar", count: inTab("bayar").length },
             { value: "selesai", label: "Selesai" },
@@ -158,11 +166,20 @@ export default function CmtPage() {
         <EmptyState
           message={EMPTY[tab]}
           action={
-            tab === "vendor" ? { label: "+ Kirim", onClick: () => setIsSending(true) } : undefined
+            tab === "vendor" || tab === "semua"
+              ? { label: "+ Kirim", onClick: () => setIsSending(true) }
+              : undefined
           }
         />
       ) : (
-        rows(list)
+        <div className="space-y-2">
+          {rows(shown)}
+          {shown.length < list.length && (
+            <Button variant="ghost" className="w-full" onClick={() => setLimit((n) => n + PAGE)}>
+              Tampilkan lebih banyak
+            </Button>
+          )}
+        </div>
       )}
 
       {isSending && <KirimForm onClose={() => setIsSending(false)} />}

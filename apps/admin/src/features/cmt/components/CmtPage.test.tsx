@@ -85,6 +85,10 @@ describe("CmtPage, tabs", () => {
       back({ id: "r5", kirim_no: "CMT-5", nama_vendor: "Bu Sari", status: "selesai" }),
     ]);
     expect(await screen.findByText("Bu Tini")).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent(/^Semua$/);
+    expect(screen.getByRole("tab", { name: "Semua" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("article")).toHaveLength(5);
+    await tab(/^Di vendor/);
     expect(screen.getAllByRole("article")).toHaveLength(1);
     await tab(/^Belum dibayar/);
     expect(screen.getByText("Pak Ebot")).toBeInTheDocument();
@@ -98,9 +102,22 @@ describe("CmtPage, tabs", () => {
 
   it("an empty list offers to send", async () => {
     open([]);
-    expect(await screen.findByText("Nggak ada potongan di vendor.")).toBeInTheDocument();
+    expect(await screen.findByText("Belum ada kiriman ke vendor.")).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "+ Kirim" })[1] as HTMLElement);
     expect(screen.getByText("KirimForm")).toBeInTheDocument();
+  });
+
+  it("shows long lists in steps, but never holds back one that still needs something", async () => {
+    open([
+      ...Array.from({ length: 50 }, (_, i) =>
+        kirimRow({ id: `r${i}`, kirim_no: `CMT-${i}`, status: "batal" }),
+      ),
+      kirimRow({ id: "old", kirim_no: "CMT-OLD", nama_vendor: "Pak Lama" }),
+    ]);
+    expect(await screen.findByText("Pak Lama")).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(41);
+    await press("Tampilkan lebih banyak");
+    expect(screen.getAllByRole("article")).toHaveLength(51);
   });
 
   it("puts the late ones first and says how late", async () => {
@@ -120,6 +137,7 @@ describe("CmtPage, tabs", () => {
       }),
       kirimRow({ id: "d", kirim_no: "CMT-D", nama_vendor: "Pas", estimasi_selesai: "2026-12-29" }),
     ]);
+    await tab(/^Di vendor/);
     expect(await screen.findByText("Telat 3 hari")).toBeInTheDocument();
     expect(screen.getByText("Balik hari ini")).toBeInTheDocument();
     expect(screen.getByText("Balik 31 Des")).toBeInTheDocument();
@@ -302,7 +320,7 @@ describe("CmtPage, wage and payment", () => {
     open([back(), back({ id: "r2", warna: "PUTIH", status: "batal" })]);
     await screen.findByRole("tab", { name: /^Belum dibayar1/ });
     await tab(/^Belum dibayar/);
-    expect(await screen.findByText("Rp 97.000")).toBeInTheDocument();
+    expect(await screen.findByText("Belum dibayar, Rp 97.000")).toBeInTheDocument();
     await press("Dibayar");
     expect(api.tandaiCmtJahitDibayarLangsung).not.toHaveBeenCalled();
     const dialog = within(screen.getByRole("dialog"));
@@ -333,6 +351,8 @@ describe("CmtPage, wage and payment", () => {
 
   it("no invoice without a wage, and only the delivery note for a cancelled one", async () => {
     open([kirimRow({ harga_upah: 0 }), kirimRow({ id: "x", kirim_no: "CMT-9", status: "batal" })]);
+    await screen.findByRole("tab", { name: /^Di vendor1/ });
+    await tab(/^Di vendor/);
     await press(/^Buka kiriman Bu Tini/);
     await press("Aksi lain untuk kiriman ini");
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual([

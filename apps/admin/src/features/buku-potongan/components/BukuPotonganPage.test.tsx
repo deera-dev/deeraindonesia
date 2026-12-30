@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
 
@@ -89,9 +89,20 @@ function renderPage() {
   );
 }
 
-const showAll = () => fireEvent.click(screen.getByRole("button", { name: "Semua produk" }));
+const showDifferences = () => fireEvent.click(screen.getByRole("button", { name: /^Ada selisih/ }));
 
 describe("BukuPotonganPage", () => {
+  it("opens on every product, with the ones that differ counted next to it", () => {
+    renderPage();
+    const [all, differ] = within(screen.getByRole("group", { name: "Tampilkan" })).getAllByRole(
+      "button",
+    );
+    expect(all).toHaveTextContent(/^Semua$/);
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(differ).toHaveTextContent(/^Ada selisih\s*1$/);
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(2);
+  });
+
   it("menampilkan 'Memuat data...' saat loading", () => {
     useBukuPotonganDataMock.mockReturnValue({
       stokRows: [],
@@ -141,7 +152,6 @@ describe("BukuPotonganPage", () => {
 
   it("menampilkan daftar produk sesuai urutan dari useProducts() (terbaru dulu, lalu kode), tidak di-override lagi (permintaan Denny 2026-08)", () => {
     renderPage();
-    showAll();
     const cards = screen.getAllByTestId(/^card-/);
     expect(cards.map((c) => c.getAttribute("data-testid"))).toEqual([
       "card-D-02-OSK",
@@ -151,7 +161,6 @@ describe("BukuPotonganPage", () => {
 
   it("filter pencarian berdasarkan kode", () => {
     renderPage();
-    showAll();
     fireEvent.change(screen.getByPlaceholderText(/Cari/), { target: { value: "D-01" } });
     expect(screen.getByTestId("card-D-01-OSK")).toBeInTheDocument();
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
@@ -159,7 +168,6 @@ describe("BukuPotonganPage", () => {
 
   it("filter pencarian berdasarkan bahan", () => {
     renderPage();
-    showAll();
     fireEvent.change(screen.getByPlaceholderText(/Cari/), { target: { value: "katun" } });
     expect(screen.getByTestId("card-D-02-OSK")).toBeInTheDocument();
     expect(screen.queryByTestId("card-D-01-OSK")).toBeNull();
@@ -226,13 +234,14 @@ describe("BukuPotonganPage", () => {
     );
   });
 
-  it("dibuka langsung di yang ada selisih: hanya tampilkan produk dengan selisih (tanpa data terjual, stok tersisa != expected)", () => {
+  it("Ada selisih: hanya tampilkan produk dengan selisih (tanpa data terjual, stok tersisa != expected)", () => {
     renderPage();
+    showDifferences();
     expect(screen.getByTestId("card-D-01-OSK")).toBeInTheDocument();
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
   });
 
-  it("dibuka langsung di yang ada selisih: produk terjual+sisa sudah COCOK dengan expected TIDAK dianggap selisih (bugfix rekonsiliasi)", () => {
+  it("Ada selisih: produk terjual+sisa sudah COCOK dengan expected TIDAK dianggap selisih (bugfix rekonsiliasi)", () => {
     useBukuPotonganDataMock.mockReturnValue({
       stokRows: STOK_ROWS,
       expectedRows: EXPECTED_ROWS,
@@ -243,11 +252,12 @@ describe("BukuPotonganPage", () => {
       reload: reloadFn,
     });
     renderPage();
+    showDifferences();
     expect(screen.queryByTestId("card-D-01-OSK")).toBeNull();
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
   });
 
-  it("dibuka langsung di yang ada selisih: produk dikirim(keep terkirim)+sisa sudah COCOK dengan expected TIDAK dianggap selisih", () => {
+  it("Ada selisih: produk dikirim(keep terkirim)+sisa sudah COCOK dengan expected TIDAK dianggap selisih", () => {
     useBukuPotonganDataMock.mockReturnValue({
       stokRows: STOK_ROWS,
       expectedRows: EXPECTED_ROWS,
@@ -258,12 +268,14 @@ describe("BukuPotonganPage", () => {
       reload: reloadFn,
     });
     renderPage();
+    showDifferences();
     expect(screen.queryByTestId("card-D-01-OSK")).toBeNull();
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
   });
 
   it("yang sedang diubah tidak hilang dari daftar walau jadi cocok, dan tidak disimpan kalau kembali ke semula", () => {
     renderPage();
+    showDifferences();
     fireEvent.click(screen.getByText("toggle-D-01-OSK"));
     fireEvent.click(screen.getByText("match-D-01-OSK"));
     expect(screen.getByTestId("lines-D-01-OSK")).toHaveTextContent("Midi,_,10,0,0,10,0");
