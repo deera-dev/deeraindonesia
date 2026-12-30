@@ -17,6 +17,11 @@ describe("PageHeader", () => {
     expect(screen.queryByText("0")).toBeNull();
   });
 
+  it("angka pindah ke bawah kalau sempit, judul tidak ikut terpotong", () => {
+    render(<PageHeader title="Produk" count={250} />);
+    expect(screen.getByRole("heading", { name: "Produk" }).parentElement).toHaveClass("flex-wrap");
+  });
+
   it("tombol kembali hanya muncul kalau onBack diisi", () => {
     const { rerender } = render(<PageHeader title="X" />);
     expect(screen.queryByRole("button", { name: "Kembali" })).toBeNull();

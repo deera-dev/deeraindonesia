@@ -1,4 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
+import { waitForImages } from "@deera/shared/components/DocSheet";
+import ScaleToFitPreview from "@deera/shared/components/ScaleToFitPreview";
 import type { Product } from "@deera/shared/features/products/schema";
 import { useRef, useState } from "react";
 import type { HppTemplate } from "../schema";
@@ -20,6 +22,7 @@ export default function HPPShareModal({
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
+      await waitForImages(cardRef.current);
       const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const a = document.createElement("a");
       a.href = dataUrl;
@@ -34,6 +37,7 @@ export default function HPPShareModal({
     setGenerating(true);
     try {
       const { toPng } = await import("html-to-image");
+      await waitForImages(cardRef.current);
       const dataUrl = await toPng(cardRef.current!, { pixelRatio: 3 });
       const res = await fetch(dataUrl);
       const blob = await res.blob();
@@ -72,8 +76,10 @@ export default function HPPShareModal({
         </>
       }
     >
-      <div className="flex justify-center overflow-x-auto">
-        <HPPShareCard ref={cardRef} tpl={tpl} produk={produk} />
+      <div className="mx-auto max-w-[320px]">
+        <ScaleToFitPreview contentWidth={320}>
+          <HPPShareCard ref={cardRef} tpl={tpl} produk={produk} />
+        </ScaleToFitPreview>
       </div>
     </Modal>
   );
