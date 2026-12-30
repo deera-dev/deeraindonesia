@@ -3,7 +3,7 @@ import { useInvalidateProducts, useProducts } from "@deera/shared/features/produ
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ProduksiLayout from "../../../shared/components/ProduksiLayout";
 import { useBatches } from "../../produksi-record/hooks";
 import {
@@ -28,7 +28,7 @@ import KalkulatorHPP from "./KalkulatorHPP";
 import PickKodeModal from "./PickKodeModal";
 import WithoutHppTab from "./WithoutHppTab";
 
-type HppTab = "belum" | "template" | "kalkulator" | "harga-dasar";
+type HppTab = "template" | "belum" | "kalkulator" | "harga-dasar";
 
 export default function ProduksiHPPPage() {
   const loadedProducts = useProducts().products;
@@ -44,7 +44,7 @@ export default function ProduksiHPPPage() {
   const saveHppConfig = useSaveHppConfig();
   const { resetAll: resetFilters } = useHppTemplateFilter();
 
-  const [chosenTab, setChosenTab] = useState<HppTab | null>(null);
+  const [tab, setTab] = useState<HppTab>("template");
   const [linkedSearch, setLinkedSearch] = useState("");
   const [isPicking, setIsPicking] = useState(false);
   const [form, setForm] = useState<HppFormStart | null>(null);
@@ -58,12 +58,6 @@ export default function ProduksiHPPPage() {
     () => kodesWithoutHpp(batches, templates, products),
     [batches, templates, products],
   );
-  const tab = chosenTab ?? "belum";
-
-  // Decided once, so filling the last code doesn't move the person to another tab.
-  useEffect(() => {
-    if (!loading) setChosenTab((prev) => prev ?? (cut.length > 0 ? "belum" : "template"));
-  }, [loading, cut.length]);
 
   /** A code with an HPP opens that one, so it can't be overwritten from zero by accident. */
   function fill(kode: string) {
@@ -76,7 +70,7 @@ export default function ProduksiHPPPage() {
     "/produksi/hpp",
     ({ tab: next, q, open, create }) => {
       if (!next) return;
-      setChosenTab(next as HppTab);
+      setTab(next as HppTab);
       if (q) {
         resetFilters();
         setLinkedSearch(q);
@@ -132,12 +126,12 @@ export default function ProduksiHPPPage() {
           label="Bagian HPP"
           value={tab}
           onChange={(next) => {
-            setChosenTab(next);
+            setTab(next);
             setLinkedSearch("");
           }}
           tabs={[
-            { value: "belum", label: "Belum ada HPP", count: cut.length },
             { value: "template", label: "Semua HPP" },
+            { value: "belum", label: "Belum ada HPP", count: cut.length },
             { value: "kalkulator", label: "Kalkulator" },
             { value: "harga-dasar", label: "Harga dasar" },
           ]}

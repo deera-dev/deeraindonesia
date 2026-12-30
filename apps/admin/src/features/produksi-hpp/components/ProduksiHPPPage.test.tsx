@@ -88,8 +88,21 @@ it("the phone's back closes the delete question and stays on the list", async ()
 });
 
 describe("ProduksiHPPPage, without HPP", () => {
-  it("opens on cut codes that have no HPP, also when only their fabrics are known", async () => {
+  it("opens on every HPP, with that tab first and the missing ones counted", async () => {
     await open();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Semua HPP",
+      "Belum ada HPP1",
+      "Kalkulator",
+      "Harga dasar",
+    ]);
+    expect(screen.getByRole("tab", { name: "Semua HPP" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
+  });
+
+  it("lists cut codes that have no HPP, also when only their fabrics are known", async () => {
+    await open();
+    await tab(/^Belum ada HPP/);
     expect(screen.getByRole("tab", { name: /^Belum ada HPP/ })).toHaveTextContent("1");
     expect(screen.getByText("D-08-OSK")).toBeInTheDocument();
     expect(screen.getByText("Dipotong 15 pcs, 12 Des")).toBeInTheDocument();
@@ -98,13 +111,9 @@ describe("ProduksiHPPPage, without HPP", () => {
     expect(screen.getByRole("button", { name: "Isi HPP D-09-RYN" })).toBeInTheDocument();
   });
 
-  it("starts on the full list when nothing is missing", async () => {
-    await open({ batches: [], templates: [done] });
-    expect(screen.getByRole("tab", { name: "Semua HPP" })).toHaveAttribute("aria-selected", "true");
-  });
-
   it("fills a code, saves it and tells the products to refresh", async () => {
     await open();
+    await tab(/^Belum ada HPP/);
     await press("Isi HPP D-08-OSK");
     const form = within(screen.getByRole("region", { name: "Isi HPP D-08-OSK" }));
     expect(form.getByLabelText("Upah jahit")).toHaveValue("35.000");

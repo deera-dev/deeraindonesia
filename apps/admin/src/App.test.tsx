@@ -170,6 +170,11 @@ describe("App routing", () => {
     expect(router.state.location.href).toBe("/stok/ekspedisi");
   });
 
+  it("a transfer notification opens the waiting ones", async () => {
+    await renderAtPath("/transfer");
+    expect(router.state.location.href).toBe("/stok/transfer?tab=pending");
+  });
+
   it("link lama tab Pengiriman di Transfer diarahkan ke Kirim ke Ekspedisi", async () => {
     await renderAtPath("/stok/transfer?tab=pengiriman");
     expect(await screen.findByText("PengirimanPage")).toBeInTheDocument();

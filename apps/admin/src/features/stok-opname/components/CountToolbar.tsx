@@ -25,13 +25,13 @@ export default function CountToolbar({
   onLocation: () => void;
 }) {
   const filters: { value: CountFilter; label: string; count?: number }[] = [
+    { value: "semua", label: "Semua kode" },
     { value: "belum", label: "Belum", count: counts.belum },
     { value: "beda", label: "Beda buku", count: counts.beda },
     ...(loc === "semua"
       ? []
       : [{ value: "tempo" as const, label: "Jatuh tempo", count: counts.tempo }]),
     { value: "sudah", label: "Sudah", count: counts.sudah },
-    { value: "semua", label: "Semua kode" },
   ];
   return (
     <>

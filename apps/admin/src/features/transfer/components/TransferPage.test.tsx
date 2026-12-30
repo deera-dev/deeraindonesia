@@ -124,8 +124,10 @@ describe("TransferPage", () => {
     expect(screen.getByText(/memuat data/i)).toBeInTheDocument();
   });
 
-  it("menampilkan pesan kosong dan tombol buat pertama saat transfers empty", () => {
+  it("menampilkan pesan kosong dan tombol buat pertama saat transfers empty", async () => {
     render(<TransferPage />);
+    expect(screen.getByText("Belum ada transfer")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Menunggu" }));
     expect(screen.getByText(/tidak ada transfer yang menunggu/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buat transfer" })).toBeInTheDocument();
   });
@@ -291,8 +293,39 @@ describe("TransferPage", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("Menunggu selalu lengkap tanpa batas tanggal; tanggal hanya di Disetujui dan Ditolak", async () => {
+  it("opens on all transfers, with Semua first in the row", () => {
     render(<TransferPage />);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Semua",
+      "Menunggu",
+      "Disetujui",
+      "Ditolak",
+    ]);
+    expect(screen.getByRole("tab", { name: "Semua" })).toHaveAttribute("aria-selected", "true");
+    expect(useTransfersMock).toHaveBeenLastCalledWith("all", null, null);
+  });
+
+  it("shows long lists in steps, but never holds back a waiting transfer", async () => {
+    transfersState.transfers = Array.from({ length: 50 }, (_, i) =>
+      makeTransfer({
+        id: `t${i}`,
+        transfer_no: `SJ-${i}`,
+        status: i === 49 ? "pending" : "approved",
+      }),
+    );
+    render(<TransferPage />);
+    const cards = () => screen.getAllByTestId("transfer-card").map((c) => c.dataset.no);
+    expect(cards()).toHaveLength(41);
+    expect(cards()).toContain("SJ-49");
+    await userEvent.click(screen.getByRole("button", { name: "Tampilkan lebih banyak" }));
+    expect(cards()).toHaveLength(50);
+    expect(screen.queryByRole("button", { name: "Tampilkan lebih banyak" })).toBeNull();
+  });
+
+  it("Semua dan Menunggu lengkap tanpa batas tanggal; tanggal hanya di Disetujui dan Ditolak", async () => {
+    render(<TransferPage />);
+    expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Menunggu" }));
     expect(useTransfersMock).toHaveBeenLastCalledWith("pending", null, null);
     expect(screen.queryByRole("group", { name: "Periode" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Disetujui" }));
@@ -314,8 +347,16 @@ describe("TransferPage", () => {
   it("judul Transfer Stok tanpa tab Pengiriman (sudah jadi halaman Kirim ke Ekspedisi)", () => {
     render(<TransferPage />);
     expect(screen.getByRole("heading", { name: "Transfer Stok" })).toBeInTheDocument();
-    expect(screen.getByText("Tidak ada transfer yang menunggu.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pengiriman" })).not.toBeInTheDocument();
+  });
+
+  it("a notification (?tab=pending) opens on the waiting ones", () => {
+    render(
+      <TestRouter initialEntries={["/stok/transfer?tab=pending"]}>
+        <TransferPage />
+      </TestRouter>,
+    );
+    expect(screen.getByRole("tab", { name: "Menunggu" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("?baru=1 dari Beranda langsung membuka form transfer", () => {

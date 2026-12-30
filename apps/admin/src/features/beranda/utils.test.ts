@@ -23,6 +23,7 @@ describe("buildPerluTindakan", () => {
       pasarBesok: "Cideng",
     });
     expect(items.map((i) => i.key)).toEqual(["transfer", "sampel", "pasar"]);
+    expect(items.map((i) => i.target?.tab)).toEqual(["pending", "perlu", undefined]);
     expect(items[0]).toMatchObject({
       label: "2 transfer perlu disetujui",
       to: "/stok/transfer",

@@ -147,7 +147,7 @@ export const OLD_PATHS: Record<string, string> = {
   "/stok-opname": "/stok/hitung",
   "/stok-opname/benarkan-stok": "/stok/cocokkan/massal",
   "/buku-potongan": "/stok/cocokkan",
-  "/transfer": "/stok/transfer",
+  "/transfer": "/stok/transfer?tab=pending",
   "/pasar-restock": "/stok/pasar",
   "/produksi/sampel": "/produksi/rencana",
   "/produksi/record": "/produksi/batch",

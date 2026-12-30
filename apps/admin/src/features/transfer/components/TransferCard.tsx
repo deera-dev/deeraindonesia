@@ -26,6 +26,9 @@ export interface TransferActions {
   onDuplicate: (t: Transfer) => void;
 }
 
+const decidedBy = (email: string | null, at: string | null) =>
+  email ? ` ${email.replace("@deera.id", "")}, ${formatShort(at)}` : "";
+
 function menuItems(t: Transfer, isCreator: boolean, on: TransferActions): OverflowMenuItem[] {
   const isPending = t.status === "pending";
   return [
@@ -95,10 +98,15 @@ export default function TransferCard({
             {creatorName(transfer)}, {formatShort(transfer.created_at)}
           </RowMeta>
           {transfer.notes && <RowMeta truncate>{transfer.notes}</RowMeta>}
-          {transfer.status === "approved" && transfer.approved_by && (
+          {isPending && <RowMeta tone="warning">Menunggu disetujui</RowMeta>}
+          {transfer.status === "approved" && (
             <RowMeta tone="success">
-              ✓ Disetujui {transfer.approved_by.replace("@deera.id", "")},{" "}
-              {formatShort(transfer.approved_at)}
+              ✓ Disetujui{decidedBy(transfer.approved_by, transfer.approved_at)}
+            </RowMeta>
+          )}
+          {transfer.status === "rejected" && (
+            <RowMeta tone="danger">
+              ✕ Ditolak{decidedBy(transfer.rejected_by, transfer.rejected_at)}
             </RowMeta>
           )}
         </div>

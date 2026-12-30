@@ -1,4 +1,5 @@
 import { useAuth } from "@deera/shared/features/auth/hooks";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
 import { Link } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ const LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 
 export default function TransferNotice() {
   const { user } = useAuth();
+  const { setTarget } = useSearchDialog();
   const [notif, setNotif] = useState<TransferNotif | null>(null);
 
   useEffect(() => {
@@ -66,7 +68,10 @@ export default function TransferNotice() {
       </div>
       <Link
         to="/stok/transfer"
-        onClick={() => setNotif(null)}
+        onClick={() => {
+          setTarget({ page: "/stok/transfer", tab: "pending" });
+          setNotif(null);
+        }}
         className="aurum-btn aurum-btn--primary aurum-btn--md w-full mt-3"
       >
         Lihat Transfer
