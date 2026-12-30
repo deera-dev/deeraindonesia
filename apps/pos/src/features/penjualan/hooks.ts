@@ -21,6 +21,7 @@ import type {
   StokBreakdown,
   WarnaQty,
 } from "../../shared/types";
+import { saleChanges } from "./saleChanges";
 
 export interface CreateSaleInput {
   items: SaleItem[];
@@ -448,6 +449,37 @@ export function useReverseStokAdjustments() {
 
 const ORIGINAL_SALE_SYNC_MS = 3000;
 
+/** Newest copy of a sale from the server, kept on this phone so it can be edited. Null when deleted. */
+export async function loadSaleForEdit(sale: LocalSale): Promise<LocalSale | null> {
+  let remoteId = sale.supabase_id;
+  if (!remoteId && typeof sale.id === "number") {
+    // The list may be older than the last sync, which can have sent this sale.
+    const current = await db.sales.get(sale.id);
+    if (!current?.supabase_id) return current ?? null;
+    remoteId = current.supabase_id;
+  }
+  remoteId ??= String(sale.id);
+  const { data, error } = await supabase.from("sales").select("*").eq("id", remoteId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { id, ...rest } = data;
+  const row: LocalSale = { ...rest, supabase_id: id, status: "synced", error_msg: null };
+  return db.transaction("rw", db.sales, async () => {
+    const local =
+      (await db.sales.where("supabase_id").equals(id).first()) ??
+      (row.client_ref
+        ? await db.sales.filter((s) => s.client_ref === row.client_ref).first()
+        : undefined);
+    // Edited here before the server's answer arrived: that edit still has to be sent.
+    if (local && !local.supabase_id && local.edit_history?.length) return local;
+    if (local) {
+      await db.sales.update(local.id as number, row);
+      return { ...local, ...row };
+    }
+    return { ...row, id: await db.sales.add(row) };
+  });
+}
+
 async function findLocalSale({ id, supabase_id: supabaseId }: LocalSale) {
   const synced = supabaseId
     ? await db.sales.where("supabase_id").equals(supabaseId).first()
@@ -538,7 +570,8 @@ export function useUpdateSale() {
     const editEntry = {
       at: new Date().toISOString(),
       by: user?.email ?? "unknown",
-      note: updatedSale._editNote ?? "Edit transaksi",
+      note: updatedSale._editNote?.trim() ?? "",
+      changes: saleChanges(freshSale, { ...updatedSale, items, discount, total }),
     };
 
     const editHistory = [...(updatedSale.edit_history ?? []), editEntry];

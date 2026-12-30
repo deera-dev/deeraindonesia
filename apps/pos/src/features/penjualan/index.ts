@@ -1,6 +1,7 @@
 export {
   isSaleSynced,
   isSaleUnchanged,
+  loadSaleForEdit,
   newClientRef,
   useAdjustStokOnly,
   useCreateRetur,
@@ -11,3 +12,4 @@ export {
   useSalesReport,
   useUpdateSale,
 } from "./hooks";
+export { saleChanges, saleChangeText } from "./saleChanges";
