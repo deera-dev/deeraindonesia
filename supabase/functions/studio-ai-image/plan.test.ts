@@ -16,6 +16,7 @@ import {
   planGenerations,
   planPoll,
   planSeriGenerations,
+  refineGarment,
   refineTarget,
   regenerateSeed,
   seedFromSetId,
@@ -500,7 +501,7 @@ describe("parseRegenerateRequest", () => {
       }).lockGarment,
     ).toBe(true);
     expect(() => parseRegenerateRequest({ generationId: GEN, lockGarment: true })).toThrow(
-      "supaya produk bisa dikunci",
+      "Tulis dulu apa yang mau diubah",
     );
   });
 
@@ -572,6 +573,34 @@ describe("isPassRole", () => {
     expect(isPassRole("seri_angle")).toBe(true);
     expect(isPassRole("detail")).toBe(false);
     expect(isPassRole("kolase_pilihan")).toBe(false);
+  });
+});
+
+describe("refineGarment", () => {
+  const images = { front: "https://x/front.jpg", back: "https://x/back.jpg" };
+  const gen = (image_role: string, warna: string | null = null, image?: string) => ({
+    image_role,
+    pose_id: null,
+    variant_warna: warna,
+    variant_product_images: image ? { image } : null,
+  });
+  const urls = (g: ReturnType<typeof gen>) =>
+    refineGarment(g, images).garmentReferences.map((r) => r.url);
+
+  it("starts with the side the photo shows", () => {
+    expect(urls(gen("utama"))[0]).toBe("https://x/front.jpg");
+    expect(urls(gen("angle"))[0]).toBe("https://x/back.jpg");
+  });
+
+  it("adds a colour's own photo, and sends nothing when that is missing", () => {
+    const own = "https://x/maroon.jpg";
+    expect(urls(gen("seri", "MAROON", own))).toContain(own);
+    expect(refineGarment(gen("seri_angle", "MAROON", own), images).isColorVariant).toBe(true);
+    expect(urls(gen("seri", "MAROON"))).toEqual([]);
+  });
+
+  it("copes with a set that has no product photos", () => {
+    expect(refineGarment(gen("utama"), null).garmentReferences).toEqual([]);
   });
 });
 

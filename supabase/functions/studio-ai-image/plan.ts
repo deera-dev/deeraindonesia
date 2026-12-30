@@ -195,7 +195,7 @@ export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
   }
   const lockGarment = body.lockGarment === true;
   if (lockGarment && !note) {
-    throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
+    throw new Error("Tulis dulu apa yang mau diubah di foto ini.");
   }
   const background = lockGarment ? undefined : parseBackgroundOverride(body);
   return {
@@ -363,6 +363,28 @@ export function colorTargetReference(warna: string, image: string): GarmentRefer
   return {
     url: image,
     label: `TARGET COLOR FULL-BODY FLAT-LAY ("${warna}") — this is the specific colorway being generated in this photo; use ONLY to determine color/fabric shade, not construction (see clause 2b)`,
+  };
+}
+
+/** What a note-only edit needs to know about the real garment, for this photo's side and colour. */
+export function refineGarment(
+  gen: PassGeneration,
+  images: ProductImagesShape | null,
+): { garmentReferences: GarmentReference[]; isColorVariant: boolean } {
+  const isColorVariant = gen.image_role === "seri" || gen.image_role === "seri_angle";
+  const isBackView = gen.image_role === "angle" || gen.image_role === "seri_angle";
+  const image = gen.variant_product_images?.image;
+  const target =
+    isColorVariant && image && gen.variant_warna
+      ? colorTargetReference(gen.variant_warna, image)
+      : undefined;
+  // Without its own photo a colour would be corrected to the main colour.
+  if (!images?.front || (isColorVariant && !target)) {
+    return { garmentReferences: [], isColorVariant };
+  }
+  return {
+    garmentReferences: collectGarmentReferences(images, { isBackView, target }),
+    isColorVariant,
   };
 }
 

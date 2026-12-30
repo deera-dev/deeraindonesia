@@ -117,7 +117,7 @@ describe("RegeneratePanel", () => {
         onClose={vi.fn()}
       />,
     );
-    const box = screen.getByRole("checkbox", { name: /Kunci produk/ });
+    const box = screen.getByRole("checkbox", { name: /Ubah yang ditulis aja/ });
     expect(box).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Apa yang mau dibenerin/), {
       target: { value: "background lebih terang" },
@@ -125,7 +125,9 @@ describe("RegeneratePanel", () => {
     fireEvent.click(box);
     submit();
     await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
-    expect(mockConfirm.mock.calls[0][0].description).toContain("produknya tidak diubah");
+    expect(mockConfirm.mock.calls[0][0].description).toContain(
+      "bagian lain di foto ini tetap sama",
+    );
     expect(mockRegenerate.mock.calls[0][0].lockGarment).toBe(true);
     expect(mockRegenerate.mock.calls[0][0].background).toBeUndefined();
   });

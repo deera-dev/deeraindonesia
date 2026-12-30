@@ -63,7 +63,11 @@ export async function storeGeneratedImage(
       method: "POST",
       body: form,
     });
-    if (!res.ok) return { imageUrl: sourceUrl, thumbUrl: null };
+    if (!res.ok) {
+      const reason = (await res.text()).slice(0, 200);
+      console.error(`[studio-ai-image] Cloudinary refused a photo (${res.status}): ${reason}`);
+      return { imageUrl: sourceUrl, thumbUrl: null };
+    }
     const json = (await res.json()) as { secure_url?: string };
     if (!json.secure_url) return { imageUrl: sourceUrl, thumbUrl: null };
     return { imageUrl: json.secure_url, thumbUrl: thumbUrlFor(json.secure_url) };

@@ -31,6 +31,7 @@ import {
   planGenerations,
   planPoll,
   planSeriGenerations,
+  refineGarment,
   refineTarget,
   regenerateSeed,
   seedFromSetId,
@@ -384,6 +385,8 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
     .update({
       status: "completed",
       output_image_url: falUrl,
+      // The old thumbnail would keep showing the previous version of a photo that was made again.
+      output_thumb_url: null,
       has_stage2: true,
       cost: (gen.cost ?? 0) + COST_PER_IMAGE,
       generation_time_ms: Date.now() - new Date(gen.created_at).getTime(),
@@ -564,6 +567,7 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
       buildRefineRequest(
         {
           ...refine,
+          ...refineGarment(gen, set.product_images),
           referenceImageUrls: request.referenceImageUrls,
           brandPinUrl: brandPinUrl ?? undefined,
         },

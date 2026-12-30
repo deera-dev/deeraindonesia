@@ -196,6 +196,7 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     input.correctionNote
       ? [
           `CORRECTION FROM ART DIRECTOR (read this first, highest priority — a previous attempt at this exact photo had a specific problem that needs fixing): "${input.correctionNote}".`,
+          " The note is usually typed in informal Indonesian, with slang, abbreviations, and typos: work out what it means and which part it is about before you start.",
           input.previousResultUrl
             ? " You are also given a PREVIOUS ATTEMPT image — this is EXACTLY what was produced last time for this same photo, and it is what the correction note above is describing a problem with. Study it carefully to see precisely what is wrong before generating the corrected version — do not simply repeat the same mistake again. Do not copy the previous attempt's pose or framing if the note asks to change it; only preserve what the note does NOT ask to fix."
             : "",
@@ -343,52 +344,76 @@ export function buildNanoBananaRequest(
   };
 }
 
-export function buildRefinePrompt(
-  note: string,
-  hasReferenceImages: boolean,
-  hasPin = false,
-): string {
+export interface RefineInput {
+  previousResultUrl: string;
+  note: string;
+  referenceImageUrls: string[];
+  /** Photos of the real garment, only for the part the note is about. */
+  garmentReferences?: GarmentReference[];
+  isColorVariant?: boolean;
+  brandPinUrl?: string;
+}
+
+function refineImageMap(input: RefineInput): string {
+  const lines = [
+    "the PHOTO TO EDIT (the base photo)",
+    ...(input.garmentReferences ?? []).map((r, i) => `PRODUCT REFERENCE ${i + 1}, ${r.label}`),
+    ...input.referenceImageUrls.map(
+      (_, i) => `CORRECTION REFERENCE ${i + 1}, given by the art director with the note`,
+    ),
+    ...(input.brandPinUrl ? ["PIN REFERENCE"] : []),
+  ];
   return [
-    "You are an expert photo retoucher making a small, targeted correction to an ALREADY-APPROVED fashion catalog photograph.",
+    "IMAGES, in this exact order:",
+    ...lines.map((line, i) => `IMAGE ${i + 1} = ${line}.`),
+  ].join("\n");
+}
+
+/**
+ * Edits the photo as the note says. The note leads and closes the prompt: a prompt that mostly
+ * protects the photo gives the same photo back, also when the note is about the garment.
+ */
+export function buildRefinePrompt(input: RefineInput): string {
+  const hasProduct = Boolean(input.garmentReferences?.length);
+  return [
+    "You are an expert photo retoucher for a fashion brand. You edit one existing catalog photograph so that the change the art director asks for is clearly visible in the result.",
     "",
-    "You are given a PREVIOUS GENERATED IMAGE as the base. It has ALREADY been approved for model identity, garment design, garment color, garment pattern, garment construction, and background — preserve every one of those exactly, pixel-faithful where possible.",
+    `CHANGE TO MAKE (this is the whole job, and it outranks every other line in this brief): "${input.note}"`,
     "",
-    "DO NOT redesign, recolor, reconstruct, simplify, or replace the garment. DO NOT change the model's identity, face, or body proportions. DO NOT change the background, unless the correction below specifically asks you to.",
+    "The note is usually typed in informal Indonesian, with slang, abbreviations, and typos. Before editing, work out what it means: which part of the photo it is about, what is wrong with that part now, and how it must look afterwards. If it names more than one thing, change all of them.",
     "",
-    `ONLY apply this specific correction, as narrowly as possible: "${note}"`,
+    refineImageMap(input),
     "",
-    hasReferenceImages
-      ? "Additional CORRECTION REFERENCE image(s) are also provided after the previous generated image — use them ONLY to understand what the correction should look like (e.g. a desired pose, framing, or mood), never as a new source for the garment or the model's identity."
+    "HOW TO EDIT IMAGE 1:",
+    "1. MAKE THE CHANGE COMPLETELY. Anyone who compares the result with IMAGE 1 must see it at once. Giving back a photo that looks the same as IMAGE 1 is a failure. Nothing in IMAGE 1 is protected from the note: the garment and its color, length, details, or construction, the hijab, the pose, the light, and the background all change if the note asks for it.",
+    "2. KEEP WHAT THE NOTE DOES NOT MENTION: the same woman and face, the rest of the garment, the pose, the framing, the background, and the light stay as they are in IMAGE 1. Let only the natural consequences of the change follow, such as folds that move or skin that a longer sleeve now covers.",
+    hasProduct
+      ? "3. IF THE NOTE IS ABOUT THE GARMENT, the PRODUCT REFERENCE images decide how that part must look. They are flat-lay photographs of the real physical garment, so IMAGE 1 is wrong wherever it differs from them in the part the note names. Find that part in them and rebuild it on the model to match: the same shape, length, motif, embroidery, buttons, trims, count, and position. If the note only says in general that the garment or its details are not right, compare the whole garment with them and fix every difference. Do not use them for parts the note does not mention, and never copy their flat-lay layout, hangers, hands, or backdrop. If the note asks for something other than what they show, follow the note."
+      : "",
+    hasProduct && input.isColorVariant
+      ? "The garment in IMAGE 1 is one colorway of a design that also exists in other colors. Take color only from the photo marked TARGET COLOR FULL-BODY FLAT-LAY, and only construction, motif, and trims from the other PRODUCT REFERENCE images."
+      : "",
+    input.referenceImageUrls.length > 0
+      ? "The CORRECTION REFERENCE image(s) show what the note means (for example a pose, a framing, a mood, or a detail). Apply that to IMAGE 1. Do not take the woman's identity from them, and take a garment detail from them only if the note says so."
       : "",
     "",
-    hasPin ? REFINE_PIN_NOTE : "",
-    refineNoLogoClause(hasPin),
+    input.brandPinUrl ? REFINE_PIN_NOTE : "",
+    refineNoLogoClause(Boolean(input.brandPinUrl)),
     "",
-    "If the correction is about pose or body language, change ONLY the pose while keeping the exact same garment, face, and background. If the correction is about the background, change ONLY the background while keeping the model and garment exactly the same. If the correction is about image clarity or sharpness, improve photographic quality without altering any design element. For anything else, apply the correction as narrowly as possible without altering anything the note does not mention.",
+    `BEFORE FINALIZING, read the note once more: "${input.note}". Compare your result with IMAGE 1. Is every change it asks for there, correct, and easy to see? If not, redo it. Is everything it does not mention still the same? If not, restore that.`,
     "",
-    "Produce ONE photorealistic, high-resolution catalog photograph: the previous generated image with only the requested correction applied.",
+    "Produce ONE photorealistic, high-resolution catalog photograph.",
   ]
     .filter(Boolean)
     .join("\n");
 }
 
-export function buildRefineRequest(
-  input: {
-    previousResultUrl: string;
-    note: string;
-    referenceImageUrls: string[];
-    brandPinUrl?: string;
-  },
-  seed: number,
-): NanoBananaRequest {
+export function buildRefineRequest(input: RefineInput, seed: number): NanoBananaRequest {
   return {
-    prompt: buildRefinePrompt(
-      input.note,
-      input.referenceImageUrls.length > 0,
-      Boolean(input.brandPinUrl),
-    ),
+    prompt: buildRefinePrompt(input),
     image_urls: [
       input.previousResultUrl,
+      ...(input.garmentReferences ?? []).map((r) => r.url),
       ...input.referenceImageUrls,
       ...(input.brandPinUrl ? [input.brandPinUrl] : []),
     ],

@@ -101,9 +101,9 @@ export function RegeneratePanel({
             onChange={(e) => setLock(e.target.checked)}
           />
           <span>
-            Kunci produk
+            Ubah yang ditulis aja
             <span className="block text-sm text-aurum-text-muted">
-              AI hanya memperbaiki yang ditulis di catatan.
+              Bagian lain di foto ini dibiarin sama.
             </span>
           </span>
         </label>

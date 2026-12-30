@@ -355,68 +355,73 @@ describe("fitImageBudget", () => {
 });
 
 describe("buildRefineRequest", () => {
-  it("edits only the previous photo, with the note in the prompt", () => {
-    const req = buildRefineRequest(
-      {
-        previousResultUrl: "https://img/old.png",
-        note: "lengan lebih panjang",
-        referenceImageUrls: [],
-      },
-      5,
-    );
-    expect(req.image_urls).toEqual(["https://img/old.png"]);
+  const previous = "https://img/old.png";
+  const garment = collectGarmentReferences(allPhotos, { target });
+  const minimal = {
+    previousResultUrl: previous,
+    note: "lengannya kependekan",
+    referenceImageUrls: [],
+  };
+
+  it("edits the previous photo, with the note first and again at the end", () => {
+    const req = buildRefineRequest(minimal, 5);
+    expect(req.image_urls).toEqual([previous]);
     expect(req).toMatchObject({
       aspect_ratio: "3:4",
       resolution: "2K",
       output_format: "png",
       seed: 5,
     });
-    expect(req.prompt).toContain(
-      'ONLY apply this specific correction, as narrowly as possible: "lengan lebih panjang"',
+    const lines = req.prompt.split("\n");
+    expect(lines[1]).toContain("CHANGE TO MAKE");
+    expect(lines[1]).toContain('"lengannya kependekan"');
+    expect(lines.at(-2)).toContain(
+      'BEFORE FINALIZING, read the note once more: "lengannya kependekan"',
     );
-    expect(req.prompt).not.toContain("CORRECTION REFERENCE");
+    expect(req.prompt).toContain("informal Indonesian");
+    expect(req.prompt).not.toMatch(/narrowly|small, targeted|pixel-faithful|ALREADY-APPROVED/);
+    expect(req.prompt).not.toMatch(/PRODUCT REFERENCE|CORRECTION REFERENCE|PIN REFERENCE/);
+    expect(req.prompt).not.toContain("undefined");
   });
 
-  it("adds reference photos after the previous photo", () => {
+  it("sends the real garment, only for the part the note is about", () => {
+    const req = buildRefineRequest({ ...minimal, garmentReferences: garment }, 1);
+    expect(req.image_urls).toEqual([previous, ...garment.map((r) => r.url)]);
+    expect(req.prompt).toContain(`IMAGE 2 = PRODUCT REFERENCE 1, ${garment[0].label}`);
+    expect(req.prompt).toContain("IF THE NOTE IS ABOUT THE GARMENT");
+    expect(req.prompt).not.toContain("Take color only from");
+  });
+
+  it("takes the colour of a colour photo from its own product photo", () => {
+    const { prompt } = buildRefineRequest(
+      { ...minimal, garmentReferences: garment, isColorVariant: true },
+      1,
+    );
+    expect(prompt).toContain("Take color only from the photo marked TARGET COLOR");
+  });
+
+  it("names every picture in the order it is sent, within the limit", () => {
     const req = buildRefineRequest(
       {
-        previousResultUrl: "https://img/old.png",
-        note: "pose",
-        referenceImageUrls: ["https://img/r.jpg"],
+        ...minimal,
+        garmentReferences: garment,
+        referenceImageUrls: [photo("c1"), photo("c2"), photo("c3")],
+        brandPinUrl: photo("pin"),
       },
       1,
     );
-    expect(req.image_urls).toEqual(["https://img/old.png", "https://img/r.jpg"]);
-    expect(req.prompt).toContain("CORRECTION REFERENCE");
-  });
-});
-
-describe("buildRefineRequest with the brand pin", () => {
-  it("sends the pin last and keeps it in place", () => {
-    const req = buildRefineRequest(
-      {
-        previousResultUrl: "https://img/old.png",
-        note: "pose",
-        referenceImageUrls: ["https://img/r.jpg"],
-        brandPinUrl: "https://img/pin.jpg",
-      },
-      1,
-    );
-    expect(req.image_urls).toEqual([
-      "https://img/old.png",
-      "https://img/r.jpg",
-      "https://img/pin.jpg",
-    ]);
-    expect(req.prompt).toContain("PIN REFERENCE image is also provided last");
+    expect(req.image_urls.length).toBeLessThanOrEqual(MAX_IMAGE_URLS);
+    const named = req.prompt.split("\n").filter((line) => /^IMAGE \d+ = /.test(line));
+    expect(named).toHaveLength(req.image_urls.length);
+    const place = (url: string) => named[req.image_urls.indexOf(url)];
+    expect(place(previous)).toContain("PHOTO TO EDIT");
+    expect(place(photo("target"))).toContain("TARGET COLOR");
+    expect(place(photo("c2"))).toContain("CORRECTION REFERENCE 2");
+    expect(place(photo("pin"))).toContain("PIN REFERENCE");
     expect(req.prompt).toContain("The only brand mark allowed is the small pin");
   });
 
   it("forbids new logos without a pin", () => {
-    const req = buildRefineRequest(
-      { previousResultUrl: "https://img/old.png", note: "pose", referenceImageUrls: [] },
-      1,
-    );
-    expect(req.prompt).toContain("Do not add any logo");
-    expect(req.prompt).not.toContain("PIN REFERENCE");
+    expect(buildRefineRequest(minimal, 1).prompt).toContain("Do not add any logo");
   });
 });

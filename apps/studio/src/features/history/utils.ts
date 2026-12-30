@@ -325,7 +325,7 @@ export function regenerateConfirmText(
         : "background-nya diganti sesuai pilihanmu";
   const base =
     lockGarment && note.trim()
-      ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
+      ? "AI ngubah yang kamu tulis aja, bagian lain di foto ini tetap sama."
       : note.trim()
         ? `AI membuat ulang foto ini mengikuti catatan perbaikanmu, ${scene}.`
         : `AI membuat ulang foto ini, ${scene}.`;
