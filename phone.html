@@ -6,5 +6,23 @@ const f = document.createElement("iframe");
 f.width = q.get("w") || 390; f.height = q.get("h") || 780;
 f.src = `${q.get("app")}/index.html#${q}`;
 document.write(f.outerHTML);
-setInterval(() => { try { document.title = frames[0].document.title; } catch {} }, 300);
+// Steps for pictures: tap=<button text>, label=<field>, type=<text>.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(find) { for (let i = 0; i < 100; i++) { const x = find(); if (x) return x; await wait(100); } throw Error("not found"); }
+async function steps() {
+  const w = () => frames[0], d = () => frames[0].document;
+  for (const t of q.getAll("tap")) { (await until(() => [...d().querySelectorAll("button,[role=tab]")].filter((b) => b.textContent.trim() === t).at(-1))).click(); await wait(500); }
+  const l = await until(() => [...d().querySelectorAll("label")].find((x) => x.textContent.trim() === q.get("label")));
+  const field = d().getElementById(l.htmlFor); field.focus(); await wait(500);
+  const press = async (n) => {
+    const el = d().querySelector(`.aurum-text-keyboard [data-key="${n}"]`) || [...d().querySelectorAll("[data-number-pad] button")].find((b) => b.textContent === n);
+    const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: Math.random() * 1e6 | 0, pointerType: "touch", button: 0, clientX: r.x + 5, clientY: r.y + 5 };
+    el.dispatchEvent(new (w().PointerEvent)("pointerdown", o)); await wait(20); el.dispatchEvent(new (w().PointerEvent)("pointerup", o)); await wait(20);
+  };
+  if (q.get("caps") === "1" && d().querySelector('[data-key="shift"]')) { await press("shift"); if (d().querySelector('[data-key="Q"],[data-key="q"]').textContent !== "Q") await press("shift"); }
+  for (const c of q.get("type") || "") { if (q.get("caps") === "1" && /[a-z]/i.test(c) && d().querySelector('[data-key="q"]').textContent[0] !== "Q") await press("shift"); await press(c === " " ? "space" : c.toLowerCase()); }
+  await wait(300); document.title = "READY"; window.ready = 1;
+}
+if (q.get("label")) steps().catch((e) => { document.title = "ERR " + e.message; });
+setInterval(() => { try { if (!q.get("label")) document.title = frames[0].document.title; } catch {} }, 300);
 </script>

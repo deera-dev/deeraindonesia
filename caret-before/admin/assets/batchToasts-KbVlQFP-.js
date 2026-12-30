@@ -1,0 +1,1 @@
+import{t as n}from"./hooks-BOTLswZZ.js";const l=a=>`Harga di data produk belum balik, sekarang 0. Isi lagi di Produk. ${a.join(". ")}.`;function r(a,{failures:t,lostPrices:i}){t.length>0&&n.warn(`Batch ${a} kesimpan, tapi kartu jahit ${t.join(", ")} gagal dibuat. Buka lagi batchnya lalu Simpan buat coba ulang.`),i?.length&&n.warn(l(i))}export{l,r as w};
