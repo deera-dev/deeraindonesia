@@ -4,7 +4,7 @@ import { syncPelanggan } from "../../lib/sync";
 import { useSalesByBuyerNameQuery, useSalesByPelangganQuery } from "./queries";
 
 export type { PelangganInput } from "./api";
-export { addPelanggan, deletePelanggan, updatePelanggan } from "./api";
+export { addPelanggan, addPelangganOnPhone, deletePelanggan, updatePelanggan } from "./api";
 
 export function useSalesByPelanggan(pelangganId: string | null | undefined, nama?: string | null) {
   const { data, isLoading, error, refetch } = useSalesByPelangganQuery(pelangganId, nama);

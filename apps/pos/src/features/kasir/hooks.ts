@@ -16,7 +16,7 @@ import type {
   WarnaQty,
 } from "../../shared/types";
 import type { KeepOrder } from "../keep/schema";
-import { addPelanggan, searchPelanggan } from "../pelanggan";
+import { addPelangganOnPhone, searchPelanggan } from "../pelanggan";
 import {
   isSaleSynced,
   isSaleUnchanged,
@@ -481,7 +481,7 @@ export function useCheckout({
           resolvedPelangganId = exactMatch.id;
           setPelangganId(exactMatch.id);
         } else {
-          const np = await addPelanggan({
+          const np = await addPelangganOnPhone({
             nama: buyerName.trim().toUpperCase(),
             no_hp: buyerHp.trim() || null,
           });
