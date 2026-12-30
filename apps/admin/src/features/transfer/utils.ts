@@ -1,5 +1,5 @@
 import type { Transfer, TransferItem } from "@deera/shared/features/transfers/schema";
-import { LOCATION_LABELS, LOCATIONS } from "@deera/shared/lib/marketDay";
+import { LOCATION_LABELS, TRANSFER_LOCATIONS } from "@deera/shared/lib/marketDay";
 import type { SuratJalanRow, SuratJalanSpec } from "@deera/shared/lib/suratJalanPdf";
 
 const LOC_LABELS: Record<string, string | undefined> = LOCATION_LABELS;
@@ -54,10 +54,13 @@ export function transferSummary(transfer: Pick<Transfer, "items">) {
 export function canDuplicate(transfer: Transfer): boolean {
   return (
     transfer.status === "approved" &&
-    LOCATIONS.includes(transfer.from_location) &&
-    LOCATIONS.includes(transfer.to_location)
+    TRANSFER_LOCATIONS.includes(transfer.from_location) &&
+    TRANSFER_LOCATIONS.includes(transfer.to_location)
   );
 }
+
+export const returnLabel = (t: Pick<Transfer, "from_location" | "to_location">): string =>
+  t.to_location === "ngorder" ? `Balikin ke ${locLabel(t.from_location)}` : "Salin & Balik";
 
 export const creatorName = (t: Pick<Transfer, "created_by" | "created_by_name">): string =>
   t.created_by_name ?? (t.created_by ?? "-").replace("@deera.id", "");

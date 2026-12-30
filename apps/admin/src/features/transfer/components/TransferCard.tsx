@@ -6,7 +6,14 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
-import { canDuplicate, creatorName, formatShort, locLabel, transferSummary } from "../utils";
+import {
+  canDuplicate,
+  creatorName,
+  formatShort,
+  locLabel,
+  returnLabel,
+  transferSummary,
+} from "../utils";
 
 const MAX_PHOTOS = 5;
 
@@ -25,7 +32,7 @@ function menuItems(t: Transfer, isCreator: boolean, on: TransferActions): Overfl
     { key: "surat", label: "Surat Jalan", onClick: () => on.onSuratJalan(t) },
     ...(isPending ? [{ key: "edit", label: "Edit", onClick: () => on.onEdit(t) }] : []),
     ...(canDuplicate(t)
-      ? [{ key: "balik", label: "Salin & Balik", onClick: () => on.onDuplicate(t) }]
+      ? [{ key: "balik", label: returnLabel(t), onClick: () => on.onDuplicate(t) }]
       : []),
     ...(isPending && !isCreator
       ? [{ key: "tolak", label: "Tolak", onClick: () => on.onReject(t) }]

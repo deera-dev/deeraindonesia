@@ -11,7 +11,7 @@ import {
 } from "@deera/shared/components/aurum";
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
-import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { useSearchDialog, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
 import { cldUrl } from "@deera/shared/lib/cloudinary";
@@ -20,6 +20,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import PhotoLightbox from "../../../shared/components/PhotoLightbox";
+import { NgorderPack } from "../../ngorder-pack";
 import { useCreateTransfer, usePasarRestock, useTargetSeriQty } from "../hooks";
 import {
   chosenPicks,
@@ -43,11 +44,20 @@ import RestockRow from "./RestockRow";
 
 const TRANSFER_PAGE = "/stok/transfer";
 const TOAST_MS = 10_000;
+const NGORDER = "ngorder";
+const PLACES = [
+  ...MARKETS.map((m) => ({ value: m, label: marketLabel(m) })),
+  { value: NGORDER, label: "Ngorder" },
+];
 
 export default function PasarRestockPage() {
   const [market, setMarket] = useState(() => getDefaultTargetMarket() ?? "cideng");
+  const isNgorder = market === NGORDER;
   const { target, setTarget } = useTargetSeriQty(market);
-  const { restockList, tidakBergerakList, loading } = usePasarRestock(market, target);
+  const { restockList, tidakBergerakList, loading } = usePasarRestock(
+    isNgorder ? null : market,
+    target,
+  );
   const { products } = useProducts();
   const imageByKode = useMemo(
     () => Object.fromEntries((products ?? []).map((p) => [p.kode, p.image])),
@@ -78,6 +88,10 @@ export default function PasarRestockPage() {
     setSelected(new Map());
   }
 
+  useSearchTarget("/stok/pasar", ({ tab }) => {
+    if (tab) handleMarketChange(tab);
+  });
+
   function openTransfer(transfer: Transfer | undefined) {
     setSearchTarget({ page: TRANSFER_PAGE, tab: "pending", open: transfer?.id });
     navigate({ to: TRANSFER_PAGE });
@@ -107,6 +121,29 @@ export default function PasarRestockPage() {
     }
   }
 
+  const places = (
+    <ChoiceChips
+      label="Pasar"
+      hideLabel
+      options={PLACES}
+      value={[market]}
+      onToggle={handleMarketChange}
+    />
+  );
+
+  if (isNgorder) {
+    return (
+      <main className="min-h-screen flex flex-col bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:pl-64">
+        <header className="sticky top-0 z-30 bg-aurum-bg">
+          <PageHeader title="Persiapan Pasar" />
+          <GroupChips />
+        </header>
+        <NgorderPack>{places}</NgorderPack>
+        <BackToTop offsetPx={160} />
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen flex flex-col bg-aurum-bg text-aurum-text pb-20 md:pb-0 md:pl-64">
       <header className="sticky top-0 z-30 bg-aurum-bg">
@@ -128,13 +165,7 @@ export default function PasarRestockPage() {
       </header>
 
       <div className="flex-1 px-4 py-3 md:px-8 xl:px-10 2xl:px-12 space-y-3">
-        <ChoiceChips
-          label="Pasar"
-          hideLabel
-          options={MARKETS.map((m) => ({ value: m, label: marketLabel(m) }))}
-          value={[market]}
-          onToggle={handleMarketChange}
-        />
+        {places}
 
         {loading ? (
           <p className="py-10 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
