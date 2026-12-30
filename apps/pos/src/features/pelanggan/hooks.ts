@@ -7,7 +7,7 @@ import { fetchSalesByBuyerName, fetchSalesByPelanggan } from "./api";
 import { useSalesByBuyerNameQuery, useSalesByPelangganQuery } from "./queries";
 
 export type { PelangganInput } from "./api";
-export { addPelanggan, deletePelanggan, updatePelanggan } from "./api";
+export { addPelanggan, addPelangganOnPhone, deletePelanggan, updatePelanggan } from "./api";
 
 type SalesQuery = Pick<
   ReturnType<typeof useSalesByBuyerNameQuery>,

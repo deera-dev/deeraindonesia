@@ -19,7 +19,7 @@ vi.mock("../penjualan", () => ({
 }));
 vi.mock("../pelanggan", () => ({
   searchPelanggan: vi.fn().mockResolvedValue([]),
-  addPelanggan: vi.fn().mockResolvedValue({ id: "new-p1", nama: "BUDI" }),
+  addPelangganOnPhone: vi.fn().mockResolvedValue({ id: "new-p1", nama: "BUDI" }),
 }));
 vi.mock("@deera/shared/features/auth/hooks", () => ({
   useAuth: vi.fn(() => ({ user: { email: "kasir@test.com" } })),
@@ -33,7 +33,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
-import { addPelanggan, searchPelanggan } from "../pelanggan";
+import { addPelangganOnPhone, searchPelanggan } from "../pelanggan";
 import { isSaleSynced, isSaleUnchanged, useCreateRetur, useCreateSale } from "../penjualan";
 import { useCart, useCheckout, useKasirView } from "./hooks";
 import { useKasirDraftStore } from "./store";
@@ -1115,7 +1115,7 @@ describe("useCheckout", () => {
       await result.current.bayar();
     });
     expect(setPelangganId).toHaveBeenCalledWith("p-existing");
-    expect(addPelanggan).not.toHaveBeenCalled();
+    expect(addPelangganOnPhone).not.toHaveBeenCalled();
   });
 
   it("bayar creates new pelanggan when not found", async () => {
@@ -1136,7 +1136,7 @@ describe("useCheckout", () => {
     await act(async () => {
       await result.current.bayar();
     });
-    expect(addPelanggan).toHaveBeenCalled();
+    expect(addPelangganOnPhone).toHaveBeenCalled();
     expect(setPelangganId).toHaveBeenCalledWith("new-p1");
   });
 
@@ -1208,7 +1208,7 @@ describe("useCheckout", () => {
       await result.current.bayar();
     });
     expect(searchPelanggan).not.toHaveBeenCalled();
-    expect(addPelanggan).not.toHaveBeenCalled();
+    expect(addPelangganOnPhone).not.toHaveBeenCalled();
   });
 
   it("saving is true during bayar and false after", async () => {

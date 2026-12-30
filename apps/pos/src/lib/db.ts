@@ -40,6 +40,8 @@ export interface LocalPelanggan {
   no_hp?: string | null;
   alamat?: string | null;
   updated_at?: string;
+  /** Set while the server does not have this row, or this change, yet. */
+  sync_state?: "new" | "edited";
   [key: string]: unknown;
 }
 

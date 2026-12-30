@@ -6,6 +6,7 @@ vi.mock("@deera/shared/lib/supabase", () => ({
 vi.mock("../../lib/db", () => ({
   db: {
     pelanggan: {
+      get: vi.fn().mockResolvedValue(undefined),
       put: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(1),
       delete: vi.fn().mockResolvedValue(undefined),
@@ -80,7 +81,12 @@ describe("addPelanggan", () => {
     setOnline(false);
     const out = await addPelanggan({ nama: " SARI ", no_hp: " 081 ", alamat: "" });
     expect(invoke).not.toHaveBeenCalled();
-    expect(out).toMatchObject({ nama: "SARI", no_hp: "081", alamat: null });
+    expect(out).toMatchObject({
+      nama: "SARI",
+      no_hp: "081",
+      alamat: null,
+      sync_state: "new",
+    });
     expect(typeof out.id).toBe("string");
     expect(db.pelanggan.put).toHaveBeenCalledWith(out);
   });
@@ -105,11 +111,14 @@ describe("updatePelanggan", () => {
     expect(db.pelanggan.update).not.toHaveBeenCalled();
   });
 
-  it("offline: updates only the phone", async () => {
+  it("offline: updates the phone and marks the change to be sent later", async () => {
     setOnline(false);
     await updatePelanggan("p1", { nama: "BUDI" });
     expect(invoke).not.toHaveBeenCalled();
-    expect(db.pelanggan.update).toHaveBeenCalled();
+    expect(db.pelanggan.update).toHaveBeenCalledWith(
+      "p1",
+      expect.objectContaining({ nama: "BUDI", sync_state: "edited" }),
+    );
   });
 });
 
@@ -127,10 +136,9 @@ describe("deletePelanggan", () => {
     expect(db.pelanggan.delete).not.toHaveBeenCalled();
   });
 
-  it("offline: deletes only on the phone", async () => {
+  it("offline: refuses, because the customer would come back with the next sync", async () => {
     setOnline(false);
-    await deletePelanggan("p1");
-    expect(invoke).not.toHaveBeenCalled();
-    expect(db.pelanggan.delete).toHaveBeenCalledWith("p1");
+    await expect(deletePelanggan("p1")).rejects.toThrow("Tidak ada koneksi internet");
+    expect(db.pelanggan.delete).not.toHaveBeenCalled();
   });
 });

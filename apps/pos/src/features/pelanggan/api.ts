@@ -1,5 +1,6 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { db, type LocalPelanggan, type LocalSale } from "../../lib/db";
+import { isConnectionError, isUnsentPelanggan } from "../../lib/pelangganSync";
 
 const FN = "pos-pelanggan";
 
@@ -20,28 +21,37 @@ export function fetchSalesByBuyerName(buyerName: string): Promise<LocalSale[]> {
   return invokeEdgeFunction<LocalSale[]>(FN, "sales-by-buyer", { buyerName });
 }
 
-export async function addPelanggan({
+/** Saves the customer on this phone at once. The next sync, or their sale, sends it on. */
+export async function addPelangganOnPhone({
   nama,
   no_hp,
   alamat,
 }: PelangganInput): Promise<LocalPelanggan> {
   const now = new Date().toISOString();
-  const row = {
+  const row: LocalPelanggan = {
+    id: crypto.randomUUID(),
     nama: nama.trim(),
     no_hp: no_hp?.trim() || null,
     alamat: alamat?.trim() || null,
     created_at: now,
     updated_at: now,
+    sync_state: "new",
   };
+  await db.pelanggan.put(row);
+  return row;
+}
 
-  if (navigator.onLine) {
+export async function addPelanggan(input: PelangganInput): Promise<LocalPelanggan> {
+  if (!navigator.onLine) return addPelangganOnPhone(input);
+  const { nama, no_hp, alamat } = input;
+  try {
     const saved = await invokeEdgeFunction<LocalPelanggan>(FN, "add", { nama, no_hp, alamat });
     await db.pelanggan.put(saved);
     return saved;
+  } catch (err) {
+    if (isConnectionError(err)) return addPelangganOnPhone(input);
+    throw err;
   }
-  const id = crypto.randomUUID();
-  await db.pelanggan.put({ id, ...row });
-  return { id, ...row };
 }
 
 export async function updatePelanggan(
@@ -56,14 +66,24 @@ export async function updatePelanggan(
     updated_at,
   };
 
+  if (await isUnsentPelanggan(id)) {
+    await db.pelanggan.update(id, changes);
+    return;
+  }
   if (navigator.onLine) {
     await invokeEdgeFunction(FN, "update", { id, nama, no_hp, alamat });
   }
-  await db.pelanggan.update(id, changes);
+  await db.pelanggan.update(id, {
+    ...changes,
+    sync_state: navigator.onLine ? undefined : "edited",
+  });
 }
 
 export async function deletePelanggan(id: string): Promise<void> {
-  if (navigator.onLine) {
+  if (!(await isUnsentPelanggan(id))) {
+    if (!navigator.onLine) {
+      throw new Error("Tidak ada koneksi internet. Sambungkan internet lalu coba hapus lagi.");
+    }
     await invokeEdgeFunction(FN, "delete", { id });
   }
   await db.pelanggan.delete(id);
