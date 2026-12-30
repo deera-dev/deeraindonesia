@@ -4,10 +4,16 @@ import {
   fieldLabelClass,
   NumberField,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useId } from "react";
 import { fmtTanggal } from "../utils";
 
 export const cardCls = "bg-aurum-surface rounded-[22px] p-4 space-y-5";
+
+/** Who and when at the side, the long list in the middle. Wide enough for three columns from 2xl. */
+export const formGridCls =
+  "max-w-5xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-4 lg:items-start";
+export const formMainCls = "lg:col-start-2 lg:row-start-1 lg:row-span-2";
 
 export function DateField({
   label,
@@ -101,6 +107,7 @@ export function DateNoteFold({
   onEstimasi,
   note,
   onNote,
+  openOnWide,
 }: {
   dateLabel: string;
   date: string;
@@ -109,9 +116,12 @@ export function DateNoteFold({
   onEstimasi?: (value: string) => void;
   note: string;
   onNote: (value: string) => void;
+  /** A full screen form has room to show these right away on a laptop. */
+  openOnWide?: boolean;
 }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   return (
-    <Fold title="Tanggal dan catatan" summary={fmtTanggal(date)}>
+    <Fold title="Tanggal dan catatan" summary={fmtTanggal(date)} defaultOpen={openOnWide && isWide}>
       <div className="space-y-4">
         <DateField label={dateLabel} value={date} onChange={onDate} />
         {onEstimasi && (

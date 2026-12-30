@@ -1,5 +1,6 @@
 import { Modal, PhotoTile } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { type ReactNode, useState } from "react";
 import { ActionSheet } from "../../../shared/components/ActionSheet";
 import { SheetPhoto } from "../../../shared/components/SheetPhoto";
@@ -27,6 +28,7 @@ export function PresetTile({
   onDelete: () => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
+  const wide = useWideScreen(TABLE_WIDTH);
   const [editing, setEditing] = useState(false);
   const { name, is_active: active } = preset;
 
@@ -79,6 +81,7 @@ export function PresetTile({
       </ActionSheet>
       <Modal
         open={editing}
+        size={wide ? "wide" : "default"}
         compact
         closeOnBack
         title={`Ubah ${name}`}

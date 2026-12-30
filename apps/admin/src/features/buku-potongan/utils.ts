@@ -1,4 +1,5 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
+import { warnaName } from "../../shared/warna";
 
 export const SIZE_ORDER: Record<string, number> = SIZE_PRESETS.reduce(
   (acc: Record<string, number>, p: { size: string }, i: number) => ({ ...acc, [p.size]: i }),
@@ -39,6 +40,8 @@ export function flattenVariantMap(
   }
   return m;
 }
+
+export const colorLabel = (warna: string) => (warna === "_" ? "Tanpa warna" : warnaName(warna));
 
 export function selisihCls(selisih: number): string {
   if (selisih === 0) return "text-aurum-success";

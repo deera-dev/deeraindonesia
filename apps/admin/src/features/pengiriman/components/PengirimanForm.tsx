@@ -6,6 +6,7 @@ import {
   NumberStepper,
 } from "@deera/shared/components/aurum";
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { byUse, matchWords } from "@deera/shared/lib/suggest";
 import { useState } from "react";
@@ -37,7 +38,8 @@ export default function PengirimanForm({
   const isiRef = useFieldPicks<HTMLTextAreaElement>(
     matchWords(byUse(previous.map((p) => p.isi_karung?.toUpperCase())), f.isiKarung ?? ""),
   );
-  const [showRest, setShowRest] = useState(!f.namaPengirim);
+  const wide = useWideScreen(TABLE_WIDTH);
+  const [showRest, setShowRest] = useState(wide || !f.namaPengirim);
   // A receiver from the list already has a phone and address, a new one still needs them.
   const showContact = showRest || !f.pelangganId;
   const rest = [
@@ -49,6 +51,7 @@ export default function PengirimanForm({
   return (
     <Modal
       open
+      size={wide ? "wide" : "default"}
       compact
       closeOnBack
       title={initialData ? "Edit Pengiriman" : "Pengiriman Baru"}
@@ -59,7 +62,12 @@ export default function PengirimanForm({
           <Button variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" form="pengiriman-form" className="flex-1" loading={f.saving}>
+          <Button
+            type="submit"
+            form="pengiriman-form"
+            className="flex-1 lg:flex-none lg:ml-auto lg:min-w-[220px]"
+            loading={f.saving}
+          >
             Simpan
           </Button>
         </>
@@ -71,7 +79,7 @@ export default function PengirimanForm({
           e.preventDefault();
           f.submit();
         }}
-        className="space-y-4"
+        className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4"
       >
         <PenerimaField
           value={f.namaPenerima}
@@ -163,7 +171,7 @@ export default function PengirimanForm({
           <button
             type="button"
             onClick={() => setShowRest(true)}
-            className="w-full min-h-14 px-4 py-2 flex items-center justify-between gap-3 rounded-2xl bg-aurum-surface-raised font-body text-left"
+            className="lg:col-span-2 w-full min-h-14 px-4 py-2 flex items-center justify-between gap-3 rounded-2xl bg-aurum-surface-raised font-body text-left"
           >
             <span className="min-w-0 text-sm font-semibold text-aurum-text-muted break-words">
               {rest.join(", ")}
@@ -176,7 +184,7 @@ export default function PengirimanForm({
         {f.error && (
           <p
             role="alert"
-            className="p-4 rounded-2xl bg-aurum-danger-soft font-body text-base text-aurum-danger"
+            className="p-4 rounded-2xl bg-aurum-danger-soft font-body text-base text-aurum-danger lg:col-span-2"
           >
             {f.error}
           </p>

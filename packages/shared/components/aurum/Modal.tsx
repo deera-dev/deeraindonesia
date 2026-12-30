@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useBackButtonClose } from "../../hooks/useBackButtonClose";
+import { useDock } from "../../hooks/useDock";
 import { PhotoThumb } from "./PhotoRow";
 
 const FOCUSABLE =
@@ -26,6 +27,23 @@ export interface ModalProps {
   compact?: boolean;
   /** The phone's back button closes the sheet. */
   closeOnBack?: boolean;
+  /** For details of a list row: on a wide screen it stands beside the list, which stays usable. */
+  dock?: boolean;
+}
+
+export function CloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="aurum-modal__close" onClick={onClick} aria-label="Tutup">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path
+          d="M2 2l12 12M14 2L2 14"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  );
 }
 
 export function Modal({
@@ -39,7 +57,9 @@ export function Modal({
   photo,
   compact,
   closeOnBack = false,
+  dock = false,
 }: ModalProps) {
+  const docked = useDock(open && dock, size);
   useBackButtonClose(open && closeOnBack, onClose);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -64,7 +84,7 @@ export function Modal({
         onCloseRef.current();
         return;
       }
-      if (e.key !== "Tab") return;
+      if (e.key !== "Tab" || docked) return;
       const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
       const first = items[0];
       const last = items[items.length - 1];
@@ -87,13 +107,16 @@ export function Modal({
       document.removeEventListener("keydown", onKeyDown);
       if (previous?.isConnected) previous.focus();
     };
-  }, [open]);
+  }, [open, docked]);
 
   if (!open) return null;
 
   return createPortal(
-    <div className="aurum-modal-overlay" role="presentation">
-      <div className="aurum-modal-scrim" onClick={onClose} />
+    <div
+      className={docked ? "aurum-modal-overlay aurum-modal-overlay--dock" : "aurum-modal-overlay"}
+      role="presentation"
+    >
+      {!docked && <div className="aurum-modal-scrim" onClick={onClose} />}
       <div
         ref={dialogRef}
         className={[
@@ -104,7 +127,7 @@ export function Modal({
           .filter(Boolean)
           .join(" ")}
         role="dialog"
-        aria-modal="true"
+        aria-modal={docked ? undefined : "true"}
         aria-label={title}
         tabIndex={-1}
       >
@@ -114,16 +137,7 @@ export function Modal({
             <h2 className="aurum-modal__title">{title}</h2>
             {subtitle && <p className="aurum-modal__subtitle">{subtitle}</p>}
           </div>
-          <button type="button" className="aurum-modal__close" onClick={onClose} aria-label="Tutup">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path
-                d="M2 2l12 12M14 2L2 14"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
         <div className="aurum-modal__body">{children}</div>
         {footer && <div className="aurum-modal__footer">{footer}</div>}

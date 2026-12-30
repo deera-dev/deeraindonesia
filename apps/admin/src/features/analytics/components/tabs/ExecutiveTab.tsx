@@ -1,4 +1,5 @@
 import { Figure } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useAnalyticsExecutive } from "../../hooks";
 import type { BusinessHealthItem, QuickActionTarget } from "../../schema";
 import { fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
@@ -37,6 +38,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
     error,
     refetch,
   } = useAnalyticsExecutive();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Ringkasan Bisnis." onRetry={refetch} />;
@@ -55,9 +57,27 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
   const hasForecast = forecastSummary.revenue.es != null || forecastSummary.sales.es != null;
   const needCheck = businessHealth.filter((h) => h.status !== "green").length;
 
+  const otherFigures = (
+    <>
+      <KpiCard
+        label="% Untung"
+        value={fmtPercent(kpi.marginPct)}
+        hint="Berapa persen dari penjualan yang menjadi keuntungan."
+      />
+      <KpiCard
+        label="Naik per Bulan"
+        value={fmtSignedPct(kpi.growthMomPct)}
+        hint="Perbandingan penjualan bulan ini vs bulan lalu."
+      />
+      <KpiCard label="Pelanggan" value={fmtNumber(kpi.customer)} sub="pelanggan" />
+      <KpiCard label="Transaksi" value={fmtNumber(kpi.transaksi)} sub="transaksi" />
+      <KpiCard label="Pelanggan Ulang" value={fmtNumber(kpi.repeatCustomer)} sub="belanja lagi" />
+    </>
+  );
+
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-10 2xl:grid-cols-[repeat(16,minmax(0,1fr))] lg:[&>*]:col-span-2 lg:[&>*:nth-child(-n+2)]:col-span-5 2xl:[&>*:nth-child(-n+2)]:col-span-3">
         <Figure
           label="Total Penjualan"
           value={fmtRpShort(kpi.revenue)}
@@ -69,6 +89,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
           value={fmtRpShort(kpi.profit)}
           note="Total keuntungan setelah dikurangi modal."
         />
+        {isWide && otherFigures}
       </div>
 
       <section>
@@ -78,28 +99,12 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
         <PriorityActions actions={quickActionsPrioritized} onOpen={onOpen} />
       </section>
 
-      <div className="grid grid-cols-1 gap-2 pt-2 lg:grid-cols-2 items-start">
-        <Section title="Angka lainnya">
-          <div className="grid grid-cols-2 gap-2">
-            <KpiCard
-              label="% Untung"
-              value={fmtPercent(kpi.marginPct)}
-              hint="Berapa persen dari penjualan yang menjadi keuntungan."
-            />
-            <KpiCard
-              label="Naik per Bulan"
-              value={fmtSignedPct(kpi.growthMomPct)}
-              hint="Perbandingan penjualan bulan ini vs bulan lalu."
-            />
-            <KpiCard label="Pelanggan" value={fmtNumber(kpi.customer)} sub="pelanggan" />
-            <KpiCard label="Transaksi" value={fmtNumber(kpi.transaksi)} sub="transaksi" />
-            <KpiCard
-              label="Pelanggan Ulang"
-              value={fmtNumber(kpi.repeatCustomer)}
-              sub="belanja lagi"
-            />
-          </div>
-        </Section>
+      <div className="grid grid-cols-1 gap-2 pt-2 lg:grid-cols-2 xl:grid-cols-3 items-start">
+        {!isWide && (
+          <Section title="Angka lainnya">
+            <div className="grid grid-cols-2 gap-2">{otherFigures}</div>
+          </Section>
+        )}
 
         <Section
           title="Kesehatan Bisnis"
@@ -162,34 +167,36 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
           />
         </Section>
 
-        <Section title="Prediksi Singkat">
-          {!hasForecast ? (
-            <Empty>Riwayat penjualan belum cukup panjang untuk membuat perkiraan.</Empty>
-          ) : (
-            <InsightCard
-              label="Perkiraan Berikutnya"
-              primary={
-                forecastSummary.revenue.es != null
-                  ? fmtRpShort(forecastSummary.revenue.es)
-                  : "Data belum cukup"
-              }
-              metric={
-                forecastSummary.profit.es != null && forecastSummary.sales.es != null
-                  ? `Keuntungan sekitar ${fmtRpShort(forecastSummary.profit.es)} · ${fmtNumber(forecastSummary.sales.es)} pcs terjual`
-                  : "Lihat halaman Prediksi Penjualan untuk detail lengkap."
-              }
-              accent
-            />
-          )}
-        </Section>
+        <div className="space-y-2">
+          <Section title="Prediksi Singkat">
+            {!hasForecast ? (
+              <Empty>Riwayat penjualan belum cukup panjang untuk membuat perkiraan.</Empty>
+            ) : (
+              <InsightCard
+                label="Perkiraan Berikutnya"
+                primary={
+                  forecastSummary.revenue.es != null
+                    ? fmtRpShort(forecastSummary.revenue.es)
+                    : "Data belum cukup"
+                }
+                metric={
+                  forecastSummary.profit.es != null && forecastSummary.sales.es != null
+                    ? `Keuntungan sekitar ${fmtRpShort(forecastSummary.profit.es)} · ${fmtNumber(forecastSummary.sales.es)} pcs terjual`
+                    : "Lihat halaman Prediksi Penjualan untuk detail lengkap."
+                }
+                accent
+              />
+            )}
+          </Section>
 
-        <Section title="Ringkasan Persediaan">
-          <InsightCard
-            label="Nilai & Ketahanan Stok"
-            primary={fmtRpShort(inventorySummary.totalInventoryValue)}
-            metric={`Cukup untuk sekitar ${fmtNumber(inventorySummary.daysOfInventory)} hari penjualan, jika penjualan tetap seperti sekarang.`}
-          />
-        </Section>
+          <Section title="Ringkasan Persediaan">
+            <InsightCard
+              label="Nilai & Ketahanan Stok"
+              primary={fmtRpShort(inventorySummary.totalInventoryValue)}
+              metric={`Cukup untuk sekitar ${fmtNumber(inventorySummary.daysOfInventory)} hari penjualan, jika penjualan tetap seperti sekarang.`}
+            />
+          </Section>
+        </div>
       </div>
     </div>
   );

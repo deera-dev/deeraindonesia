@@ -18,11 +18,11 @@ function teks(t: Tindakan): string {
 export default function TindakanList({ items, onBukaGajian, onPettycash }: TindakanListProps) {
   if (items.length === 0) return null;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2 lg:col-span-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:[&>:only-child]:col-span-2">
       {items.map((t) => (
         <li
           key={t.key}
-          className="flex items-center justify-between gap-3 rounded-[22px] bg-aurum-peach text-aurum-on-tile p-4"
+          className="flex items-center justify-between gap-3 rounded-[22px] bg-aurum-peach text-aurum-on-tile p-4 lg:justify-start lg:gap-5"
         >
           <div className="flex items-center gap-2 min-w-0">
             <CircleAlert className="w-5 h-5 shrink-0" aria-hidden="true" />

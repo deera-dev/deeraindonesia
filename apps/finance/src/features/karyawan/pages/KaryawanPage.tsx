@@ -7,21 +7,25 @@ import {
 } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import KaryawanCard from "../components/KaryawanCard";
 import KaryawanForm from "../components/KaryawanForm";
+import KaryawanTable from "../components/KaryawanTable";
 import { useKaryawanList, useToggleKaryawanAktif } from "../hooks";
 import type { Karyawan } from "../schema";
-import { TIM_OPTIONS, timLabel } from "../utils";
+import { splitTeams, TIM_OPTIONS, timLabel } from "../utils";
 
 const TIM_ALL = [{ value: "semua", label: "Semua Tim" }, ...TIM_OPTIONS];
 
 export default function KaryawanPage() {
   const { karyawan, loading } = useKaryawanList();
   const toggleAktif = useToggleKaryawanAktif();
+  const wide = useWideScreen(TABLE_WIDTH);
+  const twoColumns = useWideScreen(1360);
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<Karyawan | null>(null);
   const [filterTim, setFilterTim] = useState("semua");
@@ -70,6 +74,8 @@ export default function KaryawanPage() {
     return acc;
   }, {});
 
+  const teams = Object.entries(byTim);
+
   const headerAction = (
     <Button size="sm" className="whitespace-nowrap" onClick={() => setShowForm(true)}>
       + Tambah
@@ -106,9 +112,20 @@ export default function KaryawanPage() {
         <p className="text-sm text-aurum-text-muted text-center py-8">Memuat...</p>
       ) : filtered.length === 0 ? (
         <EmptyState message="Tidak ada karyawan." />
+      ) : wide ? (
+        <div className="mt-4 grid grid-cols-1 min-[1360px]:grid-cols-2 gap-4 items-start min-[1360px]:[&>:only-child]:col-span-2">
+          {(twoColumns ? splitTeams(teams) : [teams]).map((part) => (
+            <KaryawanTable
+              key={part[0]?.[0]}
+              byTim={part}
+              onEdit={setEditTarget}
+              onToggleAktif={handleToggleAktif}
+            />
+          ))}
+        </div>
       ) : (
         <div>
-          {Object.entries(byTim).map(([tim, list]) => (
+          {teams.map(([tim, list]) => (
             <section key={tim}>
               <GroupLabel aside={`${list.length} orang`}>{timLabel(tim)}</GroupLabel>
               <RowList>

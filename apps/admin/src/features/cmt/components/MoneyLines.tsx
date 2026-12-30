@@ -33,7 +33,7 @@ export default function MoneyLines({
   totalBersih: number;
 }) {
   return (
-    <dl className="space-y-1 font-body text-[15px]">
+    <dl className="space-y-1 font-body text-[15px] lg:max-w-sm">
       <Line label="Total upah">{fmtRp(totalModal)}</Line>
       {kasbonDipakai > 0 && (
         <Line label={`Potong kasbon ${vendor}`}>

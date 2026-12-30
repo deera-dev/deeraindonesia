@@ -25,7 +25,7 @@ export default function KeuanganPage() {
         />
         <GroupChips />
       </header>
-      <div className="max-w-3xl md:px-4 xl:px-6">
+      <div className="max-w-3xl lg:max-w-none md:px-4 xl:px-6">
         <div className="px-4 pt-4">
           <PeriodPicker value={period} onChange={setPeriod} />
         </div>

@@ -6,6 +6,7 @@ import {
   EXPIRED_SUBMIT,
   EXPIRED_WAIT,
   type GenState,
+  isOverdue,
   isPassRole,
   type PassContext,
   parseAddSeriRequest,
@@ -15,11 +16,13 @@ import {
   planGenerations,
   planPoll,
   planSeriGenerations,
+  refineGarment,
   refineTarget,
   regenerateSeed,
   seedFromSetId,
   sortForDisplay,
   summarizeSet,
+  withChosenBackground,
 } from "./plan.ts";
 
 const MODEL = "11111111-1111-4111-8111-111111111111";
@@ -259,6 +262,44 @@ describe("buildPassInput", () => {
     expect(input.isBackView).toBe(true);
   });
 
+  it.each([
+    ["utama", POSE],
+    ["angle", BACK],
+  ])("keeps the background of the current %s photo when it is made again", (role, pose) => {
+    const input = buildPassInput(
+      { image_role: role, pose_id: pose, variant_warna: null, variant_product_images: null },
+      { ...ctx, currentPhotoUrl: "https://x/current.png" },
+    );
+    expect(input.sceneReferenceImageUrl).toBe("https://x/current.png");
+    expect(input.keepsScene).toBe(true);
+    expect(
+      buildPassInput(
+        { image_role: role, pose_id: pose, variant_warna: null, variant_product_images: null },
+        ctx,
+      ).keepsScene,
+    ).toBe(false);
+  });
+
+  it("leaves the main photo's place out when another background is chosen", () => {
+    const chosen = withChosenBackground(ctx, {
+      description: "runway",
+      referenceImageUrl: "https://x/logo.png",
+    });
+    const input = buildPassInput(
+      { image_role: "angle", pose_id: BACK, variant_warna: null, variant_product_images: null },
+      chosen,
+    );
+    expect(input.sceneReferenceImageUrl).toBeUndefined();
+    expect(input.backgroundDescription).toBe("runway");
+    expect(input.backgroundReferenceImageUrl).toBe("https://x/logo.png");
+    expect(input.newBackground).toBe(true);
+    const random = withChosenBackground(
+      { ...ctx, backgroundReferenceImageUrl: "https://x/old-logo.png" },
+      { description: "taman" },
+    );
+    expect(random.backgroundReferenceImageUrl).toBeUndefined();
+  });
+
   it("never sends the pin photo for a back view", () => {
     const input = buildPassInput(
       { image_role: "angle", pose_id: BACK, variant_warna: null, variant_product_images: null },
@@ -369,11 +410,23 @@ describe("planPoll", () => {
     ]);
   });
 
-  it("expires a photo that waited more than an hour", () => {
+  it("still asks fal about a sent photo after an hour, because it may be paid for", () => {
     const old = new Date(NOW - 61 * 60_000).toISOString();
-    const plan = planPoll([gen("u", "utama", "processing", "r1", old)], NOW);
+    const sent = gen("u", "utama", "processing", "r1", old);
+    const plan = planPoll([sent], NOW);
+    expect(plan.check).toEqual([sent]);
+    expect(plan.expire).toEqual([]);
+    expect(isOverdue(sent, NOW)).toBe(true);
+  });
+
+  it("expires a photo that was never sent for more than an hour", () => {
+    const old = new Date(NOW - 61 * 60_000).toISOString();
+    const plan = planPoll(
+      [gen("u", "utama", "completed"), gen("a", "angle", "queued", null, old)],
+      NOW,
+    );
     expect(plan.expire[0].reason).toBe(EXPIRED_WAIT);
-    expect(plan.check).toEqual([]);
+    expect(plan.submit).toEqual([]);
   });
 });
 
@@ -448,14 +501,20 @@ describe("parseRegenerateRequest", () => {
       }).lockGarment,
     ).toBe(true);
     expect(() => parseRegenerateRequest({ generationId: GEN, lockGarment: true })).toThrow(
-      "supaya produk bisa dikunci",
+      "Tulis dulu apa yang mau diubah",
     );
+  });
+
+  it("keeps the background unless another one is chosen, also for older pages", () => {
+    expect(parseRegenerateRequest({ generationId: GEN }).background).toBeUndefined();
+    const older = parseRegenerateRequest({ generationId: GEN, backgroundMode: "auto" });
+    expect(older.background).toBeUndefined();
   });
 
   it("reads the background choice and ignores it when the product is locked", () => {
     const PRESET = "55555555-5555-4555-8555-555555555555";
-    const auto = parseRegenerateRequest({ generationId: GEN, backgroundMode: "auto" });
-    expect(auto.background).toEqual({ mode: "auto" });
+    const random = parseRegenerateRequest({ generationId: GEN, backgroundMode: "random" });
+    expect(random.background).toEqual({ mode: "auto" });
     expect(
       parseRegenerateRequest({
         generationId: GEN,
@@ -471,7 +530,7 @@ describe("parseRegenerateRequest", () => {
         generationId: GEN,
         note: "pose",
         lockGarment: true,
-        backgroundMode: "auto",
+        backgroundMode: "random",
       }).background,
     ).toBeUndefined();
     expect(parseRegenerateRequest({ generationId: GEN }).background).toBeUndefined();
@@ -514,6 +573,34 @@ describe("isPassRole", () => {
     expect(isPassRole("seri_angle")).toBe(true);
     expect(isPassRole("detail")).toBe(false);
     expect(isPassRole("kolase_pilihan")).toBe(false);
+  });
+});
+
+describe("refineGarment", () => {
+  const images = { front: "https://x/front.jpg", back: "https://x/back.jpg" };
+  const gen = (image_role: string, warna: string | null = null, image?: string) => ({
+    image_role,
+    pose_id: null,
+    variant_warna: warna,
+    variant_product_images: image ? { image } : null,
+  });
+  const urls = (g: ReturnType<typeof gen>) =>
+    refineGarment(g, images).garmentReferences.map((r) => r.url);
+
+  it("starts with the side the photo shows", () => {
+    expect(urls(gen("utama"))[0]).toBe("https://x/front.jpg");
+    expect(urls(gen("angle"))[0]).toBe("https://x/back.jpg");
+  });
+
+  it("adds a colour's own photo, and sends nothing when that is missing", () => {
+    const own = "https://x/maroon.jpg";
+    expect(urls(gen("seri", "MAROON", own))).toContain(own);
+    expect(refineGarment(gen("seri_angle", "MAROON", own), images).isColorVariant).toBe(true);
+    expect(urls(gen("seri", "MAROON"))).toEqual([]);
+  });
+
+  it("copes with a set that has no product photos", () => {
+    expect(refineGarment(gen("utama"), null).garmentReferences).toEqual([]);
   });
 });
 

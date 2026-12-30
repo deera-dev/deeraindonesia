@@ -9,6 +9,15 @@ export const generationSetStatusSchema = z.enum([
 ]);
 export type GenerationSetStatus = z.infer<typeof generationSetStatusSchema>;
 
+/** The picture a photo had before it was made again. */
+const previousPhotoSchema = z.object({
+  generationId: z.string(),
+  imageUrl: z.string(),
+  thumbUrl: z.string().nullable(),
+});
+export type PreviousPhoto = z.infer<typeof previousPhotoSchema>;
+export const previousPhotosSchema = z.object({ photos: z.array(previousPhotoSchema) });
+
 export const generationSchema = z.object({
   id: z.string(),
   image_role: z.string(),
@@ -17,9 +26,13 @@ export const generationSchema = z.object({
   output_thumb_url: z.string().nullable(),
   error_message: z.string().nullable(),
   variant_warna: z.string().nullable(),
+  /** The uploaded photo of a series colour. Missing until studio-data sends it. */
+  variant_product_images: z.object({ image: z.string().nullish() }).nullish().catch(null),
   video_status: z.string().nullable(),
   video_url: z.string().nullable(),
   created_at: z.string(),
+  /** Filled in by the page, see withPrevious. */
+  previous: previousPhotoSchema.optional(),
 });
 export type Generation = z.infer<typeof generationSchema>;
 
@@ -27,6 +40,8 @@ export const generationSetSchema = z.object({
   id: z.string(),
   product_kode: z.string().nullable(),
   sampel_nomor: z.string().nullable(),
+  /** The main colour chosen on Generate. Missing until studio-data sends it. */
+  product_warna: z.string().nullish(),
   status: generationSetStatusSchema,
   total_cost: z.number().nullable(),
   video_cost: z.number().nullable(),
@@ -39,6 +54,7 @@ export const generationSetSchema = z.object({
       usePin: z.boolean().optional(),
       front: z.string().nullish().catch(null),
       back: z.string().nullish().catch(null),
+      fullBody: z.string().nullish().catch(null),
     })
     .nullish()
     .catch(null),

@@ -1,4 +1,5 @@
 import { byUse } from "@deera/shared/lib/suggest";
+import { fmtTanggalPendek } from "../../shared/lib/format";
 import type { Karyawan } from "../karyawan/schema";
 import { TIM_OPTIONS } from "../karyawan/utils";
 import type { Kasbon, KasbonRiwayat } from "./schema";
@@ -22,6 +23,19 @@ export function riwayatKasbon(k: Pick<Kasbon, "cicilan" | "tambahan">): RiwayatE
 
 export function persenTerbayar(k: Pick<Kasbon, "jumlah" | "sisa">): number {
   return k.jumlah > 0 ? Math.round(((k.jumlah - k.sisa) / k.jumlah) * 100) : 0;
+}
+
+/** Newest change in a few words, e.g. "bayar 12 Des 2026". */
+export function perubahanTerakhir(k: Kasbon): string {
+  const last = riwayatKasbon(k)[0];
+  if (!last) return `pinjam ${fmtTanggalPendek(k.tanggal)}`;
+  const verb =
+    last.jenis === "tambah"
+      ? "tambah"
+      : potonganGajianTanggal(last.keterangan)
+        ? "potong gaji"
+        : "bayar";
+  return `${verb} ${fmtTanggalPendek(last.tanggal)}`;
 }
 
 /** People who still owe come first, then team by team. */

@@ -29,7 +29,7 @@ export default function DetailActions({ product, favoriteKodes }: DetailActionsP
   }
 
   return (
-    <StickyActions className="lg:px-12 lg:py-4 xl:px-16">
+    <StickyActions className="lg:px-6 lg:py-4 lg:[&>*]:!flex-1 xl:px-8">
       <div className="flex flex-wrap gap-2">
         <WaLink
           href={storeWaUrl(productWaText(kode))}

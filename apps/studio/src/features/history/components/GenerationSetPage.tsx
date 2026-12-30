@@ -1,10 +1,12 @@
-import { useGenerationSet } from "../hooks";
+import { parseSetTab, useGenerationSet } from "../hooks";
 import { GenerationSetDetail } from "./GenerationSetDetail";
 import { SetHeader } from "./SetHeader";
 
-export default function GenerationSetPage({ setId }: { setId: string }) {
+export default function GenerationSetPage({ setId, tab }: { setId: string; tab?: string }) {
   const { set, loading, error } = useGenerationSet(setId);
-  if (set && !error) return <GenerationSetDetail key={set.id} set={set} />;
+  if (set && !error) {
+    return <GenerationSetDetail key={set.id} set={set} startTab={parseSetTab(tab)} />;
+  }
 
   return (
     <>

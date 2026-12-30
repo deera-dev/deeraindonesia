@@ -1,7 +1,7 @@
 import { Button } from "@deera/shared/components/aurum";
 import { ImagePlus, Users, Wand2 } from "lucide-react";
 import { useState } from "react";
-import { type ProductOption, posterColors } from "../hooks";
+import type { ProductOption } from "../hooks";
 import { GroupComboPanel } from "./GroupComboPanel";
 import { MarketingPhotoPanel } from "./MarketingPhotoPanel";
 import { PosterPanel } from "./PosterPanel";
@@ -21,7 +21,7 @@ export function PhotoTools({
   notes: string;
   onPoster: (url: string) => void;
   onMarketing: (sourceUrl: string, newUrl: string) => void;
-  onCombo: (url: string) => void;
+  onCombo: (url: string, otherKodes: string[]) => void;
 }) {
   const [tool, setTool] = useState<"poster" | "marketing" | "combo" | null>(null);
 
@@ -29,8 +29,7 @@ export function PhotoTools({
     return (
       <PosterPanel
         photoUrl={photos[0]}
-        productKode={product.kode}
-        colors={posterColors(product)}
+        product={product}
         theme={theme}
         notes={notes}
         onUse={(url) => {

@@ -14,6 +14,7 @@ import {
 import BackToTop from "@deera/shared/components/BackToTop";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
@@ -22,6 +23,7 @@ import type { HistoryEntry } from "../schema";
 import { groupByDate } from "../utils";
 import HistoryDetailModal from "./HistoryDetailModal";
 import HistoryRow from "./HistoryRow";
+import HistoryTable from "./HistoryTable";
 
 const CATEGORIES: ChipItem<string>[] = [
   { value: "all", label: "Semua" },
@@ -33,6 +35,7 @@ const CATEGORIES: ChipItem<string>[] = [
 ];
 
 export default function HistoryPage() {
+  const showTable = useWideScreen(TABLE_WIDTH);
   const [period, setPeriod] = useState<Period>(() => periodRange("7-hari"));
   const [category, setCategory] = useState("all");
   const [modalItem, setModalItem] = useState<HistoryEntry | null>(null);
@@ -75,8 +78,17 @@ export default function HistoryPage() {
       <GroupChips />
 
       <div className="px-4 pt-3 pb-6 md:px-8 xl:px-10 2xl:px-12 space-y-2">
-        <PeriodPicker value={period} onChange={setPeriod} />
-        <ChipSelect label="Kategori" items={CATEGORIES} value={category} onChange={setCategory} />
+        <div className="space-y-2 lg:space-y-0 lg:pb-2 lg:flex lg:flex-wrap lg:items-start lg:gap-x-8 lg:gap-y-2">
+          <PeriodPicker value={period} onChange={setPeriod} />
+          <div className="lg:flex-auto lg:min-w-0">
+            <ChipSelect
+              label="Kategori"
+              items={CATEGORIES}
+              value={category}
+              onChange={setCategory}
+            />
+          </div>
+        </div>
 
         {loading && (
           <p className="font-body text-base text-aurum-text-muted text-center py-20">
@@ -88,8 +100,18 @@ export default function HistoryPage() {
           <EmptyState message="Belum ada perubahan di periode ini. Coba pilih periode lain." />
         )}
 
+        {!loading && !error && showTable && groups.length > 0 && (
+          <HistoryTable
+            groups={groups}
+            deleting={deleting}
+            selectedId={modalItem?.id}
+            onOpen={setModalItem}
+            onDelete={setConfirmDeleteId}
+          />
+        )}
         {!loading &&
           !error &&
+          !showTable &&
           groups.map((group) => (
             <section key={group.key}>
               <GroupLabel aside={`${group.items.length} perubahan`}>{group.label}</GroupLabel>

@@ -3,8 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 
 const mockStartLineup = vi.hoisted(() => vi.fn());
 const mockFinishLineup = vi.hoisted(() => vi.fn());
+const mockProgress = vi.hoisted(() => vi.fn());
+const mockSetQuery = vi.hoisted(() => vi.fn());
+const mockPreviousQuery = vi.hoisted(() => vi.fn(() => ({ data: undefined })));
 
+vi.mock("../generate/hooks", () => ({ useGenerateProgress: mockProgress }));
+
+const mockProducts = vi.hoisted(() => vi.fn());
+
+vi.mock("@deera/shared/features/products/hooks", () => ({ useProducts: () => mockProducts() }));
 vi.mock("./queries", () => ({
+  useGenerationSetQuery: mockSetQuery,
+  usePreviousPhotosQuery: mockPreviousQuery,
   useStartLineupMutation: () => ({ mutateAsync: mockStartLineup, isPending: false }),
   useFinishLineupMutation: () => ({ mutateAsync: mockFinishLineup, isPending: false }),
   useGenerationSetsQuery: vi.fn(() => ({
@@ -15,8 +25,61 @@ vi.mock("./queries", () => ({
   })),
 }));
 
-import { useGenerationSets, useLineupGeneration } from "./hooks";
+import {
+  useGenerationSet,
+  useGenerationSets,
+  useLineupColors,
+  useLineupGeneration,
+  useProductSizes,
+} from "./hooks";
 import { useGenerationSetsQuery } from "./queries";
+
+describe("useProductSizes", () => {
+  const products = [
+    { kode: "D-07", variants: [{ size: "Gamis" }, { size: "Gamis Jumbo" }, { size: "Gamis" }] },
+    { kode: "D-08", variants: [] },
+  ];
+
+  it("joins the sizes of the product, each one once", () => {
+    mockProducts.mockReturnValue({ products, loading: false, error: null });
+    const { result, rerender } = renderHook(({ kode }) => useProductSizes(kode), {
+      initialProps: { kode: " d-07 " },
+    });
+    expect(result.current.sizes).toBe("Gamis / Gamis Jumbo");
+    rerender({ kode: "D-08" });
+    expect(result.current).toEqual({ sizes: "", loading: false, failed: false });
+  });
+
+  it("tells loading and a failed load apart from a product without sizes", () => {
+    mockProducts.mockReturnValue({ products: null, loading: true, error: null });
+    expect(renderHook(() => useProductSizes("D-07")).result.current.loading).toBe(true);
+    mockProducts.mockReturnValue({ products: null, loading: false, error: new Error("x") });
+    expect(renderHook(() => useProductSizes("D-07")).result.current.failed).toBe(true);
+  });
+});
+
+describe("useLineupColors", () => {
+  const set = {
+    product_kode: "D-07",
+    lineup_color_refs: [],
+    lineup_color_order: [],
+    ai_generations: [],
+  };
+
+  it("starts from the catalog photos of the product and knows the photo of a colour", () => {
+    mockProducts.mockReturnValue({
+      products: [
+        { kode: "D-07", warna: ["NAVY", "SAGE"], warna_images: { NAVY: { image: "n.jpg" } } },
+      ],
+      loading: false,
+    });
+    const { result } = renderHook(() => useLineupColors(set as never));
+    expect(result.current.saved).toEqual([{ warna: "NAVY", image: "n.jpg" }]);
+    expect(result.current.photoOf("navy")).toBe("n.jpg");
+    expect(result.current.photoOf("SAGE")).toBeNull();
+    expect(result.current.productColors).toEqual(["NAVY", "SAGE"]);
+  });
+});
 
 describe("useGenerationSets", () => {
   it("passes search and page through and unwraps the page", () => {
@@ -38,6 +101,21 @@ describe("useGenerationSets", () => {
     expect(result.current.sets).toEqual([]);
     expect(result.current.total).toBe(0);
     expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("useGenerationSet", () => {
+  it.each([
+    ["processing", "s1"],
+    ["queued", "s1"],
+    ["completed", null],
+    ["partial", null],
+  ])("moves a %s set on only while it runs", (status, polled) => {
+    mockSetQuery.mockReturnValueOnce({ data: { id: "s1", status }, isLoading: false, error: null });
+    const { result } = renderHook(() => useGenerationSet("s1"));
+    expect(mockProgress).toHaveBeenLastCalledWith(polled);
+    expect(mockPreviousQuery).toHaveBeenLastCalledWith("s1", polled === null);
+    expect(result.current.set).toEqual({ id: "s1", status });
   });
 });
 

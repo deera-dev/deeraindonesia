@@ -29,6 +29,7 @@ import {
   suggestGroupStoryboard,
   suggestHeadline,
   suggestStoryboard,
+  suggestVideoMotion,
   updateContentPost,
 } from "./api";
 
@@ -176,6 +177,16 @@ describe("generateCaption", () => {
     });
   });
 
+  it("names the other products of a group photo, and leaves the list out without any", async () => {
+    ai.mockResolvedValue({ data: { data: { caption: "Halo", hashtags: [] } }, error: null });
+    await generateCaption({ ...req, additionalProductKodes: ["D-02"] } as never);
+    await generateCaption({ ...req, additionalProductKodes: [] } as never);
+    const inputs = ai.mock.calls.slice(-2).map((call) => call[1].body.input);
+    expect(inputs[0].additionalProductKodes).toEqual(["D-02"]);
+    expect(inputs[1].additionalProductKodes).toBeUndefined();
+    ai.mockReset();
+  });
+
   it("shows the function's own error message", async () => {
     const context = new Response(JSON.stringify({ error: "Produk tidak ditemukan." }), {
       status: 400,
@@ -316,6 +327,34 @@ describe("suggestBottomCaption", () => {
       error: null,
     });
     await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
+  });
+});
+
+describe("suggestVideoMotion", () => {
+  it("asks for one motion prompt for the clips", async () => {
+    ai.mockResolvedValueOnce({ data: { data: { motionPrompt: "Fabric sways." } }, error: null });
+    const res = await suggestVideoMotion({
+      productKode: "D-01",
+      durationSeconds: 5,
+      extraNotes: " ",
+    });
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "videoMotion",
+        input: { productKode: "D-01", durationSeconds: 5, extraNotes: undefined },
+      },
+    });
+    expect(res.motionPrompt).toBe("Fabric sways.");
+  });
+
+  it("tells people to write it themselves when the server doesn't know it yet", async () => {
+    const context = new Response(JSON.stringify({ error: "Unknown action: videoMotion" }), {
+      status: 400,
+    });
+    ai.mockResolvedValueOnce({ data: null, error: { context } });
+    await expect(suggestVideoMotion({ productKode: "D-01", durationSeconds: 5 })).rejects.toThrow(
+      "tulis sendiri dulu",
+    );
   });
 });
 

@@ -257,6 +257,67 @@
     border-radius: var(--radius-lg);
   }
 }
+/* Wide screens: a row's detail is a column beside the list, not a sheet over it. */
+html[data-dock] {
+  --aurum-dock-w: 460px;
+}
+@media (max-width: 1365px) {
+  html[data-dock] {
+    --aurum-dock-w: 400px;
+  }
+}
+html[data-dock="wide"] {
+  --aurum-dock-w: clamp(560px, 44vw, 900px);
+}
+html[data-dock] body {
+  padding-right: var(--aurum-dock-w);
+}
+.aurum-modal-overlay--dock {
+  left: auto;
+  z-index: 45;
+  width: var(--aurum-dock-w);
+  align-items: stretch;
+}
+.aurum-modal-overlay--dock .aurum-modal {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  border-left: 1px solid rgb(var(--border));
+  box-shadow: none;
+  outline: none;
+}
+.aurum-modal-overlay--dock .aurum-modal__footer {
+  flex-wrap: wrap;
+}
+/* Less important columns leave first when the table gets narrow. */
+@media (max-width: 1279px) {
+  .aurum-table [data-p="3"] {
+    display: none;
+  }
+  .aurum-table table {
+    font-size: 14px;
+  }
+  .aurum-table :is(td, th) {
+    padding-inline: 8px;
+  }
+}
+html[data-dock] .aurum-table [data-p="3"] {
+  display: none;
+}
+@media (max-width: 1699px) {
+  html[data-dock] .aurum-table [data-p="2"] {
+    display: none;
+  }
+}
+@media (max-width: 1439px) {
+  html[data-dock] .aurum-table :is(td, th) {
+    padding-inline: 8px;
+  }
+  html[data-dock] .aurum-table td {
+    white-space: normal;
+  }
+}
+
 .aurum-modal__header {
   display: flex;
   align-items: center;

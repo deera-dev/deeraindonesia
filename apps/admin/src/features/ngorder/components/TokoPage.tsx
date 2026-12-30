@@ -55,7 +55,7 @@ export default function TokoPage() {
           data-testid="peta-area"
           className={tab === "peta" ? "relative flex-1 min-h-0" : "hidden"}
         >
-          <PetaTab tokoList={list} />
+          <PetaTab tokoList={list} active={tab === "peta"} />
         </div>
       )}
 

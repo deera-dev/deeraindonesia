@@ -1,3 +1,4 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
 import { useAnalyticsMarkets, useBepHarianPasar } from "../../hooks";
@@ -7,9 +8,13 @@ import ErrorState from "../shared/ErrorState";
 import LoadingState from "../shared/LoadingState";
 import MarketDetailPanel from "./MarketDetailPanel";
 
+const marketLabel = (location: string) =>
+  (LOCATION_LABELS as Record<string, string>)[location] ?? location;
+
 export default function MarketsTab() {
   const { markets, loading, error, refetch } = useAnalyticsMarkets();
   const bep = useBepHarianPasar();
+  const isWide = useWideScreen(TABLE_WIDTH);
   const bepBawaan = Object.values(bep).some((b) => b.pakaiBawaan);
   const [expandedLocation, setExpandedLocation] = useState<string | null>(null);
 
@@ -43,17 +48,17 @@ export default function MarketsTab() {
         {markets.length === 0 ? (
           <p className="text-sm text-aurum-text-muted text-center py-6">Belum ada data cabang.</p>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-3">
             {markets.map((m) => {
               const isExpanded = expandedLocation === m.location;
               const b = bep[m.location];
               return (
                 <div
                   key={m.location}
-                  className="bg-aurum-surface border border-transparent p-3 sm:p-4"
+                  className={`bg-aurum-surface border p-3 sm:p-4 lg:rounded-[22px] ${isWide && isExpanded ? "border-aurum-accent" : "border-transparent"}`}
                 >
                   <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
-                    {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
+                    {marketLabel(m.location)}
                   </p>
 
                   <div className="grid grid-cols-2 gap-2 text-center">
@@ -105,12 +110,12 @@ export default function MarketsTab() {
                   <button
                     onClick={() => setExpandedLocation(isExpanded ? null : m.location)}
                     aria-expanded={isExpanded}
-                    className="w-full mt-3 py-2 text-sm border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
+                    className="w-full mt-3 py-2 lg:rounded-full text-sm border border-aurum-border text-aurum-text-muted hover:text-aurum-text hover:border-aurum-accent transition"
                   >
                     {isExpanded ? "Tutup Detail" : "Lihat Detail"}
                   </button>
 
-                  {isExpanded && (
+                  {isExpanded && !isWide && (
                     <div className="mt-3 pt-3 border-t border-aurum-border">
                       <MarketDetailPanel market={m.location} />
                     </div>
@@ -119,6 +124,12 @@ export default function MarketsTab() {
               );
             })}
           </div>
+        )}
+        {isWide && expandedLocation && (
+          <section className="mt-3 rounded-[22px] border border-aurum-accent bg-aurum-surface p-4">
+            <h2 className={sectionTitleCls}>{marketLabel(expandedLocation)}</h2>
+            <MarketDetailPanel market={expandedLocation} />
+          </section>
         )}
         {bepBawaan && (
           <p className="text-sm text-aurum-text-muted mt-3">

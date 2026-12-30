@@ -1,5 +1,6 @@
 import { Button, GroupLabel, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { useState } from "react";
@@ -36,6 +37,7 @@ export default function ReturModal({
   canCombine?: boolean;
 }) {
   useBackButtonClose(true, saving ? undefined : onClose);
+  const wide = useWideScreen(TABLE_WIDTH);
   const [drafts, setDrafts] = useState<ReturDraft[]>(() => [startRetur(sale)]);
   const [picking, setPicking] = useState(false);
   const photoOf = useProductPhotos();
@@ -60,6 +62,7 @@ export default function ReturModal({
       <Modal
         open
         compact
+        size={wide ? "wide" : "default"}
         title="Retur Barang"
         subtitle={`Kembali ke ${places.join(", ")}`}
         onClose={() => !saving && onClose()}

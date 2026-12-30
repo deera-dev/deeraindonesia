@@ -164,8 +164,12 @@ export interface RegenerateRequest {
   usePin?: boolean;
 }
 
+/**
+ * Without an override the photo keeps its background. Pages from before that choice existed send
+ * "auto" for every redo, chosen or not, so it means the same. A new random one is "random".
+ */
 function parseBackgroundOverride(body: Record<string, unknown>): BackgroundOverride | undefined {
-  if (body.backgroundMode === "auto") return { mode: "auto" };
+  if (body.backgroundMode === "random") return { mode: "auto" };
   if (body.backgroundMode !== "preset") return undefined;
   return {
     mode: "preset",
@@ -191,7 +195,7 @@ export function parseRegenerateRequest(raw: unknown): RegenerateRequest {
   }
   const lockGarment = body.lockGarment === true;
   if (lockGarment && !note) {
-    throw new Error("Tulis bagian yang perlu diperbaiki supaya produk bisa dikunci.");
+    throw new Error("Tulis dulu apa yang mau diubah di foto ini.");
   }
   const background = lockGarment ? undefined : parseBackgroundOverride(body);
   return {
@@ -255,6 +259,11 @@ export function sortForDisplay<T extends { image_role: string; variant_warna: st
     }
     return (ROLE_RANK[a.image_role] ?? 9) - (ROLE_RANK[b.image_role] ?? 9);
   });
+}
+
+export function parseGenerationId(raw: unknown): string {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  return requireUuid(body.generationId, "Foto tidak ditemukan.");
 }
 
 export function parseSetId(raw: unknown): string {
@@ -348,6 +357,10 @@ export interface PassContext {
   posesById: Map<string, string>;
   identityPool: string[];
   utamaResultUrl?: string;
+  /** This photo as it is now. Set when it is made again with the same background. */
+  currentPhotoUrl?: string;
+  /** Another background was chosen for this photo, so nothing may point at the old place. */
+  newBackground?: boolean;
   brandPinUrl?: string;
 }
 
@@ -355,6 +368,42 @@ export function colorTargetReference(warna: string, image: string): GarmentRefer
   return {
     url: image,
     label: `TARGET COLOR FULL-BODY FLAT-LAY ("${warna}") — this is the specific colorway being generated in this photo; use ONLY to determine color/fabric shade, not construction (see clause 2b)`,
+  };
+}
+
+/** What a note-only edit needs to know about the real garment, for this photo's side and colour. */
+export function refineGarment(
+  gen: PassGeneration,
+  images: ProductImagesShape | null,
+): { garmentReferences: GarmentReference[]; isColorVariant: boolean } {
+  const isColorVariant = gen.image_role === "seri" || gen.image_role === "seri_angle";
+  const isBackView = gen.image_role === "angle" || gen.image_role === "seri_angle";
+  const image = gen.variant_product_images?.image;
+  const target =
+    isColorVariant && image && gen.variant_warna
+      ? colorTargetReference(gen.variant_warna, image)
+      : undefined;
+  // Without its own photo a colour would be corrected to the main colour.
+  if (!images?.front || (isColorVariant && !target)) {
+    return { garmentReferences: [], isColorVariant };
+  }
+  return {
+    garmentReferences: collectGarmentReferences(images, { isBackView, target }),
+    isColorVariant,
+  };
+}
+
+/** The main photo shows the set's place, which would work against the one that was chosen. */
+export function withChosenBackground(
+  ctx: PassContext,
+  background: { description: string; referenceImageUrl?: string },
+): PassContext {
+  return {
+    ...ctx,
+    backgroundDescription: background.description,
+    backgroundReferenceImageUrl: background.referenceImageUrl,
+    utamaResultUrl: undefined,
+    newBackground: true,
   };
 }
 
@@ -383,7 +432,10 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     garmentReferences,
     backgroundDescription: ctx.backgroundDescription,
     backgroundReferenceImageUrl: ctx.backgroundReferenceImageUrl,
-    sceneReferenceImageUrl: role === "utama" ? undefined : ctx.utamaResultUrl,
+    sceneReferenceImageUrl:
+      ctx.currentPhotoUrl ?? (role === "utama" ? undefined : ctx.utamaResultUrl),
+    keepsScene: Boolean(ctx.currentPhotoUrl),
+    newBackground: ctx.newBackground,
     productWarna: gen.variant_warna ?? ctx.productWarna,
     accessoryPromptFragments: ctx.accessoryPromptFragments,
     isColorVariant: isSeriRole,
@@ -415,6 +467,14 @@ function isTerminal(status: string): boolean {
   return status === "completed" || status === "failed";
 }
 
+export function isOverdue(gen: Pick<GenState, "created_at">, now: number = Date.now()): boolean {
+  return now - new Date(gen.created_at).getTime() > GENERATION_TIMEOUT_MS;
+}
+
+/**
+ * A photo that was sent to fal is always asked about first, however old it is: it may be finished
+ * and paid for. Only one that was never sent expires on its age alone.
+ */
 export function planPoll(gens: GenState[], now: number = Date.now()): PollPlan {
   const plan: PollPlan = { check: [], submit: [], expire: [] };
   const utama = gens.find((g) => g.image_role === "utama");
@@ -423,12 +483,10 @@ export function planPoll(gens: GenState[], now: number = Date.now()): PollPlan {
   for (const gen of gens) {
     if (isTerminal(gen.status)) continue;
     const age = now - new Date(gen.created_at).getTime();
-    if (age > GENERATION_TIMEOUT_MS) {
-      plan.expire.push({ gen, reason: EXPIRED_WAIT });
-      continue;
-    }
     if (gen.status === "processing" && gen.fal_request_id) {
       plan.check.push(gen);
+    } else if (isOverdue(gen, now)) {
+      plan.expire.push({ gen, reason: EXPIRED_WAIT });
     } else if (gen.status === "processing") {
       if (age > STUCK_SUBMIT_MS) plan.expire.push({ gen, reason: EXPIRED_SUBMIT });
     } else if (gen.status === "queued" && utamaDone && gen.image_role !== "utama") {

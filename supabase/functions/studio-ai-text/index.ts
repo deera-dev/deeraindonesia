@@ -30,6 +30,12 @@ import {
   parseStoryboardRequest,
   STORYBOARD_SYSTEM_PROMPT,
 } from "./storyboard.ts";
+import {
+  buildVideoMotionPrompt,
+  parseVideoMotionOutput,
+  parseVideoMotionRequest,
+  VIDEO_MOTION_SYSTEM_PROMPT,
+} from "./video-motion.ts";
 
 function getClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -238,6 +244,43 @@ async function groupStoryboard(supabase: SupabaseClient, raw: unknown) {
   return parseStoryboardOutput(result.output, input.sceneCount);
 }
 
+async function videoMotion(supabase: SupabaseClient, raw: unknown) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Sesi login sudah habis. Silakan login ulang.");
+
+  const input = parseVideoMotionRequest(raw);
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("bahan")
+    .eq("kode", input.productKode)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!product) throw new Error(`Produk "${input.productKode}" tidak ditemukan.`);
+
+  const result = await falText(
+    {
+      prompt: buildVideoMotionPrompt({
+        bahan: product.bahan,
+        durationSeconds: input.durationSeconds,
+        extraNotes: input.extraNotes,
+      }),
+      systemPrompt: VIDEO_MOTION_SYSTEM_PROMPT,
+      temperature: 0.8,
+      maxTokens: 300,
+    },
+    Deno.env.get("FAL_KEY"),
+  );
+
+  await logAiCost(getAdminClient() as unknown as CostLogClient, {
+    feature: "text_gen_video_motion",
+    model: result.model,
+    costUsd: result.costUsd,
+    note: input.productKode,
+  });
+
+  return parseVideoMotionOutput(result.output);
+}
+
 Deno.serve(
   createActionHandler(
     {
@@ -246,6 +289,7 @@ Deno.serve(
       bottomCaption: (input, { supabase }) => bottomCaption(supabase, input),
       storyboard: (input, { supabase }) => storyboard(supabase, input),
       groupStoryboard: (input, { supabase }) => groupStoryboard(supabase, input),
+      videoMotion: (input, { supabase }) => videoMotion(supabase, input),
     },
     getClient,
   ),

@@ -7,6 +7,7 @@ import { FieldHint, Label, Textarea } from "../../../shared/components/ui/Field"
 import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
 import { PinCheckbox } from "../../../shared/components/ui/PinCheckbox";
 import {
+  BACKGROUND_SUMMARY,
   COST_PER_PHOTO,
   formatRp,
   type Generation,
@@ -36,7 +37,7 @@ export function RegeneratePanel({
   const [note, setNote] = useState("");
   const [refs, setRefs] = useState<(string | null)[]>(SLOTS.map(() => null));
   const [lock, setLock] = useState(false);
-  const [background, setBackground] = useState<RegenerateBackground>({ mode: "auto" });
+  const [background, setBackground] = useState<RegenerateBackground>({ mode: "keep" });
   const canLock = !!gen.output_image_url && !!note.trim();
   const { regenerate, regenerating } = useRegenerate();
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ export function RegeneratePanel({
   async function handleSubmit() {
     const ok = await confirmDialog({
       title: `Generate Ulang ${label}?`,
-      description: regenerateConfirmText(gen, note, canLock && lock),
+      description: regenerateConfirmText(gen, note, canLock && lock, background.mode),
       confirmLabel: "Ya, generate ulang",
     });
     if (!ok) return;
@@ -69,7 +70,7 @@ export function RegeneratePanel({
 
   const extras = [
     usePin ? "Pakai pin" : null,
-    background.mode === "preset" && !(canLock && lock) ? "Background pilihan" : null,
+    canLock && lock ? null : BACKGROUND_SUMMARY[background.mode],
     referenceImageUrls.length > 0 ? `${referenceImageUrls.length} referensi` : null,
   ].filter(Boolean);
 
@@ -87,7 +88,7 @@ export function RegeneratePanel({
           className="bg-aurum-surface-raised"
         />
         <FieldHint>
-          Kalau kosong, AI bikin ulang dengan hasil acak. {note.length}/{MAX_CORRECTION_NOTE}
+          Kalau kosong, AI bikin versi baru dari foto ini. {note.length}/{MAX_CORRECTION_NOTE}
         </FieldHint>
       </div>
       {gen.output_image_url && (
@@ -100,14 +101,17 @@ export function RegeneratePanel({
             onChange={(e) => setLock(e.target.checked)}
           />
           <span>
-            Kunci produk
+            Ubah yang ditulis aja
             <span className="block text-sm text-aurum-text-muted">
-              AI hanya memperbaiki yang ditulis di catatan.
+              Bagian lain di foto ini dibiarin sama.
             </span>
           </span>
         </label>
       )}
-      <Fold title="Opsi lain" summary={extras.length > 0 ? extras.join(", ") : "Pin, background"}>
+      <Fold
+        title="Opsi lain"
+        summary={extras.length > 0 ? extras.join(", ") : "Pin, foto referensi"}
+      >
         <PinCheckbox checked={usePin} onChange={setUsePin} />
         {!(canLock && lock) && (
           <RegenerateBackgroundPicker value={background} onChange={setBackground} />

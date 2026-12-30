@@ -23,8 +23,10 @@ export default function BlastTargetRow({
       type="button"
       aria-pressed={selected}
       onClick={onToggle}
-      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${
-        selected ? "bg-aurum-accent/10" : "hover:bg-aurum-bg"
+      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition lg:rounded-[22px] ${
+        selected
+          ? "bg-aurum-accent/10"
+          : "hover:bg-aurum-bg lg:bg-aurum-surface lg:hover:bg-aurum-surface-raised"
       }`}
     >
       <span

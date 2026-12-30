@@ -13,7 +13,7 @@ interface FinanceLayoutProps {
 
 /** Keeps the button to scroll up off the main button in a page's bottom bar. */
 const ABOVE_BAR =
-  "peer-has-[[data-bar-page=true]]:!bottom-[calc(var(--aurum-kb-h,var(--aurum-nav-h,0px))+5.5rem)]";
+  "peer-has-[[data-bar-page=true]]:!bottom-[calc(var(--aurum-kb-h,var(--aurum-nav-h,0px))+5.5rem)] lg:peer-has-[[data-bar-page=true]]:!bottom-[calc(var(--aurum-kb-h,0px)+7rem)]";
 
 export default function FinanceLayout({
   children,

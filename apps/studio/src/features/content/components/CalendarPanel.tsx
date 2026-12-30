@@ -38,7 +38,7 @@ export function CalendarPanel({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Card className="mb-6">
+    <Card className="mb-6 lg:max-w-3xl">
       <CardHeader className="flex items-center justify-between">
         <CardTitle>Jadwal Konten Sebulan</CardTitle>
         <button

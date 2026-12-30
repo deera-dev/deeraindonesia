@@ -1,13 +1,22 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useAnalyticsCustomers } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
-import { sectionTitleCls, statLabelCls, statValueCls, subTitleCls } from "../shared/classNames";
+import {
+  boards3,
+  sectionTitleCls,
+  statLabelCls,
+  statValueCls,
+  subTitleCls,
+} from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
+import CustomerRankingTable from "./CustomerRankingTable";
 
 export default function CustomersTab() {
   const { leaderboard, insight, ranking, loading, error, refetch } = useAnalyticsCustomers();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Pelanggan." onRetry={refetch} />;
@@ -78,7 +87,7 @@ export default function CustomersTab() {
 
       <section>
         <h2 className={sectionTitleCls}>Pelanggan Terbaik</h2>
-        <div className="space-y-4 sm:space-y-5">
+        <div className={boards3}>
           <div>
             <h3 className={subTitleCls}>Penjualan Tertinggi</h3>
             <Leaderboard
@@ -112,7 +121,7 @@ export default function CustomersTab() {
         </div>
       </section>
 
-      <details className="group">
+      <details className="group" open={isWide}>
         <summary className="cursor-pointer select-none list-none">
           <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
             <span className="inline-block transition-transform group-open:rotate-90">›</span>
@@ -123,6 +132,8 @@ export default function CustomersTab() {
           <p className="text-sm text-aurum-text-muted text-center py-6">
             Belum ada transaksi bernama pada periode ini.
           </p>
+        ) : isWide ? (
+          <CustomerRankingTable ranking={ranking} />
         ) : (
           <div className="space-y-2.5">
             {ranking.map((c, i) => (

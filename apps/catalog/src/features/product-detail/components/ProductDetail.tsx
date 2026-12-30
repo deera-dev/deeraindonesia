@@ -79,7 +79,7 @@ export default function ProductDetail({ product }: { product: Product }) {
       />
 
       <aside className="flex flex-col lg:order-first lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r lg:border-aurum-border">
-        <div className="flex-1 px-4 pt-3 pb-5 space-y-5 sm:px-8 lg:px-12 lg:pt-10 xl:px-16">
+        <div className="flex-1 px-4 pt-3 pb-5 space-y-5 sm:px-8 lg:px-6 lg:pt-4 xl:px-8">
           <Link
             to="/catalog"
             className="hidden lg:inline-flex items-center min-h-11 font-body text-sm font-bold text-aurum-text-muted hover:text-aurum-text transition"

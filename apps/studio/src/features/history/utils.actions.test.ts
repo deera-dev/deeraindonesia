@@ -5,6 +5,8 @@ import {
   canRegenerate,
   collagePhotos,
   isRunning,
+  LINEUP_MAX_COLORS,
+  lineupDraft,
   lineupDraftFromSet,
   lineupProblem,
   MAX_ADD_SERI,
@@ -14,6 +16,7 @@ import {
   readyLineupColors,
   readySeriEntries,
   regenerateConfirmText,
+  savedColorPhotos,
   transferConfirmText,
 } from "./utils";
 
@@ -82,6 +85,13 @@ describe("transferConfirmText", () => {
     expect(text).toContain("otomatis dipasang ulang");
     expect(text).toContain('nama warna pertama "D-02"');
   });
+  it("says that a chosen colour goes along when the other product has it", () => {
+    const text = transferConfirmText(
+      { product_kode: "D-01", published_at: "2026-12-01", product_warna: "biru" },
+      { kode: "D-02" },
+    );
+    expect(text).toContain('dikasih nama BIRU kalau "D-02" punya warna itu');
+  });
 });
 
 describe("add seri helpers", () => {
@@ -133,10 +143,13 @@ describe("regenerate helpers", () => {
 
   it("explains what regenerate does and costs", () => {
     expect(regenerateConfirmText({ image_role: "angle" }, "")).toBe(
-      "AI membuat ulang foto ini dengan hasil acak yang baru. Perkiraan biaya Rp 2.685, dipotong dari saldo fal.ai.",
+      "AI membuat ulang foto ini, background-nya tetap sama. Perkiraan biaya Rp 2.685, dipotong dari saldo fal.ai.",
     );
     expect(regenerateConfirmText({ image_role: "utama" }, "kerah")).toContain(
-      "mengikuti catatan perbaikanmu. Foto lain di set ini tidak ikut dibuat ulang.",
+      "mengikuti catatan perbaikanmu, background-nya tetap sama. Foto lain di set ini tidak ikut dibuat ulang.",
+    );
+    expect(regenerateConfirmText({ image_role: "angle" }, "", false, "preset")).toContain(
+      "background-nya diganti sesuai pilihanmu",
     );
   });
 });
@@ -202,5 +215,58 @@ describe("lineup helpers", () => {
     expect(readyLineupColors([{ warna: " navy ", image: "x" }])).toEqual([
       { warna: "NAVY", image: "x" },
     ]);
+  });
+});
+
+describe("saved colour photos", () => {
+  const seri = (warna: string, image: string | null) => ({
+    image_role: "seri",
+    variant_warna: warna,
+    variant_product_images: image ? { image } : null,
+  });
+  const set = (over = {}) =>
+    ({
+      ai_generations: [],
+      lineup_color_refs: [],
+      lineup_color_order: [],
+      product_images: null,
+      ...over,
+    }) as never;
+
+  it("prefers the main flat-lay, then a series upload, then the catalog photo", () => {
+    const catalog = {
+      Hitam: { image: "cat-h" },
+      NAVY: { image: "cat-n" },
+      SAGE: { image: "cat-s" },
+      _: null,
+    };
+    const photos = savedColorPhotos(
+      set({
+        product_warna: "hitam",
+        product_images: { front: "", fullBody: "flat-h" },
+        ai_generations: [seri("NAVY", "flat-n"), seri("HITAM", "flat-x"), seri("SAGE", null)],
+      }),
+      catalog,
+    );
+    expect(Object.fromEntries(photos)).toEqual({ HITAM: "flat-h", NAVY: "flat-n", SAGE: "cat-s" });
+  });
+
+  it("keeps the photos saved for the lineup and adds only colours of the product", () => {
+    const photos = new Map([
+      ["NAVY", "new-n"],
+      ["SAGE", "s"],
+      ["TYPO", "t"],
+    ]);
+    const start = set({ lineup_color_refs: [{ warna: "NAVY", image: "old-n" }] });
+    expect(lineupDraft(start, ["Navy", "Sage", "HITAM"], photos)).toEqual([
+      { warna: "NAVY", image: "old-n" },
+      { warna: "Sage", image: "s" },
+    ]);
+  });
+
+  it("stops at the most colours one lineup can hold", () => {
+    const names = Array.from({ length: 9 }, (_, i) => `W${i}`);
+    const photos = new Map(names.map((n) => [n, `${n}.jpg`]));
+    expect(lineupDraft(set(), names, photos)).toHaveLength(LINEUP_MAX_COLORS);
   });
 });

@@ -1,5 +1,6 @@
 import { Button, Fold, Modal } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import { CetakLabelModal } from "../../cetak-label";
 import {
@@ -66,6 +67,7 @@ export default function ProductDetailModal({
     null,
   );
   const { share, sent } = useShareProduct();
+  const wide = useWideScreen();
 
   const { stokWarnaMap, loading: warnaLoading } = useStokWarnaByKode(p.kode);
   const salesQuery = useSalesByKode(p.kode);
@@ -99,6 +101,7 @@ export default function ProductDetailModal({
     <>
       <Modal
         open
+        dock
         compact
         closeOnBack
         title={p.kode}
@@ -125,6 +128,7 @@ export default function ProductDetailModal({
       >
         <div className="space-y-4">
           <DetailTop
+            key={`top-${p.kode}`}
             product={p}
             badge={badge}
             keepQty={keepQty}
@@ -132,6 +136,7 @@ export default function ProductDetailModal({
             onSaveImage={() => setSheet("image")}
           />
           <StockTable
+            key={`stock-${p.kode}`}
             product={p}
             stok={stok}
             stokWarnaMap={stokWarnaMap}
@@ -151,6 +156,7 @@ export default function ProductDetailModal({
           <div className="-mx-3.5 divide-y divide-aurum-border border-t border-aurum-border">
             <Fold
               title="Penjualan per lokasi"
+              defaultOpen={wide}
               summary={salesLoading ? undefined : `${salesByLocation.total} terjual`}
             >
               <SalesByLocation kode={p.kode} sales={salesByLocation} loading={salesLoading} />

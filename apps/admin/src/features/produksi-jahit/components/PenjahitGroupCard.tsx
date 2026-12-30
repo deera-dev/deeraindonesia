@@ -136,7 +136,10 @@ export default function PenjahitGroupCard({
   const belum = group.key === BELUM_DIBAGIKAN;
   const kodes = groupCardsByKode(group.cards);
   return (
-    <section aria-label={group.nama} className="bg-aurum-surface rounded-[22px] p-3 space-y-2">
+    <section
+      aria-label={group.nama}
+      className="bg-aurum-surface rounded-[22px] p-3 space-y-2 lg:!mb-3 lg:break-inside-avoid"
+    >
       <div className="flex items-center gap-2">
         <span
           aria-hidden

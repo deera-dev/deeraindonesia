@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
@@ -17,6 +18,7 @@ export default function SetorModal({
   photoOf: (kode: string) => string | null | undefined;
   onClose: () => void;
 }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   const { setorKirim, submitting } = useSetorKirimCmtJahit();
   const pendingRows = group.rows.filter((r) => r.status === "dikirim");
   const [qtyByRow, setQtyByRow] = useState<Record<string, string>>(() =>
@@ -46,6 +48,7 @@ export default function SetorModal({
     <Modal
       open
       compact
+      size={isWide ? "wide" : "default"}
       closeOnBack
       title={`Terima dari ${group.namaVendor}`}
       subtitle="Ubah yang jumlahnya beda aja"

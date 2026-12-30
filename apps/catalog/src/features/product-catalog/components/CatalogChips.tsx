@@ -54,7 +54,7 @@ export default function CatalogChips({
       ref={rowRef}
       role="group"
       aria-label="Saring model"
-      className="flex gap-2 overflow-x-auto px-4 sm:px-8"
+      className="flex gap-2 overflow-x-auto px-4 sm:px-8 lg:flex-1 lg:min-w-0 lg:px-0"
     >
       <Chip on={!status && !bahan && !ukuran} onClick={reset}>
         Semua

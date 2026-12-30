@@ -17,7 +17,7 @@ export default function BlastPanel() {
   });
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl lg:max-w-none">
       <Tabs<Mode>
         label="WA Massal"
         value={mode}

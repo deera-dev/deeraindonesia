@@ -13,9 +13,11 @@ import {
   type LineupStartInput,
   lineupFinishSchema,
   lineupStartSchema,
+  type PreviousPhoto,
   type ProductPhoto,
   type PublishImageIds,
   type PublishResult,
+  previousPhotosSchema,
   productPhotoRowSchema,
   publishResultSchema,
   type StartedSet,
@@ -147,11 +149,33 @@ export function regenerateGeneration(input: {
     "regenerate",
     {
       ...rest,
-      backgroundMode: background?.mode,
+      backgroundMode: background?.mode === "keep" ? undefined : background?.mode,
       backgroundPresetId: background?.mode === "preset" ? background.presetId : undefined,
     },
     startedSetSchema,
     "Foto gagal digenerate ulang. Coba lagi.",
+  );
+}
+
+/** Asked apart from the set, so a server that doesn't keep earlier pictures only hides the button. */
+export async function fetchPreviousPhotos(setId: string): Promise<PreviousPhoto[]> {
+  const { photos } = await invokeAction(
+    "studio-ai-image",
+    "previousPhotos",
+    { setId },
+    previousPhotosSchema,
+    "Versi sebelumnya gagal dimuat.",
+  );
+  return photos;
+}
+
+export async function restorePhoto(generationId: string): Promise<void> {
+  await invokeAction(
+    "studio-ai-image",
+    "restorePhoto",
+    { generationId },
+    z.object({ generationId: z.string() }),
+    "Foto gagal dibalikin. Coba lagi.",
   );
 }
 

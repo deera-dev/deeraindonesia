@@ -24,7 +24,7 @@ import {
   useProductColors,
 } from "../hooks";
 
-export function AddSeriPanel({ set }: { set: GenerationSet }) {
+export function AddSeriPanel({ set, defaultOpen }: { set: GenerationSet; defaultOpen?: boolean }) {
   const [drafts, setDrafts] = useState<SeriDraft[]>([]);
   const [usePin, setUsePin] = useState(() => setUsesPin(set));
   const { addSeri, adding } = useAddSeri();
@@ -71,7 +71,11 @@ export function AddSeriPanel({ set }: { set: GenerationSet }) {
   }
 
   return (
-    <Fold title="Tambah warna seri" summary={photos > 0 ? `${photos} foto` : undefined}>
+    <Fold
+      title="Tambah warna seri"
+      defaultOpen={defaultOpen}
+      summary={photos > 0 ? `${photos} foto` : undefined}
+    >
       <p className="mb-3 text-sm font-semibold text-aurum-text-muted">
         Isi foto flat-lay warna yang mau ditambah, maksimal {MAX_ADD_SERI} warna.{" "}
         {main.warna

@@ -1,3 +1,4 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { THEME } from "@deera/shared/lib/themeColors";
 import { TREND_GRANULARITIES } from "../../constants";
 import { useAnalyticsFilter, useAnalyticsTrend } from "../../hooks";
@@ -9,6 +10,7 @@ import TrendChart, { type TrendSeries } from "../shared/TrendChart";
 
 export default function TrendsTab() {
   const { granularity, setGranularity } = useAnalyticsFilter();
+  const isWide = useWideScreen(TABLE_WIDTH);
   const { buckets, loading, error, refetch } = useAnalyticsTrend();
 
   const data = buckets.map((b) => ({
@@ -44,13 +46,13 @@ export default function TrendsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex border border-aurum-border">
+      <div className="flex lg:w-fit border border-aurum-border">
         {TREND_GRANULARITIES.map(({ value, label }) => (
           <button
             key={value}
             onClick={() => setGranularity(value)}
             aria-pressed={granularity === value}
-            className={`flex-1 min-h-11 py-2 text-sm font-semibold transition border-r last:border-r-0 border-aurum-border ${
+            className={`flex-1 lg:px-8 min-h-11 py-2 text-sm font-semibold transition border-r last:border-r-0 border-aurum-border ${
               granularity === value
                 ? "bg-aurum-accent text-aurum-on-accent"
                 : "text-aurum-text-muted hover:text-aurum-text bg-aurum-surface"
@@ -77,7 +79,7 @@ export default function TrendsTab() {
           <p className="text-sm text-aurum-text-muted mb-3">
             Klik label pada legend untuk menampilkan/menyembunyikan satu garis.
           </p>
-          <TrendChart data={data} series={series} height={280} />
+          <TrendChart data={data} series={series} height={isWide ? 420 : 280} />
         </section>
       )}
     </div>

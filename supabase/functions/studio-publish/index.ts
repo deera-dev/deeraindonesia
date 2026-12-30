@@ -33,12 +33,15 @@ import { createActionHandler } from "../_shared/actions.ts";
 import {
   deleteBlockReason,
   deriveDefaultImageIds,
+  mainWarnaToSave,
   mergeWarnaImages,
   parseDeleteInput,
   parseTransferInput,
   REPUBLISH_FAILED,
   REPUBLISH_INCOMPLETE,
   slugifyWarna,
+  type WarnaImages,
+  withoutMainPhoto,
 } from "./selection.ts";
 
 function getClient(req: Request): SupabaseClient {
@@ -134,7 +137,7 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
 
   const { data: set } = await supabase
     .from("ai_generation_sets")
-    .select("id, product_kode, published_image_urls")
+    .select("id, product_kode, product_warna, published_image_urls")
     .eq("id", input.generationSetId)
     .single();
   if (!set) throw new Error("Generation set tidak ditemukan");
@@ -161,7 +164,7 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
 
   const { data: product } = await supabase
     .from("products")
-    .select("warna_images")
+    .select("warna, warna_images")
     .eq("kode", set.product_kode)
     .single();
   if (!product) throw new Error("Produk tidak ditemukan");
@@ -198,13 +201,20 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
   const previousFromSet =
     (set.published_image_urls as { warna_images?: Record<string, string> } | null)?.warna_images ??
     null;
+  const mainWarna = mainWarnaToSave(
+    set.product_warna as string | null,
+    product.warna as string[] | null,
+  );
+  const colorUploads = mainWarna
+    ? [...seriUploads.filter((u) => u.warna !== mainWarna), { warna: mainWarna, url: utamaUpload }]
+    : seriUploads;
+  const savedWarnaImages = product.warna_images as WarnaImages | null;
+  const keptWarnaImages = withoutMainPhoto(savedWarnaImages);
   const mergedWarnaImages =
-    seriUploads.length > 0 || (previousFromSet && Object.keys(previousFromSet).length > 0)
-      ? mergeWarnaImages(
-          product.warna_images as Record<string, { image: string }> | null,
-          previousFromSet,
-          seriUploads,
-        )
+    colorUploads.length > 0 ||
+    Object.keys(previousFromSet ?? {}).length > 0 ||
+    Object.keys(keptWarnaImages).length < Object.keys(savedWarnaImages ?? {}).length
+      ? mergeWarnaImages(keptWarnaImages, previousFromSet, colorUploads)
       : undefined;
 
   const { error: updateError } = await supabase
@@ -220,8 +230,8 @@ async function publish(supabase: SupabaseClient, input: PublishInput) {
   const publishedImageUrls = {
     image: utamaUpload,
     detail: detailUploads,
-    ...(seriUploads.length > 0
-      ? { warna_images: Object.fromEntries(seriUploads.map((u) => [u.warna, u.url])) }
+    ...(colorUploads.length > 0
+      ? { warna_images: Object.fromEntries(colorUploads.map((u) => [u.warna, u.url])) }
       : {}),
   };
 

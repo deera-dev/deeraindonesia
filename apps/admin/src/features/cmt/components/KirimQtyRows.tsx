@@ -25,7 +25,7 @@ export default function KirimQtyRows({
               dikirim {g.totalQty}
             </span>
           </div>
-          <ul className="divide-y divide-aurum-border">
+          <ul className="divide-y divide-aurum-border lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-x-8">
             {g.rows.map((r) => (
               <li key={r.id} className="flex items-center gap-2 py-1">
                 <span className="flex-1 min-w-0 font-body">

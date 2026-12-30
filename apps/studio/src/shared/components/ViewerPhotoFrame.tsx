@@ -22,7 +22,14 @@ export function ViewerPhotoFrame({
 
   return (
     <div className="relative overflow-hidden rounded-[18px] bg-aurum-surface-raised">
-      <div className={cn("overflow-auto", small ? "h-[34dvh] sm:h-[58dvh]" : "h-[62dvh]")}>
+      <div
+        className={cn(
+          "overflow-auto",
+          small
+            ? "h-[34dvh] sm:h-[58dvh]"
+            : "h-[62dvh] [.aurum-modal-overlay--dock_&]:h-[min(72dvh,620px)]",
+        )}
+      >
         <button
           type="button"
           onClick={() => onZoom(!zoomed)}

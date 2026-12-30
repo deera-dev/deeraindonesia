@@ -7,12 +7,14 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import WaButton from "../../../shared/components/WaButton";
 import { useCalonCustomerListQuery, useDeleteCalonCustomerMutation } from "../hooks";
 import type { CalonCustomer } from "../schema";
 import CalonCustomerFormModal from "./CalonCustomerFormModal";
+import CalonCustomerTable from "./CalonCustomerTable";
 
 export interface CalonCustomerListProps {
   adding?: boolean;
@@ -25,6 +27,7 @@ export default function CalonCustomerList({
 }: CalonCustomerListProps) {
   const { data: list = [], isLoading } = useCalonCustomerListQuery();
   const deleteMutation = useDeleteCalonCustomerMutation();
+  const showTable = useWideScreen(TABLE_WIDTH);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CalonCustomer | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CalonCustomer | null>(null);
@@ -74,7 +77,10 @@ export default function CalonCustomerList({
         <EmptyState message="Calon pelanggan tidak ditemukan." />
       )}
 
-      {filtered.length > 0 && (
+      {filtered.length > 0 && showTable && (
+        <CalonCustomerTable rows={filtered} selectedId={editing?.id} onEdit={setEditing} />
+      )}
+      {filtered.length > 0 && !showTable && (
         <RowList>
           {filtered.map((c) => (
             <div key={c.id} data-record={c.id} className="rounded-[22px]">

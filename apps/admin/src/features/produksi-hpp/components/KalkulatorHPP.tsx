@@ -128,7 +128,7 @@ export default function KalkulatorHPP({
 
   return (
     <div>
-      <div className="max-w-6xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className="max-w-6xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-4 lg:items-start">
         <div className="space-y-3">
           <section aria-label="Target" className={cardCls}>
             <p className={mutedCls}>
@@ -198,7 +198,7 @@ export default function KalkulatorHPP({
             />
           </section>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-2 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 xl:items-start">
           {rows.map((r) => (
             <KalkulatorBahanRow
               key={r.id}
@@ -217,23 +217,27 @@ export default function KalkulatorHPP({
           >
             + Bahan
           </Button>
-          <p className={`px-1 ${mutedCls}`}>
+          <p className={`px-1 xl:col-span-2 ${mutedCls}`}>
             Rata-ratanya dari semua HPP, jadi ikut berubah kalau ada HPP baru.
           </p>
-          {hasil && <Rincian hasil={hasil} tetap={tetap} />}
-          {hasil?.tipe === "cari" && hasil.over && (
-            <p className="px-1 font-body text-sm font-semibold text-aurum-danger">
-              Biaya tetap sama bahan lain udah lebih dari target. Naikin harga jual, turunin margin,
-              atau cari bahan yang lebih murah.
-            </p>
-          )}
-          {!!refHarga && hasil?.tipe === "cari" && !hasil.over && (
-            <p className={`px-1 ${mutedCls}`}>
-              Harga bahan {onlyJenis} sekarang rata-rata {fmtRp(refHarga)} per yard,{" "}
-              {refHarga <= hasil.hargaMaksPerYard ? "masih masuk." : "kemahalan."}
-            </p>
-          )}
         </div>
+        {hasil && (
+          <div className="space-y-3">
+            <Rincian hasil={hasil} tetap={tetap} />
+            {hasil.tipe === "cari" && hasil.over && (
+              <p className="px-1 font-body text-sm font-semibold text-aurum-danger">
+                Biaya tetap sama bahan lain udah lebih dari target. Naikin harga jual, turunin
+                margin, atau cari bahan yang lebih murah.
+              </p>
+            )}
+            {!!refHarga && hasil.tipe === "cari" && !hasil.over && (
+              <p className={`px-1 ${mutedCls}`}>
+                Harga bahan {onlyJenis} sekarang rata-rata {fmtRp(refHarga)} per yard,{" "}
+                {refHarga <= hasil.hargaMaksPerYard ? "masih masuk." : "kemahalan."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <div data-testid="kalkulator-hasil" className="contents">
         <StickyActions

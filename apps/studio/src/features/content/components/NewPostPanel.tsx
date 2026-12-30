@@ -6,6 +6,7 @@ import {
   CONTENT_TYPE_LABELS,
   type ContentType,
   DEFAULT_NEW_THEME,
+  groupKodesOf,
   newPostMissing,
   type PhotoOption,
   type ProductOption,
@@ -51,6 +52,7 @@ export function NewPostPanel({
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
   const [posters, setPosters] = useState<PhotoOption[]>([]);
+  const [groups, setGroups] = useState<Record<string, string[]>>({});
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const handleVideo = useCallback((url: string | null) => setVideoUrl(url), []);
@@ -84,7 +86,8 @@ export function NewPostPanel({
     toast.success("Poster dipakai sebagai foto konten.");
   }
 
-  function applyCombo(url: string) {
+  function applyCombo(url: string, otherKodes: string[]) {
+    setGroups((prev) => ({ ...prev, [url]: otherKodes }));
     setPosters((prev) => [{ label: `Foto Gabungan ${prev.length + 1}`, url }, ...prev]);
     setPhotos((prev) => (prev.includes(url) ? prev : togglePhotoUrl(prev, url, contentType)));
     toast.success("Foto gabungan dipakai sebagai foto konten.");
@@ -104,6 +107,7 @@ export function NewPostPanel({
         theme,
         contentType,
         extraNotes: notes,
+        additionalProductKodes: groupKodesOf(photos, groups),
       });
       setCaption(result.caption);
       setHashtags(result.hashtags.join(" "));
@@ -170,7 +174,7 @@ export function NewPostPanel({
       {/* Hidden, not removed: a paid video or photo in here must survive opening the picker. */}
       {product && (
         <div key={product.kode} hidden={changing}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="flex flex-col gap-2">
               <PhotoRow
                 photo={product.image}
@@ -194,30 +198,37 @@ export function NewPostPanel({
                 onToggle={(url) => setPhotos((prev) => togglePhotoUrl(prev, url, contentType))}
               />
             </div>
-            <div className="flex flex-col gap-4 rounded-[22px] bg-aurum-surface p-3.5">
-              <ChoiceChips
-                label="Format"
-                options={TYPE_OPTIONS}
-                value={[contentType]}
-                onToggle={changeContentType}
-              />
-              <ChoiceChips
-                label="Tema"
-                options={THEME_OPTIONS}
-                value={[theme]}
-                onToggle={setTheme}
-              />
-              <PhotoTools
-                product={product}
-                photos={photos}
-                theme={theme}
-                notes={notes}
-                onPoster={applyPoster}
-                onMarketing={applyMarketing}
-                onCombo={applyCombo}
-              />
-              <div hidden={contentType !== "reel"}>
-                <VideoPanel photos={photos} onVideo={handleVideo} />
+            <div className="flex flex-col gap-4 rounded-[22px] bg-aurum-surface p-3.5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-6">
+              <div className="contents xl:flex xl:flex-col xl:gap-4">
+                <ChoiceChips
+                  label="Format"
+                  options={TYPE_OPTIONS}
+                  value={[contentType]}
+                  onToggle={changeContentType}
+                />
+                <ChoiceChips
+                  label="Tema"
+                  options={THEME_OPTIONS}
+                  value={[theme]}
+                  onToggle={setTheme}
+                />
+                <PhotoTools
+                  product={product}
+                  photos={photos}
+                  theme={theme}
+                  notes={notes}
+                  onPoster={applyPoster}
+                  onMarketing={applyMarketing}
+                  onCombo={applyCombo}
+                />
+                <div hidden={contentType !== "reel"}>
+                  <VideoPanel
+                    productKode={product.kode}
+                    notes={notes}
+                    photos={photos}
+                    onVideo={handleVideo}
+                  />
+                </div>
               </div>
               <CaptionFields
                 caption={caption}

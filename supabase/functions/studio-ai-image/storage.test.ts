@@ -76,7 +76,8 @@ describe("storeGeneratedImage", () => {
     });
   });
 
-  it("keeps the fal address when the upload fails", async () => {
+  it("keeps the fal address when the upload fails, and says why in the log", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchFn = vi.fn(async () => new Response("bad", { status: 400 }));
     expect(
       await storeGeneratedImage(
@@ -90,5 +91,7 @@ describe("storeGeneratedImage", () => {
       imageUrl: "https://fal.media/a.png",
       thumbUrl: null,
     });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("(400): bad"));
+    log.mockRestore();
   });
 });

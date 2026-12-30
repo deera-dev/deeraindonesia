@@ -3,7 +3,8 @@ import { useBackgroundPresets } from "../../presets";
 import { type RegenerateBackground, recommendedPresetId } from "../hooks";
 
 const MODES: Choice<RegenerateBackground["mode"]>[] = [
-  { value: "auto", label: "Otomatis" },
+  { value: "keep", label: "Tetap sama" },
+  { value: "random", label: "Acak" },
   { value: "preset", label: "Pilih Gaya" },
 ];
 
@@ -15,11 +16,10 @@ interface Props {
 export function RegenerateBackgroundPicker({ value, onChange }: Props) {
   const { presets } = useBackgroundPresets();
   const active = presets.filter((p) => p.is_active);
-  if (active.length === 0) return null;
   const recommended = recommendedPresetId(active);
 
   function pickMode(mode: RegenerateBackground["mode"]) {
-    if (mode === "auto") onChange({ mode: "auto" });
+    if (mode !== "preset") onChange({ mode });
     else if (recommended) onChange({ mode: "preset", presetId: recommended });
   }
 
@@ -27,7 +27,7 @@ export function RegenerateBackgroundPicker({ value, onChange }: Props) {
     <div className="mt-3">
       <ChoiceChips
         label="Background"
-        options={MODES}
+        options={recommended ? MODES : MODES.filter((m) => m.value !== "preset")}
         value={[value.mode]}
         onToggle={(mode) => mode !== value.mode && pickMode(mode)}
       />

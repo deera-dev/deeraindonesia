@@ -1,10 +1,12 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { X } from "lucide-react";
-import { useState } from "react";
-import { Input, Label } from "../../../shared/components/ui/Field";
+import { type ReactNode, useState } from "react";
+import { PhotoSlot } from "../../../shared/components/ui/PhotoSlot";
+import { usePhotoUpload } from "../../../shared/lib/usePhotoUpload";
 import { cn } from "../../../shared/lib/utils";
 import {
+  cloudinaryThumb,
   collagePhotos,
   type GenerationSet,
   generationLabel,
@@ -15,6 +17,7 @@ import {
   productPhotoPickKey,
   useCreateCollage,
 } from "../hooks";
+import { CollageInfoFields, useCollageInfo } from "./CollageInfoFields";
 
 const SIDE = ["Kiri", "Kanan"];
 
@@ -42,9 +45,17 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
     thumb: p.thumb,
   }));
   const [picked, setPicked] = useState<string[]>([]);
-  const [showInfo, setShowInfo] = useState(true);
-  const [kode, setKode] = useState(set.product_kode ?? "");
-  const [size, setSize] = useState("");
+  const [uploads, setUploads] = useState<Choice[]>([]);
+  const { upload, uploading } = usePhotoUpload((_, url) => {
+    const key = productPhotoPickKey(url);
+    setUploads((all) => [
+      ...all,
+      { key, label: `Foto HP ${all.length + 1}`, thumb: cloudinaryThumb(url) },
+    ]);
+    setPicked((p) => (p.length < 2 ? [...p, key] : p));
+  });
+  const pick = (key: string) => setPicked((p) => pickCollagePhoto(p, key));
+  const info = useCollageInfo(set.product_kode);
   const { createCollage, creating } = useCreateCollage();
 
   async function handleSubmit() {
@@ -55,9 +66,9 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
         setId: set.id,
         left: pickFromKey(leftKey),
         right: pickFromKey(rightKey),
-        kode: kode.trim() || undefined,
-        size: size.trim() || undefined,
-        showInfo,
+        kode: info.kode.trim() || undefined,
+        size: info.size.trim() || undefined,
+        showInfo: info.showInfo,
       });
       toast.success("Kolase jadi dan tersimpan di set ini.");
       onClose();
@@ -79,53 +90,49 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           <X className="h-4 w-4" />
         </button>
       </div>
-      {fromProduct.length > 0 && (
-        <ChoiceGroup
-          title="Foto di produk"
-          choices={fromProduct}
-          picked={picked}
-          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
-        />
-      )}
-      {generated.length > 0 && (
-        <ChoiceGroup
-          title={fromProduct.length > 0 ? "Hasil generate" : null}
-          choices={generated}
-          picked={picked}
-          onPick={(key) => setPicked((p) => pickCollagePhoto(p, key))}
-        />
-      )}
-      <label className="mb-3 flex items-center gap-2 text-sm text-aurum-text">
-        <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} />
-        Tampilkan kode dan ukuran di bawah kolase
-      </label>
-      {showInfo && (
-        <div className="mb-3 flex max-w-md flex-wrap gap-3">
-          <div className="min-w-[10rem] flex-1">
-            <Label htmlFor="collage-kode">Kode</Label>
-            <Input
-              id="collage-kode"
-              maxLength={30}
-              value={kode}
-              onChange={(e) => setKode(e.target.value)}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+        <div>
+          {fromProduct.length > 0 && (
+            <ChoiceGroup
+              title="Foto di produk"
+              choices={fromProduct}
+              picked={picked}
+              onPick={pick}
             />
-          </div>
-          <div className="min-w-[10rem] flex-1">
-            <Label htmlFor="collage-size">Ukuran</Label>
-            <Input
-              id="collage-size"
-              maxLength={40}
-              placeholder="Contoh: Gamis · Gamis Jumbo"
-              value={size}
-              onChange={(e) => setSize(e.target.value)}
+          )}
+          {generated.length > 0 && (
+            <ChoiceGroup
+              title={fromProduct.length > 0 ? "Hasil generate" : null}
+              choices={generated}
+              picked={picked}
+              onPick={pick}
             />
-          </div>
+          )}
+          <ChoiceGroup title="Foto dari HP" choices={uploads} picked={picked} onPick={pick}>
+            <PhotoSlot
+              className="h-28 w-20 lg:w-28"
+              label="Upload"
+              name="dari HP buat kolase"
+              value={null}
+              uploading={uploading}
+              onFiles={([file]) => file && upload("collage", file)}
+              onClear={() => {}}
+            />
+          </ChoiceGroup>
         </div>
-      )}
-      <Button type="button" loading={creating} disabled={picked.length < 2} onClick={handleSubmit}>
-        Buat Kolase
-      </Button>
-      <p className="mt-2 text-xs text-aurum-text-muted">Gratis, tidak memakai saldo fal.ai.</p>
+        <div>
+          <CollageInfoFields info={info} />
+          <Button
+            type="button"
+            loading={creating}
+            disabled={picked.length < 2 || !info.ready}
+            onClick={handleSubmit}
+          >
+            Buat Kolase
+          </Button>
+          <p className="mt-2 text-xs text-aurum-text-muted">Gratis, tidak memakai saldo fal.ai.</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -135,9 +142,10 @@ interface ChoiceGroupProps {
   choices: Choice[];
   picked: string[];
   onPick: (key: string) => void;
+  children?: ReactNode;
 }
 
-function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
+function ChoiceGroup({ title, choices, picked, onPick, children }: ChoiceGroupProps) {
   return (
     <div className="mb-3">
       {title && <p className="mb-1.5 text-xs font-medium text-aurum-text-muted">{title}</p>}
@@ -152,7 +160,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
               aria-label={`Pilih ${choice.label}`}
               onClick={() => onPick(choice.key)}
               className={cn(
-                "relative w-20 overflow-hidden rounded-[10px] border-2",
+                "relative w-20 overflow-hidden lg:w-28 rounded-[10px] border-2",
                 index === -1 ? "border-transparent" : "border-aurum-accent",
               )}
             >
@@ -169,6 +177,7 @@ function ChoiceGroup({ title, choices, picked, onPick }: ChoiceGroupProps) {
             </button>
           );
         })}
+        {children}
       </div>
     </div>
   );

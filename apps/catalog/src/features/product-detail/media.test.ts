@@ -33,6 +33,35 @@ describe("buildProductMedia", () => {
     ]);
   });
 
+  it("names the main photo after the color that Studio saved it under", () => {
+    const product = {
+      ...base,
+      warna: ["HITAM", "BIRU", "HIJAU"],
+      warna_images: { BIRU: { image: "main.jpg" }, HIJAU: { image: "hijau.jpg" } },
+    };
+    const result = buildProductMedia(product as never, null);
+    expect(result.activeWarna).toBe("BIRU");
+    expect(result.media.map((m) => m.src)).toEqual(["main.jpg"]);
+    expect(result.swatches).toEqual([
+      { warna: "BIRU", photo: "main.jpg" },
+      { warna: "HIJAU", photo: "hijau.jpg" },
+    ]);
+
+    const withFirst = {
+      ...product,
+      warna_images: { ...product.warna_images, HITAM: { image: "hitam.jpg" } },
+    };
+    expect(buildProductMedia(withFirst as never, "HITAM").media[0]!.src).toBe("hitam.jpg");
+  });
+
+  it("stays the same when only the main photo's color is saved", () => {
+    const product = { ...base, seri_warna: "seri.jpg", warna: ["HITAM", "BIRU"] };
+    const saved = { ...product, warna_images: { BIRU: { image: "main.jpg" } } };
+    const { activeWarna: _before, ...before } = buildProductMedia(product as never, null);
+    const { activeWarna: _after, ...after } = buildProductMedia(saved as never, null);
+    expect(after).toEqual(before);
+  });
+
   it("returns nothing to show for a product without photos", () => {
     const result = buildProductMedia({ kode: "D-1" } as never, null);
     expect(result.media).toEqual([]);

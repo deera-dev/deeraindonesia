@@ -44,7 +44,7 @@ export default function HeroImage({
       decoding="async"
       onClick={onClick}
       className={
-        "w-full h-full block cursor-zoom-in transition-[filter] duration-500 ease-out lg:h-auto " +
+        "w-full h-full block cursor-zoom-in transition-[filter] duration-500 ease-out lg:h-auto lg:max-h-[calc(100dvh-7.5rem)] lg:[object-fit:contain] " +
         (fit === "contain" ? "object-contain bg-aurum-bg " : "object-cover object-[50%_25%] ") +
         (ready ? "blur-0" : "blur-md scale-[1.02]")
       }

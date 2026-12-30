@@ -1,6 +1,7 @@
 import { Button, ChoiceChips, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { matchWords } from "@deera/shared/lib/suggest";
 import { type FormEvent, useRef, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
@@ -37,6 +38,7 @@ export default function PettycashForm({
   onClose,
 }: PettycashFormProps) {
   const isEdit = !!initial?.id;
+  const wide = useWideScreen(TABLE_WIDTH);
   const savePettycash = useSavePettycash();
   const [form, setForm] = useState({
     tanggal: initial?.tanggal ?? localDateStr(),
@@ -107,6 +109,7 @@ export default function PettycashForm({
       open
       title={title}
       onClose={onClose}
+      size={wide ? "wide" : "default"}
       compact
       closeOnBack
       footer={
@@ -145,7 +148,11 @@ export default function PettycashForm({
         </>
       }
     >
-      <form id="pettycash-form" onSubmit={handleSubmit} className="space-y-5">
+      <form
+        id="pettycash-form"
+        onSubmit={handleSubmit}
+        className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_auto_1fr] lg:gap-x-6 lg:gap-y-5 lg:items-start"
+      >
         <div>
           <label htmlFor="pettycash-jumlah" className={labelCls}>
             Berapa?
@@ -166,14 +173,16 @@ export default function PettycashForm({
           </div>
         </div>
 
-        <ChoiceChips
-          label="Buat apa?"
-          options={PETTYCASH_KATEGORI_OPTIONS.map((k) => ({ value: k, label: k }))}
-          value={[kategori]}
-          onToggle={(k) => set("kategori", k)}
-        />
+        <div className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
+          <ChoiceChips
+            label="Buat apa?"
+            options={PETTYCASH_KATEGORI_OPTIONS.map((k) => ({ value: k, label: k }))}
+            value={[kategori]}
+            onToggle={(k) => set("kategori", k)}
+          />
+        </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 lg:col-start-2 lg:row-start-1 lg:row-span-2">
           <label htmlFor="pettycash-keterangan" className={labelCls}>
             Keterangan, boleh kosong
           </label>
@@ -198,7 +207,7 @@ export default function PettycashForm({
         </div>
 
         {detail ? (
-          <div className="space-y-4">
+          <div className="space-y-4 lg:col-start-2">
             <ChoiceChips
               label="Jenis"
               options={[
@@ -223,7 +232,7 @@ export default function PettycashForm({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 lg:col-start-2">
             <span className="font-body text-sm font-semibold text-aurum-text-muted">
               {tanggal}, {isIsi ? "isi saldo" : "pengeluaran"}
             </span>

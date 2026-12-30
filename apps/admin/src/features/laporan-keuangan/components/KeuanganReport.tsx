@@ -1,7 +1,9 @@
 import { EmptyState } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { formatHarga } from "@deera/shared/lib/constants";
 import type { KeuanganSale } from "../schema";
 import { buildDailyData, buildWeeklyData, fmtSigned, summarize, weekStats } from "../utils";
+import KeuanganTables from "./KeuanganTables";
 import KeuCard from "./KeuCard";
 
 export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
@@ -11,11 +13,12 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
   const weeks = buildWeeklyData(sales);
   const showWeekly = weeks.length >= 2;
   const { rataMingguan, bestWeek } = weekStats(weeks);
+  const showTables = useWideScreen(TABLE_WIDTH);
 
   return (
     <div className="p-4 space-y-4">
-      <div className="space-y-4 bg-white p-1 rounded">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-4 bg-white p-1 rounded lg:bg-transparent lg:p-0">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KeuCard
             label="Omset"
             value={`Rp ${formatHarga(omset)}`}
@@ -50,7 +53,15 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
           </div>
         )}
 
-        {showWeekly && (
+        {showTables && (
+          <KeuanganTables
+            days={days}
+            weeks={showWeekly ? weeks : null}
+            rataMingguan={rataMingguan}
+            bestWeek={bestWeek}
+          />
+        )}
+        {showWeekly && !showTables && (
           <div className="bg-aurum-surface border-2 border-aurum-accent/40">
             <div className="px-4 py-3 border-b border-aurum-border bg-aurum-accent-soft">
               <p className="text-sm text-aurum-accent font-semibold">Ringkasan Mingguan</p>
@@ -105,7 +116,7 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
           </div>
         )}
 
-        {days.length > 0 && (
+        {days.length > 0 && !showTables && (
           <div className="bg-aurum-surface border border-transparent">
             <div className="px-4 py-3 border-b border-aurum-border">
               <p className="text-sm text-aurum-text-muted font-semibold">Omset per Hari</p>

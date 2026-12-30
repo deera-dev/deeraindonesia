@@ -1,10 +1,11 @@
 import { Fold } from "@deera/shared/components/aurum";
 import { displayName, useAuth } from "@deera/shared/features/auth/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Link } from "@tanstack/react-router";
 import { Banknote, ImageIcon, Images, Megaphone, Sparkles, UsersRound, Wand2 } from "lucide-react";
 import { InfoTip } from "../../../shared/components/ui/InfoTip";
 import { UngeneratedRow, useUngeneratedProducts } from "../../history";
-import { formatRpShort, greeting, useDashboard } from "../hooks";
+import { type DashboardStats, formatRpShort, greeting, useDashboard } from "../hooks";
 import { AttentionPanel, CostBreakdownPanel, RecentActivityPanel } from "./DashboardPanels";
 import { FalCreditCard } from "./FalCreditCard";
 import { StatCard } from "./StatCard";
@@ -43,6 +44,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { stats, loading, error } = useDashboard();
   const { products: ungenerated } = useUngeneratedProducts();
+  const wide = useWideScreen(TABLE_WIDTH);
   const now = new Date();
   const today = now.toLocaleDateString("id-ID", {
     weekday: "long",
@@ -50,57 +52,90 @@ export default function DashboardPage() {
     month: "long",
   });
 
+  const heading = (
+    <div className="mb-1">
+      <p className="text-sm font-semibold text-aurum-text-muted">{today}</p>
+      <h1 className="font-display text-[26px] leading-tight text-aurum-text">
+        {greeting(now)}, {displayName(user)}
+      </h1>
+    </div>
+  );
+  const attention = error ? (
+    <p className="text-sm text-aurum-danger">Gagal memuat ringkasan. Coba muat ulang halaman.</p>
+  ) : loading || !stats ? (
+    <p className="text-sm text-aurum-text-muted">Memuat...</p>
+  ) : (
+    (stats.attention.length > 0 || ungenerated.length === 0) && (
+      <AttentionPanel items={stats.attention} />
+    )
+  );
+  const ready = stats && !error;
+
+  if (wide) {
+    return (
+      <div className="flex flex-col gap-4">
+        {heading}
+        <QuickTiles />
+        <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-4 [&>:only-child]:col-span-2">
+          {attention}
+          <div className="flex min-w-0 flex-col gap-1">
+            <UngeneratedRow limit={9} />
+            {ready && (
+              <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <RecentActivityPanel stats={stats} now={now} />
+                <FalCreditCard />
+              </div>
+            )}
+          </div>
+        </div>
+        {ready && <MonthNumbers stats={stats} open />}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="mb-1">
-        <p className="text-sm font-semibold text-aurum-text-muted">{today}</p>
-        <h1 className="font-display text-[26px] leading-tight text-aurum-text">
-          {greeting(now)}, {displayName(user)}
-        </h1>
-      </div>
-
-      {error ? (
-        <p className="text-sm text-aurum-danger">
-          Gagal memuat ringkasan. Coba muat ulang halaman.
-        </p>
-      ) : loading || !stats ? (
-        <p className="text-sm text-aurum-text-muted">Memuat...</p>
-      ) : (
-        (stats.attention.length > 0 || ungenerated.length === 0) && (
-          <AttentionPanel items={stats.attention} />
-        )
-      )}
+      {heading}
+      {attention}
 
       <UngeneratedRow />
 
       <QuickTiles />
 
-      {stats && !error && (
+      {ready && (
         <>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-3">
             <RecentActivityPanel stats={stats} now={now} />
             <FalCreditCard />
           </div>
-          <Fold title="Angka bulan ini" summary={`Biaya Rp ${formatRpShort(stats.costThisMonth)}`}>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 lg:grid-cols-4">
-              <StatCard label="Difoto" value={String(stats.skuThisMonth)} icon={ImageIcon} />
-              <StatCard label="Konten" value={String(stats.contentThisMonth)} icon={Megaphone} />
-              <StatCard label="Model aktif" value={String(stats.activeModels)} icon={UsersRound} />
-              <StatCard
-                label="Biaya (Rp)"
-                value={formatRpShort(stats.costThisMonth)}
-                icon={Banknote}
-              >
-                <InfoTip label="Tentang biaya tercatat">
-                  Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
-                  kredit fal.ai.
-                </InfoTip>
-              </StatCard>
-            </div>
-            <CostBreakdownPanel stats={stats} />
-          </Fold>
+          <MonthNumbers stats={stats} />
         </>
       )}
     </div>
+  );
+}
+
+function MonthNumbers({ stats, open }: { stats: DashboardStats; open?: boolean }) {
+  return (
+    <Fold
+      title="Angka bulan ini"
+      summary={`Biaya Rp ${formatRpShort(stats.costThisMonth)}`}
+      defaultOpen={open}
+    >
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+          <StatCard label="Difoto" value={String(stats.skuThisMonth)} icon={ImageIcon} />
+          <StatCard label="Konten" value={String(stats.contentThisMonth)} icon={Megaphone} />
+          <StatCard label="Model aktif" value={String(stats.activeModels)} icon={UsersRound} />
+          <StatCard label="Biaya (Rp)" value={formatRpShort(stats.costThisMonth)} icon={Banknote}>
+            <InfoTip label="Tentang biaya tercatat">
+              Biaya tercatat bisa lebih kecil dari tagihan asli. Angka pasti ada di kartu sisa
+              kredit fal.ai.
+            </InfoTip>
+          </StatCard>
+        </div>
+        <CostBreakdownPanel stats={stats} />
+      </div>
+    </Fold>
   );
 }

@@ -76,7 +76,10 @@ export function useUpdateItemStatusMutation(tokoId: string | null | undefined) {
   return useMutation({
     mutationFn: ({ itemId, status }: { itemId: string; status: ItemStatus }) =>
       updateItemStatus(itemId, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: sampelKeys.tokoItems(tokoId) }),
+    // Another store can be opened while this one is saving, which would change `tokoId` below.
+    onMutate: () => ({ savedIn: tokoId }),
+    onSuccess: (_data, _input, { savedIn }) =>
+      qc.invalidateQueries({ queryKey: sampelKeys.tokoItems(savedIn) }),
   });
 }
 

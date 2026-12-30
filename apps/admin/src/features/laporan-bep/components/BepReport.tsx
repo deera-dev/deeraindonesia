@@ -1,13 +1,7 @@
-import { ErrorState, Fold } from "@deera/shared/components/aurum";
+import { ErrorState } from "@deera/shared/components/aurum";
 import { useBepFigures } from "../hooks";
-import { fmtPcs, fmtRp } from "../utils";
-import BepPerLokasi from "./BepPerLokasi";
-import BepSaldo from "./BepSaldo";
-import { RestockRutin, TargetMingguDepan, TargetMingguIni } from "./BepTargets";
-import BepToday from "./BepToday";
+import BepSections from "./BepSections";
 import BiayaPasarModal from "./BiayaPasarModal";
-import ProyeksiUtangBahan from "./ProyeksiUtangBahan";
-import SaldoTrendChart from "./SaldoTrendChart";
 
 export default function BepReport({
   biayaOpen,
@@ -43,53 +37,7 @@ export default function BepReport({
           begitu ada transaksi pertama.
         </p>
       )}
-      {f.startDate && (
-        <>
-          <BepToday isMarketDay={f.isMarketDay} todayLoc={f.todayLoc} todayLedger={f.todayLedger} />
-          <TargetMingguIni target={f.targetMingguIni} />
-          <BepSaldo
-            saldoAkhir={f.saldoAkhir}
-            saldoBersih={f.saldoBersih}
-            totalUtangBahan={f.totalUtangBahan}
-            startDate={f.startDate}
-          />
-
-          <Fold title="Minggu depan" summary={`${fmtPcs(f.targetProduksi.targetProduksiPcs)} pcs`}>
-            <TargetMingguDepan target={f.targetProduksi} hppRataRata={f.hppRataRata} />
-          </Fold>
-          <Fold
-            title="Proyeksi utang bahan"
-            summary={
-              f.proyeksiUtang.skedul.length === 0
-                ? "Tidak ada utang"
-                : f.proyeksiUtang.bulanKekurangan
-                  ? "Belum cukup"
-                  : "Aman"
-            }
-          >
-            <ProyeksiUtangBahan proyeksi={f.proyeksiUtang} />
-          </Fold>
-          {f.ledger.length >= 2 && (
-            <Fold title="Tren BEP" summary={`${Math.min(f.ledger.length, 45)} hari terakhir`}>
-              <SaldoTrendChart ledger={f.ledger} />
-            </Fold>
-          )}
-          <Fold title="BEP per lokasi">
-            <BepPerLokasi bepByLokasi={f.bepByLokasi} />
-          </Fold>
-          <Fold
-            title="Modal bahan rutin"
-            summary={`${fmtRp(f.kebutuhanBahan.modalBahanMingguan)} per minggu`}
-          >
-            <RestockRutin kebutuhan={f.kebutuhanBahan} hppRataRata={f.hppRataRata} />
-          </Fold>
-
-          <p className="px-1 text-sm text-aurum-text-muted">
-            Untung per pcs 60 hari terakhir {fmtRp(f.marginPerPcs)}, harga jual rata-rata{" "}
-            {fmtRp(f.hargaJualRataRata)}.
-          </p>
-        </>
-      )}
+      {f.startDate && <BepSections figures={f} startDate={f.startDate} />}
 
       {biayaOpen && (
         <BiayaPasarModal

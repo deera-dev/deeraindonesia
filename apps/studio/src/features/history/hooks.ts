@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useProducts } from "@deera/shared/features/products/hooks";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useGenerateProgress } from "../generate/hooks";
 import {
   useAddSeriMutation,
   useCreateCollageMutation,
@@ -7,17 +9,26 @@ import {
   useFinishLineupMutation,
   useGenerationSetQuery,
   useGenerationSetsQuery,
+  usePreviousPhotosQuery,
   useProductColorsQuery,
   useProductPhotosQuery,
   usePublishSetMutation,
   useRegenerateMutation,
+  useRestorePhotoMutation,
   useStartLineupMutation,
   useTransferSetMutation,
   useTransferTargetsQuery,
   useUngeneratedProductsQuery,
 } from "./queries";
-import type { LineupStartInput } from "./schema";
-import { LINEUP_POLL_MS } from "./utils";
+import type { GenerationSet, LineupStartInput } from "./schema";
+import {
+  isRunning,
+  LINEUP_POLL_MS,
+  lineupDraft,
+  savedColorPhotos,
+  sizeText,
+  withPrevious,
+} from "./utils";
 
 export function useGenerationSets(search: string, page: number) {
   const { data, isLoading, isFetching, error } = useGenerationSetsQuery(search, page);
@@ -32,7 +43,11 @@ export function useGenerationSets(search: string, page: number) {
 
 export function useGenerationSet(id: string) {
   const { data, isLoading, error } = useGenerationSetQuery(id);
-  return { set: data ?? null, loading: isLoading, error };
+  // Reading the set doesn't move it. This does, like the progress page.
+  useGenerateProgress(data && isRunning(data.status) ? id : null);
+  const { data: previous } = usePreviousPhotosQuery(id, !!data && !isRunning(data.status));
+  const set = useMemo(() => (data ? withPrevious(data, previous ?? []) : null), [data, previous]);
+  return { set, loading: isLoading, error };
 }
 
 export function usePublishSet() {
@@ -60,6 +75,11 @@ export function useRegenerate() {
   return { regenerate: m.mutateAsync, regenerating: m.isPending };
 }
 
+export function useRestorePhoto() {
+  const m = useRestorePhotoMutation();
+  return { restore: m.mutateAsync, restoring: m.isPending };
+}
+
 export function useCreateCollage() {
   const m = useCreateCollageMutation();
   return { createCollage: m.mutateAsync, creating: m.isPending };
@@ -73,6 +93,31 @@ export function useProductPhotos(kode: string | null) {
 export function useProductColors(kode: string | null) {
   const { data } = useProductColorsQuery(kode);
   return kode ? (data ?? []) : [];
+}
+
+export function useProductSizes(kode: string) {
+  const { products, loading, error } = useProducts();
+  const wanted = kode.trim().toUpperCase();
+  const product = products?.find((p) => p.kode.toUpperCase() === wanted);
+  return {
+    sizes: product ? sizeText(product.variants) : "",
+    loading,
+    failed: !!error && products === null,
+  };
+}
+
+/** Colours of the product and the photos of them that already exist, to start a lineup with. */
+export function useLineupColors(set: GenerationSet) {
+  const { products, loading } = useProducts();
+  const product = products?.find((p) => p.kode === set.product_kode);
+  const productColors = product?.warna ?? [];
+  const photos = savedColorPhotos(set, product?.warna_images);
+  return {
+    saved: lineupDraft(set, productColors, photos),
+    productColors,
+    photoOf: (warna: string) => photos.get(warna.trim().toUpperCase()) ?? null,
+    loading: !!set.product_kode && loading,
+  };
 }
 
 export function useUngeneratedProducts() {
@@ -142,6 +187,7 @@ export type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  PreviousPhoto,
   ProductPhoto,
   SeriDraft,
   TransferResult,
@@ -149,6 +195,7 @@ export type {
   UngeneratedProduct,
 } from "./schema";
 export {
+  BACKGROUND_SUMMARY,
   COST_PER_PHOTO,
   type CollagePick,
   canAddSeriDraft,
@@ -170,14 +217,15 @@ export {
   isSameWarna,
   LINEUP_MAX_COLORS,
   LINEUP_STYLE_OPTIONS,
-  lineupDraftFromSet,
   lineupProblem,
   MAX_ADD_SERI,
+  MAX_COLLAGE_SIZE,
   MAX_CORRECTION_NOTE,
   MAX_CORRECTION_REFERENCES,
   mainWarna,
   missingWarna,
   moveItem,
+  parseSetTab,
   pickCollagePhoto,
   pickFromKey,
   productPhotoPickKey,
@@ -188,7 +236,9 @@ export {
   readySeriEntries,
   recommendedPresetId,
   regenerateConfirmText,
+  restoreConfirmText,
   roleLabel,
+  type SetTab,
   STATUS_LABELS,
   STATUS_TONE,
   setTodo,

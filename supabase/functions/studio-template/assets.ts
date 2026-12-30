@@ -52,20 +52,26 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
+export async function loadFonts(read: ReadAsset): Promise<TemplateFont[]> {
+  return Promise.all(
+    FONT_FILES.map(async (f) => ({
+      name: f.name,
+      data: toArrayBuffer(await read(f.file)),
+      weight: f.weight,
+      style: "normal" as const,
+    })),
+  );
+}
+
 export async function loadTemplateAssets(read: ReadAsset): Promise<TemplateAssets> {
-  const [badge, logo, ...fontBytes] = await Promise.all([
+  const [badge, logo, fonts] = await Promise.all([
     read(TOP_BADGE_FILE),
     read(LOGO_FILE),
-    ...FONT_FILES.map((f) => read(f.file)),
+    loadFonts(read),
   ]);
   return {
     topBadgeDataUri: `data:image/png;base64,${toBase64(badge)}`,
     logoDataUri: `data:image/png;base64,${toBase64(logo)}`,
-    fonts: FONT_FILES.map((f, i) => ({
-      name: f.name,
-      data: toArrayBuffer(fontBytes[i]),
-      weight: f.weight,
-      style: "normal",
-    })),
+    fonts,
   };
 }

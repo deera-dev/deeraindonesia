@@ -133,16 +133,14 @@ describe("PhotoBoard", () => {
     expect(api.addSeri).toHaveBeenCalledWith("Olive");
   });
 
-  it("says which name the catalog gives the main photo, before and after choosing", () => {
-    const { rerender } = render(<PhotoBoard api={fakeApi(main, product as never) as never} />);
-    expect(screen.queryByText(/Awas salah warna/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Ganti warna utama" }));
-    expect(screen.getByText(/selalu dikasih nama HITAM/)).toBeInTheDocument();
-    const navy = fakeApi({ ...main, productWarna: "NAVY" }, product as never);
-    rerender(<PhotoBoard api={navy as never} />);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "pembeli lihat foto NAVY dengan nama HITAM",
-    );
+  it("asks which colour the main photo shows when nothing is chosen yet", () => {
+    const api = fakeApi({ productKode: "D-118" }, product as never);
+    render(<PhotoBoard api={api as never} />);
+    expect(screen.getByText("Foto utamanya warna apa?")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ganti warna utama" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "NAVY" }));
+    expect(api.pickMainWarna).toHaveBeenCalledWith("NAVY");
+    expect(screen.queryByText(/salah warna/)).not.toBeInTheDocument();
   });
 
   it("locks changing and removing colours while a photo uploads, and tells the page", async () => {

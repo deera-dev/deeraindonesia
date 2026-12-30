@@ -29,7 +29,10 @@ export default function ModelsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           {models.map((model) => (
-            <div key={model.id} className="flex flex-col gap-2">
+            <div
+              key={model.id}
+              className="flex flex-col gap-2 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-4"
+            >
               <ModelCard model={model} />
               <ModelPoses modelId={model.id} modelName={model.name} />
             </div>

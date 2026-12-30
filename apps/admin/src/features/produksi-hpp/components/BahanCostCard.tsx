@@ -89,9 +89,9 @@ function Usage({ bahan, actions }: { bahan: BahanDraft; actions: BahanActions })
     );
   }
   return (
-    <div role="group" aria-label="Pemakaian per warna">
+    <div role="group" aria-label="Pemakaian per warna" className="xl:col-span-2">
       <p className={fieldLabelClass}>Pemakaian per warna ({unit})</p>
-      <div className="space-y-2">
+      <div className="space-y-2 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-x-6 xl:gap-y-2">
         {rows.map((w, i) => (
           <label key={`${w.warna}-${i}`} className="flex items-center gap-3">
             <span className="flex-1 min-w-0 font-body text-base font-bold break-words">
@@ -135,8 +135,11 @@ export default function BahanCostCard({
   const name = extraFor ? `Gelar tambahan ${extraFor.kode}, ${bahan.nama_bahan}` : bahan.nama_bahan;
 
   return (
-    <section aria-label={name} className={cardCls}>
-      <div className="flex items-start justify-between gap-2">
+    <section
+      aria-label={name}
+      className={`${cardCls} xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 xl:items-start xl:[&>*:last-child]:col-span-2`}
+    >
+      <div className="flex items-start justify-between gap-2 xl:col-span-2">
         <div className="min-w-0">
           <h3 className={headingCls}>{bahan.nama_bahan}</h3>
           <p className={mutedCls}>

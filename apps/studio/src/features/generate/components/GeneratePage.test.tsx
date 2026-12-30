@@ -37,6 +37,9 @@ vi.mock("../../history", () => ({
     list.filter((p) => p.kode.includes(q)),
   useUngeneratedProducts: () => ({ products: [{ kode: "D-90-SFN", image: "b.jpg" }] }),
 }));
+vi.mock("../../reuse", () => ({
+  ReuseCard: ({ kode }: { kode: string }) => <div data-testid="reuse">{kode}</div>,
+}));
 vi.mock("./LookCard", () => ({ LookCard: () => <div data-testid="look" /> }));
 vi.mock("./GenerateProgress", () => ({
   GenerateProgress: ({ setId, onFinished }) => (
@@ -64,15 +67,17 @@ describe("GeneratePage", () => {
     render(<GeneratePage setId={null} onSetIdChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "D-118-RTW" }));
     expect(screen.getByText("2 warna")).toBeInTheDocument();
+    expect(screen.getByTestId("reuse")).toHaveTextContent("D-118-RTW");
     expect(screen.getByLabelText("Foto Depan")).toBeInTheDocument();
     expect(screen.queryByLabelText("Foto Depan NAVY")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "HITAM" }));
     fireEvent.click(screen.getByRole("button", { name: "Tambah warna" }));
     fireEvent.click(screen.getByRole("button", { name: "NAVY" }));
     expect(screen.getByLabelText("Foto Depan NAVY")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Ganti produk" }));
     fireEvent.click(screen.getByRole("button", { name: "Batal ganti" }));
-    expect(screen.getByText("D-118-RTW")).toBeInTheDocument();
+    expect(screen.getAllByText("D-118-RTW")).not.toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Ganti produk" }));
     fireEvent.click(screen.getByRole("button", { name: "D-90-SFN" }));
     expect(screen.getByText("1 warna")).toBeInTheDocument();

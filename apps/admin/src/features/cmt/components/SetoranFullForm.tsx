@@ -16,7 +16,7 @@ import {
 } from "../hooks";
 import type { SetoranFullItem } from "../schema";
 import { calcTotalUpahSetoranFull, findCmtVendor, fmtRp } from "../utils";
-import { cardCls, DateNoteFold, WageField } from "./fields";
+import { cardCls, DateNoteFold, formGridCls, formMainCls, WageField } from "./fields";
 import KodePicker from "./KodePicker";
 import VendorInput from "./VendorInput";
 
@@ -107,7 +107,7 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className={formGridCls}>
         <section aria-label="Dari siapa" className={cardCls}>
           <VendorInput
             vendors={vendors}
@@ -118,7 +118,7 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
           />
           <WageField value={hargaUpah} otomatis={otomatis} onChange={ubahUpah} />
         </section>
-        <section aria-label="Barang yang diterima" className={cardCls}>
+        <section aria-label="Barang yang diterima" className={`${cardCls} ${formMainCls}`}>
           <KodePicker value={kodeProduk} onPick={pickKode} />
           {kodeProduk && (
             <>
@@ -148,6 +148,7 @@ export default function SetoranFullForm({ onClose }: { onClose: () => void }) {
           )}
         </section>
         <DateNoteFold
+          openOnWide
           dateLabel="Tanggal terima"
           date={tanggalSetor}
           onDate={setTanggalSetor}

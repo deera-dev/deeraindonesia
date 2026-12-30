@@ -11,6 +11,8 @@ export interface PetaBottomBarProps {
   nearestShown: Ranked<Toko>[];
   nearestMode: "rencana" | "semua" | null;
   sheetOpen: boolean;
+  /** The list stands beside the map, so there is nothing to open. */
+  listOpen?: boolean;
   selected: Map<string, Toko>;
   visibleCount: number;
   noLocCount: number;
@@ -32,6 +34,7 @@ export default function PetaBottomBar({
   nearestShown,
   nearestMode,
   sheetOpen,
+  listOpen = false,
   selected,
   visibleCount,
   noLocCount,
@@ -46,8 +49,19 @@ export default function PetaBottomBar({
   onOpenSheet,
   onHitungRute,
 }: PetaBottomBarProps) {
+  const counts = (
+    <span className="min-w-0 truncate text-sm font-semibold text-aurum-text">
+      {visibleCount} toko
+      {selected.size > 0 && <span className="text-aurum-accent"> · {selected.size} rencana</span>}
+      {noLocCount > 0 && !next && (
+        <span className="block text-sm font-normal text-aurum-warning">
+          {noLocCount} belum ada titik
+        </span>
+      )}
+    </span>
+  );
   return (
-    <div className="absolute bottom-3 inset-x-3 flex flex-col gap-2 pointer-events-none [&>*]:pointer-events-auto">
+    <div className="absolute bottom-3 inset-x-3 xl:right-auto xl:w-[440px] flex flex-col gap-2 pointer-events-none [&>*]:pointer-events-auto">
       {nearestShown.length > 0 && !sheetOpen && (
         <div className="max-h-[40vh] overflow-y-auto rounded-2xl shadow-xl bg-aurum-surface [&>div]:px-0 [&>div>div]:border-0">
           <PetaTerdekat
@@ -67,26 +81,20 @@ export default function PetaBottomBar({
           <NextShopCard next={next} onCatat={onCatat} onFocus={onFocus} />
         )}
         <div className="flex items-center gap-2 pl-4 pr-2 py-1 font-body">
-          <button
-            type="button"
-            onClick={onOpenSheet}
-            className="flex-1 min-w-0 min-h-11 flex items-center justify-between gap-3 text-left"
-          >
-            <span className="min-w-0 truncate text-sm font-semibold text-aurum-text">
-              {visibleCount} toko
-              {selected.size > 0 && (
-                <span className="text-aurum-accent"> · {selected.size} rencana</span>
-              )}
-              {noLocCount > 0 && !next && (
-                <span className="block text-sm font-normal text-aurum-warning">
-                  {noLocCount} belum ada titik
-                </span>
-              )}
-            </span>
-            <span className="flex-shrink-0 text-sm font-bold text-aurum-text underline underline-offset-4">
-              Daftar
-            </span>
-          </button>
+          {listOpen ? (
+            <div className="flex-1 min-w-0 min-h-11 flex items-center">{counts}</div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSheet}
+              className="flex-1 min-w-0 min-h-11 flex items-center justify-between gap-3 text-left"
+            >
+              {counts}
+              <span className="flex-shrink-0 text-sm font-bold text-aurum-text underline underline-offset-4">
+                Daftar
+              </span>
+            </button>
+          )}
           {routeStopCount > 0 && (
             <Button size="sm" variant="ghost" onClick={onHitungRute} disabled={computingRoute}>
               {computingRoute ? "Menghitung..." : `Rute (${routeStopCount})`}

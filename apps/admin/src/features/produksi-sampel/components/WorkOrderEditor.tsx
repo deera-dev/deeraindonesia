@@ -143,7 +143,7 @@ export default function WorkOrderEditor({
     >
       {!showPaper && (
         <div className="lg:flex lg:items-start lg:gap-6">
-          <div className="lg:sticky lg:top-0 lg:w-[42%] lg:shrink-0">
+          <div className="lg:sticky lg:top-0 lg:w-[42%] 2xl:w-[34%] lg:shrink-0">
             {photos.length > 0 ? (
               <>
                 <PhotoMarker
@@ -200,7 +200,7 @@ export default function WorkOrderEditor({
 
             <p className={`${labelCls} mt-5`}>Catatan per bagian</p>
             {parts.length > 0 && (
-              <ul className="space-y-2">
+              <ul className="space-y-2 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-2 2xl:items-start">
                 {parts.map((z) => (
                   <PartNoteCard
                     key={z.key}

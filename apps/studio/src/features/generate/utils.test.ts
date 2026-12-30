@@ -10,7 +10,6 @@ import {
   LAST_PICK_KEY,
   loadLastPick,
   MAX_SERI,
-  mainWarnaWarning,
   missingItems,
   optionsSummary,
   otherWarna,
@@ -71,6 +70,17 @@ describe("missingItems", () => {
       productImages: { front: "f" },
     });
     expect(missingItems(f, false)).toEqual(["pose belakang model", "gaya background"]);
+  });
+
+  it("asks for the main colour only when the product has colours", () => {
+    const f = formWith({
+      modelId: "m",
+      poseId: "p",
+      productKode: "D-01",
+      productImages: { front: "f" },
+    });
+    expect(missingItems(f, true, ["HITAM", "BIRU"])).toEqual(["warna utama"]);
+    expect(missingItems({ ...f, productWarna: "BIRU" }, true, ["HITAM", "BIRU"])).toEqual([]);
   });
 
   it("is empty when ready", () => {
@@ -227,8 +237,6 @@ describe("otherWarna", () => {
   });
 });
 
-const colors = ["HITAM", "NAVY", "MAROON"];
-
 describe("withSeriImage", () => {
   it("fills and clears the photo of a chosen colour", () => {
     const f = formWith({
@@ -278,14 +286,6 @@ describe("withMainWarna", () => {
   });
 });
 
-describe("mainWarnaWarning", () => {
-  it("warns only when the main colour is not the product's first", () => {
-    expect(mainWarnaWarning("hitam", colors)).toBeNull();
-    expect(mainWarnaWarning("MERAH", [])).toBeNull();
-    expect(mainWarnaWarning("NAVY", colors)).toContain("foto NAVY dengan nama HITAM");
-  });
-});
-
 describe("withProduct", () => {
   const next = { kode: "D-02", warna: ["HITAM", "NAVY"], image: null };
 
@@ -297,9 +297,17 @@ describe("withProduct", () => {
       seriEntries: [{ warna: "NAVY", image: "n" }],
     });
     const moved = withProduct(f, next);
-    expect(moved).toMatchObject({ productKode: "D-02", productWarna: "HITAM", modelId: "m" });
+    expect(moved).toMatchObject({ productKode: "D-02", productWarna: "", modelId: "m" });
     expect(Object.values(moved.productImages).filter(Boolean)).toEqual([]);
     expect(moved.seriEntries).toEqual([]);
+  });
+
+  it("chooses the main colour by itself only when there is one", () => {
+    expect(withProduct(formWith(), { ...next, warna: ["NAVY"] }).productWarna).toBe("NAVY");
+    expect(withProduct(formWith(), { ...next, warna: null }).productWarna).toBe("");
+    const sample = formWith({ pickerMode: "sampel", productWarna: "Olive" });
+    expect(withProduct(sample, next).productWarna).toBe("");
+    expect(withProduct(sample, { ...next, warna: null }).productWarna).toBe("Olive");
   });
 
   it("keeps a sample's photos under the product's own colour names", () => {

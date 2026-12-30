@@ -1,5 +1,6 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { historyName } from "@deera/shared/lib/productHistory";
 import type { ReactNode } from "react";
 import type { HistoryEntry, HistorySnapshot } from "../schema";
@@ -265,6 +266,7 @@ export default function HistoryDetailModal({
   onClose: () => void;
 }) {
   useBackButtonClose(!!item, onClose);
+  const docked = useWideScreen();
   if (!item) return null;
   const meta = getMeta(item.action);
   const isPelanggan = item.action?.startsWith("pelanggan-");
@@ -278,7 +280,8 @@ export default function HistoryDetailModal({
   return (
     <Modal
       open
-      size="wide"
+      dock
+      size={docked ? "default" : "wide"}
       title={isPelanggan ? item.nama || snapshot?.nama || "—" : item.kode || "—"}
       onClose={onClose}
       footer={

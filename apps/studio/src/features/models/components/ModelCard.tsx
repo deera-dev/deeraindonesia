@@ -1,4 +1,4 @@
-import { Modal, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import { Button, Modal, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
@@ -43,15 +43,19 @@ export function ModelCard({ model }: { model: AiModel }) {
         photo={model.thumbnail_url}
         title={model.name}
         action={
-          <MoreMenu
-            label={`Aksi ${model.name}`}
-            title={model.name}
-            items={[
-              { label: model.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
-              { label: "Ubah", onSelect: () => setEditing(true) },
-              { label: "Hapus", onSelect: handleDelete, danger: true },
-            ]}
-          />
+          <>
+            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+              Ubah
+            </Button>
+            <MoreMenu
+              label={`Aksi ${model.name}`}
+              title={model.name}
+              items={[
+                { label: model.is_active ? "Nonaktifkan" : "Aktifkan", onSelect: toggleActive },
+                { label: "Hapus", onSelect: handleDelete, danger: true },
+              ]}
+            />
+          </>
         }
       >
         <RowMeta tone={model.is_active ? "success" : "muted"}>

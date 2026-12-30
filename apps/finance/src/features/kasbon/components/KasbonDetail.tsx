@@ -38,6 +38,7 @@ export default function KasbonDetail({
       onClose={onClose}
       compact
       closeOnBack
+      dock
       footer={
         <>
           <Button variant="outline" className="flex-1" onClick={onEdit}>

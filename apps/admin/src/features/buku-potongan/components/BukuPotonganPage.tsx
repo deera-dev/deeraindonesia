@@ -9,6 +9,7 @@ import {
 import BackToTop from "@deera/shared/components/BackToTop";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useMemo, useState } from "react";
 import CocokkanStokHeader from "../../../shared/components/CocokkanStokHeader";
@@ -16,6 +17,7 @@ import { useSaveExpectedStok } from "../hooks";
 import type { ExpectedStokRow } from "../schema";
 import { useBukuList } from "../useBukuList";
 import { bukuLines, rowKey } from "../utils";
+import BukuTable from "./BukuTable";
 import ProductBukuCard from "./ProductBukuCard";
 
 type View = "semua" | "selisih";
@@ -29,6 +31,9 @@ export default function BukuPotonganPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>("semua");
+
+  const asTable = useWideScreen(TABLE_WIDTH);
+  const toggle = (kode: string) => setExpanded((prev) => ({ ...prev, [kode]: !prev[kode] }));
 
   function handleChangeExpected(kode: string, size: string, warna: string, val: string) {
     const k = rowKey(kode, size, warna);
@@ -148,7 +153,15 @@ export default function BukuPotonganPage() {
                 : "Belum ada produk"}
           </p>
         )}
-        {!loading && (
+        {!loading && asTable && shown.length > 0 && (
+          <BukuTable
+            items={shown}
+            expanded={expanded}
+            onToggle={toggle}
+            onChangeExpected={handleChangeExpected}
+          />
+        )}
+        {!loading && !asTable && (
           <RowList>
             {shown.map(({ product, lines }) => (
               <ProductBukuCard
@@ -156,7 +169,7 @@ export default function BukuPotonganPage() {
                 product={product}
                 lines={lines}
                 isOpen={!!expanded[product.kode]}
-                onToggle={(kode) => setExpanded((prev) => ({ ...prev, [kode]: !prev[kode] }))}
+                onToggle={toggle}
                 onChangeExpected={handleChangeExpected}
               />
             ))}

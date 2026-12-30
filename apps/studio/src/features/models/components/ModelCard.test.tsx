@@ -70,7 +70,7 @@ describe("ModelCard", () => {
 
   it("enters edit mode and saves", async () => {
     render(<ModelCard model={model} />);
-    pick("Model A", "Ubah");
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     const nameInput = screen.getByLabelText("Nama Model");
     fireEvent.change(nameInput, { target: { value: "Model B" } });
     fireEvent.click(screen.getByText("Simpan"));
@@ -86,7 +86,7 @@ describe("ModelCard", () => {
 
   it("cancels edit mode without saving", () => {
     render(<ModelCard model={model} />);
-    pick("Model A", "Ubah");
+    fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(screen.getByText("Model A")).toBeInTheDocument();
     expect(mockUpdateModel).not.toHaveBeenCalled();

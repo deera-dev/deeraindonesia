@@ -181,7 +181,7 @@ export default function ImageSection({
 
       <div>
         <span className={fieldLabelClass}>Foto detail ({detailImages.length} foto)</span>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
           {detailImages.map((img, idx) => (
             <PhotoPreview
               key={idx}

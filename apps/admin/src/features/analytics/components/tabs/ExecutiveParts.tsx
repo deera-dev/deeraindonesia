@@ -1,4 +1,5 @@
 import { Fold } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 
 export function ListRow({
@@ -56,8 +57,10 @@ export function Section({
   note?: string;
   children: ReactNode;
 }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   return (
     <Fold
+      defaultOpen={isWide}
       title={
         <>
           {title}

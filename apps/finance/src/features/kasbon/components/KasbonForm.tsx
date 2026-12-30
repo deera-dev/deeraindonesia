@@ -1,6 +1,7 @@
 import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { matchWords } from "@deera/shared/lib/suggest";
 import { type FormEvent, useState } from "react";
 import TanggalField from "../../../shared/components/TanggalField";
@@ -30,6 +31,8 @@ export default function KasbonForm({
   onClose,
 }: KasbonFormProps) {
   const isEdit = !!initial?.id;
+  /** Room for everyone's name beside the amount. A change has no names to pick, so it stays small. */
+  const wide = useWideScreen(TABLE_WIDTH) && !isEdit;
   const createOrAccumulateKasbon = useCreateOrAccumulateKasbon();
   const updateKasbonJumlah = useUpdateKasbonJumlah();
   const [karyawanId, setKaryawanId] = useState(initial?.karyawan_id ?? "");
@@ -112,6 +115,7 @@ export default function KasbonForm({
       open
       title={isEdit ? "Edit Kasbon" : "Kasbon Baru"}
       onClose={onClose}
+      size={wide ? "wide" : "default"}
       compact
       closeOnBack
       footer={
@@ -131,20 +135,30 @@ export default function KasbonForm({
         </>
       }
     >
-      <form id="kasbon-form" onSubmit={handleSubmit} className="space-y-5">
-        {choosing ? (
-          <ChoiceChips
-            label="Siapa?"
-            options={urutKaryawan(karyawanList, existingRows ?? []).map((k) => ({
-              value: k.id,
-              label: k.nama,
-            }))}
-            value={[karyawanId]}
-            onToggle={(id) => {
-              setKaryawanId(id);
-              setChoosing(false);
-            }}
-          />
+      <form
+        id="kasbon-form"
+        onSubmit={handleSubmit}
+        className={
+          wide
+            ? "grid grid-cols-2 grid-rows-[auto_auto_auto_1fr] gap-x-6 gap-y-5 items-start [&>*]:col-start-2"
+            : "space-y-5"
+        }
+      >
+        {choosing || wide ? (
+          <div className={wide ? "!col-start-1 row-start-1 row-span-4" : undefined}>
+            <ChoiceChips
+              label="Siapa?"
+              options={urutKaryawan(karyawanList, existingRows ?? []).map((k) => ({
+                value: k.id,
+                label: k.nama,
+              }))}
+              value={[karyawanId]}
+              onToggle={(id) => {
+                setKaryawanId(id);
+                setChoosing(false);
+              }}
+            />
+          </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
             <p className="font-body text-lg font-extrabold text-aurum-text">{nama}</p>

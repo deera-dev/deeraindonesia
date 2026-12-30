@@ -32,8 +32,11 @@ import {
   type StoryboardRequest,
   type StoryboardResult,
   storyboardResultSchema,
+  type VideoMotionRequest,
+  type VideoMotionResult,
   type VideoStartRequest,
   type VideoStatusResult,
+  videoMotionResultSchema,
   videoStartSchema,
   videoStatusSchema,
 } from "./schema";
@@ -119,6 +122,9 @@ export async function generateCaption(req: CaptionRequest): Promise<CaptionResul
       theme: captionThemeFor(req.theme),
       contentType: req.contentType,
       extraNotes: req.extraNotes?.trim() || undefined,
+      additionalProductKodes: req.additionalProductKodes?.length
+        ? req.additionalProductKodes
+        : undefined,
     },
     captionResultSchema,
     CAPTION_ERROR,
@@ -194,6 +200,20 @@ export function suggestBottomCaption(req: BottomCaptionRequest): Promise<BottomC
     },
     bottomCaptionResultSchema,
     "Teks bawah gagal dibuat. Coba lagi.",
+  );
+}
+
+export function suggestVideoMotion(req: VideoMotionRequest): Promise<VideoMotionResult> {
+  return invokeAction(
+    "studio-ai-text",
+    "videoMotion",
+    {
+      productKode: req.productKode,
+      durationSeconds: req.durationSeconds,
+      extraNotes: req.extraNotes?.trim() || undefined,
+    },
+    videoMotionResultSchema,
+    "Saran gerakan gagal dibuat. Coba lagi, atau tulis sendiri dulu.",
   );
 }
 

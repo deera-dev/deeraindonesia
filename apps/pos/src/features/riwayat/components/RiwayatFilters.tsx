@@ -1,4 +1,5 @@
 import { ChoiceChips, Modal } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { ListFilter } from "lucide-react";
 import { useState } from "react";
 import type { RiwayatCategory, RiwayatPreset } from "../schema";
@@ -15,16 +16,30 @@ export default function RiwayatFilters({
   category: RiwayatCategory;
   onCategory: (category: RiwayatCategory) => void;
 }) {
+  const wide = useWideScreen(TABLE_WIDTH);
   const [open, setOpen] = useState(false);
   const active = category === "semua" ? null : CATEGORY_FILTERS.find((c) => c.value === category);
 
+  const kinds = (
+    <ChoiceChips
+      label="Jenis perubahan"
+      hideLabel
+      options={CATEGORY_FILTERS}
+      value={[category]}
+      onToggle={(value) => {
+        setOpen(false);
+        onCategory(value);
+      }}
+    />
+  );
+
   return (
     <div className="px-4 pb-2 shrink-0 font-body">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 lg:flex-wrap lg:gap-x-4">
         <div
           role="group"
           aria-label="Rentang waktu"
-          className="flex-1 min-w-0 flex gap-1 p-1 rounded-full bg-aurum-surface"
+          className="flex-1 min-w-0 flex gap-1 p-1 rounded-full bg-aurum-surface lg:flex-none"
         >
           {DATE_PRESETS.map((p) => (
             <button
@@ -32,7 +47,7 @@ export default function RiwayatFilters({
               type="button"
               aria-pressed={preset === p.value}
               onClick={() => onPreset(p.value)}
-              className={`flex-auto min-h-11 px-1 rounded-full text-sm font-bold leading-tight ${
+              className={`flex-auto min-h-11 px-1 lg:px-5 rounded-full text-sm font-bold leading-tight ${
                 preset === p.value
                   ? "bg-aurum-accent text-aurum-on-accent"
                   : "text-aurum-text-muted hover:text-aurum-text"
@@ -42,19 +57,23 @@ export default function RiwayatFilters({
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          aria-label="Pilih jenis"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-          className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-full ${
-            active ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"
-          }`}
-        >
-          <ListFilter size={20} aria-hidden="true" />
-        </button>
+        {wide ? (
+          kinds
+        ) : (
+          <button
+            type="button"
+            aria-label="Pilih jenis"
+            aria-haspopup="dialog"
+            onClick={() => setOpen(true)}
+            className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-full ${
+              active ? "bg-aurum-accent text-aurum-on-accent" : "bg-aurum-surface text-aurum-text"
+            }`}
+          >
+            <ListFilter size={20} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      {active && (
+      {active && !wide && (
         <button
           type="button"
           aria-label={`Hapus filter ${active.label}`}
@@ -65,16 +84,7 @@ export default function RiwayatFilters({
         </button>
       )}
       <Modal open={open} compact closeOnBack title="Jenis perubahan" onClose={() => setOpen(false)}>
-        <ChoiceChips
-          label="Jenis perubahan"
-          hideLabel
-          options={CATEGORY_FILTERS}
-          value={[category]}
-          onToggle={(value) => {
-            setOpen(false);
-            onCategory(value);
-          }}
-        />
+        {kinds}
       </Modal>
     </div>
   );

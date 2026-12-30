@@ -5,11 +5,13 @@ import {
   PhotoGrid,
   PhotoTile,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import { filterUngenerated, useUngeneratedProducts } from "../../history";
 import { type ProductOption, useProductSearch } from "../hooks";
 
 const FIRST_SHOWN = 9;
+const FIRST_SHOWN_WIDE = 24;
 
 export function ProductGrid({
   opening,
@@ -30,26 +32,31 @@ export function ProductGrid({
   const { products, searching, error } = useProductSearch(search);
   const { products: ungenerated } = useUngeneratedProducts();
   const waiting = filterUngenerated(ungenerated, search);
-  const shown = showAll ? waiting : waiting.slice(0, FIRST_SHOWN);
+  const wide = useWideScreen(TABLE_WIDTH);
+  const shown = showAll ? waiting : waiting.slice(0, wide ? FIRST_SHOWN_WIDE : FIRST_SHOWN);
   const others = products.filter((p) => !waiting.some((w) => w.kode === p.kode));
 
   return (
     <div className="flex flex-col gap-1">
-      <FilterBar
-        search={search}
-        onSearch={setSearch}
-        placeholder="Cari kode atau bahan"
-        words={[...waiting.map((p) => p.kode), ...products.map((p) => p.kode)]}
-      />
-      <div className="flex flex-wrap items-center gap-x-1">
-        <Button variant="ghost" size="sm" onClick={onSample}>
-          Sampel, belum ada kode
-        </Button>
-        {onCancel && (
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            Batal ganti
+      <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
+        <div className="lg:w-[420px]">
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Cari kode atau bahan"
+            words={[...waiting.map((p) => p.kode), ...products.map((p) => p.kode)]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-1">
+          <Button variant="ghost" size="sm" onClick={onSample}>
+            Sampel, belum ada kode
           </Button>
-        )}
+          {onCancel && (
+            <Button variant="ghost" size="sm" onClick={onCancel}>
+              Batal ganti
+            </Button>
+          )}
+        </div>
       </div>
 
       {opening && (
@@ -75,7 +82,7 @@ export function ProductGrid({
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 w-full"
+              className="mt-2 w-full lg:w-auto lg:min-w-[200px]"
               onClick={() => setShowAll(true)}
             >
               Lihat semua ({waiting.length})

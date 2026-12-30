@@ -147,7 +147,11 @@ export default function FinishingForm({
         <ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} total={total} />
       }
     >
-      <form onSubmit={handleSubmit} id="finishing-form" className="space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        id="finishing-form"
+        className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:items-start lg:grid-rows-[repeat(4,auto)_1fr]"
+      >
         <KaryawanSelect
           value={karyawanId}
           onChange={setPicked}
@@ -164,7 +168,7 @@ export default function FinishingForm({
           />
         )}
 
-        <section>
+        <section className="lg:col-start-2 lg:row-start-1 lg:row-span-5">
           {!hideBlank && <h3 className={labelCls}>Jumlah per kode</h3>}
           <div className="divide-y divide-aurum-border">
             {!hideBlank &&

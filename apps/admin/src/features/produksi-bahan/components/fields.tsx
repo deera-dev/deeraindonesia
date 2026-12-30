@@ -5,12 +5,19 @@ import {
   fieldInputClass,
   fieldLabelClass,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { type ReactNode, useId, useState } from "react";
 import type { BahanDraft } from "../hooks";
 import { fmtDateShort, type KnownBahan } from "../utils";
 
 export const cardCls = "bg-aurum-surface rounded-[22px] p-4 space-y-4";
+
+/** Who and when at the side, the fabrics in the middle. Wide enough for three columns from 2xl. */
+export const formGridCls =
+  "max-w-5xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-4 lg:items-start";
+export const formMainCls = "lg:col-start-2 lg:row-start-1 lg:row-span-2";
+
 export const SATUAN = ["meter", "yard", "cm", "kg", "lembar", "roll"];
 const SHOWN = 8;
 
@@ -94,11 +101,13 @@ export function KnownBahanChips({
 
 /** Closed because today, four months and no note is the usual case. */
 export function DueFold({ draft }: { draft: BahanDraft }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   const isToday = draft.tanggal === localDateStr();
   return (
     <Fold
       title="Tanggal dan catatan"
       summary={`${isToday ? "Hari ini" : fmtDateShort(draft.tanggal)}, tempo ${fmtDateShort(draft.jatuhTempo)}`}
+      defaultOpen={isWide}
     >
       <div className="space-y-4">
         <Field label="Tanggal terima">

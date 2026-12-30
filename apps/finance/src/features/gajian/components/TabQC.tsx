@@ -5,9 +5,9 @@ import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteQC, useQC } from "../hooks";
 import type { GajiQC } from "../schema";
-import EntryCard from "./EntryCard";
+import EntryList from "./EntryList";
 import QCForm from "./QCForm";
-import { TeamList, useDeleteEntry } from "./TeamList";
+import { useDeleteEntry } from "./TeamList";
 
 interface TabQCProps {
   gajianId: string;
@@ -36,19 +36,25 @@ export default function TabQC({ gajianId, karyawanList }: TabQCProps) {
       ) : rows.length === 0 ? (
         <EmptyState message="Belum ada entri." />
       ) : (
-        <TeamList title="Sudah masuk gajian" count={rows.length}>
-          {rows.map((r) => (
-            <EntryCard
-              key={r.id}
-              done
-              nama={r.karyawan?.nama ?? "—"}
-              sub={[r.kode_produk, `${r.jumlah_pcs} pcs`].filter(Boolean).join(", ")}
-              amount={r.total_upah}
-              onEdit={() => setForm(r)}
-              onDelete={() => handleDelete(r.id)}
-            />
-          ))}
-        </TeamList>
+        <EntryList
+          rows={rows}
+          nama={(r) => r.karyawan?.nama ?? "—"}
+          sub={(r) => [r.kode_produk, `${r.jumlah_pcs} pcs`].filter(Boolean).join(", ")}
+          columns={[
+            ...(rows.some((r) => r.kode_produk)
+              ? [
+                  {
+                    key: "kode",
+                    label: "Kode",
+                    cell: (r: GajiQC) => <span className="whitespace-nowrap">{r.kode_produk}</span>,
+                  },
+                ]
+              : []),
+            { key: "pcs", label: "Pcs", align: "right", cell: (r) => r.jumlah_pcs },
+          ]}
+          onEdit={setForm}
+          onDelete={handleDelete}
+        />
       )}
 
       {form && (

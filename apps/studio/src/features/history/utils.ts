@@ -3,6 +3,7 @@ import type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  PreviousPhoto,
   ProductPhoto,
   ProductPhotoRow,
   PublishImageIds,
@@ -13,6 +14,13 @@ import type {
 
 export const PAGE_SIZE = 10;
 export const SET_POLL_MS = 5000;
+
+/** Parts of a result page, also in its address as `bagian`. */
+export type SetTab = "foto" | "kolase" | "jejer";
+
+export function parseSetTab(value: string | undefined): SetTab {
+  return value === "kolase" || value === "jejer" ? value : "foto";
+}
 
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
@@ -74,6 +82,40 @@ export function lineupDraftFromSet(
   });
 }
 
+type WarnaImages = Record<string, { image?: string } | null> | null | undefined;
+
+/** Photos of a colour that are saved somewhere, by colour in capitals. The uploaded ones win. */
+export function savedColorPhotos(
+  set: Pick<GenerationSet, "ai_generations" | "product_warna" | "product_images">,
+  catalog: WarnaImages,
+): Map<string, string> {
+  const photos = new Map<string, string>();
+  const add = (warna: string | null | undefined, image: string | null | undefined) => {
+    if (warna?.trim() && image) photos.set(upper(warna), image);
+  };
+  for (const [warna, entry] of Object.entries(catalog ?? {})) add(warna, entry?.image);
+  for (const gen of set.ai_generations) {
+    if (gen.image_role === "seri") add(gen.variant_warna, gen.variant_product_images?.image);
+  }
+  add(set.product_warna, set.product_images?.front || set.product_images?.fullBody);
+  return photos;
+}
+
+/** The lineup to start with: what was saved for it, then product colours that have a photo. */
+export function lineupDraft(
+  set: Pick<GenerationSet, "lineup_color_refs" | "lineup_color_order">,
+  productColors: string[],
+  photos: Map<string, string>,
+): LineupColorDraft[] {
+  const draft = lineupDraftFromSet(set);
+  for (const warna of productColors) {
+    const image = photos.get(upper(warna));
+    if (!image || draft.length >= LINEUP_MAX_COLORS) continue;
+    if (!draft.some((d) => isSameWarna(d.warna, warna))) draft.push({ warna, image });
+  }
+  return draft;
+}
+
 export function moveItem<T>(list: T[], index: number, delta: number): T[] {
   const target = index + delta;
   if (target < 0 || target >= list.length) return list;
@@ -94,6 +136,13 @@ export function lineupProblem(colors: LineupColorDraft[]): string | null {
 
 export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; image: string }[] {
   return colors.map((c) => ({ warna: c.warna.trim().toUpperCase(), image: c.image as string }));
+}
+
+export const MAX_COLLAGE_SIZE = 40;
+
+/** The sizes of a product as the collage prints them: each one once, in catalog order. */
+export function sizeText(variants: { size: string }[]): string {
+  return [...new Set(variants.map((v) => v.size.trim()).filter(Boolean))].join(" / ");
 }
 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {
@@ -148,9 +197,14 @@ export interface MainWarna {
   sure: boolean;
 }
 
-/** The colour of the main photo. The server doesn't send it, so it is worked out from the rest. */
-export function mainWarna(set: Pick<GenerationSet, "ai_generations">, colors: string[]): MainWarna {
+type ChosenWarna = Pick<GenerationSet, "ai_generations" | "product_warna">;
+
+/** The colour of the main photo: the chosen one, or worked out for a set that has none. */
+export function mainWarna(set: ChosenWarna, colors: string[]): MainWarna {
   if (!set.ai_generations.some((g) => g.image_role === "utama")) return { warna: null, sure: true };
+  const chosen = set.product_warna?.trim();
+  if (chosen)
+    return { warna: colors.find((w) => upper(w) === upper(chosen)) ?? chosen, sure: true };
   const missing = missingWarna(colors, set);
   const [only] = missing;
   if (only && missing.length === 1) return { warna: only, sure: true };
@@ -171,12 +225,15 @@ export function doublePayWarning(warna: string[], main: MainWarna): string | nul
   return `Cek foto utamanya dulu. Kalau warnanya ${warna.join(" atau ")}, kamu bayar warna yang sama dua kali.`;
 }
 
-/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
-export function publishWarnaText(
-  set: Pick<GenerationSet, "ai_generations">,
-  colors: string[],
-): string {
+/** Says which name the main photo gets. Without a chosen colour that is the product's first one. */
+export function publishWarnaText(set: ChosenWarna, colors: string[]): string {
   const [first] = colors;
+  const chosen = set.product_warna?.trim();
+  if (first && colors.length > 1 && chosen) {
+    return colors.some((w) => isSameWarna(w, chosen))
+      ? `Foto utamanya dikasih nama ${upper(chosen)}, sesuai warna utama yang dipilih.`
+      : `Awas salah warna: ${upper(chosen)} nggak ada di daftar warna produk ini, jadi foto utamanya dikasih nama ${first}.`;
+  }
   if (!first) return "Foto utamanya dikasih nama warna pertama produk ini. Pastiin warnanya sama.";
   if (colors.length === 1) return "";
   if (set.ai_generations.some((g) => isSameWarna(g.variant_warna ?? "", first))) {
@@ -259,12 +316,16 @@ export function publishPlan(
 }
 
 export function transferConfirmText(
-  set: Pick<GenerationSet, "product_kode" | "published_at">,
+  set: Pick<GenerationSet, "product_kode" | "published_at" | "product_warna">,
   target: TransferTarget,
 ): string {
   const base = `Set ini pindah dari "${set.product_kode}" ke "${target.kode}". Foto tidak digenerate ulang, hanya kode produknya yang berubah.`;
   if (!set.published_at) return base;
-  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
+  const chosen = set.product_warna?.trim();
+  const mainName = chosen
+    ? `Foto utamanya dikasih nama ${upper(chosen)} kalau "${target.kode}" punya warna itu. Kalau nggak punya, dikasih nama warna pertamanya.`
+    : `Foto utamanya dikasih nama warna pertama "${target.kode}", pastiin warnanya sama.`;
+  return `${base} Set ini sudah pernah dipasang di katalog, jadi setelah pindah akan otomatis dipasang ulang ke katalog "${target.kode}". Katalog "${set.product_kode}" tidak dibersihkan otomatis, cek manual kalau perlu. ${mainName}`;
 }
 
 export const MAX_ADD_SERI = 6;
@@ -288,6 +349,18 @@ export function setUsesPin(set: Pick<GenerationSet, "product_images">): boolean 
 
 export function isRunning(status: GenerationSetStatus): boolean {
   return status === "queued" || status === "processing";
+}
+
+/** Puts each photo's earlier picture with it. A running set has nothing to bring back yet. */
+export function withPrevious(set: GenerationSet, previous: PreviousPhoto[]): GenerationSet {
+  if (previous.length === 0 || isRunning(set.status)) return set;
+  return {
+    ...set,
+    ai_generations: set.ai_generations.map((gen) => {
+      const found = previous.find((p) => p.generationId === gen.id);
+      return found ? { ...gen, previous: found } : gen;
+    }),
+  };
 }
 
 export const MAX_CORRECTION_NOTE = 500;
@@ -315,15 +388,35 @@ export function regenerateConfirmText(
   gen: Pick<Generation, "image_role">,
   note: string,
   lockGarment = false,
+  background: RegenerateBackground["mode"] = "keep",
 ): string {
+  const scene =
+    background === "keep"
+      ? "background-nya tetap sama"
+      : background === "random"
+        ? "background-nya diganti acak"
+        : "background-nya diganti sesuai pilihanmu";
   const base =
     lockGarment && note.trim()
-      ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
+      ? "AI ngubah yang kamu tulis aja, bagian lain di foto ini tetap sama."
       : note.trim()
-        ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
-        : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+        ? `AI membuat ulang foto ini mengikuti catatan perbaikanmu, ${scene}.`
+        : `AI membuat ulang foto ini, ${scene}.`;
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+}
+
+export function restoreConfirmText(
+  set: Pick<GenerationSet, "published_at">,
+  gen: Pick<Generation, "video_url">,
+): string {
+  return [
+    "Foto yang sekarang tetap disimpan, jadi bisa kamu tuker lagi. Gratis.",
+    set.published_at ? "Katalog belum berubah sampai kamu tekan Pasang Ulang." : null,
+    gen.video_url ? "Videonya nggak ikut berubah." : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function collagePhotos(gens: Generation[]): Generation[] {
@@ -381,7 +474,16 @@ export function pickCollagePhoto(picked: string[], id: string): string[] {
   return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
 }
 
-export type RegenerateBackground = { mode: "auto" } | { mode: "preset"; presetId: string };
+export type RegenerateBackground =
+  | { mode: "keep" }
+  | { mode: "random" }
+  | { mode: "preset"; presetId: string };
+
+export const BACKGROUND_SUMMARY: Record<RegenerateBackground["mode"], string> = {
+  keep: "Background tetap",
+  random: "Background acak",
+  preset: "Background pilihan",
+};
 
 const RECOMMENDED_PRESET_NAME = "Fashion Show Runway";
 

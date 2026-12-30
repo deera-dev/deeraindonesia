@@ -9,7 +9,23 @@ import { errorText } from "../../../shared/lib/errors";
 import FinanceConfigError from "../components/FinanceConfigError";
 import TarifRow from "../components/TarifRow";
 import { useFinanceConfig, useSaveFinanceConfig } from "../hooks";
-import { DEFAULT_FINANCE_CONFIG, FINANCE_CONFIG_META, type FinanceConfigKey } from "../utils";
+import {
+  DEFAULT_FINANCE_CONFIG,
+  FINANCE_CONFIG_META,
+  type FinanceConfigKey,
+  type FinanceConfigMeta,
+} from "../utils";
+
+/** Finishing is as long as the other three together, so on a laptop it gets a column of its own. */
+const WIDE_PLACE: Record<FinanceConfigMeta["group"], string> = {
+  Potong: "lg:col-start-1 min-[1760px]:row-start-1 min-[1760px]:row-span-2",
+  Finishing:
+    "lg:col-start-2 lg:row-start-1 lg:row-span-3 min-[1760px]:col-start-2 min-[1760px]:col-span-2 min-[1760px]:row-start-1 min-[1760px]:row-span-2",
+  QC: "lg:col-start-1 min-[1760px]:col-start-4 min-[1760px]:row-start-1",
+  Kreatif: "lg:col-start-1 min-[1760px]:col-start-4 min-[1760px]:row-start-2",
+};
+const FINISHING_COLUMNS =
+  "min-[1760px]:grid min-[1760px]:grid-flow-col min-[1760px]:grid-rows-4 min-[1760px]:auto-cols-fr min-[1760px]:gap-x-8 min-[1760px]:[&>:nth-child(5)]:!border-t-0";
 
 export default function PengaturanPage() {
   const navigate = useNavigate();
@@ -118,11 +134,15 @@ export default function PengaturanPage() {
             )
           }
         >
-          <div className="md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-x-6 md:items-start">
+          <div className="md:grid md:grid-cols-2 md:gap-x-6 md:items-start lg:grid-rows-[auto_auto_1fr] min-[1760px]:grid-cols-4 min-[1760px]:grid-rows-[auto_1fr]">
             {groups.map((group) => (
-              <section key={group}>
+              <section key={group} className={WIDE_PLACE[group]}>
                 <GroupLabel>{group}</GroupLabel>
-                <div className="rounded-[22px] bg-aurum-surface px-4 divide-y divide-aurum-border">
+                <div
+                  className={`rounded-[22px] bg-aurum-surface px-4 divide-y divide-aurum-border ${
+                    group === "Finishing" ? FINISHING_COLUMNS : ""
+                  }`}
+                >
                   {FINANCE_CONFIG_META.filter((m) => m.group === group).map(({ key, label }) => (
                     <TarifRow
                       key={key}

@@ -5,7 +5,7 @@ import { useBahanDraft, useBahanItems } from "../hooks";
 import type { BahanItemRow } from "../schema";
 import { fmtRp, knownBahan } from "../utils";
 import DraftRowCard from "./DraftRowCard";
-import { cardCls, DueFold, Field } from "./fields";
+import { cardCls, DueFold, Field, formGridCls, formMainCls } from "./fields";
 
 type Arah = "masuk" | "keluar";
 const MAX_NAMES = 6;
@@ -56,7 +56,7 @@ export default function PinjamScreen({
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className={formGridCls}>
         <section aria-label="Siapa yang pinjam" className={cardCls}>
           <ChoiceChips<Arah>
             label="Arahnya"
@@ -87,7 +87,7 @@ export default function PinjamScreen({
             )}
           </Field>
         </section>
-        <div className="space-y-3">
+        <div className={`space-y-3 ${formMainCls}`}>
           {draft.rows.map((row, i) => (
             <DraftRowCard key={row.id} row={row} index={i} draft={draft} known={known} withUnit />
           ))}

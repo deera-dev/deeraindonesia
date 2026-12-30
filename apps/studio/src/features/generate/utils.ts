@@ -108,9 +108,14 @@ export function estimate(form: GenerateForm): { photos: number; cost: number } {
   return { photos, cost: photos * COST_PER_PHOTO };
 }
 
-export function missingItems(form: GenerateForm, hasBackPose: boolean): string[] {
+export function missingItems(
+  form: GenerateForm,
+  hasBackPose: boolean,
+  productColors: string[] = [],
+): string[] {
   const items: string[] = [];
   if (form.pickerMode === "produk" && !form.productKode) items.push("produk");
+  if (productColors.length > 0 && !form.productWarna.trim()) items.push("warna utama");
   if (!form.productImages.front) items.push("foto depan");
   if (!form.modelId) items.push("model");
   if (!form.poseId) items.push("pose");
@@ -163,6 +168,9 @@ export function canAddSeri(form: GenerateForm, warna: string): boolean {
 
 const sameWarna = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
 
+/** Only the user knows which colour the main photo shows, unless there is just one. */
+const onlyWarna = (colors: string[]) => (colors.length === 1 ? (colors[0] ?? "") : "");
+
 /** Another product starts without the old one's photos. A sample keeps them when it gets its code. */
 export function withProduct(form: GenerateForm, next: ProductOption): GenerateForm {
   const colors = next.warna ?? [];
@@ -170,13 +178,15 @@ export function withProduct(form: GenerateForm, next: ProductOption): GenerateFo
   if (form.productKode) {
     return {
       ...base,
-      productWarna: colors[0] ?? "",
+      productWarna: onlyWarna(colors),
       productImages: emptyProductImages(),
       seriEntries: [],
     };
   }
   const own = (warna: string) => colors.find((c) => sameWarna(c, warna));
-  const productWarna = own(form.productWarna) ?? colors[0] ?? form.productWarna;
+  const productWarna = colors.length
+    ? (own(form.productWarna) ?? onlyWarna(colors))
+    : form.productWarna;
   return {
     ...base,
     productWarna,
@@ -219,13 +229,6 @@ export function withMainWarna(form: GenerateForm, productWarna: string): Generat
         ? [...rest, { warna: form.productWarna, image: front, back }]
         : rest,
   };
-}
-
-/** The catalog names the main photo after the product's first colour, whatever colour it shows. */
-export function mainWarnaWarning(productWarna: string, productColors: string[]): string | null {
-  const first = productColors[0];
-  if (!first || !productWarna.trim() || sameWarna(first, productWarna)) return null;
-  return `Awas salah warna: di katalog, foto utama selalu dikasih nama ${first}. Kalau utamanya ${productWarna.trim()}, pembeli lihat foto ${productWarna.trim()} dengan nama ${first}.`;
 }
 
 /** The product's colours that can still join: not the main one and not chosen yet. */

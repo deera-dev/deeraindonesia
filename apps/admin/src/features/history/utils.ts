@@ -1,6 +1,6 @@
-import { isProductHistory } from "@deera/shared/lib/productHistory";
+import { historyName, isProductHistory } from "@deera/shared/lib/productHistory";
 import { THEME } from "@deera/shared/lib/themeColors";
-import type { HistoryEntry } from "./schema";
+import type { HistoryEntry, HistorySnapshot } from "./schema";
 
 export interface ActionMeta {
   label: string;
@@ -241,6 +241,19 @@ export function getMeta(action: string): ActionMeta {
       badgeCls: "text-aurum-accent bg-aurum-accent border-aurum-border-gold",
     }
   );
+}
+
+/** Title and second line of a row, for the phone card and the table alike. */
+export function describeHistory(item: HistoryEntry) {
+  const snapshot = item.snapshot as HistorySnapshot | null;
+  const isPelanggan = item.action?.startsWith("pelanggan-");
+  return {
+    title: isPelanggan ? item.nama || snapshot?.nama || "Tanpa nama" : item.kode,
+    sub: isPelanggan
+      ? [snapshot?.no_hp, snapshot?.alamat].filter(Boolean).join(" · ")
+      : historyName(item),
+    hasDiff: !!(item.before_snapshot || item.snapshot),
+  };
 }
 
 export function formatTime(iso: string | null | undefined): string {

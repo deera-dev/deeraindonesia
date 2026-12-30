@@ -47,7 +47,7 @@ export default function RestockRow({
           type="button"
           onClick={onColors}
           aria-label={`${canBring ? "Ubah" : "Lihat"} warna ${card.kode}`}
-          className="w-14 min-h-11 font-body text-sm font-bold leading-tight text-aurum-text underline underline-offset-4"
+          className="w-14 lg:w-auto lg:whitespace-nowrap min-h-11 font-body text-sm font-bold leading-tight text-aurum-text underline underline-offset-4"
         >
           {canBring ? "Ubah warna" : "Lihat warna"}
         </button>

@@ -234,6 +234,11 @@ export function toggleGroupProduct<T extends { kode: string }>(
   return [...extras, product];
 }
 
+/** The other products shown in the group photos that are still picked. */
+export function groupKodesOf(photos: string[], groups: Record<string, string[]>): string[] {
+  return [...new Set(photos.flatMap((url) => groups[url] ?? []))].slice(0, MAX_GROUP_EXTRAS);
+}
+
 export const INSTAGRAM_POLL_MS = 5000;
 
 export function posterColors(product: ProductOption): string[] {
@@ -315,6 +320,8 @@ export function nextMonthValue(now: Date = new Date()): string {
 }
 
 export const VIDEO_COST_PER_SECOND = 2005;
+/** Estimate for one text answer of about 850 tokens in and 150 out. */
+export const MOTION_COST = 100;
 export const VIDEO_DURATION_OPTIONS = [3, 5, 7, 10];
 export const VIDEO_POLL_MS = 5000;
 

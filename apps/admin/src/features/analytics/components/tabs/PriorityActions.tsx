@@ -29,8 +29,15 @@ export default function PriorityActions({
       </div>
     );
   }
+  const alone = groups.length === 1;
   return (
-    <div>
+    <div
+      className={
+        alone
+          ? ""
+          : "lg:grid lg:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] lg:gap-3 lg:items-start"
+      }
+    >
       {groups.map(({ key, title, dot }) => (
         <div key={key}>
           <GroupLabel>
@@ -39,7 +46,9 @@ export default function PriorityActions({
               {title}
             </span>
           </GroupLabel>
-          <ul className="rounded-[22px] bg-aurum-surface divide-y divide-aurum-border">
+          <ul
+            className={`rounded-[22px] bg-aurum-surface divide-y divide-aurum-border ${alone ? "lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:divide-y-0" : ""}`}
+          >
             {actions[key].map((it) => (
               <li key={it.label}>
                 <button

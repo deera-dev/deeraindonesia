@@ -6,6 +6,7 @@ import {
   NumberStepper,
   PhotoThumb,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { entryTotal, type ProdukEntry, studioPerBaju } from "../formUtils";
 import type { HppFormState } from "../hooks";
 import { fmtRp } from "../utils";
@@ -32,6 +33,7 @@ export default function ProdukCostCard({
   form: HppFormState;
   canRemove: boolean;
 }) {
+  const isWide = useWideScreen(TABLE_WIDTH);
   const { kode } = produk;
   const set = (patch: Partial<ProdukEntry>) => form.patchProduk(kode, patch);
   const made = form.input.produksiTotalByKode[kode] ?? 0;
@@ -110,7 +112,7 @@ export default function ProdukCostCard({
         items={produk.kancing_extra ?? []}
         onChange={(kancing_extra) => set({ kancing_extra })}
       />
-      <Fold title="Rincian HPP" summary={fmtRp(total)}>
+      <Fold title="Rincian HPP" summary={fmtRp(total)} defaultOpen={isWide}>
         <div role="group" aria-label={`Rincian HPP ${kode}`} className="space-y-1.5">
           {form.bahanItems.map((b, i) => (
             <MoneyLine key={i} label={b.nama_bahan} value={fmtRp(b.subtotal)} />
