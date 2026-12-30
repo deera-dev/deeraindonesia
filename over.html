@@ -21,6 +21,6 @@ return [...o];}
 const out=[];let done=0,ok=0;const r=document.getElementById("r");
 async function one(j){const a=frame("after",j);await sleep(W);let x;try{x=look(a);}catch(e){x=["err "+e];}a.remove();done++;if(!x.length)ok++;else out.push(`${j.w} ${j.p}: ${x.slice(0,+(q.get("m")||6)).join(" ; ")}${x.length>6?" +"+(x.length-6):""}`);r.textContent=line();}
 const line=()=>`${done}/${jobs.length} ok=${ok}\n`+out.sort().join("\n");
-(async()=>{const it=jobs[Symbol.iterator]();await Promise.all(Array.from({length:n},async()=>{for(const j of it)await one(j);}));r.textContent="SELESAI "+line();})();
+setTimeout(async()=>{const it=jobs[Symbol.iterator]();await Promise.all(Array.from({length:n},async()=>{for(const j of it)await one(j);}));r.textContent="SELESAI "+line();},8000);
 </script>
 <style>body{font:11px/1.25 monospace;margin:4px}pre{white-space:pre-wrap;margin:0}</style>
