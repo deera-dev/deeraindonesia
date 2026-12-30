@@ -1,6 +1,6 @@
 import { Button, PhotoGrid } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, History, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu, type MoreMenuItem } from "../../../shared/components/MoreMenu";
 import { PhotoViewer, type ViewerPhoto } from "../../../shared/components/PhotoViewer";
@@ -18,6 +18,7 @@ import {
   useDeleteGeneration,
 } from "../hooks";
 import { GenerationTile } from "./GenerationTile";
+import { PreviousPhotoPanel } from "./PreviousPhotoPanel";
 import { RegeneratePanel } from "./RegeneratePanel";
 
 const openTab = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
@@ -40,6 +41,7 @@ function viewerPhoto(set: GenerationSet, gen: Generation): ViewerPhoto {
 export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const { deleteGeneration, deletingId } = useDeleteGeneration();
   const gen = gens.find((g) => g.id === openId);
 
@@ -83,6 +85,7 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
             gen={g}
             onOpen={() => {
               setFixing(false);
+              setComparing(false);
               setOpenId(g.id);
             }}
           />
@@ -93,6 +96,14 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
         id={gen?.id ?? null}
         onMove={setOpenId}
         onClose={() => setOpenId(null)}
+        extra={
+          gen?.previous && (
+            <Button variant="outline" onClick={() => setComparing(true)}>
+              <History className="h-4 w-4" aria-hidden="true" />
+              Lihat versi sebelumnya
+            </Button>
+          )
+        }
         footer={
           gen && (
             <>
@@ -119,7 +130,7 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
           )
         }
       >
-        {fixing && gen && canFix && (
+        {fixing && gen && canFix ? (
           <RegeneratePanel
             key={gen.id}
             gen={gen}
@@ -127,6 +138,17 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
             initialUsePin={setUsesPin(set)}
             onClose={() => setFixing(false)}
           />
+        ) : (
+          comparing &&
+          gen?.previous && (
+            <PreviousPhotoPanel
+              key={gen.id}
+              set={set}
+              gen={gen}
+              previous={gen.previous}
+              onClose={() => setComparing(false)}
+            />
+          )
         )}
       </PhotoViewer>
     </>

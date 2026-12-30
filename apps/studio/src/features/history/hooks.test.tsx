@@ -5,11 +5,13 @@ const mockStartLineup = vi.hoisted(() => vi.fn());
 const mockFinishLineup = vi.hoisted(() => vi.fn());
 const mockProgress = vi.hoisted(() => vi.fn());
 const mockSetQuery = vi.hoisted(() => vi.fn());
+const mockPreviousQuery = vi.hoisted(() => vi.fn(() => ({ data: undefined })));
 
 vi.mock("../generate/hooks", () => ({ useGenerateProgress: mockProgress }));
 
 vi.mock("./queries", () => ({
   useGenerationSetQuery: mockSetQuery,
+  usePreviousPhotosQuery: mockPreviousQuery,
   useStartLineupMutation: () => ({ mutateAsync: mockStartLineup, isPending: false }),
   useFinishLineupMutation: () => ({ mutateAsync: mockFinishLineup, isPending: false }),
   useGenerationSetsQuery: vi.fn(() => ({
@@ -56,6 +58,7 @@ describe("useGenerationSet", () => {
     mockSetQuery.mockReturnValueOnce({ data: { id: "s1", status }, isLoading: false, error: null });
     const { result } = renderHook(() => useGenerationSet("s1"));
     expect(mockProgress).toHaveBeenLastCalledWith(polled);
+    expect(mockPreviousQuery).toHaveBeenLastCalledWith("s1", polled === null);
     expect(result.current.set).toEqual({ id: "s1", status });
   });
 });

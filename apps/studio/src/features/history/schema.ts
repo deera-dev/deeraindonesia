@@ -9,6 +9,15 @@ export const generationSetStatusSchema = z.enum([
 ]);
 export type GenerationSetStatus = z.infer<typeof generationSetStatusSchema>;
 
+/** The picture a photo had before it was made again. */
+const previousPhotoSchema = z.object({
+  generationId: z.string(),
+  imageUrl: z.string(),
+  thumbUrl: z.string().nullable(),
+});
+export type PreviousPhoto = z.infer<typeof previousPhotoSchema>;
+export const previousPhotosSchema = z.object({ photos: z.array(previousPhotoSchema) });
+
 export const generationSchema = z.object({
   id: z.string(),
   image_role: z.string(),
@@ -20,6 +29,8 @@ export const generationSchema = z.object({
   video_status: z.string().nullable(),
   video_url: z.string().nullable(),
   created_at: z.string(),
+  /** Filled in by the page, see withPrevious. */
+  previous: previousPhotoSchema.optional(),
 });
 export type Generation = z.infer<typeof generationSchema>;
 

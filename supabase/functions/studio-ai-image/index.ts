@@ -26,6 +26,7 @@ import {
   type PassGeneration,
   parseAddSeriRequest,
   parseGenerateSetRequest,
+  parseGenerationId,
   parseRegenerateRequest,
   parseSetId,
   planGenerations,
@@ -39,6 +40,15 @@ import {
   summarizeSet,
   withChosenBackground,
 } from "./plan.ts";
+import {
+  listPrevious,
+  markPrevious,
+  nextFileName,
+  type PhotoRow,
+  PREVIOUS_COLUMN,
+  planRestore,
+  restoreUpdate,
+} from "./previous-photo.ts";
 import {
   buildNanoBananaRequest,
   buildRefineRequest,
@@ -380,11 +390,13 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
     return;
   }
 
+  const before = gen.output_image_url;
   const { data: claimed } = await supabase
     .from("ai_generations")
     .update({
       status: "completed",
       output_image_url: falUrl,
+      ...(before ? { [PREVIOUS_COLUMN]: markPrevious(before) } : {}),
       // The old thumbnail would keep showing the previous version of a photo that was made again.
       output_thumb_url: null,
       has_stage2: true,
@@ -406,13 +418,22 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
     note: gen.image_role,
   });
 
-  const stored = await storeGeneratedImage(falUrl, setId, gen.id, cloudinaryConfig());
-  if (stored.imageUrl !== falUrl) {
-    await supabase
-      .from("ai_generations")
-      .update({ output_image_url: stored.imageUrl, output_thumb_url: stored.thumbUrl })
-      .eq("id", gen.id);
-  }
+  const fileName = nextFileName(gen.id, before);
+  const stored = await storeGeneratedImage(falUrl, setId, fileName, cloudinaryConfig());
+  if (stored.imageUrl === falUrl) return;
+  const { data: updated } = await supabase
+    .from("ai_generations")
+    .update({ output_image_url: stored.imageUrl, output_thumb_url: stored.thumbUrl })
+    .eq("id", gen.id)
+    .eq("output_image_url", falUrl)
+    .select("id");
+  if (updated?.length) return;
+  // Someone brought the earlier picture back in the meantime, so this one is now the other one.
+  await supabase
+    .from("ai_generations")
+    .update({ [PREVIOUS_COLUMN]: markPrevious(stored.imageUrl) })
+    .eq("id", gen.id)
+    .eq(PREVIOUS_COLUMN, markPrevious(falUrl));
 }
 
 const SET_COLUMNS =
@@ -740,6 +761,58 @@ async function continueSet(supabase: SupabaseClient, req: Request, raw: unknown)
   return { accepted };
 }
 
+const PHOTO_COLUMNS = `id, image_role, status, output_image_url, ${PREVIOUS_COLUMN}`;
+
+async function previousPhotos(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const { data, error } = await supabase
+    .from("ai_generations")
+    .select(PHOTO_COLUMNS)
+    .eq("generation_set_id", parseSetId(raw));
+  if (error) throw new Error(error.message);
+  return { photos: listPrevious((data ?? []) as unknown as PhotoRow[]) };
+}
+
+/** Swaps a photo with its earlier picture. Free: nothing is generated or uploaded. */
+async function restorePhoto(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  const generationId = parseGenerationId(raw);
+  const { data, error } = await supabase
+    .from("ai_generations")
+    .select(`${PHOTO_COLUMNS}, generation_set_id`)
+    .eq("id", generationId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Foto tidak ditemukan.");
+  const gen = data as unknown as PhotoRow & { generation_set_id: string };
+  const set = await loadSet(supabase, gen.generation_set_id);
+  if (set.status === "queued" || set.status === "processing") {
+    throw new Error("Set ini masih diproses. Tunggu sampai selesai, lalu balikin fotonya.");
+  }
+  const step = planRestore(gen);
+  if (!step) throw new Error("Foto ini nggak punya versi sebelumnya.");
+
+  const { data: updated, error: updateError } = await supabase
+    .from("ai_generations")
+    .update(restoreUpdate(gen, step))
+    .eq("id", gen.id)
+    .eq("status", gen.status)
+    .eq("output_image_url", gen.output_image_url)
+    .select("id");
+  if (updateError) throw new Error(updateError.message);
+  if (!updated?.length) throw new Error("Foto ini baru aja berubah. Muat ulang halamannya.");
+
+  const summary = summarizeSet(await loadGens(supabase, set.id));
+  if (summary.status !== "processing" && summary.status !== set.status) {
+    await supabase
+      .from("ai_generation_sets")
+      .update({ status: summary.status })
+      .eq("id", set.id)
+      .eq("status", set.status);
+  }
+  return { generationId: gen.id, imageUrl: step.url };
+}
+
 async function brandPin(supabase: SupabaseClient) {
   await requireUser(supabase);
   resetBrandPinCache();
@@ -761,6 +834,8 @@ Deno.serve(
       continue: (input, { supabase, req }) => continueSet(supabase, req, input),
       addSeri: (input, { supabase, req }) => startAndKeepGoing(addSeri(supabase, input), req),
       regenerate: (input, { supabase, req }) => startAndKeepGoing(regenerate(supabase, input), req),
+      previousPhotos: (input, { supabase }) => previousPhotos(supabase, input),
+      restorePhoto: (input, { supabase }) => restorePhoto(supabase, input),
       brandPin: (_input, { supabase }) => brandPin(supabase),
       setBrandPin: (input, { supabase }) => setBrandPin(supabase, input),
     },

@@ -3,6 +3,7 @@ import type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  PreviousPhoto,
   ProductPhoto,
   ProductPhotoRow,
   PublishImageIds,
@@ -290,6 +291,18 @@ export function isRunning(status: GenerationSetStatus): boolean {
   return status === "queued" || status === "processing";
 }
 
+/** Puts each photo's earlier picture with it. A running set has nothing to bring back yet. */
+export function withPrevious(set: GenerationSet, previous: PreviousPhoto[]): GenerationSet {
+  if (previous.length === 0 || isRunning(set.status)) return set;
+  return {
+    ...set,
+    ai_generations: set.ai_generations.map((gen) => {
+      const found = previous.find((p) => p.generationId === gen.id);
+      return found ? { ...gen, previous: found } : gen;
+    }),
+  };
+}
+
 export const MAX_CORRECTION_NOTE = 500;
 export const MAX_CORRECTION_REFERENCES = 3;
 const REGENERATABLE_ROLES = ["utama", "angle", "seri", "seri_angle"];
@@ -331,6 +344,19 @@ export function regenerateConfirmText(
         : `AI membuat ulang foto ini, ${scene}.`;
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+}
+
+export function restoreConfirmText(
+  set: Pick<GenerationSet, "published_at">,
+  gen: Pick<Generation, "video_url">,
+): string {
+  return [
+    "Foto yang sekarang tetap disimpan, jadi bisa kamu tuker lagi. Gratis.",
+    set.published_at ? "Katalog belum berubah sampai kamu tekan Pasang Ulang." : null,
+    gen.video_url ? "Videonya nggak ikut berubah." : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function collagePhotos(gens: Generation[]): Generation[] {

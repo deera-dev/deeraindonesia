@@ -261,6 +261,11 @@ export function sortForDisplay<T extends { image_role: string; variant_warna: st
   });
 }
 
+export function parseGenerationId(raw: unknown): string {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  return requireUuid(body.generationId, "Foto tidak ditemukan.");
+}
+
 export function parseSetId(raw: unknown): string {
   const body = (raw ?? {}) as Record<string, unknown>;
   return requireUuid(body.setId, "Set foto tidak ditemukan.");
