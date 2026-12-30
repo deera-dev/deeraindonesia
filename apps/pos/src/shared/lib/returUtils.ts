@@ -1,3 +1,4 @@
+import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import type { SaleItem } from "../types";
 import { effectiveQty } from "./salesUtils";
 
@@ -10,7 +11,10 @@ export interface ReturSale {
   created_at?: string | null;
   pelanggan_id?: string | null;
   buyer_name?: string | null;
-  items?: (SaleItem & { retur_dari?: string | null; isRetur?: boolean })[] | null;
+  location?: string | null;
+  items?:
+    | (SaleItem & { retur_dari?: string | null; return_group?: string; isRetur?: boolean })[]
+    | null;
   total?: number | null;
   discount?: number | null;
 }
@@ -39,6 +43,11 @@ export function returRefOf(sale: ReturSale | null | undefined): string | null {
   return saleKeys(sale)[0] ?? null;
 }
 
+export function isSameSale(a: ReturSale, b: ReturSale): boolean {
+  const keys = saleKeys(b);
+  return saleKeys(a).some((k) => keys.includes(k)) || primaryKey(a) === primaryKey(b);
+}
+
 function returTarget(retur: ReturSale): string | null {
   for (const item of retur.items ?? []) {
     if (item?.retur_dari) return item.retur_dari;
@@ -50,7 +59,7 @@ function normName(name: string | null | undefined): string {
   return (name ?? "").trim().toLowerCase();
 }
 
-function sameBuyer(a: ReturSale, b: ReturSale): boolean {
+export function sameBuyer(a: ReturSale, b: ReturSale): boolean {
   if (a.pelanggan_id && b.pelanggan_id) return a.pelanggan_id === b.pelanggan_id;
   const na = normName(a.buyer_name);
   return na !== "" && na === normName(b.buyer_name);
@@ -115,18 +124,41 @@ function time(sale: ReturSale): number {
   return Number.isNaN(t) ? 0 : t;
 }
 
+export function uniqueSales<T extends ReturSale>(sales: T[]): T[] {
+  const seen = new Set<string>();
+  return sales.filter((s) => {
+    const k = primaryKey(s);
+    if (k && seen.has(k)) return false;
+    if (k) seen.add(k);
+    return true;
+  });
+}
+
+/** Set when one return took items from several sales; every sale has its own row. */
+export function returGroupOf(sale: ReturSale | null | undefined): string | null {
+  return sale?.items?.find((item) => item.return_group)?.return_group ?? null;
+}
+
+/** The whole combined return on one slip, whichever of its rows was opened. */
+export function joinReturGroup<T extends ReturSale>(retur: T, rows: T[]): T {
+  const group = returGroupOf(retur);
+  const parts = group ? uniqueSales(rows.filter((r) => returGroupOf(r) === group)) : [];
+  if (parts.length < 2) return retur;
+  const labels = LOCATION_LABELS as Record<string, string | undefined>;
+  const places = new Set(parts.map((p) => labels[p.location ?? ""] ?? p.location));
+  return {
+    ...retur,
+    location: [...places].join(", "),
+    items: parts.flatMap((p) => p.items ?? []),
+    total: parts.reduce((s, p) => s + (Number(p.total) || 0), 0),
+  };
+}
+
 export function linkReturs<T extends ReturSale>(
   sales: T[] | null | undefined,
   extraReturs: T[] | null | undefined = [],
 ) {
-  const seen = new Set<string>();
-  const all: T[] = [];
-  for (const s of [...(sales ?? []), ...(extraReturs ?? [])]) {
-    const k = primaryKey(s);
-    if (k && seen.has(k)) continue;
-    if (k) seen.add(k);
-    all.push(s);
-  }
+  const all = uniqueSales([...(sales ?? []), ...(extraReturs ?? [])]);
 
   const candidates = all.filter((s) => s.type !== "retur");
   const remaining = new Map<T, Units>(candidates.map((s) => [s, itemUnits(s.items)]));
@@ -225,9 +257,14 @@ export function buildReturView<T extends ReturSale>(
   extraReturs: T[] | null | undefined = [],
 ) {
   const links = linkReturs(sales, extraReturs);
+  const viewOf = (sale: T): T & { retur_info?: ReturInfo } =>
+    sale?.type === "retur" ? sale : applyReturs(sale, links.retursFor(sale));
   return {
-    viewOf: (sale: T): T & { retur_info?: ReturInfo } =>
-      sale?.type === "retur" ? sale : applyReturs(sale, links.retursFor(sale)),
+    viewOf,
+    strukOf: (sale: T): T & { retur_info?: ReturInfo } =>
+      sale?.type === "retur"
+        ? joinReturGroup(sale, [...(sales ?? []), ...(extraReturs ?? [])])
+        : viewOf(sale),
     originOf: links.originOf,
   };
 }

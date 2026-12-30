@@ -7,7 +7,7 @@ vi.mock("../hooks", () => ({
   useSalesByBuyerName: vi.fn(() => ({ sales: [], loading: false, error: null, reload: vi.fn() })),
 }));
 vi.mock("../../penjualan", () => ({
-  useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(1)),
+  useCreateReturs: vi.fn(() => vi.fn().mockResolvedValue(1)),
   useUpdateSale: vi.fn(() => vi.fn().mockResolvedValue(undefined)),
   loadSaleForEdit: vi.fn(),
 }));
@@ -27,7 +27,7 @@ vi.mock("../../daftar-penjualan/components/ReturModal", () => ({
   default: ({ onConfirm, onClose }) => (
     <div data-testid="retur-modal">
       <button
-        onClick={() => onConfirm([{ kode: "D-01", qty: 1 }], 50000)}
+        onClick={() => onConfirm([{ items: [{ kode: "D-01", qty: 1 }], total: 50000 }])}
         data-testid="confirm-retur"
       >
         Konfirmasi
@@ -59,7 +59,7 @@ vi.mock("../../../shared/components/Struk", () => ({
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
-import { loadSaleForEdit, useCreateRetur, useUpdateSale } from "../../penjualan";
+import { loadSaleForEdit, type ReturPart, useCreateReturs, useUpdateSale } from "../../penjualan";
 import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import PelangganRiwayatModal from "./PelangganRiwayatModal";
 
@@ -262,7 +262,7 @@ describe("PelangganRiwayatModal", () => {
   });
 
   it("shows error toast when retur confirm fails", async () => {
-    vi.mocked(useCreateRetur).mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
+    vi.mocked(useCreateReturs).mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));

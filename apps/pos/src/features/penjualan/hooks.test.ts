@@ -25,8 +25,15 @@ vi.mock("../../lib/db", () => {
     between: vi.fn().mockReturnThis(),
     reverse: vi.fn().mockReturnThis(),
     sortBy: vi.fn().mockResolvedValue([]),
+    filter: vi.fn(() => ({ toArray: async () => [] })),
   });
-  return { db: { sales: storeMock(), stok_warna: { get: vi.fn().mockResolvedValue(undefined) } } };
+  return {
+    db: {
+      sales: storeMock(),
+      stok_warna: { get: vi.fn().mockResolvedValue(undefined) },
+      transaction: vi.fn((_mode: string, _table: unknown, run: () => unknown) => run()),
+    },
+  };
 });
 vi.mock("../../lib/sync", () => ({
   applyStokLocal: vi.fn().mockResolvedValue(undefined),

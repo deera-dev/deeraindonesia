@@ -4,6 +4,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import type { ReactNode } from "react";
 import type { LocalSale } from "../../../lib/db";
+import { returGroupOf } from "../../../shared/lib/returUtils";
 import { formatSaleLocationBreakdown, formatTime } from "../../../shared/lib/salesUtils";
 import { saleChangeText } from "../../penjualan";
 import type { SaleAction, SaleView } from "../schema";
@@ -110,6 +111,11 @@ export default function SaleDetail({
         )}
 
         <SaleDetailItems items={shown.items ?? []} />
+        {returGroupOf(sale) && (
+          <p className="text-sm text-aurum-text-muted">
+            Bagian dari retur gabungan. Struknya memuat semua barang yang diretur.
+          </p>
+        )}
         {shown.retur_info && (
           <p className="text-sm text-aurum-warning">
             Diretur {shown.retur_info.pcs} pcs · Rp {formatHarga(shown.retur_info.total)}

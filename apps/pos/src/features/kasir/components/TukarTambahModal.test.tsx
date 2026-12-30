@@ -17,7 +17,9 @@ vi.mock("../../daftar-penjualan", () => ({
         <span>{props.sale.buyer_name}</span>
         <button
           onClick={() =>
-            props.onConfirm([{ kode: "D-01", size: "Midi", harga: 100000, qty: 1 }], 100000)
+            props.onConfirm([
+              { items: [{ kode: "D-01", size: "Midi", harga: 100000, qty: 1 }], total: 100000 },
+            ])
           }
         >
           ReturConfirm
