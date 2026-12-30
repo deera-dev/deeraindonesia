@@ -1,5 +1,5 @@
 import { useSearchStore } from "@deera/shared/features/search/store";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TestRouter as MemoryRouter } from "../../../shared/testing/TestRouter";
@@ -43,6 +43,10 @@ vi.mock("../utils", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("../utils");
   return { ...actual, getDefaultTargetMarket: () => "cideng" };
 });
+
+vi.mock("../../ngorder-pack", () => ({
+  NgorderPack: ({ children }) => <div data-testid="ngorder-pack">{children}</div>,
+}));
 
 import PasarRestockPage from "./PasarRestockPage";
 
@@ -530,5 +534,24 @@ describe("PasarRestockPage", () => {
         );
       });
     });
+  });
+});
+
+describe("Ngorder", () => {
+  it("shows the trip list in place of the market's, and back again", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "Ngorder" }));
+    expect(screen.getByTestId("ngorder-pack")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Perlu dibawa" })).not.toBeInTheDocument();
+    expect(mockUsePasarRestock.mock.lastCall?.[0]).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tegalgubug" }));
+    expect(screen.queryByTestId("ngorder-pack")).not.toBeInTheDocument();
+  });
+
+  it("opens straight away from the search or a trip", async () => {
+    renderPage();
+    act(() => useSearchStore.getState().setTarget({ page: "/stok/pasar", tab: "ngorder" }));
+    expect(await screen.findByTestId("ngorder-pack")).toBeInTheDocument();
   });
 });

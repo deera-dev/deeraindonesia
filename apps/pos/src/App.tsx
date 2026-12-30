@@ -12,6 +12,8 @@ import { usePushSubscription } from "./shared/hooks/usePushSubscription";
 import { PosShellContext } from "./shared/posShell";
 import type { PosLocation } from "./shared/types";
 
+const RETRY_MS = 60_000;
+
 export default function App() {
   const { user, loading: authLoading } = useAuth();
   usePasarNotification();
@@ -30,10 +32,12 @@ export default function App() {
     if (!navigator.onLine) return;
     setSyncing(true);
     try {
-      await Promise.all([syncProducts(), syncStok(), syncPelanggan()]);
+      const pulls = await Promise.allSettled([syncProducts(), syncStok(), syncPelanggan()]);
       const { errors } = await flushPendingSales();
-      setLastSyncAt(new Date());
       setFailedCount(errors ?? 0);
+      const failed = pulls.find((p) => p.status === "rejected");
+      if (failed) throw failed.reason;
+      setLastSyncAt(new Date());
       setSyncError(null);
     } catch (err) {
       setSyncError((err as Error | null)?.message ?? "Terjadi kesalahan saat mengirim data");
@@ -58,6 +62,23 @@ export default function App() {
       window.removeEventListener("offline", onOffline);
     };
   }, [user, doSync]);
+
+  // A phone can call itself online without a connection, so no "online" event follows.
+  useEffect(() => {
+    if (!user) return;
+    let sending = false;
+    const timer = setInterval(async () => {
+      if (sending || !navigator.onLine) return;
+      sending = true;
+      try {
+        const { synced, errors } = await flushPendingSales({ olderThanMs: RETRY_MS });
+        if (synced || errors) setFailedCount(errors);
+      } finally {
+        sending = false;
+      }
+    }, RETRY_MS);
+    return () => clearInterval(timer);
+  }, [user]);
 
   if (authLoading) {
     return (

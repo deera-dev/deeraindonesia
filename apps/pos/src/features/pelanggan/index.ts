@@ -1,6 +1,7 @@
 export { default as PelangganRiwayatModal } from "./components/PelangganRiwayatModal";
 export {
   addPelanggan,
+  addPelangganOnPhone,
   deletePelanggan,
   findPelangganByNama,
   searchPelanggan,
