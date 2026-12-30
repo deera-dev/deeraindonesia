@@ -1,0 +1,27 @@
+# Keputusan: laporan & saran stok
+
+## Jangan pernah menyarankan tambah stok (2026-12-30, Denny)
+
+- Bahan satu kode dibeli terbatas dan langsung dipotong semua. Motif yang sama
+  hampir pasti sudah tidak ada, jadi stok satu kode **tidak bisa ditambah**.
+  Habis itu wajar, bukan masalah.
+- Semua saran dihitung dari barang yang sudah ada (`stockPlan.ts`):
+  - lama nggak laku: bawa ngorder, pindah pasar, atau diskon
+  - numpuk di Gudang: bawa ke pasar yang paling cocok
+  - kejual di bawah modal: cek harga
+  - laris dan mau habis: jangan didiskon, modelnya bisa dibikin lagi pakai
+    bahan lain (produksi ulang), kecuali kode itu sudah ada di rencana
+- Tiap saran menyebut kodenya dan membuka halaman tempat mengerjakannya.
+
+## Cara hitung (`stockFacts.ts`)
+
+- Pakai stok hari ini dan penjualan 90 hari terakhir, **tidak ikut filter
+  tanggal**. Filter pendek bikin kecepatan jualnya tidak berarti.
+- **Lama nggak laku:** 30 hari tanpa penjualan. Barang baru (di bawah 45 hari)
+  dan yang belum pernah ke pasar dipisah, bukan dihitung nggak laku.
+- Kode yang ditandai habis permanen tidak ikut. Barang yang sedang dibawa
+  ngorder tetap dihitung sebagai stok.
+- **Kejual rugi:** 30 hari terakhir, diskon nota dibagi ke semua barangnya,
+  retur tidak dihitung, HPP terbaru dipakai lebih dulu.
+- **Prediksi:** hanya minggu penuh Senin sampai Minggu, minimal 4 minggu.
+  Minggu yang masih berjalan selalu kelihatan turun.
