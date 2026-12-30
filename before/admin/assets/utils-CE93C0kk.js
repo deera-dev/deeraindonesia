@@ -1,0 +1,1 @@
+import{U as n}from"./index-Ddz-20y8.js";async function i(){return await n("keep","active-items")??[]}function o(e){return Array.isArray(e?.warna)?e.warna.reduce((r,t)=>r+(Number(t?.qty)||0),0):Number(e?.qty)||0}function c(e){const r={};for(const t of e??[])t?.kode&&(r[t.kode]=(r[t.kode]??0)+o(t));return r}export{c as a,i as f};
