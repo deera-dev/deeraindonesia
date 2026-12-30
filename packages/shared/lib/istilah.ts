@@ -87,7 +87,7 @@ export const ISTILAH_STUDIO = {
   prompt: "Deskripsi",
   publishKatalog: "Pasang di Katalog",
   postingInstagram: "Posting ke Instagram",
-  lineupWarna: "Jejer Warna",
+  lineupWarna: "Seri Warna",
   kolase: "Kolase",
   contentStudio: "Konten",
   dipublish: "Terpasang",

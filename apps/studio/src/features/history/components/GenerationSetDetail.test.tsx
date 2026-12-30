@@ -155,7 +155,7 @@ describe("GenerationSetDetail", () => {
     render(<GenerationSetDetail set={set({ id: "s9", status: "processing" }) as never} />);
     expect(screen.getByText("Lihat progres")).toHaveAttribute("href", "/generate?set=s9");
     expect(screen.queryByText("Tambah warna seri")).not.toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "Jejer Warna" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Seri Warna" })).not.toBeInTheDocument();
     openPhoto("Utama");
     expect(screen.queryByText("Generate Ulang")).not.toBeInTheDocument();
   });

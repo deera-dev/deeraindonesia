@@ -45,7 +45,7 @@ export function GenerationSetDetail({
       ? []
       : [
           { value: "kolase" as const, label: "Kolase" },
-          { value: "jejer" as const, label: "Jejer Warna" },
+          { value: "jejer" as const, label: "Seri Warna" },
         ]),
   ];
   const activeTab = tabs.some((t) => t.value === tab) ? tab : "foto";

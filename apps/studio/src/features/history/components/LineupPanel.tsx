@@ -25,7 +25,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
   const colors = edited ?? saved;
   const latest = useRef(colors);
   latest.current = colors;
-  const [style, setStyle] = useState("hanger");
+  const [style, setStyle] = useState("vertical");
   const [styleNote, setStyleNote] = useState("");
   const { state, start, starting } = useLineupGeneration(set.id);
   const problem = lineupProblem(colors);
@@ -53,25 +53,25 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
 
   async function handleGenerate() {
     const ok = await confirmDialog({
-      title: `Buat lineup ${colors.length} warna?`,
-      description: `Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai. Lineup lama di set ini akan diganti.`,
-      confirmLabel: "Ya, buat lineup",
+      title: `Buat Seri Warna dari ${colors.length} warna?`,
+      description: `Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai. Seri Warna lama di set ini akan diganti.`,
+      confirmLabel: "Ya, buat",
     });
     if (!ok) return;
     try {
       await start({ colors: readyLineupColors(colors), style, styleNote });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Lineup warna gagal dimulai. Coba lagi.");
+      toast.error(err instanceof Error ? err.message : "Seri Warna gagal dimulai. Coba lagi.");
     }
   }
 
   return (
     <div className="mb-4 flex flex-col gap-3 rounded-[var(--radius-md)] bg-aurum-surface p-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-aurum-text">Lineup Warna: semua warna dalam satu foto</p>
+        <p className="text-sm text-aurum-text">Seri Warna: semua warna dalam satu foto</p>
         <button
           type="button"
-          aria-label="Tutup lineup warna"
+          aria-label="Tutup Seri Warna"
           onClick={onClose}
           className="text-aurum-text-muted hover:text-aurum-text"
         >
@@ -80,7 +80,9 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
       </div>
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-3">
-          <p className="text-xs text-aurum-text-muted">Urutan = kiri ke kanan.</p>
+          <p className="text-xs text-aurum-text-muted">
+            Urutan di foto: {style === "vertical" ? "atas ke bawah" : "kiri ke kanan"}.
+          </p>
           {colorHint && <p className="text-xs text-aurum-text-muted">{colorHint}</p>}
           <LineupColors colors={colors} onChange={change} />
         </div>
@@ -115,16 +117,16 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
           {running && (
             <p className="flex items-center gap-2 text-xs text-aurum-text-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Membuat lineup (±1-2 menit). Jangan tutup halaman ini.
+              Membuat Seri Warna (±1-2 menit). Jangan tutup halaman ini.
             </p>
           )}
           {state.status === "failed" && (
-            <p className="text-xs text-aurum-danger">Lineup gagal dibuat. {state.error}</p>
+            <p className="text-xs text-aurum-danger">Seri Warna gagal dibuat. {state.error}</p>
           )}
           {state.status === "completed" && (
             <img
               src={state.imageUrl}
-              alt="Hasil lineup warna"
+              alt="Hasil Seri Warna"
               className="w-56 max-w-full rounded-[var(--radius-sm)]"
             />
           )}
@@ -135,7 +137,7 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
             disabled={!!problem || running}
             onClick={handleGenerate}
           >
-            {state.status === "completed" ? "Buat Ulang Lineup" : "Buat Lineup Warna"}
+            {state.status === "completed" ? "Buat Ulang Seri Warna" : "Buat Seri Warna"}
           </Button>
         </div>
       </div>

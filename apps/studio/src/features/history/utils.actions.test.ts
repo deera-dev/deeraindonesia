@@ -53,7 +53,7 @@ describe("publishPlan", () => {
     });
     expect(seri).toEqual({
       ok: false,
-      error: "Ada foto seri warna yang belum selesai atau gagal.",
+      error: "Ada foto warna lain yang belum selesai atau gagal.",
     });
   });
 

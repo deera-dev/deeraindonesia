@@ -157,7 +157,7 @@ export async function print(db: SupabaseClient, raw: unknown, tools: PrintTools)
     const labels = orderedLabels(set.lineup_color_refs, set.lineup_color_order);
     const wanted = source.ai_generation_sets ? lineupNames(source.ai_generation_sets).length : 0;
     if (labels.length === 0 || labels.length !== wanted) {
-      throw new Error(`Jejer warnanya punya warna yang nggak ada di ${kode}, jadi nggak dipakai.`);
+      throw new Error(`Seri Warna-nya punya warna yang nggak ada di ${kode}, jadi nggak dipakai.`);
     }
     if (png?.width !== COLLAGE_WIDTH) throw new Error(REMAKE);
     const { height } = png;
