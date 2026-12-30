@@ -126,4 +126,16 @@ describe("HPPShareCard", () => {
     expect(screen.getByText("D-07-OSK")).toBeInTheDocument();
     expect(screen.queryByText("Gamis Oskelin")).not.toBeInTheDocument();
   });
+
+  it("puts the total above every detail and larger than the rest", () => {
+    render(<HPPShareCard tpl={baseTpl as never} produk={null} />);
+    const total = screen.getByText("Rp 112.300");
+    for (const detail of ["Wolfis", "Total Biaya Bahan", "Upah Jahit", "Poin Haikal"]) {
+      const el = screen.getByText(detail);
+      expect(total.compareDocumentPosition(el)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(parseFloat(total.style.fontSize)).toBeGreaterThan(
+        2 * parseFloat(el.parentElement?.style.fontSize || "12"),
+      );
+    }
+  });
 });
