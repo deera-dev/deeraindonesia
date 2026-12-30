@@ -10,7 +10,7 @@ import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import type { SaleItem } from "../../../shared/types";
-import { ReturModal, SaleDetail, SaleRow } from "../../daftar-penjualan";
+import { EditSale, ReturModal, SaleDetail, SaleRow } from "../../daftar-penjualan";
 import { FotoCantikModal } from "../../foto-cantik";
 import { useCreateRetur } from "../../penjualan";
 import { SuratJalanModal } from "../../surat-jalan";
@@ -43,6 +43,7 @@ export default function PelangganRiwayatModal({
   const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
   const [returSale, setReturSale] = useState<LocalSale | null>(null);
   const [returSaving, setReturSaving] = useState(false);
+  const [editSale, setEditSale] = useState<LocalSale | null>(null);
 
   const totalBelanja = sales.reduce(
     (sum, s) => sum + (s.type === "retur" ? -1 : 1) * (Number(s.total) || 0),
@@ -132,6 +133,7 @@ export default function PelangganRiwayatModal({
         onFoto={(s) => setFotoSale(viewOf(s))}
         onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
         onRetur={(s) => setReturSale(viewOf(s))}
+        onEdit={setEditSale}
       />
       {strukSale && <Struk sale={strukSale} onClose={() => setStrukSale(null)} />}
       {fotoSale && <FotoCantikModal sale={fotoSale} onClose={() => setFotoSale(null)} />}
@@ -145,6 +147,9 @@ export default function PelangganRiwayatModal({
           onConfirm={handleReturConfirm}
           saving={returSaving}
         />
+      )}
+      {editSale && (
+        <EditSale sale={editSale} onClose={() => setEditSale(null)} onChanged={() => reload()} />
       )}
     </>
   );

@@ -342,6 +342,10 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+`edit_history` (jsonb) = `[{at, by, note, changes}]`. Alasan (`note`) boleh kosong; `changes` diisi
+sendiri saat simpan (`saleChanges` di `apps/pos/src/features/penjualan/saleChanges.ts`). `EditSale` selalu
+memuat isi terbaru dari server dulu (`loadSaleForEdit`), supaya perubahan dari HP lain tidak tertimpa.
+
 Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
 (client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
 TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)

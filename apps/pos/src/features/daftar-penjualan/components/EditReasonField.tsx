@@ -11,7 +11,7 @@ export default function EditReasonField({
   return (
     <section className="space-y-2">
       <ChoiceChips
-        label="Alasan perubahan (wajib)"
+        label="Alasan perubahan (boleh kosong)"
         options={EDIT_REASONS.map((r) => ({ value: r, label: r }))}
         value={pickedReasons(note)}
         onToggle={(reason) => onChange(toggleReason(note, reason))}

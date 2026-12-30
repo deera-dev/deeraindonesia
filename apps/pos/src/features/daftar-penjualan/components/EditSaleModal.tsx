@@ -9,14 +9,14 @@ import {
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import BuyerInput from "../../kasir/components/BuyerInput";
 import { diskonQuick, hargaQuick } from "../../kasir/suggest";
-import { useRecentSales } from "../../penjualan";
+import { saleChanges, useRecentSales } from "../../penjualan";
 import EditAddProduct from "./EditAddProduct";
 import EditItemCard from "./EditItemCard";
 import EditReasonField from "./EditReasonField";
@@ -62,7 +62,6 @@ export default function EditSaleModal({
   const { products: allProducts } = useProducts() as { products: PosProduct[] };
   const photoOf = useProductPhotos();
   const { recentSales } = useRecentSales();
-  const reasonRef = useRef<HTMLDivElement>(null);
   const originalItems = (sale.items ?? []) as EditItem[];
 
   function maxByLocFor(kode: string, size: string, warnaName: string) {
@@ -116,13 +115,7 @@ export default function EditSaleModal({
   }
 
   async function handleSave() {
-    if (!note.trim()) {
-      toast.warn("Isi alasan perubahan dulu sebelum menyimpan.");
-      reasonRef.current?.scrollIntoView?.({ block: "nearest" });
-      return;
-    }
-    setSaving(true);
-    await onSave({
+    const edited = {
       ...sale,
       items,
       buyer_name: buyerName || null,
@@ -130,7 +123,13 @@ export default function EditSaleModal({
       pelanggan_id: pelangganId || null,
       discount: discountNum,
       _editNote: note,
-    });
+    };
+    if (!note.trim() && saleChanges(sale, edited).length === 0) {
+      toast.warn("Belum ada yang diubah.");
+      return;
+    }
+    setSaving(true);
+    await onSave(edited);
     setSaving(false);
   }
 
@@ -156,10 +155,6 @@ export default function EditSaleModal({
         }
       >
         <div className="space-y-5 font-body">
-          <div ref={reasonRef}>
-            <EditReasonField note={note} onChange={setNote} />
-          </div>
-
           <section>
             <h3 className={fieldLabelClass}>Barang</h3>
             <div className="space-y-2">
@@ -243,6 +238,8 @@ export default function EditSaleModal({
               </p>
             )}
           </section>
+
+          <EditReasonField note={note} onChange={setNote} />
         </div>
       </Modal>
       <ConfirmDialog

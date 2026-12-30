@@ -8,6 +8,7 @@ vi.mock("../../penjualan", () => ({
   useCreateRetur: vi.fn(),
   useDeleteSale: vi.fn(),
   useUpdateSale: vi.fn(),
+  loadSaleForEdit: vi.fn(async (sale) => sale),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -200,10 +201,13 @@ describe("PenjualanPage", () => {
     vi.mocked(useUpdateSale).mockReturnValue(update);
     openDetail();
     fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    const save = await screen.findByTestId("save-edit");
     await act(async () => {
-      fireEvent.click(screen.getByTestId("save-edit"));
+      fireEvent.click(save);
     });
     expect(update).toHaveBeenCalledWith({ id: "s1" });
+    expect(reload).toHaveBeenCalled();
+    expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
   });
 
   it("opens surat jalan and foto", () => {

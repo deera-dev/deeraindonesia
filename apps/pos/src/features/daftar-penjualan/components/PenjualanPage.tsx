@@ -20,10 +20,10 @@ import { FotoCantikModal } from "../../foto-cantik";
 import { saleWords } from "../../kasir/suggest";
 import { KeepList } from "../../keep";
 import { PelangganRiwayatModal } from "../../pelanggan";
-import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import { useCreateRetur, useDeleteSale, useSalesReport } from "../../penjualan";
 import { SuratJalanModal } from "../../surat-jalan";
 import { searchSales, widerPeriod } from "../utils";
-import EditSaleModal from "./EditSaleModal";
+import EditSale from "./EditSale";
 import ReturModal from "./ReturModal";
 import SaleDetail from "./SaleDetail";
 import SaleList from "./SaleList";
@@ -50,7 +50,6 @@ export default function PenjualanPage() {
 
   const createRetur = useCreateRetur();
   const deleteSale = useDeleteSale();
-  const updateSale = useUpdateSale();
 
   const [detail, setDetail] = useState<LocalSale | null>(null);
   const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
@@ -110,17 +109,6 @@ export default function PenjualanPage() {
       toast.error(friendlyError("menghapus transaksi", err));
     }
     setDeleting(false);
-  }
-
-  async function handleEdit(updated: LocalSale) {
-    try {
-      await updateSale(updated);
-      setEditSale(null);
-      toast.success("Perubahan transaksi disimpan.");
-      reload();
-    } catch (err) {
-      toast.error(friendlyError("menyimpan perubahan transaksi", err));
-    }
   }
 
   return (
@@ -217,7 +205,7 @@ export default function PenjualanPage() {
         />
       )}
       {editSale && (
-        <EditSaleModal sale={editSale} onClose={() => setEditSale(null)} onSave={handleEdit} />
+        <EditSale sale={editSale} onClose={() => setEditSale(null)} onChanged={reload} />
       )}
       <ConfirmDialog
         open={!!deleteTarget}
@@ -229,7 +217,15 @@ export default function PenjualanPage() {
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-      {buyer && <PelangganRiwayatModal pelanggan={buyer} onClose={() => setBuyer(null)} />}
+      {buyer && (
+        <PelangganRiwayatModal
+          pelanggan={buyer}
+          onClose={() => {
+            setBuyer(null);
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }
