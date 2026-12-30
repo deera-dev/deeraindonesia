@@ -152,6 +152,7 @@ export type {
   UngeneratedProduct,
 } from "./schema";
 export {
+  BACKGROUND_SUMMARY,
   COST_PER_PHOTO,
   type CollagePick,
   canAddSeriDraft,

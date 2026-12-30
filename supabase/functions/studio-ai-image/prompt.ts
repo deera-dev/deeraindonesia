@@ -107,6 +107,8 @@ export interface NanoBananaGenerateInput {
   backgroundDescription: string;
   backgroundReferenceImageUrl?: string;
   sceneReferenceImageUrl?: string;
+  /** The scene reference is this photo as it is now, and its background has to stay. */
+  keepsScene?: boolean;
   productWarna?: string;
   accessoryPromptFragments?: string[];
   isColorVariant?: boolean;
@@ -132,8 +134,31 @@ function closeUpClause(names: string, isColorVariant: boolean): string {
   ].join("");
 }
 
+function sceneIntro(keepsScene: boolean): string {
+  return keepsScene
+    ? " (3) one SCENE REFERENCE image — the CURRENT version of this very photograph, which is being made again. It is given ONLY for its background, which must stay the same: the place, the light, and the props (see clauses 5 and 5a). If a PREVIOUS ATTEMPT image is mentioned below, it is this same image."
+    : " (3) one SCENE REFERENCE image — the already-finished photograph of a DIFFERENT shot from this exact same product photoshoot, showing the real physical location/backdrop/floor/decor and lighting that was already used for it (see clause 5).";
+}
+
+function keptBackgroundClause(input: NanoBananaGenerateInput): string {
+  return [
+    "5. BACKGROUND & SETTING — KEEP IT EXACTLY AS IT IS (critical): the background of this photo is already approved and must NOT change. Reproduce the place shown in the SCENE REFERENCE image: the same backdrop, walls, floor, architecture, furniture, and props in the same positions, the same colors and materials, the same light direction, color temperature, and mood, and the same camera distance, height, and angle, so that the new photo and the current one look taken in the same spot minutes apart. Do not restyle, recolor, tidy up, add, or remove anything in the background, and do not adapt it to the garment's color.",
+    ` The scene was first described as: "${input.backgroundDescription}". Use those words only to understand what the image shows. Where they differ from the SCENE REFERENCE image, ALWAYS follow the image.`,
+    input.backgroundReferenceImageUrl
+      ? " The BACKGROUND REFERENCE image shows the brand's mark. If the SCENE REFERENCE shows that mark built into the set, keep it there with the same place, size, and material, and use the BACKGROUND REFERENCE only to get its shape right. If the SCENE REFERENCE shows no such mark, do not add one."
+      : "",
+    input.correctionNote
+      ? " Only if the CORRECTION FROM ART DIRECTOR above asks for a change to the background, make exactly that change and keep everything else in it."
+      : "",
+  ].join("");
+}
+
+const KEPT_SCENE_LIMITS =
+  "5a. WHAT THE SCENE REFERENCE IS NOT FOR (critical): it also shows a model wearing the garment, but that photo is being made again, so its garment, face, and pose may be wrong. Never copy the garment's color, pattern, or construction, the hijab, the face, the body, the hands, or the pose from it. The PRODUCT REFERENCE images alone decide the garment, and the MODEL REFERENCE images alone decide the woman and her pose.";
+
 export function buildPrompt(input: NanoBananaGenerateInput): string {
   const closeUps = closeUpNames(input.garmentReferences);
+  const keepsScene = Boolean(input.keepsScene && input.sceneReferenceImageUrl);
   const accessoryClause = input.accessoryPromptFragments?.length
     ? input.accessoryPromptFragments.join(", ")
     : "";
@@ -151,12 +176,10 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     "",
     [
       "You are given: (1) one or more MODEL REFERENCE images of the same real female model — these establish ONLY her exact face, identity, body proportions, hands, and pose/body language; the clothing she happens to be wearing in these images is NOT the product and must be ignored entirely. (2) one or more PRODUCT REFERENCE images — these are FLAT-LAY PHOTOGRAPHS OF THE ACTUAL PHYSICAL GARMENT that must be worn by the model. They are not inspiration, not a style example, not a similar-looking product — they are the exact physical product, photographed flat. Treat them as a garment blueprint and the ABSOLUTE SOURCE OF TRUTH for everything about the clothing.",
-      input.sceneReferenceImageUrl
-        ? " (3) one SCENE REFERENCE image — the already-finished photograph of a DIFFERENT shot from this exact same product photoshoot, showing the real physical location/backdrop/floor/decor and lighting that was already used for it (see clause 5)."
-        : "",
+      input.sceneReferenceImageUrl ? sceneIntro(keepsScene) : "",
       input.brandPinReferenceUrl ? pinIntroClause(input.sceneReferenceImageUrl ? 4 : 3) : "",
       input.backgroundReferenceImageUrl
-        ? ` (${3 + (input.sceneReferenceImageUrl ? 1 : 0) + (input.brandPinReferenceUrl ? 1 : 0)}) one BACKGROUND REFERENCE image, given LAST, after every other image above — this shows the brand's mark, which must appear physically integrated into the backdrop somewhere in the scene (see clause 5), recognizable but not necessarily rendered identically to the reference.`
+        ? ` (${3 + (input.sceneReferenceImageUrl ? 1 : 0) + (input.brandPinReferenceUrl ? 1 : 0)}) one BACKGROUND REFERENCE image, given LAST, after every other image above — this shows the brand's mark${keepsScene ? " (see clause 5 for when it may appear)" : ", which must appear physically integrated into the backdrop somewhere in the scene (see clause 5), recognizable but not necessarily rendered identically to the reference"}.`
         : "",
     ].join(""),
     "",
@@ -164,9 +187,9 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     "",
     "SUMMARY: the MODEL REFERENCE determines WHO is in the photo. The PRODUCT REFERENCE determines WHAT she is wearing. Never let one influence the other.",
     "",
-    "TASK: place the EXACT physical garment shown in the PRODUCT REFERENCE (flat-lay) images onto the body of the SAME MODEL from the MODEL REFERENCE images, in a new pose and setting described below. This is a garment-transfer task, not a new fashion design task. The result must look like a real professional photograph from the same brand's catalog, not an AI-generated image.",
+    `TASK: place the EXACT physical garment shown in the PRODUCT REFERENCE (flat-lay) images onto the body of the SAME MODEL from the MODEL REFERENCE images, ${keepsScene ? "in the pose and setting" : "in a new pose and setting"} described below. This is a garment-transfer task, not a new fashion design task. The result must look like a real professional photograph from the same brand's catalog, not an AI-generated image.`,
     "",
-    "CORE RULE: this is NOT an invitation to design a new outfit. You already have the exact real garment (the PRODUCT REFERENCE flat-lay images) — your job is to dress the model in THAT EXACT garment, unchanged, and only vary her pose and the background. Do not redesign, reinterpret, simplify, beautify, modernize, or improve the garment in any way, and do not blend any clothing details from the MODEL REFERENCE images into it (those old clothes exist only to show who the model is, never what she should wear).",
+    `CORE RULE: this is NOT an invitation to design a new outfit. You already have the exact real garment (the PRODUCT REFERENCE flat-lay images) — your job is to dress the model in THAT EXACT garment, unchanged, and only ${keepsScene ? "take a new photo of her" : "vary her pose and the background"}. Do not redesign, reinterpret, simplify, beautify, modernize, or improve the garment in any way, and do not blend any clothing details from the MODEL REFERENCE images into it (those old clothes exist only to show who the model is, never what she should wear).`,
     "",
     input.correctionNote
       ? [
@@ -208,13 +231,17 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
         : "4. POSE & BODY LANGUAGE (BACK VIEW — critical): one of the MODEL REFERENCE images already shows this exact model with her BACK to the camera — reproduce that same back-facing standing pose and camera framing, facing AWAY from the camera the entire time, showing the back of the garment FULLY VISIBLE (see clause 6 for the short-hijab requirement this depends on). Full body visible head to toe, face NOT visible anywhere in the image. Within that constraint, keep the posture relaxed and natural rather than mannequin-like — relaxed shoulders, natural arm position, slight natural weight shift, relaxed hands — but do not bend or twist the body in a way that distorts how the garment hangs or hides any back garment detail. Do not crop the garment."
       : "4. POSE & BODY LANGUAGE: a natural standing full-body fashion catalog pose, full body visible head to toe. Use the MODEL REFERENCE images primarily to preserve her exact identity, body proportions, and general pose/framing intent. The pose should look relaxed and natural rather than mannequin-like — subtle realistic asymmetry such as relaxed shoulders, natural arm position, slight natural weight shift, relaxed hands, and natural elbow positioning is encouraged. Do not create exaggerated fashion poses, and do not bend or twist the body in a way that changes how the garment should naturally hang or hides any garment detail. Do not crop the garment. Do not zoom into just the face.",
     "",
-    input.backgroundReferenceImageUrl
-      ? `5. BACKGROUND & SETTING — FIXED ART-DIRECTED SCENE (a BACKGROUND REFERENCE image has been provided, separate from the MODEL/PRODUCT REFERENCE images above): ${input.backgroundDescription}. The BACKGROUND REFERENCE image shows the brand's mark — treat it as the brand lockup a professional event organizer designed specifically for this fashion show's backdrop, the same way a real brand activation or product launch stage is built, NOT as a watermark or signature added afterward. Unlike the PRODUCT REFERENCE images (where exact fidelity is mandatory), you MAY reinterpret exactly how this mark is physically rendered — carved or engraved into a panel, inlaid into the marble/stone, embossed into a metal or gold-trimmed surface, worked into a decorative molding or filigree pattern, or any other treatment that matches the backdrop's own material and ornamentation style — as long as the result stays clearly recognizable as this same mark (same overall silhouette/shape) and reads as a physical part of the set's architecture, with real depth, shadow, bevel, and reflections consistent with the surfaces around it. It must NEVER look like a flat 2D cutout, sticker, decal, or logo pasted/stamped on top of the finished photo — it has to look physically built into the set, the way a real logo plaque or motif at an actual luxury event would be. Keep it modestly SMALL and clearly SUBORDINATE to the model and garment, which remain the main focus of the photo — it must never dominate the frame or pull attention away from the product. This is a deliberately fixed, precise scene: do NOT adapt the background's color to contrast with the garment the way the normal background rule would. Additional decorative or architectural detail on the backdrop itself (ornate panels, sculptural elements, rich textures, etc.) is welcome and encouraged as long as it reinforces the luxurious/elegant/expensive feel described above — it only becomes a problem if it distracts attention away from the model and garment, which must always remain the clear visual focus of the photo. The photograph overall must look like a real photo taken with a real camera at a real, professionally produced fashion show set — avoid any illustration, 3D-render, or graphic-design appearance. CAMERA DISTANCE (critical): even though the set itself is grand and large in scale, the CAMERA must stay close and tight on the model — a full-body shot where she fills most of the vertical frame, the same tight framing as clause 4 describes for a normal catalog shot. Do NOT pull the camera back into a wide establishing shot just to show off more of the backdrop — instead, let the backdrop recede into a softer, slightly out-of-focus distance behind her (shallow depth of field is fine) so there is a sense of real depth and grandeur without the model looking small or far away.`
-      : `5. BACKGROUND & SETTING: ${input.backgroundDescription}. COLOR RELATIONSHIP (critical, admin request — the goal is for the garment to look "bold dan cantik", clearly popping against the scene rather than blending into it): the background's DOMINANT color — walls, floor, large surfaces, drapery — must be a BOLD, CLEAR CONTRAST to the garment's actual color as seen in the PRODUCT REFERENCE (flat-lay) images, not a similar or matching color family. Pair a warm garment color with a cooler background (or vice versa), a dark/deep garment color with a lighter/brighter background (or vice versa), and a muted/soft garment color with a more saturated background — whatever creates the strongest, most flattering visual separation for THIS specific garment color. Then add exactly ONE or TWO small decorative accent details within the scene (e.g. a vase of flowers, a folded textile drape, a small styling prop, trim on a piece of furniture) in a color that closely MATCHES the garment's actual color — this accent is a deliberate "sweetener" that visually ties the model back into the scene without competing with the contrast. Do not render the background's dominant color in the same family as the garment, and do not skip the small matching accent. Beyond this color relationship, the background must complement the garment and remain secondary to it — clean, elegant, premium studio/interior atmosphere suitable for an established Indonesian Muslim fashion brand. No distracting objects, no fantasy environment, no obviously AI-generated background.`,
+    keepsScene
+      ? keptBackgroundClause(input)
+      : input.backgroundReferenceImageUrl
+        ? `5. BACKGROUND & SETTING — FIXED ART-DIRECTED SCENE (a BACKGROUND REFERENCE image has been provided, separate from the MODEL/PRODUCT REFERENCE images above): ${input.backgroundDescription}. The BACKGROUND REFERENCE image shows the brand's mark — treat it as the brand lockup a professional event organizer designed specifically for this fashion show's backdrop, the same way a real brand activation or product launch stage is built, NOT as a watermark or signature added afterward. Unlike the PRODUCT REFERENCE images (where exact fidelity is mandatory), you MAY reinterpret exactly how this mark is physically rendered — carved or engraved into a panel, inlaid into the marble/stone, embossed into a metal or gold-trimmed surface, worked into a decorative molding or filigree pattern, or any other treatment that matches the backdrop's own material and ornamentation style — as long as the result stays clearly recognizable as this same mark (same overall silhouette/shape) and reads as a physical part of the set's architecture, with real depth, shadow, bevel, and reflections consistent with the surfaces around it. It must NEVER look like a flat 2D cutout, sticker, decal, or logo pasted/stamped on top of the finished photo — it has to look physically built into the set, the way a real logo plaque or motif at an actual luxury event would be. Keep it modestly SMALL and clearly SUBORDINATE to the model and garment, which remain the main focus of the photo — it must never dominate the frame or pull attention away from the product. This is a deliberately fixed, precise scene: do NOT adapt the background's color to contrast with the garment the way the normal background rule would. Additional decorative or architectural detail on the backdrop itself (ornate panels, sculptural elements, rich textures, etc.) is welcome and encouraged as long as it reinforces the luxurious/elegant/expensive feel described above — it only becomes a problem if it distracts attention away from the model and garment, which must always remain the clear visual focus of the photo. The photograph overall must look like a real photo taken with a real camera at a real, professionally produced fashion show set — avoid any illustration, 3D-render, or graphic-design appearance. CAMERA DISTANCE (critical): even though the set itself is grand and large in scale, the CAMERA must stay close and tight on the model — a full-body shot where she fills most of the vertical frame, the same tight framing as clause 4 describes for a normal catalog shot. Do NOT pull the camera back into a wide establishing shot just to show off more of the backdrop — instead, let the backdrop recede into a softer, slightly out-of-focus distance behind her (shallow depth of field is fine) so there is a sense of real depth and grandeur without the model looking small or far away.`
+        : `5. BACKGROUND & SETTING: ${input.backgroundDescription}. COLOR RELATIONSHIP (critical, admin request — the goal is for the garment to look "bold dan cantik", clearly popping against the scene rather than blending into it): the background's DOMINANT color — walls, floor, large surfaces, drapery — must be a BOLD, CLEAR CONTRAST to the garment's actual color as seen in the PRODUCT REFERENCE (flat-lay) images, not a similar or matching color family. Pair a warm garment color with a cooler background (or vice versa), a dark/deep garment color with a lighter/brighter background (or vice versa), and a muted/soft garment color with a more saturated background — whatever creates the strongest, most flattering visual separation for THIS specific garment color. Then add exactly ONE or TWO small decorative accent details within the scene (e.g. a vase of flowers, a folded textile drape, a small styling prop, trim on a piece of furniture) in a color that closely MATCHES the garment's actual color — this accent is a deliberate "sweetener" that visually ties the model back into the scene without competing with the contrast. Do not render the background's dominant color in the same family as the garment, and do not skip the small matching accent. Beyond this color relationship, the background must complement the garment and remain secondary to it — clean, elegant, premium studio/interior atmosphere suitable for an established Indonesian Muslim fashion brand. No distracting objects, no fantasy environment, no obviously AI-generated background.`,
     "",
-    input.sceneReferenceImageUrl
-      ? `5a. SCENE CONTINUITY ACROSS THIS PHOTO SET (critical — a SCENE REFERENCE image has been provided): this photo is part of the same product photoshoot as another shot you are also shown as the SCENE REFERENCE image. That image is NOT a pose or garment reference — it shows the real physical location already used: the same backdrop, floor, walls, furniture/props, decor, and lighting mood. This new photo must clearly look like it was taken at that SAME real-world location, moments apart — same materials, same colors, same architectural or decor elements, same general lighting mood and direction. It does NOT need to be a pixel-perfect or perfectly identical match — the camera framing and crop may naturally differ since the model now faces a different direction; the goal is that a viewer recognizes both photos as the same place, not that every detail lines up exactly. Do NOT invent a different-looking place, and do NOT change the genre or setting of the scene (e.g. do not turn an indoor studio into an outdoor garden, or a garden into a building interior).`
-      : "",
+    keepsScene
+      ? KEPT_SCENE_LIMITS
+      : input.sceneReferenceImageUrl
+        ? `5a. SCENE CONTINUITY ACROSS THIS PHOTO SET (critical — a SCENE REFERENCE image has been provided): this photo is part of the same product photoshoot as another shot you are also shown as the SCENE REFERENCE image. That image is NOT a pose or garment reference — it shows the real physical location already used: the same backdrop, floor, walls, furniture/props, decor, and lighting mood. This new photo must clearly look like it was taken at that SAME real-world location, moments apart — same materials, same colors, same architectural or decor elements, same general lighting mood and direction. It does NOT need to be a pixel-perfect or perfectly identical match — the camera framing and crop may naturally differ since the model now faces a different direction; the goal is that a viewer recognizes both photos as the same place, not that every detail lines up exactly. Do NOT invent a different-looking place, and do NOT change the genre or setting of the scene (e.g. do not turn an indoor studio into an outdoor garden, or a garden into a building interior).`
+        : "",
     "",
     input.isBackView
       ? "6. STYLING (BACK VIEW — MANDATORY, NON-NEGOTIABLE, NO EXCEPTIONS): the hijab in THIS image MUST end AT THE NECK — it must NOT extend past the neckline onto the shoulders at all, and must NOT cover any part of the shoulders or back. Picture a short neck-wrap or turban-style hijab that stops exactly at the base of the neck/top of the shoulders — nothing below that line. This is a hard requirement, not a suggestion. This rule OVERRIDES every reference image without exception: even though the back-facing MODEL REFERENCE photo (and possibly other MODEL REFERENCE photos) shows this model wearing a LONGER hijab that covers her shoulders and drapes down her back, you must NOT copy that hijab length here — treat those reference photos as showing her FACE, HAIR-LINE, and BODY only, and deliberately crop the hijab up to neck-length in your output regardless of how it looks in every reference photo. The hijab is secondary to the garment: ANY hijab fabric touching the shoulders, upper back, or any part of the garment is WRONG and must be corrected before finalizing — there is no acceptable amount of shoulder coverage. The entire back of the garment — collar, shoulders, back panel, closure, embroidery/motif, seams, hemline, from the very top of the shoulders all the way down — must be 100% visible with zero fabric obstruction. Natural makeup, minimal jewelry. Do not invent accessories that conflict with the product."
@@ -237,6 +264,9 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     input.isBackView
       ? "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? Does the hijab end AT THE NECK with ZERO fabric on the shoulders or back, and is the ENTIRE back of the garment (including both shoulders) visible — if the hijab in your draft touches the shoulders or covers any garment detail even slightly, redo it shorter (neck-length only) before finalizing, even though the reference photos show a longer hijab. If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images."
       : "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images.",
+    keepsScene
+      ? "Also compare your background with the SCENE REFERENCE image: if a viewer could tell that it is another place, another color, or other props, correct it before finalizing."
+      : "",
     closeUps
       ? `Also go through ${closeUps} one by one: for every close-up whose part is visible in this photo, compare motif, count, spacing, and position with the garment on the model, and correct any difference before finalizing.`
       : "",
@@ -257,13 +287,20 @@ export interface NanoBananaRequest {
   seed: number;
 }
 
+/** The current photo is also the previous attempt when there is a note. It is sent once. */
+function separateScene(input: NanoBananaGenerateInput): string | undefined {
+  return input.sceneReferenceImageUrl === input.previousResultUrl
+    ? undefined
+    : input.sceneReferenceImageUrl;
+}
+
 export function fitImageBudget(input: NanoBananaGenerateInput): NanoBananaGenerateInput {
   const fixedCount =
     1 +
     (input.previousResultUrl ? 1 : 0) +
     (input.correctionReferenceUrls?.length ?? 0) +
     (input.backgroundReferenceImageUrl ? 1 : 0) +
-    (input.sceneReferenceImageUrl ? 1 : 0) +
+    (separateScene(input) ? 1 : 0) +
     (input.brandPinReferenceUrl ? 1 : 0);
   const identityAll = input.identityReferenceUrls ?? [];
   let garmentBudget = Math.max(1, MAX_IMAGE_URLS - fixedCount - Math.min(identityAll.length, 1));
@@ -281,6 +318,7 @@ export function buildNanoBananaRequest(
   seed: number,
 ): NanoBananaRequest {
   const fitted = fitImageBudget(input);
+  const scene = separateScene(fitted);
   return {
     prompt: buildPrompt(fitted),
     image_urls: [
@@ -290,7 +328,7 @@ export function buildNanoBananaRequest(
       ...(fitted.brandPinReferenceUrl ? [fitted.brandPinReferenceUrl] : []),
       ...(fitted.previousResultUrl ? [fitted.previousResultUrl] : []),
       ...(fitted.correctionReferenceUrls ?? []),
-      ...(fitted.sceneReferenceImageUrl ? [fitted.sceneReferenceImageUrl] : []),
+      ...(scene ? [scene] : []),
       ...(fitted.backgroundReferenceImageUrl ? [fitted.backgroundReferenceImageUrl] : []),
     ],
     aspect_ratio: "3:4",

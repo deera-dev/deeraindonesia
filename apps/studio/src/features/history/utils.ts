@@ -315,13 +315,20 @@ export function regenerateConfirmText(
   gen: Pick<Generation, "image_role">,
   note: string,
   lockGarment = false,
+  background: RegenerateBackground["mode"] = "keep",
 ): string {
+  const scene =
+    background === "keep"
+      ? "background-nya tetap sama"
+      : background === "random"
+        ? "background-nya diganti acak"
+        : "background-nya diganti sesuai pilihanmu";
   const base =
     lockGarment && note.trim()
       ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
       : note.trim()
-        ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
-        : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+        ? `AI membuat ulang foto ini mengikuti catatan perbaikanmu, ${scene}.`
+        : `AI membuat ulang foto ini, ${scene}.`;
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
 }
@@ -381,7 +388,16 @@ export function pickCollagePhoto(picked: string[], id: string): string[] {
   return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
 }
 
-export type RegenerateBackground = { mode: "auto" } | { mode: "preset"; presetId: string };
+export type RegenerateBackground =
+  | { mode: "keep" }
+  | { mode: "random" }
+  | { mode: "preset"; presetId: string };
+
+export const BACKGROUND_SUMMARY: Record<RegenerateBackground["mode"], string> = {
+  keep: "Background tetap",
+  random: "Background acak",
+  preset: "Background pilihan",
+};
 
 const RECOMMENDED_PRESET_NAME = "Fashion Show Runway";
 

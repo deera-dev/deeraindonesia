@@ -260,6 +260,24 @@ describe("buildPassInput", () => {
     expect(input.isBackView).toBe(true);
   });
 
+  it.each([
+    ["utama", POSE],
+    ["angle", BACK],
+  ])("keeps the background of the current %s photo when it is made again", (role, pose) => {
+    const input = buildPassInput(
+      { image_role: role, pose_id: pose, variant_warna: null, variant_product_images: null },
+      { ...ctx, currentPhotoUrl: "https://x/current.png" },
+    );
+    expect(input.sceneReferenceImageUrl).toBe("https://x/current.png");
+    expect(input.keepsScene).toBe(true);
+    expect(
+      buildPassInput(
+        { image_role: role, pose_id: pose, variant_warna: null, variant_product_images: null },
+        ctx,
+      ).keepsScene,
+    ).toBe(false);
+  });
+
   it("never sends the pin photo for a back view", () => {
     const input = buildPassInput(
       { image_role: "angle", pose_id: BACK, variant_warna: null, variant_product_images: null },
@@ -465,10 +483,16 @@ describe("parseRegenerateRequest", () => {
     );
   });
 
+  it("keeps the background unless another one is chosen, also for older pages", () => {
+    expect(parseRegenerateRequest({ generationId: GEN }).background).toBeUndefined();
+    const older = parseRegenerateRequest({ generationId: GEN, backgroundMode: "auto" });
+    expect(older.background).toBeUndefined();
+  });
+
   it("reads the background choice and ignores it when the product is locked", () => {
     const PRESET = "55555555-5555-4555-8555-555555555555";
-    const auto = parseRegenerateRequest({ generationId: GEN, backgroundMode: "auto" });
-    expect(auto.background).toEqual({ mode: "auto" });
+    const random = parseRegenerateRequest({ generationId: GEN, backgroundMode: "random" });
+    expect(random.background).toEqual({ mode: "auto" });
     expect(
       parseRegenerateRequest({
         generationId: GEN,
@@ -484,7 +508,7 @@ describe("parseRegenerateRequest", () => {
         generationId: GEN,
         note: "pose",
         lockGarment: true,
-        backgroundMode: "auto",
+        backgroundMode: "random",
       }).background,
     ).toBeUndefined();
     expect(parseRegenerateRequest({ generationId: GEN }).background).toBeUndefined();

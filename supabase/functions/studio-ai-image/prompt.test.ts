@@ -246,6 +246,61 @@ describe("buildNanoBananaRequest with the brand pin", () => {
   });
 });
 
+describe("keeping the background", () => {
+  const current = "https://x/current.png";
+  const kept = { ...base, sceneReferenceImageUrl: current, keepsScene: true };
+
+  it("takes the place from the current photo and nothing else", () => {
+    const prompt = buildPrompt(kept);
+    expect(prompt).toContain("5. BACKGROUND & SETTING — KEEP IT EXACTLY AS IT IS");
+    expect(prompt).toContain('first described as: "lounge butik mewah"');
+    expect(prompt).toContain("5a. WHAT THE SCENE REFERENCE IS NOT FOR");
+    expect(prompt).not.toContain("DIFFERENT shot");
+    expect(prompt).not.toContain("SCENE CONTINUITY");
+    expect(prompt).not.toContain("BOLD, CLEAR CONTRAST");
+    expect(prompt).not.toContain("undefined");
+  });
+
+  it("doesn't add the brand mark to a place that has none", () => {
+    const prompt = buildPrompt({ ...kept, backgroundReferenceImageUrl: "https://x/logo.png" });
+    expect(prompt).toContain("If the SCENE REFERENCE shows no such mark, do not add one");
+    expect(prompt).not.toContain("FIXED ART-DIRECTED SCENE");
+    expect(prompt).not.toContain("must appear physically integrated");
+  });
+
+  it("lets a note change the background, and sends the current photo once", () => {
+    const input = { ...kept, correctionNote: "lampunya lebih terang", previousResultUrl: current };
+    expect(buildPrompt(input)).toContain("Only if the CORRECTION FROM ART DIRECTOR above asks");
+    const { image_urls } = buildNanoBananaRequest(input, 1);
+    expect(image_urls.filter((url) => url === current)).toHaveLength(1);
+    expect(buildNanoBananaRequest(kept, 1).image_urls).toContain(current);
+  });
+
+  it("changes nothing for a first photo or another shot of the set", () => {
+    expect(buildPrompt({ ...base, keepsScene: true })).toBe(buildPrompt(base));
+    expect(buildPrompt({ ...base, sceneReferenceImageUrl: current })).toContain(
+      "5a. SCENE CONTINUITY",
+    );
+  });
+
+  it("stays within the image limit with everything filled in", () => {
+    const { image_urls } = buildNanoBananaRequest(
+      {
+        ...kept,
+        garmentReferences: collectGarmentReferences(allPhotos, { target }),
+        correctionNote: "x",
+        previousResultUrl: photo("previous"),
+        correctionReferenceUrls: [photo("c1"), photo("c2"), photo("c3")],
+        backgroundReferenceImageUrl: photo("logo"),
+        brandPinReferenceUrl: photo("pin"),
+      },
+      1,
+    );
+    expect(image_urls).toHaveLength(MAX_IMAGE_URLS);
+    expect(image_urls).toContain(current);
+  });
+});
+
 describe("fitImageBudget", () => {
   it("never sends more than 14 images and keeps one identity photo", () => {
     const many = collectGarmentReferences({

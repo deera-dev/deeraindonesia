@@ -147,7 +147,7 @@ export function regenerateGeneration(input: {
     "regenerate",
     {
       ...rest,
-      backgroundMode: background?.mode,
+      backgroundMode: background?.mode === "keep" ? undefined : background?.mode,
       backgroundPresetId: background?.mode === "preset" ? background.presetId : undefined,
     },
     startedSetSchema,

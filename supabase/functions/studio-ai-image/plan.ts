@@ -164,8 +164,12 @@ export interface RegenerateRequest {
   usePin?: boolean;
 }
 
+/**
+ * Without an override the photo keeps its background. Pages from before that choice existed send
+ * "auto" for every redo, chosen or not, so it means the same. A new random one is "random".
+ */
 function parseBackgroundOverride(body: Record<string, unknown>): BackgroundOverride | undefined {
-  if (body.backgroundMode === "auto") return { mode: "auto" };
+  if (body.backgroundMode === "random") return { mode: "auto" };
   if (body.backgroundMode !== "preset") return undefined;
   return {
     mode: "preset",
@@ -348,6 +352,8 @@ export interface PassContext {
   posesById: Map<string, string>;
   identityPool: string[];
   utamaResultUrl?: string;
+  /** This photo as it is now. Set when it is made again with the same background. */
+  currentPhotoUrl?: string;
   brandPinUrl?: string;
 }
 
@@ -383,7 +389,9 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     garmentReferences,
     backgroundDescription: ctx.backgroundDescription,
     backgroundReferenceImageUrl: ctx.backgroundReferenceImageUrl,
-    sceneReferenceImageUrl: role === "utama" ? undefined : ctx.utamaResultUrl,
+    sceneReferenceImageUrl:
+      ctx.currentPhotoUrl ?? (role === "utama" ? undefined : ctx.utamaResultUrl),
+    keepsScene: Boolean(ctx.currentPhotoUrl),
     productWarna: gen.variant_warna ?? ctx.productWarna,
     accessoryPromptFragments: ctx.accessoryPromptFragments,
     isColorVariant: isSeriRole,

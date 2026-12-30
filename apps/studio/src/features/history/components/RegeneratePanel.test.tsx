@@ -56,7 +56,7 @@ describe("RegeneratePanel", () => {
     submit();
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
     const { description } = mockConfirm.mock.calls[0][0];
-    expect(description).toContain("hasil acak");
+    expect(description).toContain("background-nya tetap sama");
     expect(description).toContain("Foto lain di set ini tidak ikut");
     expect(description).toContain("2.685");
     expect(mockRegenerate).toHaveBeenCalledWith({
@@ -64,7 +64,7 @@ describe("RegeneratePanel", () => {
       note: undefined,
       referenceImageUrls: [],
       lockGarment: false,
-      background: { mode: "auto" },
+      background: { mode: "keep" },
       usePin: false,
     });
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/generate", search: { set: "s1" } });
@@ -88,7 +88,7 @@ describe("RegeneratePanel", () => {
       note: "kerah terlalu tinggi",
       referenceImageUrls: ["https://img/ref.jpg"],
       lockGarment: false,
-      background: { mode: "auto" },
+      background: { mode: "keep" },
       usePin: false,
     });
   });
@@ -130,7 +130,7 @@ describe("RegeneratePanel", () => {
     expect(mockRegenerate.mock.calls[0][0].background).toBeUndefined();
   });
 
-  it("starts on Otomatis and recommends the runway preset", async () => {
+  it("starts on the same background and recommends the runway preset", async () => {
     mockPresets.mockReturnValue([
       { id: "p1", name: "Butik", is_active: true } as never,
       { id: "p2", name: "Fashion Show Runway", is_active: true } as never,
@@ -140,7 +140,7 @@ describe("RegeneratePanel", () => {
     mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
     openExtras();
-    expect(screen.getByRole("button", { name: "Otomatis" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Tetap sama" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -155,9 +155,24 @@ describe("RegeneratePanel", () => {
     expect(mockRegenerate.mock.calls[0][0].background).toEqual({ mode: "preset", presetId: "p1" });
   });
 
-  it("hides the background choice when there are no active presets", () => {
+  it("asks for a random background only when that is chosen", async () => {
+    mockConfirm.mockResolvedValueOnce(true);
+    mockRegenerate.mockResolvedValueOnce({ generationSetId: "s1" });
+    render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
+    const extras = screen.getByRole("button", { name: /^Opsi lain/ });
+    expect(extras).toHaveTextContent("Background tetap");
+    openExtras();
+    fireEvent.click(screen.getByRole("button", { name: "Acak" }));
+    submit();
+    await waitFor(() => expect(mockRegenerate).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].description).toContain("diganti acak");
+    expect(mockRegenerate.mock.calls[0][0].background).toEqual({ mode: "random" });
+  });
+
+  it("offers no styles when there are no active presets", () => {
     render(<RegeneratePanel gen={gen as never} setId="s1" onClose={vi.fn()} />);
     openExtras();
+    expect(screen.getByRole("button", { name: "Tetap sama" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pilih Gaya" })).not.toBeInTheDocument();
   });
 

@@ -541,7 +541,7 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
   const ctx =
     loaded && request.background
       ? await withBackgroundOverride(supabase, loaded, set, request.background)
-      : loaded;
+      : loaded && { ...loaded, currentPhotoUrl: previousResultUrl ?? undefined };
 
   const { data: claimed } = await supabase
     .from("ai_generations")
