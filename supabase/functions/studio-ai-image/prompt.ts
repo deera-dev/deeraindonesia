@@ -109,6 +109,8 @@ export interface NanoBananaGenerateInput {
   sceneReferenceImageUrl?: string;
   /** The scene reference is this photo as it is now, and its background has to stay. */
   keepsScene?: boolean;
+  /** Another background was chosen for a photo that is made again. */
+  newBackground?: boolean;
   productWarna?: string;
   accessoryPromptFragments?: string[];
   isColorVariant?: boolean;
@@ -196,6 +198,9 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
           `CORRECTION FROM ART DIRECTOR (read this first, highest priority — a previous attempt at this exact photo had a specific problem that needs fixing): "${input.correctionNote}".`,
           input.previousResultUrl
             ? " You are also given a PREVIOUS ATTEMPT image — this is EXACTLY what was produced last time for this same photo, and it is what the correction note above is describing a problem with. Study it carefully to see precisely what is wrong before generating the corrected version — do not simply repeat the same mistake again. Do not copy the previous attempt's pose or framing if the note asks to change it; only preserve what the note does NOT ask to fix."
+            : "",
+          input.previousResultUrl && input.newBackground
+            ? " The one thing to leave behind in any case is its background: a different one was chosen for this new version, so do not carry over the place, the props, or the light of the previous attempt, and follow clause 5 instead."
             : "",
           input.correctionReferenceUrls?.length
             ? ` ${input.correctionReferenceUrls.length} additional CORRECTION REFERENCE image(s) have also been provided by the art director, separate from the previous attempt — they show what is wanted INSTEAD (may show a desired pose, camera framing, background mood/setting, or a specific garment detail to fix). Use them ONLY to understand and apply the specific correction described in the note above — they do NOT override the MODEL REFERENCE images for identity, nor the PRODUCT REFERENCE images for the garment's true color/pattern/construction.`

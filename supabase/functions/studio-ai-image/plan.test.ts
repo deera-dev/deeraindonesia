@@ -21,6 +21,7 @@ import {
   seedFromSetId,
   sortForDisplay,
   summarizeSet,
+  withChosenBackground,
 } from "./plan.ts";
 
 const MODEL = "11111111-1111-4111-8111-111111111111";
@@ -276,6 +277,26 @@ describe("buildPassInput", () => {
         ctx,
       ).keepsScene,
     ).toBe(false);
+  });
+
+  it("leaves the main photo's place out when another background is chosen", () => {
+    const chosen = withChosenBackground(ctx, {
+      description: "runway",
+      referenceImageUrl: "https://x/logo.png",
+    });
+    const input = buildPassInput(
+      { image_role: "angle", pose_id: BACK, variant_warna: null, variant_product_images: null },
+      chosen,
+    );
+    expect(input.sceneReferenceImageUrl).toBeUndefined();
+    expect(input.backgroundDescription).toBe("runway");
+    expect(input.backgroundReferenceImageUrl).toBe("https://x/logo.png");
+    expect(input.newBackground).toBe(true);
+    const random = withChosenBackground(
+      { ...ctx, backgroundReferenceImageUrl: "https://x/old-logo.png" },
+      { description: "taman" },
+    );
+    expect(random.backgroundReferenceImageUrl).toBeUndefined();
   });
 
   it("never sends the pin photo for a back view", () => {

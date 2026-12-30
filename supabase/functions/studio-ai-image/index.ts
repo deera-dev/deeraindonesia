@@ -36,6 +36,7 @@ import {
   seedFromSetId,
   sortForDisplay,
   summarizeSet,
+  withChosenBackground,
 } from "./plan.ts";
 import {
   buildNanoBananaRequest,
@@ -474,11 +475,7 @@ async function withBackgroundOverride(
     presets,
     forcedPresetId: override.mode === "preset" ? override.presetId : undefined,
   });
-  return {
-    ...ctx,
-    backgroundDescription: background.description,
-    backgroundReferenceImageUrl: background.referenceImageUrl,
-  };
+  return withChosenBackground(ctx, background);
 }
 
 async function saveUsePin(

@@ -283,6 +283,15 @@ describe("keeping the background", () => {
     );
   });
 
+  it("doesn't let the previous attempt bring back a background that was replaced", () => {
+    const noted = { ...base, correctionNote: "kerah", previousResultUrl: current };
+    expect(buildPrompt({ ...noted, newBackground: true })).toContain(
+      "The one thing to leave behind in any case is its background",
+    );
+    expect(buildPrompt(noted)).not.toContain("leave behind");
+    expect(buildPrompt({ ...base, newBackground: true })).toBe(buildPrompt(base));
+  });
+
   it("stays within the image limit with everything filled in", () => {
     const { image_urls } = buildNanoBananaRequest(
       {

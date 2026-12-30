@@ -354,6 +354,8 @@ export interface PassContext {
   utamaResultUrl?: string;
   /** This photo as it is now. Set when it is made again with the same background. */
   currentPhotoUrl?: string;
+  /** Another background was chosen for this photo, so nothing may point at the old place. */
+  newBackground?: boolean;
   brandPinUrl?: string;
 }
 
@@ -361,6 +363,20 @@ export function colorTargetReference(warna: string, image: string): GarmentRefer
   return {
     url: image,
     label: `TARGET COLOR FULL-BODY FLAT-LAY ("${warna}") — this is the specific colorway being generated in this photo; use ONLY to determine color/fabric shade, not construction (see clause 2b)`,
+  };
+}
+
+/** The main photo shows the set's place, which would work against the one that was chosen. */
+export function withChosenBackground(
+  ctx: PassContext,
+  background: { description: string; referenceImageUrl?: string },
+): PassContext {
+  return {
+    ...ctx,
+    backgroundDescription: background.description,
+    backgroundReferenceImageUrl: background.referenceImageUrl,
+    utamaResultUrl: undefined,
+    newBackground: true,
   };
 }
 
@@ -392,6 +408,7 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     sceneReferenceImageUrl:
       ctx.currentPhotoUrl ?? (role === "utama" ? undefined : ctx.utamaResultUrl),
     keepsScene: Boolean(ctx.currentPhotoUrl),
+    newBackground: ctx.newBackground,
     productWarna: gen.variant_warna ?? ctx.productWarna,
     accessoryPromptFragments: ctx.accessoryPromptFragments,
     isColorVariant: isSeriRole,
