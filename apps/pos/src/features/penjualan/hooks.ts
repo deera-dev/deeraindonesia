@@ -500,10 +500,13 @@ export async function isSaleUnchanged(sale: LocalSale): Promise<boolean> {
 
 const RETUR_UPLOAD_MS = 8000;
 
-async function sendReturs(rows: (LocalSale & { id: number })[]) {
-  for (const { id, status, ...payload } of rows) {
+async function sendReturs(ids: number[]) {
+  for (const id of ids) {
     try {
-      const { id: supaId } = await saveSaleWithStok(payload);
+      // Sending an earlier part can change the customer id, and the sync may have sent this one.
+      const row = await db.sales.get(id);
+      if (!row || row.status === "synced") continue;
+      const { id: supaId } = await saveSaleWithStok(row);
       await db.sales.update(id, { status: "synced", supabase_id: supaId });
     } catch {}
   }
@@ -561,7 +564,7 @@ export function useCreateReturs() {
 
     if (navigator.onLine) {
       const slow = new Promise((resolve) => setTimeout(resolve, RETUR_UPLOAD_MS));
-      await Promise.race([sendReturs(added), slow]);
+      await Promise.race([sendReturs(added.map((row) => row.id)), slow]);
     }
 
     return ids;
