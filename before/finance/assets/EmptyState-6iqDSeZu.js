@@ -1,1 +1,0 @@
-import{j as t,B as x}from"./index-iQmw146A.js";function l({message:s,action:e}){return t.jsxs("div",{className:"flex flex-col items-center gap-4 px-6 py-12 text-center",children:[t.jsx("p",{className:"font-body text-base text-aurum-text-muted max-w-sm",children:s}),e&&t.jsx(x,{variant:"outline",onClick:e.onClick,children:e.label})]})}export{l as E};
