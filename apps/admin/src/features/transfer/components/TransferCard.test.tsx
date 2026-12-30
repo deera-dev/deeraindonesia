@@ -134,6 +134,17 @@ describe("TransferCard", () => {
       );
     });
 
+    it("a load that went to Ngorder can come back to where it left", async () => {
+      const { props } = renderCard({
+        status: "approved",
+        from_location: "gudang",
+        to_location: "ngorder",
+      });
+      await menu();
+      await pick("Balikin ke Gudang");
+      expect(props.onDuplicate).toHaveBeenCalled();
+    });
+
     it.each([
       ["pending", {}],
       ["rejected", {}],
