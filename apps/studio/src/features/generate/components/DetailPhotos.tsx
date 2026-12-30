@@ -27,20 +27,27 @@ export function DetailPhotos({
         </span>
       </div>
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-        {DETAIL_SLOTS.map((s) => (
-          <div key={s.key} className="min-w-0">
-            <PhotoSlot
-              className="h-auto w-full aspect-[3/4]"
-              label={s.label.replace("Detail ", "")}
-              name={s.label}
-              value={images[s.key]}
-              uploading={isUploading(s.key)}
-              onFiles={([file]) => file && onFile(s.key, file)}
-              onClear={() => onClear(s.key)}
-            />
-            {s.hint && <p className="mt-1 text-sm leading-snug text-aurum-text-muted">{s.hint}</p>}
-          </div>
-        ))}
+        {DETAIL_SLOTS.map((s) => {
+          const label = s.label.replace("Detail ", "");
+          // A filled box hides its own label, so the name moves under it.
+          const caption = images[s.key] ? label : s.hint;
+          return (
+            <div key={s.key} className="min-w-0">
+              <PhotoSlot
+                className="h-auto w-full aspect-[3/4]"
+                label={label}
+                name={s.label}
+                value={images[s.key]}
+                uploading={isUploading(s.key)}
+                onFiles={([file]) => file && onFile(s.key, file)}
+                onClear={() => onClear(s.key)}
+              />
+              {caption && (
+                <p className="mt-1 text-sm leading-snug text-aurum-text-muted">{caption}</p>
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

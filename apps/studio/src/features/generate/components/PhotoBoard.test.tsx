@@ -178,6 +178,7 @@ describe("PhotoBoard", () => {
     const others = screen.getByRole("region", { name: "Warna lain" });
     expect(detail.compareDocumentPosition(others)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(detail).toHaveTextContent("1 dari 5 terisi");
+    expect(screen.getByText("Bawah")).toBeInTheDocument();
     expect(screen.queryByLabelText("Foto Detail Leher")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Foto Detail Lengan"), {
       target: { files: [image("sleeve.jpg")] },
