@@ -98,7 +98,11 @@ export function GenerateProgress({
             style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }}
           />
         </div>
-        {!finished && <span className="text-xs font-semibold">Biarkan halaman ini terbuka.</span>}
+        {!finished && (
+          <span className="text-xs font-semibold">
+            Boleh ditinggal. Fotonya tetap dibuat dan masuk ke Hasil Foto.
+          </span>
+        )}
         {finished && progress.totalCost > 0 && (
           <span className="text-xs font-semibold">
             Biaya tercatat {formatRp(progress.totalCost)}.

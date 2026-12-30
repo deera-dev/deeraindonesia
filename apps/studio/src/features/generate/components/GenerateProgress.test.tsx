@@ -63,6 +63,7 @@ describe("GenerateProgress", () => {
     );
     expect(screen.getByAltText("Utama")).toHaveAttribute("src", "thumb.jpg");
     expect(screen.getByText("Menunggu giliran")).toBeInTheDocument();
+    expect(screen.getByText(/Boleh ditinggal.*Hasil Foto/)).toBeInTheDocument();
   });
 
   it("opens the result page once when the set is finished", () => {
@@ -77,6 +78,7 @@ describe("GenerateProgress", () => {
     );
     expect(screen.getByText(/Sebagian foto gagal/)).toBeInTheDocument();
     expect(screen.getByText("Waktu habis.")).toBeInTheDocument();
+    expect(screen.queryByText(/Boleh ditinggal/)).toBeNull();
     expect(screen.getByText("Biaya tercatat Rp 2.685.")).toBeInTheDocument();
     rerender(<GenerateProgress setId="s1" onNew={vi.fn()} onFinished={onFinished} />);
     expect(onFinished).toHaveBeenCalledTimes(1);
