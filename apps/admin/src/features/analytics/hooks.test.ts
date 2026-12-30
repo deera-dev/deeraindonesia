@@ -1172,17 +1172,29 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     expect(result.current.loading).toBe(true);
   });
 
-  it("error diteruskan kalau SALAH SATU dari 5 hook underlying error", () => {
+  it("fails as a whole only without the main figures, and says when others are missing", () => {
+    const failed = { data: undefined, isLoading: false, refetch: vi.fn() };
     mockAllQueries();
-    const err = new Error("gagal fetch inventory");
-    vi.mocked(useAnalyticsInventoryQuery).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: err,
-      refetch: vi.fn(),
-    } as never);
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.error).toBe(err);
+    expect(result.current).toMatchObject({ error: null, incomplete: false });
+
+    const err = new Error("belum kebaca");
+    for (const query of [
+      useAnalyticsInventoryQuery,
+      useAnalyticsCustomersQuery,
+      useAnalyticsForecastQuery,
+    ]) {
+      mockAllQueries();
+      vi.mocked(query).mockReturnValue({ ...failed, error: err } as never);
+      const { result: partly } = renderHook(() => useAnalyticsExecutive(), { wrapper });
+      expect(partly.current).toMatchObject({ error: null, incomplete: true });
+    }
+    for (const query of [useAnalyticsOverviewQuery, useAnalyticsAdvancedQuery]) {
+      mockAllQueries();
+      vi.mocked(query).mockReturnValue({ ...failed, error: err } as never);
+      const { result: none } = renderHook(() => useAnalyticsExecutive(), { wrapper });
+      expect(none.current.error).toBe(err);
+    }
   });
 
   it("refetch() memanggil refetch semua sumbernya", () => {

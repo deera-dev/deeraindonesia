@@ -374,8 +374,7 @@ export function useAnalyticsExecutive() {
     inventory.loading ||
     forecast.loading ||
     stock.loading;
-  const error =
-    overview.error || advanced.error || customers.error || inventory.error || forecast.error;
+  const error = overview.error || advanced.error;
 
   function refetch() {
     overview.refetch();
@@ -437,6 +436,8 @@ export function useAnalyticsExecutive() {
     },
     /** Fails on its own, so the figures of the other reports still show. */
     stock: { actions: stock.actions, error: stock.error, refetch: stock.refetch },
+    /** The main figures are there, but some of the others would read as 0. */
+    incomplete: Boolean(customers.error || inventory.error || forecast.error),
     loading,
     error,
     refetch,

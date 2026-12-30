@@ -270,6 +270,20 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("says that zeros may be wrong when some reports could not be read, and still shows the rest", () => {
+    const refetch = vi.fn();
+    vi.mocked(useAnalyticsExecutive).mockReturnValue({
+      ...BASE,
+      incomplete: true,
+      refetch,
+    } as never);
+    renderOpened();
+    expect(screen.getByText(/Sebagian data belum kebaca/)).toBeInTheDocument();
+    expect(screen.getByText("Rp 5,0 jt")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Coba Lagi"));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("hanya menampilkan grup prioritas yang punya isi (mis. hanya Sedang, tanpa Tinggi/Rendah)", () => {
     vi.mocked(useAnalyticsExecutive).mockReturnValue({
       ...BASE,

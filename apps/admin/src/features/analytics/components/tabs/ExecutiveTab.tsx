@@ -36,6 +36,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
     forecastSummary,
     inventorySummary,
     stock,
+    incomplete,
     loading,
     error,
     refetch,
@@ -79,6 +80,12 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
 
   return (
     <div className="space-y-3">
+      {incomplete && (
+        <ErrorState
+          message="Sebagian data belum kebaca, jadi angka 0 di halaman ini belum tentu benar."
+          onRetry={refetch}
+        />
+      )}
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-10 2xl:grid-cols-[repeat(16,minmax(0,1fr))] lg:[&>*]:col-span-2 lg:[&>*:nth-child(-n+2)]:col-span-5 2xl:[&>*:nth-child(-n+2)]:col-span-3">
         <Figure
           label="Total Penjualan"
