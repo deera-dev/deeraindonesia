@@ -7,7 +7,6 @@ import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
 import ProfileMenu from "../../../shared/components/ProfileMenu";
@@ -86,9 +85,12 @@ export default function AdminPage() {
           title="Produk"
           count={all.length}
           action={
-            <Button onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}>
-              <Plus size={18} aria-hidden />
-              Produk Baru
+            <Button
+              size="sm"
+              aria-label="Produk Baru"
+              onClick={() => navigate({ to: "/produksi/batch", search: { baru: 1 } })}
+            >
+              + Produk
             </Button>
           }
           menu={

@@ -115,9 +115,14 @@ export default function ProduksiSampelPage() {
   return (
     <ProduksiLayout
       headerAction={
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={goNew}>
-            + Rencana
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            aria-label="+ Rencana"
+            className="max-[419px]:w-11 max-[419px]:!px-0"
+            onClick={goNew}
+          >
+            +<span className="max-[419px]:hidden">Rencana</span>
           </Button>
           <OverflowMenu
             items={[

@@ -41,7 +41,7 @@ export default function GlobalFilterBar() {
         aria-haspopup="dialog"
         aria-label={`Saring dasbor: ${summary}`}
         onClick={() => setOpen(true)}
-        className="min-h-11 max-w-[190px] sm:max-w-none pl-4 pr-3 inline-flex items-center gap-1.5 rounded-full bg-aurum-surface font-body text-sm font-bold text-aurum-text"
+        className="min-h-11 max-w-[min(190px,calc(100vw-170px))] sm:max-w-none pl-4 pr-3 inline-flex items-center gap-1.5 rounded-full bg-aurum-surface font-body text-sm font-bold text-aurum-text"
       >
         <span className="truncate">{summary}</span>
         <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
