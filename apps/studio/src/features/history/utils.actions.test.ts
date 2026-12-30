@@ -140,10 +140,13 @@ describe("regenerate helpers", () => {
 
   it("explains what regenerate does and costs", () => {
     expect(regenerateConfirmText({ image_role: "angle" }, "")).toBe(
-      "AI membuat ulang foto ini dengan hasil acak yang baru. Perkiraan biaya Rp 2.685, dipotong dari saldo fal.ai.",
+      "AI membuat ulang foto ini, background-nya tetap sama. Perkiraan biaya Rp 2.685, dipotong dari saldo fal.ai.",
     );
     expect(regenerateConfirmText({ image_role: "utama" }, "kerah")).toContain(
-      "mengikuti catatan perbaikanmu. Foto lain di set ini tidak ikut dibuat ulang.",
+      "mengikuti catatan perbaikanmu, background-nya tetap sama. Foto lain di set ini tidak ikut dibuat ulang.",
+    );
+    expect(regenerateConfirmText({ image_role: "angle" }, "", false, "preset")).toContain(
+      "background-nya diganti sesuai pilihanmu",
     );
   });
 });

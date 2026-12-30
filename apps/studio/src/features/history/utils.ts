@@ -3,6 +3,7 @@ import type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  PreviousPhoto,
   ProductPhoto,
   ProductPhotoRow,
   PublishImageIds,
@@ -302,6 +303,18 @@ export function isRunning(status: GenerationSetStatus): boolean {
   return status === "queued" || status === "processing";
 }
 
+/** Puts each photo's earlier picture with it. A running set has nothing to bring back yet. */
+export function withPrevious(set: GenerationSet, previous: PreviousPhoto[]): GenerationSet {
+  if (previous.length === 0 || isRunning(set.status)) return set;
+  return {
+    ...set,
+    ai_generations: set.ai_generations.map((gen) => {
+      const found = previous.find((p) => p.generationId === gen.id);
+      return found ? { ...gen, previous: found } : gen;
+    }),
+  };
+}
+
 export const MAX_CORRECTION_NOTE = 500;
 export const MAX_CORRECTION_REFERENCES = 3;
 const REGENERATABLE_ROLES = ["utama", "angle", "seri", "seri_angle"];
@@ -327,15 +340,35 @@ export function regenerateConfirmText(
   gen: Pick<Generation, "image_role">,
   note: string,
   lockGarment = false,
+  background: RegenerateBackground["mode"] = "keep",
 ): string {
+  const scene =
+    background === "keep"
+      ? "background-nya tetap sama"
+      : background === "random"
+        ? "background-nya diganti acak"
+        : "background-nya diganti sesuai pilihanmu";
   const base =
     lockGarment && note.trim()
-      ? "AI memperbaiki foto yang sekarang sesuai catatanmu, produknya tidak diubah."
+      ? "AI ngubah yang kamu tulis aja, bagian lain di foto ini tetap sama."
       : note.trim()
-        ? "AI membuat ulang foto ini mengikuti catatan perbaikanmu."
-        : "AI membuat ulang foto ini dengan hasil acak yang baru.";
+        ? `AI membuat ulang foto ini mengikuti catatan perbaikanmu, ${scene}.`
+        : `AI membuat ulang foto ini, ${scene}.`;
   const others = gen.image_role === "utama" ? " Foto lain di set ini tidak ikut dibuat ulang." : "";
   return `${base}${others} Perkiraan biaya ${formatRp(COST_PER_PHOTO)}, dipotong dari saldo fal.ai.`;
+}
+
+export function restoreConfirmText(
+  set: Pick<GenerationSet, "published_at">,
+  gen: Pick<Generation, "video_url">,
+): string {
+  return [
+    "Foto yang sekarang tetap disimpan, jadi bisa kamu tuker lagi. Gratis.",
+    set.published_at ? "Katalog belum berubah sampai kamu tekan Pasang Ulang." : null,
+    gen.video_url ? "Videonya nggak ikut berubah." : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function collagePhotos(gens: Generation[]): Generation[] {
@@ -393,7 +426,16 @@ export function pickCollagePhoto(picked: string[], id: string): string[] {
   return picked.length >= 2 ? [picked[1] as string, id] : [...picked, id];
 }
 
-export type RegenerateBackground = { mode: "auto" } | { mode: "preset"; presetId: string };
+export type RegenerateBackground =
+  | { mode: "keep" }
+  | { mode: "random" }
+  | { mode: "preset"; presetId: string };
+
+export const BACKGROUND_SUMMARY: Record<RegenerateBackground["mode"], string> = {
+  keep: "Background tetap",
+  random: "Background acak",
+  preset: "Background pilihan",
+};
 
 const RECOMMENDED_PRESET_NAME = "Fashion Show Runway";
 

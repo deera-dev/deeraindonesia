@@ -6,12 +6,14 @@ import {
   ensureProductSet,
   fetchGenerationSet,
   fetchGenerationSets,
+  fetchPreviousPhotos,
   fetchProductColors,
   fetchProductPhotos,
   fetchUngeneratedProducts,
   finishLineup,
   publishGenerationSet,
   regenerateGeneration,
+  restorePhoto,
   searchTransferTargets,
   startLineup,
   transferGenerationSet,
@@ -22,6 +24,7 @@ export const historyKeys = {
   all: ["generation-sets"] as const,
   list: (search: string, page: number) => ["generation-sets", "list", search, page] as const,
   detail: (id: string) => ["generation-sets", "detail", id] as const,
+  previous: (id: string) => ["generation-sets", "previous", id] as const,
   transferTargets: (search: string, excludeKode: string | null) =>
     ["transfer-targets", search, excludeKode] as const,
   productPhotos: (kode: string | null) => ["product-photos", kode] as const,
@@ -75,6 +78,25 @@ export function useGenerationSetQuery(id: string) {
     queryFn: () => fetchGenerationSet(id),
     refetchInterval: (query) =>
       query.state.data && isRunning(query.state.data.status) ? SET_POLL_MS : false,
+  });
+}
+
+export function usePreviousPhotosQuery(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: historyKeys.previous(id),
+    queryFn: () => fetchPreviousPhotos(id),
+    enabled,
+    retry: false,
+    // A photo made again has another earlier picture as soon as its set is done.
+    staleTime: 0,
+  });
+}
+
+export function useRestorePhotoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: restorePhoto,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: historyKeys.all }),
   });
 }
 

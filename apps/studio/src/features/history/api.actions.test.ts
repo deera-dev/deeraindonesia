@@ -128,6 +128,22 @@ describe("regenerateGeneration", () => {
     expect(res.generationSetId).toBe("s1");
   });
 
+  it("sends no background when it stays the same", async () => {
+    vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
+      data: { data: { generationSetId: "s1" } },
+      error: null,
+    });
+    await regenerateGeneration({
+      generationId: "g1",
+      referenceImageUrls: [],
+      background: { mode: "keep" },
+    });
+    const { input } = vi.mocked(supabase.functions.invoke).mock.calls[0]![1]!.body as {
+      input: Record<string, unknown>;
+    };
+    expect(input.backgroundMode).toBeUndefined();
+  });
+
   it("sends the background choice as mode and preset id", async () => {
     vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
       data: { data: { generationSetId: "s1" } },

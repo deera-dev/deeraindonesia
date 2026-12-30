@@ -23,6 +23,7 @@ export function PhotoViewer({
   photos,
   id,
   caption,
+  extra,
   footer,
   children,
   onMove,
@@ -33,6 +34,8 @@ export function PhotoViewer({
   id: string | null;
   /** Text under the photo, e.g. what was asked for. */
   caption?: string;
+  /** Buttons right under the photo, for what doesn't fit in the footer. */
+  extra?: ReactNode;
   footer?: ReactNode;
   /** Panel under the photo. The photo gets smaller and stays in view. */
   children?: ReactNode;
@@ -126,6 +129,7 @@ export function PhotoViewer({
           {caption && !children && (
             <p className="whitespace-pre-line text-base text-aurum-text">{caption}</p>
           )}
+          {!children && extra}
         </div>
       )}
     </Modal>

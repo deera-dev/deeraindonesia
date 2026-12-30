@@ -28,6 +28,8 @@ export function useGeneratePollQuery(setId: string | null) {
       return result;
     },
     enabled: !!setId,
+    // A finished answer from before says nothing about a set that was started again.
+    staleTime: 0,
     refetchInterval: (query) => (isFinished(query.state.data?.status) ? false : POLL_INTERVAL_MS),
     refetchIntervalInBackground: true,
     retry: 3,

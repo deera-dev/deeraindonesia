@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useGenerateProgress } from "../generate/hooks";
 import {
   useAddSeriMutation,
   useCreateCollageMutation,
@@ -7,17 +8,19 @@ import {
   useFinishLineupMutation,
   useGenerationSetQuery,
   useGenerationSetsQuery,
+  usePreviousPhotosQuery,
   useProductColorsQuery,
   useProductPhotosQuery,
   usePublishSetMutation,
   useRegenerateMutation,
+  useRestorePhotoMutation,
   useStartLineupMutation,
   useTransferSetMutation,
   useTransferTargetsQuery,
   useUngeneratedProductsQuery,
 } from "./queries";
 import type { LineupStartInput } from "./schema";
-import { LINEUP_POLL_MS } from "./utils";
+import { isRunning, LINEUP_POLL_MS, withPrevious } from "./utils";
 
 export function useGenerationSets(search: string, page: number) {
   const { data, isLoading, isFetching, error } = useGenerationSetsQuery(search, page);
@@ -32,7 +35,11 @@ export function useGenerationSets(search: string, page: number) {
 
 export function useGenerationSet(id: string) {
   const { data, isLoading, error } = useGenerationSetQuery(id);
-  return { set: data ?? null, loading: isLoading, error };
+  // Reading the set doesn't move it. This does, like the progress page.
+  useGenerateProgress(data && isRunning(data.status) ? id : null);
+  const { data: previous } = usePreviousPhotosQuery(id, !!data && !isRunning(data.status));
+  const set = useMemo(() => (data ? withPrevious(data, previous ?? []) : null), [data, previous]);
+  return { set, loading: isLoading, error };
 }
 
 export function usePublishSet() {
@@ -58,6 +65,11 @@ export function useAddSeri() {
 export function useRegenerate() {
   const m = useRegenerateMutation();
   return { regenerate: m.mutateAsync, regenerating: m.isPending };
+}
+
+export function useRestorePhoto() {
+  const m = useRestorePhotoMutation();
+  return { restore: m.mutateAsync, restoring: m.isPending };
 }
 
 export function useCreateCollage() {
@@ -142,6 +154,7 @@ export type {
   GenerationSet,
   GenerationSetStatus,
   LineupColorDraft,
+  PreviousPhoto,
   ProductPhoto,
   SeriDraft,
   TransferResult,
@@ -149,6 +162,7 @@ export type {
   UngeneratedProduct,
 } from "./schema";
 export {
+  BACKGROUND_SUMMARY,
   COST_PER_PHOTO,
   type CollagePick,
   canAddSeriDraft,
@@ -188,6 +202,7 @@ export {
   readySeriEntries,
   recommendedPresetId,
   regenerateConfirmText,
+  restoreConfirmText,
   roleLabel,
   STATUS_LABELS,
   STATUS_TONE,

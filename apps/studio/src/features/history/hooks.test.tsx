@@ -3,8 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 
 const mockStartLineup = vi.hoisted(() => vi.fn());
 const mockFinishLineup = vi.hoisted(() => vi.fn());
+const mockProgress = vi.hoisted(() => vi.fn());
+const mockSetQuery = vi.hoisted(() => vi.fn());
+const mockPreviousQuery = vi.hoisted(() => vi.fn(() => ({ data: undefined })));
+
+vi.mock("../generate/hooks", () => ({ useGenerateProgress: mockProgress }));
 
 vi.mock("./queries", () => ({
+  useGenerationSetQuery: mockSetQuery,
+  usePreviousPhotosQuery: mockPreviousQuery,
   useStartLineupMutation: () => ({ mutateAsync: mockStartLineup, isPending: false }),
   useFinishLineupMutation: () => ({ mutateAsync: mockFinishLineup, isPending: false }),
   useGenerationSetsQuery: vi.fn(() => ({
@@ -15,7 +22,7 @@ vi.mock("./queries", () => ({
   })),
 }));
 
-import { useGenerationSets, useLineupGeneration } from "./hooks";
+import { useGenerationSet, useGenerationSets, useLineupGeneration } from "./hooks";
 import { useGenerationSetsQuery } from "./queries";
 
 describe("useGenerationSets", () => {
@@ -38,6 +45,21 @@ describe("useGenerationSets", () => {
     expect(result.current.sets).toEqual([]);
     expect(result.current.total).toBe(0);
     expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("useGenerationSet", () => {
+  it.each([
+    ["processing", "s1"],
+    ["queued", "s1"],
+    ["completed", null],
+    ["partial", null],
+  ])("moves a %s set on only while it runs", (status, polled) => {
+    mockSetQuery.mockReturnValueOnce({ data: { id: "s1", status }, isLoading: false, error: null });
+    const { result } = renderHook(() => useGenerationSet("s1"));
+    expect(mockProgress).toHaveBeenLastCalledWith(polled);
+    expect(mockPreviousQuery).toHaveBeenLastCalledWith("s1", polled === null);
+    expect(result.current.set).toEqual({ id: "s1", status });
   });
 });
 
