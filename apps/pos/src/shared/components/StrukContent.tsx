@@ -3,7 +3,7 @@ import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { STORE_INFO } from "@deera/shared/lib/storeInfo";
 import type { ReactNode } from "react";
 import type { ReturInfo } from "../lib/returUtils";
-import { effectiveQty, formatStrukDateTime } from "../lib/salesUtils";
+import { effectiveQty, formatStrukDate, formatStrukDateTime } from "../lib/salesUtils";
 import type { SaleItem } from "../types";
 
 export interface StrukSale {
@@ -160,12 +160,18 @@ export default function StrukContent({ sale }: { sale: StrukSale }) {
                 {idx + 1}. {item.kode?.toUpperCase()} — {item.size?.toUpperCase()}
                 {item.isRetur ? " (RETUR)" : ""}
               </p>
+              {typeof item.return_from_date === "string" && (
+                <p style={{ fontSize: 14, paddingLeft: 8 }}>
+                  Dari transaksi {formatStrukDate(item.return_from_date)}
+                </p>
+              )}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "baseline",
-                  gap: 8,
+                  flexWrap: "wrap",
+                  columnGap: 8,
                   fontSize: 17,
                   paddingLeft: 8,
                 }}
@@ -177,6 +183,7 @@ export default function StrukContent({ sale }: { sale: StrukSale }) {
                   style={{
                     fontWeight: 700,
                     fontSize: 19,
+                    marginLeft: "auto",
                     whiteSpace: "nowrap",
                     color: item.isRetur ? "#EA580C" : undefined,
                   }}

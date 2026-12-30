@@ -78,7 +78,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
         <PriorityActions actions={quickActionsPrioritized} onOpen={onOpen} />
       </section>
 
-      <div className="grid gap-2 pt-2 lg:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-2 pt-2 lg:grid-cols-2 items-start">
         <Section title="Angka lainnya">
           <div className="grid grid-cols-2 gap-2">
             <KpiCard

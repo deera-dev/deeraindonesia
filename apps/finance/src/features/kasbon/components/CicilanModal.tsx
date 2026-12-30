@@ -1,25 +1,37 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { type FormEvent, useState } from "react";
 import TanggalField from "../../../shared/components/TanggalField";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, inputCls, labelCls, localDateStr } from "../../../shared/lib/format";
 import { usePayCicilan } from "../hooks";
 import type { Kasbon } from "../schema";
+import { catatanPendek } from "../utils";
 import JumlahCepat from "./JumlahCepat";
 
 interface CicilanModalProps {
   kasbon: Kasbon;
+  /** Every kasbon, to offer the notes of earlier payments. */
+  rows?: Kasbon[];
   onClose: () => void;
   onSave: () => void;
 }
 
-export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalProps) {
+export default function CicilanModal({ kasbon, rows = [], onClose, onSave }: CicilanModalProps) {
   const payCicilan = usePayCicilan();
   const [jumlah, setJumlah] = useState("");
   const [tanggal, setTanggal] = useState(localDateStr());
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const noteRef = useFieldPicks(
+    matchWords(
+      catatanPendek(rows.flatMap((r) => (r.cicilan ?? []).map((c) => c.keterangan))),
+      keterangan,
+    ),
+  );
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -95,6 +107,7 @@ export default function CicilanModal({ kasbon, onClose, onSave }: CicilanModalPr
             Keterangan, boleh kosong
           </label>
           <input
+            ref={noteRef}
             id="cicilan-keterangan"
             type="text"
             value={keterangan}

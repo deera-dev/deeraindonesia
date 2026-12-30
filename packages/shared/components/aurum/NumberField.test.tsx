@@ -192,6 +192,45 @@ describe("NumberField on a phone", () => {
     expect(within(pad()).getByRole("button", { name: "Lanjut" })).toBeDisabled();
   });
 
+  it("keeps every digit when a second thumb lands before the first lifts", async () => {
+    useFinger();
+    render(<Host />);
+    await userEvent.click(field());
+    const key = (name: string) => within(pad()).getByRole("button", { name });
+    // Browsers send no click at all for touches that overlap.
+    fireEvent.pointerDown(key("1"), { pointerId: 1 });
+    fireEvent.pointerDown(key("8"), { pointerId: 2 });
+    fireEvent.pointerUp(key("1"), { pointerId: 1 });
+    fireEvent.pointerDown(key("000"), { pointerId: 3 });
+    fireEvent.pointerUp(key("8"), { pointerId: 2 });
+    fireEvent.pointerUp(key("000"), { pointerId: 3 });
+    expect(onRaw).toHaveBeenLastCalledWith("18000");
+    await press("5");
+    expect(onRaw).toHaveBeenLastCalledWith("180005");
+    fireEvent.pointerDown(key("Hapus satu angka"), { pointerId: 1 });
+    fireEvent.pointerDown(key("7"), { pointerId: 2 });
+    expect(onRaw).toHaveBeenLastCalledWith("180007");
+  });
+
+  it("types once for a slow press and for a screen reader's click", async () => {
+    useFinger();
+    render(<Host kind="integer" />);
+    await userEvent.click(field());
+    const key = within(pad()).getByRole("button", { name: "4" });
+    const now = vi.spyOn(performance, "now").mockReturnValue(5000);
+    fireEvent.pointerDown(key);
+    now.mockReturnValue(9000);
+    fireEvent.pointerUp(key);
+    fireEvent.click(key);
+    expect(field()).toHaveValue("4");
+    now.mockReturnValue(20000);
+    fireEvent.click(key);
+    now.mockReturnValue(20100);
+    fireEvent.click(key);
+    expect(field()).toHaveValue("444");
+    now.mockRestore();
+  });
+
   it("deletes repeatedly while the key is held", () => {
     vi.useFakeTimers();
     useFinger();
@@ -200,11 +239,13 @@ describe("NumberField on a phone", () => {
     field().setSelectionRange(6, 6);
     const del = within(pad()).getByRole("button", { name: "Hapus satu angka" });
     fireEvent.pointerDown(del);
+    expect(onRaw).toHaveBeenLastCalledWith("12345");
     vi.advanceTimersByTime(400);
     fireEvent.pointerUp(del);
     fireEvent.click(del);
-    expect(onRaw).toHaveBeenCalledTimes(1);
-    expect(onRaw).toHaveBeenLastCalledWith("12345");
+    vi.advanceTimersByTime(1000);
+    expect(onRaw).toHaveBeenCalledTimes(2);
+    expect(onRaw).toHaveBeenLastCalledWith("1234");
   });
 
   it("stays reachable inside a dialog and its taps don't reach the page", async () => {
@@ -229,5 +270,57 @@ describe("NumberField on a phone", () => {
     render(<Host readOnly />);
     await userEvent.click(field());
     expect(screen.queryByRole("group", { name: "Keyboard angka" })).not.toBeInTheDocument();
+  });
+});
+
+describe("a number longer than its field", () => {
+  it("keeps the newest digit in view while typing and deleting", async () => {
+    useFinger();
+    render(<Host start="123456789" />);
+    const el = field();
+    Object.defineProperty(el, "clientWidth", { value: 60 });
+    Object.defineProperty(el, "scrollWidth", { value: 140 });
+    await userEvent.click(el);
+    el.setSelectionRange(el.value.length, el.value.length);
+    await press("5");
+    expect(el).toHaveValue("1.234.567.895");
+    expect(el.scrollLeft).toBe(140);
+    el.scrollLeft = 0;
+    await press("Hapus satu angka");
+    expect(el.scrollLeft).toBe(140);
+  });
+});
+
+describe("quick values on the pad", () => {
+  const quick = [
+    { label: "Jadi 1.280.000", value: 7500 },
+    { label: "Jadi 1.250.000", value: 37500 },
+  ];
+
+  it("fills the value, keeps the pad open and starts over with the next digit", async () => {
+    useFinger();
+    const onDone = vi.fn();
+    render(<Host start="100" quick={quick} onDone={onDone} />);
+    await userEvent.click(field());
+    await press("Jadi 1.280.000");
+    expect(field()).toHaveValue("7.500");
+    expect(onDone).not.toHaveBeenCalled();
+    await press("4");
+    expect(field()).toHaveValue("4");
+    const choice = within(pad()).getByRole("button", { name: "Jadi 1.250.000" });
+    fireEvent.pointerDown(choice);
+    fireEvent.click(choice);
+    expect(field()).toHaveValue("4");
+  });
+
+  it("makes room for its row only when there is something to offer", async () => {
+    useFinger();
+    const { unmount } = render(<Host quick={quick} />);
+    await userEvent.click(field());
+    expect(document.documentElement.dataset.keyboard).toBe("pad-quick");
+    unmount();
+    render(<Host quick={[]} />);
+    await userEvent.click(field());
+    expect(document.documentElement.dataset.keyboard).toBe("pad");
   });
 });

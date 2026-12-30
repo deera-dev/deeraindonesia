@@ -123,7 +123,7 @@ describe("saveGajianRequest", () => {
       "finance-gajian",
       "save-request",
       { gajianId: "g1", pettycash: 10000, tambahan: [], kasbonDeductions: [], totalRequest: 10000 },
-      "Tambahan dan petty cash belum tersimpan.",
+      "Tambahan dan kas belum tersimpan.",
     );
     expect(supabase.from).not.toHaveBeenCalled();
   });

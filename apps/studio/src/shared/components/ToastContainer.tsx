@@ -16,7 +16,7 @@ export default function ToastContainer() {
   if (!toasts.length) return null;
 
   return (
-    <div className="fixed right-4 top-4 z-[70] flex w-full max-w-xs flex-col gap-2 pointer-events-none">
+    <div className="fixed inset-x-4 top-4 z-[70] ml-auto flex max-w-xs flex-col gap-2 pointer-events-none">
       {toasts.map((t) => (
         <div
           key={t.id}

@@ -1,19 +1,26 @@
 import { fieldInputClass, fieldLabelClass } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { personPicks } from "@deera/shared/lib/fieldPicks";
 import { useEffect, useRef, useState } from "react";
 import { searchPelanggan } from "../../pelanggan";
 import type { Pelanggan } from "../../pelanggan/schema";
+import type { Pengiriman } from "../schema";
+import { previousReceivers, type Receiver } from "../utils";
 
 /** Receiver name with suggestions from the receiver list. */
 export default function PenerimaField({
   value,
   linked,
+  previous = [],
   onType,
   onPick,
 }: {
   value: string;
   linked: boolean;
+  /** Earlier shipments: their receivers are offered while the field is empty. */
+  previous?: Pengiriman[];
   onType: (value: string) => void;
-  onPick: (pelanggan: Pelanggan) => void;
+  onPick: (penerima: Receiver) => void;
 }) {
   const [suggestions, setSuggestions] = useState<Pelanggan[]>([]);
   const [open, setOpen] = useState(false);
@@ -57,7 +64,29 @@ export default function PenerimaField({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function pick(p: Pelanggan) {
+  const inputRef = useFieldPicks(
+    value.trim()
+      ? personPicks(suggestions, pick)
+      : personPicks(previousReceivers(previous), pickPrevious),
+  );
+
+  /** A customer may have moved since that shipment, so take the details they have now. */
+  function pickPrevious(p: Receiver) {
+    if (!p.id) {
+      pick(p);
+      return;
+    }
+    searchPelanggan(p.nama)
+      .then((found) => found.find((c) => c.id === p.id))
+      .catch(() => undefined)
+      .then((current) => {
+        if (current)
+          pick({ ...current, ekspedisi_biasa: current.ekspedisi_biasa || p.ekspedisi_biasa });
+        else onType(p.nama);
+      });
+  }
+
+  function pick(p: Receiver) {
     skipSearchRef.current = true;
     setSuggestions([]);
     setOpen(false);
@@ -69,6 +98,7 @@ export default function PenerimaField({
       <label className="block">
         <span className={fieldLabelClass}>Penerima</span>
         <input
+          ref={inputRef}
           type="text"
           value={value}
           onChange={(e) => onType(e.target.value)}

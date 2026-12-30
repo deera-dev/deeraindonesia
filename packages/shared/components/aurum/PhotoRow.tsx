@@ -160,7 +160,7 @@ export function PhotoRow({
 export function RowList({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={["grid gap-2 lg:grid-cols-2 2xl:grid-cols-3 items-start", className]
+      className={["grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3 items-start", className]
         .filter(Boolean)
         .join(" ")}
     >
@@ -173,7 +173,7 @@ export function GroupLabel({ children, aside }: { children: ReactNode; aside?: R
   return (
     <div className="flex items-baseline justify-between gap-3 px-1 pt-3 pb-1.5 font-body text-sm font-bold text-aurum-text-muted">
       <h2>{children}</h2>
-      {aside !== undefined && <span className="tabular-nums">{aside}</span>}
+      {aside !== undefined && <span className="shrink-0 tabular-nums">{aside}</span>}
     </div>
   );
 }

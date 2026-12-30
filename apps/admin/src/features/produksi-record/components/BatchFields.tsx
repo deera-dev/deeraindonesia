@@ -5,7 +5,10 @@ import {
   fieldLabelClass,
   NumberField,
 } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { useId, useState } from "react";
+import { useKnownWarna } from "../../../shared/hooks/useKnownWarna";
 import { BahanPickerModal, useBahanOptions } from "../../produksi-hpp";
 import { type BatchEntries, type BatchInfo, bahanKey, type useWarna } from "../hooks";
 import { fmtRp } from "../utils";
@@ -74,6 +77,11 @@ export function WarnaField({
   label?: string;
 }) {
   const id = useId();
+  const known = useKnownWarna().filter((w) => !warna.warna.includes(w));
+  const typing = warna.text.slice(warna.text.lastIndexOf(",") + 1);
+  const inputRef = useFieldPicks(
+    matchWords(known, typing).map((w) => ({ label: w, onPick: () => warna.pick(w) })),
+  );
   return (
     <div>
       <label htmlFor={id} className={fieldLabelClass}>
@@ -100,6 +108,7 @@ export function WarnaField({
         </ul>
       )}
       <input
+        ref={inputRef}
         id={id}
         value={warna.text}
         onChange={(e) => warna.setText(e.target.value)}
@@ -177,7 +186,7 @@ export function UpahField({
 export function NomorTanggalFields({ info }: { info: BatchInfo }) {
   const id = useId();
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
         <label htmlFor={`${id}-no`} className={fieldLabelClass}>
           Nomor batch

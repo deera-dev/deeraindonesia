@@ -1,5 +1,6 @@
 import {
   DOC,
+  DocHero,
   DocLine,
   DocPair,
   DocRow,
@@ -84,6 +85,8 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
         </div>
       )}
 
+      <DocHero label="Total Mingguan" value={fmtRp(treq)} negative={treq < 0} />
+
       <DocTableHead left="RINCIAN PER TIM" right="JUMLAH" />
       {timRows.map(([label, val], i) => (
         <DocRow key={label} zebra={i % 2 === 1}>
@@ -97,7 +100,7 @@ const GajianShareCard = forwardRef<HTMLDivElement, GajianShareCardProps>(functio
           <DocTableHead left="TAMBAHAN & POTONGAN" right="JUMLAH" />
           {pc > 0 && (
             <DocRow>
-              <DocPair label="+ Petty Cash" value={fmtRp(pc)} />
+              <DocPair label="+ Kas" value={fmtRp(pc)} />
             </DocRow>
           )}
           {tambs.map((t, i) => (

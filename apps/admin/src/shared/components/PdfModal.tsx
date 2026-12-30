@@ -97,7 +97,7 @@ export default function PdfModal({
     >
       <div
         data-testid="pdf-body"
-        className="max-h-[68dvh] overflow-y-auto [scrollbar-gutter:stable] rounded-2xl bg-white"
+        className="max-h-[68dvh] overflow-y-auto [scrollbar-gutter:stable] rounded-2xl bg-white max-sm:[&_table]:!text-[10px] max-sm:[&_td]:!px-1 max-sm:[&_th]:!px-1"
       >
         <SuratJalanPreview spec={spec} />
       </div>

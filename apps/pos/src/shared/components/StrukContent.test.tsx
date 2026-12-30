@@ -341,4 +341,12 @@ describe("StrukContent — Keep (belum dibayar)", () => {
     render(<StrukContent sale={{ ...saleMock, belum_lunas: true } as never} />);
     expect(screen.queryByText(/BELUM LUNAS/i)).not.toBeInTheDocument();
   });
+
+  it("says which sale each piece of a combined return came from", () => {
+    const items = [
+      { kode: "D-01", size: "Midi", harga: 1000, qty: 1, return_from_date: "2026-10-08" },
+    ];
+    render(<StrukContent sale={{ type: "retur", items, total: 1000 }} />);
+    expect(screen.getByText("Dari transaksi 8 Oktober 2026")).toBeInTheDocument();
+  });
 });

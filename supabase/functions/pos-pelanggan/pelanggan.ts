@@ -4,7 +4,7 @@ import { asRaw, optionalText, text } from "../_shared/input.ts";
 import { readAllPages } from "../_shared/paged.ts";
 
 const SALE_COLUMNS =
-  "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref, created_by_name, stok_adjustments";
+  "id, date, created_at, type, location, items, discount, total, buyer_name, buyer_hp, pelanggan_id, client_ref, created_by_name, stok_adjustments, edit_history";
 
 type Sale = { date: string; created_at: string | null };
 

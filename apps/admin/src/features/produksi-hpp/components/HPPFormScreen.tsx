@@ -1,5 +1,5 @@
 import { Button } from "@deera/shared/components/aurum";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import TaskScreen from "../../../shared/components/TaskScreen";
 import { entryTotal } from "../formUtils";
 import { type HppFormStart, useHppForm } from "../hooks";
@@ -7,6 +7,7 @@ import type { SaveHppTemplatePayload } from "../schema";
 import { fmtRp, hasHpp } from "../utils";
 import BahanCostCard from "./BahanCostCard";
 import BahanPickerModal from "./BahanPickerModal";
+import ExtraSpreadModal from "./ExtraSpreadModal";
 import { headingCls, mutedCls } from "./fields";
 import PickKodeModal from "./PickKodeModal";
 import ProdukCostCard from "./ProdukCostCard";
@@ -22,7 +23,7 @@ export default function HPPFormScreen({
   onClose: () => void;
 }) {
   const form = useHppForm(start, onSave);
-  const [picking, setPicking] = useState<"kode" | "bahan" | null>(null);
+  const [picking, setPicking] = useState<"kode" | "bahan" | "extra" | null>(null);
   const { produkList, bahanItems, editing } = form;
   const kodes = produkList.map((p) => p.kode);
   const withHpp = new Set(form.templates.filter(hasHpp).map((t) => t.kode_produk));
@@ -65,10 +66,40 @@ export default function HPPFormScreen({
             {isMany && <p className={mutedCls}>Sama buat {kodes.length} kode</p>}
           </div>
           {bahanItems.map((b, i) => (
-            <BahanCostCard key={i} bahan={b} idx={i} form={form} />
+            <BahanCostCard
+              key={i}
+              bahan={b}
+              options={form.bahanOptions}
+              actions={form.bahanAt(i)}
+            />
           ))}
           <Button variant="outline" className="w-full" onClick={() => setPicking("bahan")}>
             + Bahan
+          </Button>
+          {produkList
+            .filter((p) => p.extra_bahan.length > 0)
+            .map((p) => (
+              <Fragment key={p.kode}>
+                <div className="flex items-center justify-between gap-3 px-1 pt-2">
+                  <h2 className={headingCls}>Gelar tambahan</h2>
+                  <p className={mutedCls}>Cuma buat {p.kode}</p>
+                </div>
+                {p.extra_bahan.map((b, i) => (
+                  <BahanCostCard
+                    key={i}
+                    bahan={b}
+                    options={form.bahanOptions}
+                    actions={form.extraSpreadAt(p.kode, i)}
+                    extraFor={{
+                      kode: p.kode,
+                      made: form.input.produksiTotalByKode[p.kode] ?? 0,
+                    }}
+                  />
+                ))}
+              </Fragment>
+            ))}
+          <Button variant="outline" className="w-full" onClick={() => setPicking("extra")}>
+            + Gelar tambahan{isMany && " buat satu kode"}
           </Button>
         </div>
         <div className="space-y-3">
@@ -108,6 +139,7 @@ export default function HPPFormScreen({
           onClose={() => setPicking(null)}
         />
       )}
+      {picking === "extra" && <ExtraSpreadModal form={form} onClose={() => setPicking(null)} />}
       {picking === "kode" && (
         <PickKodeModal
           title="Tambah kode"

@@ -22,7 +22,7 @@ function Note({ shipment, late }: { shipment: Shipment; late: number | null }) {
   if (!group.hargaUpah) return <RowMeta tone="warning">Upah belum diisi</RowMeta>;
   return (
     <RowMeta tone="strong">
-      {fmtRp(money.totalBersih)}
+      Belum dibayar, {fmtRp(money.totalBersih)}
       {group.gajiCmtId ? ", ada di gajian" : ""}
     </RowMeta>
   );

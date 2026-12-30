@@ -6,7 +6,7 @@ const PAGE_WORDS: Record<string, string> = {
   "/": "home dashboard ringkasan perlu tindakan",
   "/gajian": "gaji upah payroll mingguan sabtu potong jahit finishing qc cmt kreatif slip",
   "/kasbon": "utang hutang pinjaman cicilan karyawan bayar",
-  "/pettycash": "kas uang kecil pengeluaran isi ulang saldo belanja",
+  "/pettycash": "petty cash kas uang kecil pengeluaran isi ulang saldo belanja",
   "/karyawan": "pegawai staf tim penjahit rekening bank orang",
 };
 
@@ -47,9 +47,9 @@ export const FINANCE_PLACES: SearchPlace[] = [
   },
   {
     id: "new-petty-cash",
-    title: "Catat petty cash",
-    detail: "Petty Cash",
-    words: `${CREATE_WORDS} kas uang pengeluaran isi ulang`,
+    title: "Catat pengeluaran kas",
+    detail: "Kas",
+    words: `${CREATE_WORDS} petty cash uang pengeluaran isi ulang`,
     Icon: Plus,
     target: { page: "/pettycash", create: true },
     quick: true,

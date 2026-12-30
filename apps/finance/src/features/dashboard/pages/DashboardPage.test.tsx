@@ -133,7 +133,7 @@ describe("DashboardPage", () => {
 
   it("shows the three numbers and each opens its page", () => {
     const { navigate } = renderPage();
-    const saldo = screen.getByRole("button", { name: /Saldo Petty Cash/ });
+    const saldo = screen.getByRole("button", { name: /Saldo kas/ });
     const kasbon = screen.getByRole("button", { name: /Sisa kasbon/ });
     const lalu = screen.getByRole("button", { name: /Gaji minggu lalu/ });
     expect(saldo).toHaveTextContent("Rp300000");
@@ -143,6 +143,7 @@ describe("DashboardPage", () => {
     expect(navigate).toHaveBeenLastCalledWith({ to: "/pettycash" });
     fireEvent.click(kasbon);
     expect(navigate).toHaveBeenLastCalledWith({ to: "/kasbon" });
+    expect(useSearchStore.getState().target).toEqual({ page: "/kasbon", tab: "belum" });
     fireEvent.click(lalu);
     expect(navigate).toHaveBeenLastCalledWith({ to: "/gajian/$id", params: { id: "g2" } });
   });

@@ -13,6 +13,8 @@ export interface NumberStepperProps {
   disabled?: boolean;
   onEnter?: () => void;
   inputId?: string;
+  /** Offers the maximum on the number pad, for taking everything there is. */
+  offersAll?: boolean;
 }
 
 const btn =
@@ -29,6 +31,7 @@ export function NumberStepper({
   disabled,
   onEnter,
   inputId,
+  offersAll,
 }: NumberStepperProps) {
   const base = value ?? (Number.parseInt(placeholder, 10) || 0);
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
@@ -51,6 +54,11 @@ export function NumberStepper({
         disabled={disabled}
         value={value}
         placeholder={placeholder}
+        quick={
+          offersAll && max > 1 && Number.isFinite(max)
+            ? [{ label: `Semua ${max.toLocaleString("id-ID")}`, value: max }]
+            : undefined
+        }
         onFocus={(e) => e.target.select()}
         onChange={(raw) => onChange(raw === "" ? null : clamp(Number(raw)))}
         onKeyDown={(e) => {

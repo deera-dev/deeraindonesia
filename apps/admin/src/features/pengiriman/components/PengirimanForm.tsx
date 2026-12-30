@@ -5,7 +5,9 @@ import {
   Modal,
   NumberStepper,
 } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
+import { byUse, matchWords } from "@deera/shared/lib/suggest";
 import { useState } from "react";
 import type { Pelanggan } from "../../pelanggan/schema";
 import type { Pengiriman } from "../schema";
@@ -17,15 +19,24 @@ import PengirimField from "./PengirimField";
 export default function PengirimanForm({
   initialData,
   prefillPelanggan,
+  previous = [],
   onClose,
   onSaved,
 }: {
   initialData?: Pengiriman | null;
   prefillPelanggan?: Pelanggan | null;
+  /** Shipments on the page, to offer what was typed before. */
+  previous?: Pengiriman[];
   onClose: () => void;
   onSaved: (pengiriman: Pengiriman) => void;
 }) {
   const f = usePengirimanForm({ initialData, prefillPelanggan, onSaved });
+  const ekspedisiRef = useFieldPicks(
+    matchWords(byUse(previous.map((p) => p.nama_ekspedisi?.toUpperCase())), f.namaEkspedisi),
+  );
+  const isiRef = useFieldPicks<HTMLTextAreaElement>(
+    matchWords(byUse(previous.map((p) => p.isi_karung?.toUpperCase())), f.isiKarung ?? ""),
+  );
   const [showRest, setShowRest] = useState(!f.namaPengirim);
   // A receiver from the list already has a phone and address, a new one still needs them.
   const showContact = showRest || !f.pelangganId;
@@ -65,6 +76,7 @@ export default function PengirimanForm({
         <PenerimaField
           value={f.namaPenerima}
           linked={!!f.pelangganId}
+          previous={previous}
           onType={f.typePenerima}
           onPick={f.pickPenerima}
         />
@@ -73,7 +85,8 @@ export default function PengirimanForm({
             <label className="block">
               <span className={fieldLabelClass}>No. telp penerima</span>
               <input
-                type="tel"
+                type="text"
+                inputMode="tel"
                 value={f.noTelpPenerima ?? ""}
                 onChange={(e) => f.setNoTelpPenerima(e.target.value.toUpperCase())}
                 className={fieldInputClass}
@@ -85,6 +98,7 @@ export default function PengirimanForm({
               <textarea
                 value={f.alamat ?? ""}
                 onChange={(e) => f.setAlamat(e.target.value.toUpperCase())}
+                autoCapitalize="characters"
                 className={`${fieldInputClass} py-3`}
                 rows={2}
                 placeholder="Alamat lengkap penerima (opsional)"
@@ -95,6 +109,7 @@ export default function PengirimanForm({
         <label className="block">
           <span className={fieldLabelClass}>Ekspedisi</span>
           <input
+            ref={ekspedisiRef}
             type="text"
             value={f.namaEkspedisi}
             onChange={(e) => f.setNamaEkspedisi(e.target.value.toUpperCase())}
@@ -115,8 +130,10 @@ export default function PengirimanForm({
         <label className="block">
           <span className={fieldLabelClass}>Isi karung</span>
           <textarea
+            ref={isiRef}
             value={f.isiKarung ?? ""}
             onChange={(e) => f.setIsiKarung(e.target.value.toUpperCase())}
+            autoCapitalize="characters"
             className={`${fieldInputClass} py-3`}
             rows={2}
             placeholder="mis. Gamis dan mukena campur"

@@ -40,12 +40,12 @@ export default function NgorderSheetSemua({
           placeholder="Cari nama toko, alamat, daerah"
           className={`${fieldCls} w-full`}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={daerah}
             onChange={(e) => setFilter({ daerah: e.target.value })}
             aria-label="Filter daerah"
-            className={`${fieldCls} flex-1`}
+            className={`${fieldCls} grow basis-[40%]`}
           >
             <option value="">Semua daerah</option>
             {daerahOptions.map((d) => (
@@ -58,7 +58,7 @@ export default function NgorderSheetSemua({
             value={approach}
             onChange={(e) => setFilter({ approach: e.target.value })}
             aria-label="Filter status"
-            className={`${fieldCls} flex-1`}
+            className={`${fieldCls} grow basis-[40%]`}
           >
             <option value="">Semua status</option>
             <option value="belum">Belum didatangi</option>

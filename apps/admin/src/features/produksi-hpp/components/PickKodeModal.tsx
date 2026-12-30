@@ -28,7 +28,12 @@ export default function PickKodeModal({
   return (
     <Modal open compact closeOnBack title={title} onClose={onClose}>
       <div className="mb-3 [&_input]:!bg-aurum-surface-raised">
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode atau bahan" />
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode atau bahan"
+          words={[...items.map((p) => p.kode), ...items.map((p) => p.bahan)]}
+        />
       </div>
       {found.length === 0 && <EmptyState message="Kodenya nggak ketemu." />}
       <PhotoGrid>

@@ -42,7 +42,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
     if (next) onChange(next.value);
   };
 
-  const size = measuring || shown ? "flex-none px-3" : "flex-1 min-w-0 px-2";
+  // Spare room is shared out on top of each tab's own width, so a label with a count never gets less than it needs.
+  const size = measuring || shown ? "flex-none" : "flex-auto";
 
   return (
     <>
@@ -62,7 +63,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
                 aria-selected={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onChange(t.value)}
-                className={`${size} whitespace-nowrap min-h-11 rounded-full font-body text-sm font-bold leading-tight transition ${
+                className={`${size} px-3 whitespace-nowrap min-h-11 rounded-full font-body text-sm font-bold leading-tight transition ${
                   on
                     ? "bg-aurum-accent text-aurum-on-accent"
                     : "text-aurum-text-muted hover:text-aurum-text"

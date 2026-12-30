@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useTouchDevice } from "../../hooks/useTouchDevice";
+import { revealCaret } from "../../lib/caretView";
 import {
   caretFor,
   digitsRightOf,
@@ -17,7 +18,7 @@ import {
   type NumberKind,
   parseNumberText,
 } from "../../lib/numberText";
-import { NumberPad } from "./NumberPad";
+import { NumberPad, type QuickNumber } from "./NumberPad";
 
 type NativeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -40,6 +41,8 @@ export interface NumberFieldProps extends NativeProps {
   allowNegative?: boolean;
   /** The pad's Selesai key, for fields that save on Enter. */
   onDone?: () => void;
+  /** Whole values offered above the pad's digits. */
+  quick?: QuickNumber[];
   ref?: Ref<HTMLInputElement>;
 }
 
@@ -67,6 +70,7 @@ export function NumberField({
   max,
   allowNegative = false,
   onDone,
+  quick,
   ref,
   placeholder,
   disabled,
@@ -78,8 +82,10 @@ export function NumberField({
   const touch = useTouchDevice();
   const inputRef = useRef<HTMLInputElement>(null);
   const digitsRight = useRef<number | null>(null);
+  const selectAll = useRef(false);
   const [draft, setDraft] = useState<{ raw: string } | null>(null);
   const [focused, setFocused] = useState(false);
+  const [onPhone, setOnPhone] = useState(false);
 
   const stored = value === null || value === undefined ? "" : String(value);
   const raw = draft && same(draft.raw, stored) ? draft.raw : stored;
@@ -91,8 +97,10 @@ export function NumberField({
     const el = inputRef.current;
     if (!el || digitsRight.current === null || document.activeElement !== el) return;
     const at = caretFor(el.value, digitsRight.current);
-    el.setSelectionRange(at, at);
+    el.setSelectionRange(selectAll.current ? 0 : at, at);
+    revealCaret(el);
     digitsRight.current = null;
+    selectAll.current = false;
   });
 
   useEffect(() => {
@@ -113,6 +121,11 @@ export function NumberField({
     const result = editNumberText(shown, start, end, insert);
     commit(result.text, result.digitsRight);
   }
+  function fill(value: number) {
+    // Selected like on focus, so the next digit starts a new number.
+    selectAll.current = true;
+    commit(formatNumberText(value, kind), 0);
+  }
   function toggleSign() {
     const shown = latest.current.display;
     const flipped = shown.startsWith("-") ? shown.slice(1) : `-${shown}`;
@@ -127,11 +140,13 @@ export function NumberField({
     // A screen reader may move focus onto the pad itself.
     if ((e.relatedTarget as HTMLElement | null)?.closest?.("[data-number-pad]")) return;
     setFocused(false);
+    setOnPhone(false);
     setDraft(null);
     onBlur?.(e);
   }
 
-  const pad = touch && focused && !disabled && !readOnly && inputRef.current;
+  const ownPad = touch && !onPhone;
+  const pad = ownPad && focused && !disabled && !readOnly && inputRef.current;
   return (
     <>
       <input
@@ -143,7 +158,7 @@ export function NumberField({
           else if (ref) ref.current = el;
         }}
         type="text"
-        inputMode={touch ? "none" : kind === "decimal" ? "decimal" : "numeric"}
+        inputMode={ownPad ? "none" : kind === "decimal" ? "decimal" : "numeric"}
         data-number-field=""
         disabled={disabled}
         readOnly={readOnly}
@@ -168,6 +183,9 @@ export function NumberField({
           onClear={() => commit("", 0)}
           onSign={allowNegative ? toggleSign : undefined}
           onDone={onDone}
+          onStuck={() => setOnPhone(true)}
+          quick={quick}
+          onQuick={fill}
         />
       )}
     </>

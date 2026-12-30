@@ -37,10 +37,8 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
         />
       )}
       <div hidden={creating}>
-        <div className="mb-3 flex items-center gap-1">
-          <h1 className="min-w-0 flex-1 font-display text-[26px] leading-tight text-aurum-text">
-            Konten
-          </h1>
+        <div className="mb-3 flex flex-wrap items-center gap-1">
+          <h1 className="flex-1 font-display text-[26px] leading-tight text-aurum-text">Konten</h1>
           <Button variant="highlight" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Buat Konten

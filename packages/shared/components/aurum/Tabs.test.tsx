@@ -20,6 +20,15 @@ describe("Tabs", () => {
     expect(screen.queryByText("0")).toBeNull();
   });
 
+  it("never gives a tab less room than its label and count", () => {
+    render(<Tabs label="Status" tabs={[...TABS]} value="menunggu" onChange={() => {}} />);
+    for (const tab of screen.getAllByRole("tab")) {
+      const classes = tab.className.split(" ");
+      expect(classes).toEqual(expect.arrayContaining(["flex-auto", "px-3", "whitespace-nowrap"]));
+      expect(classes).not.toContain("min-w-0");
+    }
+  });
+
   it("klik tab memanggil onChange", () => {
     const onChange = vi.fn();
     render(<Tabs label="Status" tabs={[...TABS]} value="menunggu" onChange={onChange} />);

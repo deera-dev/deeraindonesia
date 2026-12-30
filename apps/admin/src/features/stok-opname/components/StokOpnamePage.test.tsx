@@ -181,13 +181,16 @@ describe("StokOpnamePage (hitung per produk)", () => {
     expect(session.setLoc).toHaveBeenCalledWith("ngorder");
   });
 
-  it("dengan lokasi: mulai dari yang belum dihitung, terbaru dulu, angka catatan terlihat", () => {
+  it("dengan lokasi: mulai dari semua kode, terbaru dulu, angka catatan terlihat", () => {
     (session.loc as any) = "gudang";
+    session.counted = { gudang: { "D-02-OSK": { selisih: 0 } } };
     renderPage();
     expect(listed()).toEqual(["D-01-OSK", "D-02-OSK"]);
+    expect(screen.getByRole("button", { name: "Semua" })).toHaveAttribute("aria-pressed", "true");
+    expect(row("D-02-OSK")).toHaveTextContent("✓ Sudah");
     expect(row("D-01-OSK")).toHaveTextContent("5 pcs di catatan");
     expect(row("D-02-OSK")).toHaveTextContent("3 pcs di catatan");
-    expect(screen.getByText(/0 dari 2 kode/)).toBeInTheDocument();
+    expect(screen.getByText(/1 dari 2 kode/)).toBeInTheDocument();
   });
 
   describe("tombol Cocok", () => {
@@ -268,8 +271,9 @@ describe("StokOpnamePage (hitung per produk)", () => {
       useProductsMock.mockReturnValue({ products: [TANPA_STOK, ...PRODUCTS], loading: false });
     });
 
-    it("yang masih ada stok di catatan ditaruh duluan, yang kosong di bawah", () => {
+    it("di Belum, yang masih ada stok di catatan ditaruh duluan, yang kosong di bawah", () => {
       renderPage();
+      pickFilter(/^Belum/);
       expect(listed()).toEqual(["D-01-OSK", "D-02-OSK", "D-09-OSK"]);
       expect(
         screen.getByRole("heading", { name: "Masih ada stok di catatan" }).parentElement,
@@ -282,6 +286,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     it("yang sudah dihitung hilang dari daftar Belum", () => {
       session.counted = { gudang: { "D-01-OSK": { selisih: 0 } } };
       renderPage();
+      pickFilter(/^Belum/);
       expect(listed()).toEqual(["D-02-OSK", "D-09-OSK"]);
     });
 
@@ -292,12 +297,14 @@ describe("StokOpnamePage (hitung per produk)", () => {
         ),
       };
       renderPage();
+      pickFilter(/^Belum/);
       expect(screen.getByText("Semua kode di sini sudah dihitung.")).toBeInTheDocument();
     });
 
     it("lokasi yang memang kosong: tidak ada kelompok 'masih ada stok'", () => {
       (session.loc as any) = "tegalgubug";
       renderPage();
+      pickFilter(/^Belum/);
       expect(screen.queryByText("Masih ada stok di catatan")).not.toBeInTheDocument();
       expect(listed()).toHaveLength(3);
     });
@@ -327,6 +334,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     (session.loc as any) = "gudang";
     session.counted = { gudang: { "D-02-OSK": { selisih: 0 } } };
     renderPage();
+    pickFilter(/^Belum/);
     fireEvent.change(screen.getByPlaceholderText(/Cari kode/), { target: { value: "D-02" } });
     expect(screen.queryByText("D-02-OSK")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cari di semua kode" }));

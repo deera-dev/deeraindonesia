@@ -57,6 +57,7 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
         record && stokItems.length > 0 ? (
           <Button
             variant="highlight"
+            className="max-w-[55%] leading-tight"
             onClick={() => setReconcile({ items: stokItems, gajianFinishingId: record.id })}
           >
             Masukkan ke Stok Gudang
@@ -85,10 +86,10 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
           <ul className="rounded-[22px] bg-aurum-surface px-4 py-1 divide-y divide-aurum-border font-body">
             {items.map((it, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 py-2.5">
-                <span className="min-w-0 text-base font-bold text-aurum-text break-words">
+                <span className="shrink-0 max-w-[60%] text-base font-bold text-aurum-text break-words">
                   {it.kode_produk || `Produk ${i + 1}`}
                 </span>
-                <span className="shrink-0 text-right text-sm font-semibold tabular-nums text-aurum-text-muted">
+                <span className="min-w-0 text-right text-sm font-semibold tabular-nums text-aurum-text-muted">
                   {[
                     `${it.jumlah} pcs`,
                     it.kancing_qty ? `${it.kancing_qty} kancing` : "",

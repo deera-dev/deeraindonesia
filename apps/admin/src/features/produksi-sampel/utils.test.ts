@@ -331,18 +331,25 @@ describe("stages, age and next step", () => {
     expect(needsAction(S({ created_at: "2026-12-01T00:00:00Z" }), NOW)).toBe(true);
   });
 
-  it("sortPlans: pinned first, then longest waiting; cut plans newest first", () => {
+  it("sortPlans: pinned first, then the plan made or moved most recently", () => {
     const list = [
-      S({ id: "new", created_at: "2026-12-19T00:00:00Z" }),
       S({ id: "old", created_at: "2026-12-10T00:00:00Z" }),
-      S({ id: "pin", created_at: "2026-12-18T00:00:00Z", pinned: true }),
+      S({ id: "new", created_at: "2026-12-19T00:00:00Z" }),
+      S({ id: "pin", created_at: "2026-12-01T00:00:00Z", pinned: true }),
     ];
-    expect(ids(sortPlans(list))).toEqual(["pin", "old", "new"]);
-    const cut = [
-      S({ id: "a", status: "approved", wo_selesai_at: "2026-12-01T00:00:00Z" }),
-      S({ id: "b", status: "approved", wo_selesai_at: "2026-12-09T00:00:00Z" }),
+    expect(ids(sortPlans(list))).toEqual(["pin", "new", "old"]);
+    const created_at = "2026-11-01T00:00:00Z";
+    const moved = [
+      S({ id: "made", created_at: "2026-12-05T00:00:00Z" }),
+      S({ id: "sample", created_at, wo_sampel_at: "2026-12-06T00:00:00Z" }),
+      S({ id: "held", status: "ditahan", created_at, wo_sampel_at: "2026-12-07T00:00:00Z" }),
+      S({ id: "ready", status: "approved", created_at, approved_at: "2026-12-08T00:00:00Z" }),
+      S({ id: "cut", status: "approved", created_at, wo_selesai_at: "2026-12-09T00:00:00Z" }),
+      S({ id: "undated" }),
     ];
-    expect(ids(sortPlans(cut))).toEqual(["b", "a"]);
+    const newestFirst = ["cut", "ready", "held", "sample", "made", "undated"];
+    expect(ids(sortPlans(moved))).toEqual(newestFirst);
+    expect(ids(moved)).toEqual([...newestFirst.slice(0, 5).reverse(), "undated"]);
   });
 
   it("searchPlans looks at code, source model and fabric", () => {

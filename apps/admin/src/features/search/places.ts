@@ -14,7 +14,7 @@ const PAGE_WORDS: Record<string, string> = {
   "/stok/transfer":
     "pindah barang kirim pasar gudang cideng tegalgubug surat jalan setujui approve",
   "/stok/ekspedisi": "pengiriman paket karung surat jalan kurir cargo resi penerima",
-  "/stok/pasar": "restock isi ulang bawa barang lapak cideng tegalgubug saran",
+  "/stok/pasar": "restock isi ulang bawa barang lapak cideng tegalgubug ngorder saran",
   "/produksi/rencana":
     "planning sampel sample work order wo model baru produksi ulang repeat potong",
   "/produksi/batch": "catatan produksi potong potongan kain record hasil",
@@ -153,6 +153,10 @@ export const ADMIN_PLACES: SearchPlace[] = [
   inside("Transfer menunggu persetujuan", "Transfer Stok", "pending approve setujui", {
     page: "/stok/transfer",
     tab: "pending",
+  }),
+  inside("Bawaan ngorder", "Persiapan Pasar", "slow move barang nggak laku luar kota sampel", {
+    page: "/stok/pasar",
+    tab: "ngorder",
   }),
   inside("Jadwal Hitung Stok", "Hitung Stok", "cycle count rutin opname", {
     page: "/stok/hitung",

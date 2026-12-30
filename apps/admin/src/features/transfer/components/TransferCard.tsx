@@ -6,7 +6,14 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
-import { canDuplicate, creatorName, formatShort, locLabel, transferSummary } from "../utils";
+import {
+  canDuplicate,
+  creatorName,
+  formatShort,
+  locLabel,
+  returnLabel,
+  transferSummary,
+} from "../utils";
 
 const MAX_PHOTOS = 5;
 
@@ -19,13 +26,16 @@ export interface TransferActions {
   onDuplicate: (t: Transfer) => void;
 }
 
+const decidedBy = (email: string | null, at: string | null) =>
+  email ? ` ${email.replace("@deera.id", "")}, ${formatShort(at)}` : "";
+
 function menuItems(t: Transfer, isCreator: boolean, on: TransferActions): OverflowMenuItem[] {
   const isPending = t.status === "pending";
   return [
     { key: "surat", label: "Surat Jalan", onClick: () => on.onSuratJalan(t) },
     ...(isPending ? [{ key: "edit", label: "Edit", onClick: () => on.onEdit(t) }] : []),
     ...(canDuplicate(t)
-      ? [{ key: "balik", label: "Salin & Balik", onClick: () => on.onDuplicate(t) }]
+      ? [{ key: "balik", label: returnLabel(t), onClick: () => on.onDuplicate(t) }]
       : []),
     ...(isPending && !isCreator
       ? [{ key: "tolak", label: "Tolak", onClick: () => on.onReject(t) }]
@@ -88,10 +98,15 @@ export default function TransferCard({
             {creatorName(transfer)}, {formatShort(transfer.created_at)}
           </RowMeta>
           {transfer.notes && <RowMeta truncate>{transfer.notes}</RowMeta>}
-          {transfer.status === "approved" && transfer.approved_by && (
+          {isPending && <RowMeta tone="warning">Menunggu disetujui</RowMeta>}
+          {transfer.status === "approved" && (
             <RowMeta tone="success">
-              ✓ Disetujui {transfer.approved_by.replace("@deera.id", "")},{" "}
-              {formatShort(transfer.approved_at)}
+              ✓ Disetujui{decidedBy(transfer.approved_by, transfer.approved_at)}
+            </RowMeta>
+          )}
+          {transfer.status === "rejected" && (
+            <RowMeta tone="danger">
+              ✕ Ditolak{decidedBy(transfer.rejected_by, transfer.rejected_at)}
             </RowMeta>
           )}
         </div>

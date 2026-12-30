@@ -17,7 +17,7 @@ import EditPlanScreen from "./EditPlanScreen";
 import NewPlanScreen from "./NewPlanScreen";
 import PlanCard from "./PlanCard";
 import PlanDetail from "./PlanDetail";
-import PlanLists from "./PlanLists";
+import PlanLists, { type ListTab } from "./PlanLists";
 import PlanScreen from "./PlanScreen";
 import { buildPlanMenu } from "./planMenu";
 import RiwayatModal from "./RiwayatModal";
@@ -43,6 +43,7 @@ export default function ProduksiSampelPage() {
   const { busyId } = actions;
 
   const [screen, setScreen] = useState<Screen>({ kind: "list" });
+  const [tab, setTab] = useState<ListTab>("semua");
   const [search, setSearch] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Sampel | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Sampel | null>(null);
@@ -50,7 +51,8 @@ export default function ProduksiSampelPage() {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const photoTarget = useRef<Sampel | null>(null);
 
-  useSearchTarget("/produksi/rencana", ({ open: id, create }) => {
+  useSearchTarget("/produksi/rencana", ({ tab: next, open: id, create }) => {
+    if (next === "perlu") setTab(next);
     if (id) setScreen({ kind: "detail", id });
     if (create) setScreen({ kind: "new" });
   });
@@ -113,9 +115,14 @@ export default function ProduksiSampelPage() {
   return (
     <ProduksiLayout
       headerAction={
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={goNew}>
-            + Rencana
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            aria-label="+ Rencana"
+            className="max-[419px]:w-11 max-[419px]:!px-0"
+            onClick={goNew}
+          >
+            +<span className="max-[419px]:hidden">Rencana</span>
           </Button>
           <OverflowMenu
             items={[
@@ -143,7 +150,14 @@ export default function ProduksiSampelPage() {
             action={{ label: "+ Rencana", onClick: goNew }}
           />
         ) : (
-          <PlanLists plans={found} busyId={busyId} onNew={goNew} {...listProps} />
+          <PlanLists
+            plans={found}
+            tab={tab}
+            onTab={setTab}
+            busyId={busyId}
+            onNew={goNew}
+            {...listProps}
+          />
         )}
       </div>
 

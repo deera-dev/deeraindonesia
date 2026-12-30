@@ -8,6 +8,7 @@ export default function CountToolbar({
   total,
   counts,
   search,
+  words,
   onSearch,
   filter,
   onFilter,
@@ -17,19 +18,20 @@ export default function CountToolbar({
   total: number;
   counts: Record<Exclude<CountFilter, "semua">, number>;
   search: string;
+  words: (string | null | undefined)[];
   onSearch: (value: string) => void;
   filter: CountFilter;
   onFilter: (value: CountFilter) => void;
   onLocation: () => void;
 }) {
   const filters: { value: CountFilter; label: string; count?: number }[] = [
+    { value: "semua", label: "Semua" },
     { value: "belum", label: "Belum", count: counts.belum },
     { value: "beda", label: "Beda buku", count: counts.beda },
     ...(loc === "semua"
       ? []
       : [{ value: "tempo" as const, label: "Jatuh tempo", count: counts.tempo }]),
     { value: "sudah", label: "Sudah", count: counts.sudah },
-    { value: "semua", label: "Semua kode" },
   ];
   return (
     <>
@@ -56,7 +58,12 @@ export default function CountToolbar({
             style={{ width: `${total ? (counts.sudah / total) * 100 : 0}%` }}
           />
         </div>
-        <FilterBar search={search} onSearch={onSearch} placeholder="Cari kode atau bahan">
+        <FilterBar
+          search={search}
+          onSearch={onSearch}
+          placeholder="Cari kode atau bahan"
+          words={words}
+        >
           <OneLineChips
             mode="pressed"
             label="Tampilkan"

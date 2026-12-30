@@ -84,6 +84,18 @@ describe("TransferCard", () => {
     expect(screen.getByText("Lihat isi")).toBeInTheDocument();
   });
 
+  it("a rejected one says who refused it, a waiting one says it waits", () => {
+    const { unmount } = renderCard({
+      status: "rejected",
+      rejected_by: "admin@deera.id",
+      rejected_at: "2024-01-15T09:00:00Z",
+    });
+    expect(screen.getByText(/✕ Ditolak admin, 15 Jan/)).toBeInTheDocument();
+    unmount();
+    renderCard();
+    expect(screen.getByText("Menunggu disetujui")).toBeInTheDocument();
+  });
+
   it("Setujui membuka isi lengkapnya dulu, begitu juga tap kartunya", async () => {
     const { props } = renderCard();
     await userEvent.click(screen.getByRole("button", { name: "Setujui SJ-20240115-XYZ" }));
@@ -132,6 +144,17 @@ describe("TransferCard", () => {
       expect(props.onDuplicate).toHaveBeenCalledWith(
         expect.objectContaining({ transfer_no: "SJ-20240115-XYZ" }),
       );
+    });
+
+    it("a load that went to Ngorder can come back to where it left", async () => {
+      const { props } = renderCard({
+        status: "approved",
+        from_location: "gudang",
+        to_location: "ngorder",
+      });
+      await menu();
+      await pick("Balikin ke Gudang");
+      expect(props.onDuplicate).toHaveBeenCalled();
     });
 
     it.each([

@@ -82,4 +82,19 @@ describe("KeuanganShareSheet", () => {
     );
     expect(screen.getAllByText("-50.000").length).toBeGreaterThan(0);
   });
+
+  it("shows omset as the main figure, red when it is minus", () => {
+    render(
+      <KeuanganShareSheet
+        summary={{ ...summary, omset: -250000 }}
+        days={[]}
+        weeks={[]}
+        rataMingguan={0}
+        bestWeek={null}
+      />,
+    );
+    const omset = screen.getByText("Rp -250.000");
+    expect(omset.style.fontSize).toBe("34px");
+    expect(omset.style.color).toBe("rgb(183, 28, 28)");
+  });
 });

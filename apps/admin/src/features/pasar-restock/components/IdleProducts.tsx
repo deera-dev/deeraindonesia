@@ -17,7 +17,7 @@ export default function IdleProducts({
       <p className="mb-2 font-body text-sm text-aurum-text-muted">
         Tidak ada penjualan {TIDAK_BERGERAK_DAYS} hari terakhir, pertimbangkan dibawa pulang.
       </p>
-      <div className="grid gap-1 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-1 lg:grid-cols-2 2xl:grid-cols-3">
         {cards.map((card) => {
           const image = imageByKode[card.kode];
           return (

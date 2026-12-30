@@ -12,7 +12,7 @@ export const BAHAN_OPTIONS = [
 ].map((b) => ({ ...b, jumlah: 100, _type: "beli" as const, _label: b.nama_bahan }));
 
 export const PRODUCTS = [
-  { id: "p1", kode: "D-07-OSK", bahan: "Oskelin", image: "oskelin.jpg" },
+  { id: "p1", kode: "D-07-OSK", bahan: "Oskelin", image: "oskelin.jpg", warna: ["NAVY"] },
   { id: "p2", kode: "D-90-WLF", bahan: "Wolfis Premium", image: null },
 ];
 

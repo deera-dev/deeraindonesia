@@ -39,7 +39,7 @@ export default function FreeformPage() {
       <h1 className="mb-3 font-display text-[26px] leading-tight text-aurum-text">
         Generate Bebas
       </h1>
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div ref={formRef} className="scroll-mt-20">
           <FreeformForm
             busy={busy}

@@ -23,7 +23,6 @@ export const IMAGE_SLOTS: {
   { key: "front", label: "Depan", required: true },
   { key: "back", label: "Belakang" },
   { key: "detailBack", label: "Detail Punggung", hint: "Bordir, motif, resleting", detail: true },
-  { key: "detailNeck", label: "Detail Leher", detail: true },
   { key: "detailSleeve", label: "Detail Lengan", detail: true },
   { key: "detailHand", label: "Detail Tangan", hint: "Manset", detail: true },
   { key: "detailHem", label: "Detail Bawah", detail: true },
@@ -51,7 +50,6 @@ export function emptyProductImages(): ProductImages {
     front: null,
     back: null,
     detailBack: null,
-    detailNeck: null,
     detailSleeve: null,
     detailHand: null,
     detailHem: null,
@@ -189,26 +187,20 @@ export function withProduct(form: GenerateForm, next: ProductOption): GenerateFo
 }
 
 /**
- * Fills one colour's photo. A colour of the product gets its entry on the first photo. An upload
- * that ends after its colour became the main one or was removed is dropped, or it would be paid
- * for without showing on the page.
+ * Fills a chosen colour's photo. An upload that ends after its colour became the main one or was
+ * removed is dropped, or it would be paid for without showing on the page.
  */
 export function withSeriImage(
   form: GenerateForm,
   warna: string,
   image: string | null,
-  productColors: string[],
 ): GenerateForm {
-  if (sameWarna(warna, form.productWarna)) return form;
-  if (form.seriEntries.some((e) => sameWarna(e.warna, warna))) {
-    return {
-      ...form,
-      seriEntries: form.seriEntries.map((e) => (sameWarna(e.warna, warna) ? { ...e, image } : e)),
-    };
-  }
-  const known = productColors.some((c) => sameWarna(c, warna));
-  if (!image || !known || !canAddSeri(form, warna)) return form;
-  return { ...form, seriEntries: [...form.seriEntries, { warna: warna.trim(), image }] };
+  const chosen = form.seriEntries.some((e) => sameWarna(e.warna, warna));
+  if (!chosen || sameWarna(warna, form.productWarna)) return form;
+  return {
+    ...form,
+    seriEntries: form.seriEntries.map((e) => (sameWarna(e.warna, warna) ? { ...e, image } : e)),
+  };
 }
 
 /** Picks another main colour. Photos stay with their own colour, front and back. */
@@ -236,22 +228,12 @@ export function mainWarnaWarning(productWarna: string, productColors: string[]):
   return `Awas salah warna: di katalog, foto utama selalu dikasih nama ${first}. Kalau utamanya ${productWarna.trim()}, pembeli lihat foto ${productWarna.trim()} dengan nama ${first}.`;
 }
 
-/** Every colour that can get its own photo: the product's colours, then the typed ones. */
-export function seriWarnaOptions(
-  form: GenerateForm,
-  productWarna: string[],
-): { warna: string; image: string | null; back?: string | null; typed: boolean }[] {
-  const own = productWarna
-    .filter((w, i) => w.trim() && productWarna.findIndex((x) => sameWarna(x, w)) === i)
-    .filter((w) => !sameWarna(w, form.productWarna))
-    .map((warna) => {
-      const entry = form.seriEntries.find((e) => sameWarna(e.warna, warna));
-      return { warna, image: entry?.image ?? null, back: entry?.back, typed: false };
-    });
-  const typed = form.seriEntries
-    .filter((e) => !productWarna.some((w) => sameWarna(w, e.warna)))
-    .map((e) => ({ warna: e.warna, image: e.image, back: e.back, typed: true }));
-  return [...own, ...typed];
+/** The product's colours that can still join: not the main one and not chosen yet. */
+export function otherWarna(form: GenerateForm, productColors: string[]): string[] {
+  const taken = [form.productWarna, ...form.seriEntries.map((e) => e.warna)];
+  return productColors
+    .filter((w, i) => w.trim() && productColors.findIndex((x) => sameWarna(x, w)) === i)
+    .filter((w) => !taken.some((t) => sameWarna(t, w)));
 }
 
 export function isFinished(status: PollStatus | undefined): boolean {

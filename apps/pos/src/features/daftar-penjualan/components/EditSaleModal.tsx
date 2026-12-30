@@ -9,12 +9,14 @@ import {
 import { toast } from "@deera/shared/features/toast/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { formatHarga } from "@deera/shared/lib/constants";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import { useProducts } from "../../../hooks/useProducts";
 import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import type { PosLocation, PosProduct } from "../../../shared/types";
 import BuyerInput from "../../kasir/components/BuyerInput";
+import { diskonQuick, hargaQuick } from "../../kasir/suggest";
+import { saleChanges, useRecentSales } from "../../penjualan";
 import EditAddProduct from "./EditAddProduct";
 import EditItemCard from "./EditItemCard";
 import EditReasonField from "./EditReasonField";
@@ -59,7 +61,7 @@ export default function EditSaleModal({
 
   const { products: allProducts } = useProducts() as { products: PosProduct[] };
   const photoOf = useProductPhotos();
-  const reasonRef = useRef<HTMLDivElement>(null);
+  const { recentSales } = useRecentSales();
   const originalItems = (sale.items ?? []) as EditItem[];
 
   function maxByLocFor(kode: string, size: string, warnaName: string) {
@@ -113,13 +115,7 @@ export default function EditSaleModal({
   }
 
   async function handleSave() {
-    if (!note.trim()) {
-      toast.warn("Isi alasan perubahan dulu sebelum menyimpan.");
-      reasonRef.current?.scrollIntoView?.({ block: "nearest" });
-      return;
-    }
-    setSaving(true);
-    await onSave({
+    const edited = {
       ...sale,
       items,
       buyer_name: buyerName || null,
@@ -127,7 +123,13 @@ export default function EditSaleModal({
       pelanggan_id: pelangganId || null,
       discount: discountNum,
       _editNote: note,
-    });
+    };
+    if (!note.trim() && saleChanges(sale, edited).length === 0) {
+      toast.warn("Belum ada yang diubah.");
+      return;
+    }
+    setSaving(true);
+    await onSave(edited);
     setSaving(false);
   }
 
@@ -153,10 +155,6 @@ export default function EditSaleModal({
         }
       >
         <div className="space-y-5 font-body">
-          <div ref={reasonRef}>
-            <EditReasonField note={note} onChange={setNote} />
-          </div>
-
           <section>
             <h3 className={fieldLabelClass}>Barang</h3>
             <div className="space-y-2">
@@ -175,6 +173,18 @@ export default function EditSaleModal({
                   onSimpleLocQty={(loc, qty) => updateLocQty(idx, null, loc, qty)}
                   editingHarga={editingHarga === idx}
                   hargaInput={hargaInput}
+                  hargaQuick={
+                    editingHarga === idx
+                      ? hargaQuick(item, {
+                          sales: recentSales.filter((s) => s.id !== sale.id),
+                          buyerName,
+                          pelangganId,
+                          hargaDaftar: allProducts
+                            .find((p) => p.kode === item.kode)
+                            ?.variants?.find((v) => v.size === item.size)?.harga,
+                        })
+                      : undefined
+                  }
                   onHargaInput={setHargaInput}
                   onStartEditHarga={() => startEditHarga(idx)}
                   onSaveHarga={() => saveHarga(idx)}
@@ -195,9 +205,11 @@ export default function EditSaleModal({
               }}
               onSelect={handleBuyerSelect}
               disabled={saving}
+              recentSales={recentSales}
             />
             <input
-              type="tel"
+              type="text"
+              inputMode="tel"
               aria-label="No HP pembeli"
               value={buyerHp}
               onChange={(e) => setBuyerHp(e.target.value)}
@@ -215,6 +227,7 @@ export default function EditSaleModal({
               kind="money"
               value={discount}
               onChange={setDiscount}
+              quick={diskonQuick(subtotal)}
               placeholder="0"
               className={fieldInputClass}
             />
@@ -225,6 +238,8 @@ export default function EditSaleModal({
               </p>
             )}
           </section>
+
+          <EditReasonField note={note} onChange={setNote} />
         </div>
       </Modal>
       <ConfirmDialog

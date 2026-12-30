@@ -112,7 +112,7 @@ export async function saveGajianRequest(
     FN,
     "save-request",
     { gajianId, pettycash, tambahan, kasbonDeductions, totalRequest },
-    "Tambahan dan petty cash belum tersimpan.",
+    "Tambahan dan kas belum tersimpan.",
   );
 }
 

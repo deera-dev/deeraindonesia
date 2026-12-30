@@ -142,6 +142,16 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
               min={0}
               value={f.jumlah_terima}
               onChange={(v) => set("jumlah_terima", v)}
+              quick={
+                rNum("jumlah_kirim") > 0
+                  ? [
+                      {
+                        label: `Sama kayak kirim, ${rNum("jumlah_kirim").toLocaleString("id-ID")}`,
+                        value: rNum("jumlah_kirim"),
+                      },
+                    ]
+                  : undefined
+              }
               placeholder={String(initial?.jumlah_terima ?? 0)}
               className={inputCls}
             />
@@ -192,7 +202,7 @@ export default function CmtForm({ gajianId, initial, onSave, onSaveNext, onClose
           summary={f.tanggal_terima || f.tanggal_kirim || rStr("catatan") || "Boleh kosong"}
         >
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
               <label className="space-y-1.5">
                 <span className={labelCls}>Tanggal kirim</span>
                 <input

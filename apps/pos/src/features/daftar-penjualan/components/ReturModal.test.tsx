@@ -92,7 +92,9 @@ describe("ReturModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Semua" }));
     expect(screen.getByRole("status")).toHaveTextContent("Total retur, 3 pcsRp 300000");
     fireEvent.click(screen.getByRole("button", { name: "Konfirmasi Retur" }));
-    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ warna })], 300000);
+    expect(onConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({ items: [expect.objectContaining({ warna })], total: 300000 }),
+    ]);
     fireEvent.click(screen.getByRole("button", { name: "Kosongkan" }));
     expect(screen.getByRole("button", { name: "Konfirmasi Retur" })).toBeDisabled();
   });
@@ -102,7 +104,9 @@ describe("ReturModal", () => {
     render(<ReturModal sale={sale} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
     fireEvent.change(screen.getByLabelText("Jumlah D-01 Midi"), { target: { value: "9" } });
     fireEvent.click(screen.getByRole("button", { name: "Konfirmasi Retur" }));
-    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ qty: 2 })], 200000);
+    expect(onConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({ items: [expect.objectContaining({ qty: 2 })], total: 200000 }),
+    ]);
   });
 
   describe("diskon transaksi asal dialokasikan proporsional ke retur", () => {
@@ -126,10 +130,12 @@ describe("ReturModal", () => {
       );
       fireEvent.click(screen.getAllByLabelText(/^Tambah/)[0]);
       fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
-      expect(onConfirm).toHaveBeenCalledWith(
-        [expect.objectContaining({ harga: 100000, qty: 1 })],
-        100000,
-      );
+      expect(onConfirm).toHaveBeenCalledWith([
+        expect.objectContaining({
+          items: [expect.objectContaining({ harga: 100000, qty: 1 })],
+          total: 100000,
+        }),
+      ]);
     });
 
     it("footer 'Total retur' menampilkan nilai bersih (100000), bukan harga kotor (140000)", () => {
@@ -163,7 +169,9 @@ describe("ReturModal", () => {
     const one = { ...sale, items: [{ ...sale.items[0], qty: 1 }] };
     render(<ReturModal sale={one} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
     fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
-    expect(onConfirm).toHaveBeenCalledWith([expect.objectContaining({ qty: 1 })], 100000);
+    expect(onConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({ items: [expect.objectContaining({ qty: 1 })], total: 100000 }),
+    ]);
   });
 
   it("jumlah warna langsung terisi 1 kalau transaksinya cuma 1 pcs", () => {
@@ -174,9 +182,11 @@ describe("ReturModal", () => {
     };
     render(<ReturModal sale={one} onClose={vi.fn()} onConfirm={onConfirm} saving={false} />);
     fireEvent.click(screen.getByText(/Konfirmasi Retur/i));
-    expect(onConfirm).toHaveBeenCalledWith(
-      [expect.objectContaining({ warna: [{ nama: "HITAM", qty: 1 }] })],
-      100000,
-    );
+    expect(onConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({
+        items: [expect.objectContaining({ warna: [{ nama: "HITAM", qty: 1 }] })],
+        total: 100000,
+      }),
+    ]);
   });
 });

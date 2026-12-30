@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useFieldPicks } from "../../hooks/useFieldPicks";
+import { matchWords } from "../../lib/suggest";
 
 export interface ActiveFilter {
   key: string;
@@ -9,6 +11,8 @@ export interface FilterBarProps {
   search: string;
   onSearch: (value: string) => void;
   placeholder?: string;
+  /** Words worth searching here, best first. The text keyboard offers the ones that fit. */
+  words?: (string | null | undefined)[];
   onOpenFilter?: () => void;
   activeFilters?: ActiveFilter[];
   onRemoveFilter?: (key: string) => void;
@@ -21,16 +25,19 @@ export function FilterBar({
   search,
   onSearch,
   placeholder = "Cari…",
+  words = [],
   onOpenFilter,
   activeFilters = [],
   onRemoveFilter,
   onClearFilters,
   children,
 }: FilterBarProps) {
+  const searchRef = useFieldPicks(matchWords(words, search));
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
         <input
+          ref={searchRef}
           type="search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}

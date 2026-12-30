@@ -283,6 +283,7 @@
   letter-spacing: -0.01em;
   color: rgb(var(--text));
   margin: 0;
+  overflow-wrap: break-word;
 }
 .aurum-modal__header {
   gap: 11px;
@@ -335,6 +336,7 @@
   flex: 1;
   color: rgb(var(--text));
   font-family: var(--font-body);
+  overflow-wrap: break-word;
 }
 .aurum-modal__body:last-child {
   padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
@@ -444,6 +446,19 @@
     display: none;
   }
 }
+
+/* Fills the strip behind and below the dock, so the list doesn't show there.
+   Shadows, because they add no scroll height; without a dock --aurum-nav-h is 0 and they stay hidden. */
+.aurum-bar {
+  --bar-fill: rgb(var(--bg));
+  box-shadow:
+    0 calc(var(--aurum-nav-h, 0px) * 0.5) 0 0 var(--bar-fill),
+    0 var(--aurum-nav-h, 0px) 0 0 var(--bar-fill),
+    0 calc(var(--aurum-nav-h, 0px) * 1.5) 0 0 var(--bar-fill);
+}
+.aurum-bar--surface {
+  --bar-fill: rgb(var(--surface));
+}
 .aurum-dock__item {
   position: relative;
   flex: 1 1 0;
@@ -535,13 +550,184 @@
   background: rgb(var(--border));
 }
 
+.aurum-text-keyboard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  padding: 0 max(3px, calc((100vw - 600px) / 2)) calc(4px + env(safe-area-inset-bottom));
+  background: rgb(var(--border));
+  color: rgb(var(--text));
+  font-family: var(--font-body);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.aurum-text-keyboard__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--kb-bar);
+  padding: 0 3px;
+}
+.aurum-text-keyboard__tool {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  height: 100%;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.aurum-text-keyboard__tool:active {
+  opacity: 0.6;
+}
+.aurum-text-keyboard__tool:disabled {
+  opacity: 0.35;
+}
+.aurum-text-keyboard__picks {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.aurum-number-pad__quick {
+  grid-column: 1 / -1;
+  min-width: 0;
+  height: 44px;
+}
+.aurum-quick {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+/* The see-through border takes touches too. */
+.aurum-quick__pick {
+  flex: none;
+  height: 100%;
+  min-width: 56px;
+  padding: 0 14px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-full);
+  background: rgb(var(--surface)) padding-box;
+  color: rgb(var(--text));
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.aurum-quick__pick:active {
+  opacity: 0.6;
+}
+.aurum-quick__note {
+  font-weight: 600;
+  color: rgb(var(--text-muted));
+}
+.aurum-text-keyboard__keys {
+  position: relative;
+  touch-action: none;
+}
+.aurum-text-keyboard__row {
+  display: flex;
+  justify-content: center;
+  height: var(--kb-key);
+}
+/* The cell takes the touch, so there is no dead space between the keys. */
+.aurum-key {
+  flex: 0 0 calc(var(--w, 1) * 10%);
+  min-width: 0;
+  padding: 2.5px 2.5px;
+}
+.aurum-key__cap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-radius: 9px;
+  background: rgb(var(--surface));
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+}
+.aurum-key--side .aurum-key__cap {
+  background: rgb(var(--border-strong));
+  font-size: 14px;
+  font-weight: 700;
+}
+.aurum-key--on .aurum-key__cap,
+.aurum-key--enter .aurum-key__cap {
+  background: rgb(var(--accent));
+  color: rgb(var(--on-accent));
+}
+.aurum-key[data-down] .aurum-key__cap {
+  filter: brightness(0.86);
+}
+html.dark .aurum-key[data-down] .aurum-key__cap {
+  filter: brightness(1.35);
+}
+.aurum-key-preview {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgb(var(--surface));
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.28);
+  font-size: 30px;
+  font-weight: 600;
+  pointer-events: none;
+}
+html.dark .aurum-key-preview {
+  background: rgb(var(--border-strong));
+}
+
 /* Keyboard open: lib/keyboardInset.ts sets data-keyboard and --aurum-kb-h. */
 html[data-keyboard] {
   scroll-padding-bottom: calc(var(--aurum-kb-h, 0px) + 88px);
 }
+/* Room for the label above the field, and air before a bar or the keyboard below it. */
+@media (min-height: 481px) {
+  html[data-keyboard] :is(input, textarea) {
+    scroll-margin: 32px 0 16px;
+  }
+}
 /* 4 rows of 48px, 3 gaps of 6px and 16px of padding. */
+html[data-keyboard="pad-quick"] {
+  --aurum-kb-h: calc(276px + env(safe-area-inset-bottom));
+}
 html[data-keyboard="pad"] {
   --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
+}
+html {
+  --kb-bar: 44px;
+  --kb-key: 45px;
+}
+@media (max-height: 480px) {
+  /* Sideways there is no room for choices above the digits. */
+  .aurum-number-pad__quick {
+    display: none;
+  }
+  html[data-keyboard="pad-quick"] {
+    --aurum-kb-h: calc(226px + env(safe-area-inset-bottom));
+  }
+  html {
+    --kb-bar: 34px;
+    --kb-key: 32px;
+  }
+}
+/* The bar, 5 rows and 4px of padding. */
+html[data-keyboard="letters"] {
+  --aurum-kb-h: calc(var(--kb-bar) + 5 * var(--kb-key) + 4px + env(safe-area-inset-bottom));
 }
 html[data-keyboard] body {
   padding-bottom: var(--aurum-kb-h, 0px);

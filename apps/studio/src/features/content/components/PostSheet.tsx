@@ -96,7 +96,7 @@ export function PostSheet({
       }
     >
       <BackGuard key={guard} onBack={handleBack} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <PostPhoto url={url} alt={`Foto ${kode}`} />
           <div className="mt-2 flex flex-wrap items-center gap-2">

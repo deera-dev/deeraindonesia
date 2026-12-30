@@ -40,7 +40,12 @@ export default function KodePicker({
     <div>
       <p className={fieldLabelClass}>Kode produk</p>
       <div className="mb-3 [&_input]:!bg-aurum-surface-raised">
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode" />
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode"
+          words={(products ?? []).map((p) => p.kode)}
+        />
       </div>
       <PhotoGrid>
         {found.slice(0, SHOWN).map((p) => (

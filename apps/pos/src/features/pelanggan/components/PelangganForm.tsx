@@ -41,11 +41,13 @@ export default function PelangganForm({
         required
         disabled={saving}
         placeholder="IBU SARI"
+        autoCapitalize="characters"
         autoFocus
       />
       <Input
         label="No HP / WhatsApp"
-        type="tel"
+        type="text"
+        inputMode="tel"
         value={noHp}
         onChange={(e) => setNoHp(e.target.value)}
         disabled={saving}

@@ -10,6 +10,7 @@ vi.mock("../lib/suratJalanPdf", () => ({
 import {
   DocBox,
   DocGroup,
+  DocHero,
   DocLine,
   DocNote,
   DocPair,
@@ -82,6 +83,23 @@ describe("DocSheet", () => {
     expect(screen.getByText("OMSET")).toBeInTheDocument();
     expect(screen.getByText("2 transaksi")).toBeInTheDocument();
     expect(screen.getByText("RETUR")).toBeInTheDocument();
+  });
+
+  it("shows the main figure large, and smaller only when it is long", () => {
+    render(
+      <>
+        <DocHero label="Omset" value="Rp 3.456.000" note="12 transaksi" />
+        <DocHero label="Saldo" value="Rp -1.234.567.890" negative />
+      </>,
+    );
+    const usual = screen.getByText("Rp 3.456.000");
+    const long = screen.getByText("Rp -1.234.567.890");
+    expect(usual.style.fontSize).toBe("34px");
+    expect(Number.parseFloat(long.style.fontSize)).toBeGreaterThan(24);
+    expect(Number.parseFloat(long.style.fontSize) * 17).toBeLessThanOrEqual(480);
+    expect(long.style.whiteSpace).toBe("nowrap");
+    expect(long.style.color).toBe("rgb(183, 28, 28)");
+    expect(screen.getByText("12 transaksi")).toBeInTheDocument();
   });
 
   it("tanpa subjudul dan nomor tetap tampil", () => {

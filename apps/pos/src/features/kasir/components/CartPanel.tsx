@@ -1,8 +1,9 @@
 import { Button, StickyActions } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
-import type { LocalPelanggan } from "../../../lib/db";
+import type { LocalPelanggan, LocalSale } from "../../../lib/db";
 import type { CartItem as CartItemData, DiskonMode, ExchangeInput } from "../schema";
+import { hargaQuick } from "../suggest";
 import BuyerInput from "./BuyerInput";
 import CartItem from "./CartItem";
 import DiskonInput from "./DiskonInput";
@@ -16,6 +17,7 @@ export default function CartPanel({
   totalItems,
   editingPrice,
   buyerName,
+  pelangganId,
   onBuyerNameChange,
   onBuyerSelect,
   showDiskon,
@@ -41,6 +43,8 @@ export default function CartPanel({
   exchange,
   warnaTotalOf,
   stokOf,
+  hargaDaftarOf,
+  recentSales = [],
 }: {
   cart: CartItemData[];
   subtotal: number;
@@ -77,6 +81,8 @@ export default function CartPanel({
   /** Number of colors of a product still on sale; undefined when it's gone. */
   warnaTotalOf: (item: CartItemData) => number | undefined;
   stokOf: (item: CartItemData) => number | undefined;
+  hargaDaftarOf?: (item: CartItemData) => number | undefined;
+  recentSales?: LocalSale[];
 }) {
   const kodeCount = new Set(cart.map((i) => i.kode)).size;
   const roomy = "flex-wrap [&>:first-child]:basis-full [&>button]:flex-1";
@@ -121,6 +127,7 @@ export default function CartPanel({
               onChange={onBuyerNameChange}
               onSelect={onBuyerSelect}
               disabled={saving}
+              recentSales={recentSales}
               menuBelow
             />
           </div>
@@ -134,6 +141,7 @@ export default function CartPanel({
           <DiskonInput
             diskonInput={diskonInput}
             diskonMode={diskonMode}
+            total={subtotal - (exchange?.total ?? 0)}
             onInputChange={onDiskonInputChange}
             onModeChange={onDiskonModeChange}
             onRemove={onRemoveDiskon}
@@ -158,6 +166,16 @@ export default function CartPanel({
               warnaTotal={warnaTotal}
               stok={stokOf(item)}
               isEditingPrice={editingPrice === item.key}
+              hargaQuick={
+                editingPrice === item.key
+                  ? hargaQuick(item, {
+                      sales: recentSales,
+                      buyerName,
+                      pelangganId,
+                      hargaDaftar: hargaDaftarOf?.(item),
+                    })
+                  : undefined
+              }
               onEditPrice={() => onSetEditingPrice(item.key)}
               onSavePrice={(v) => onSavePrice(item.key, v)}
               onCancelPrice={() => onSetEditingPrice(null)}
@@ -193,7 +211,7 @@ export default function CartPanel({
       <StickyActions
         summary={totalLabel(total, !!exchange)}
         total={<TotalAmount net={total} />}
-        className={`flex-shrink-0 ${keepLabel === "Keep" ? "md:flex-wrap md:[&>:first-child]:basis-full md:[&>button]:flex-1" : roomy}`}
+        className={`flex-shrink-0 ${roomy}`}
       >
         {onKeep && !exchange && (
           <Button

@@ -4,7 +4,9 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import type { ReactNode } from "react";
 import type { LocalSale } from "../../../lib/db";
+import { returGroupOf } from "../../../shared/lib/returUtils";
 import { formatSaleLocationBreakdown, formatTime } from "../../../shared/lib/salesUtils";
+import { saleChangeText } from "../../penjualan";
 import type { SaleAction, SaleView } from "../schema";
 import SaleDetailItems from "./SaleDetailItems";
 
@@ -109,6 +111,11 @@ export default function SaleDetail({
         )}
 
         <SaleDetailItems items={shown.items ?? []} />
+        {returGroupOf(sale) && (
+          <p className="text-sm text-aurum-text-muted">
+            Bagian dari retur gabungan. Struknya memuat semua barang yang diretur.
+          </p>
+        )}
         {shown.retur_info && (
           <p className="text-sm text-aurum-warning">
             Diretur {shown.retur_info.pcs} pcs · Rp {formatHarga(shown.retur_info.total)}
@@ -139,9 +146,14 @@ export default function SaleDetail({
           <div className="space-y-1.5">
             <p className="text-sm font-semibold text-aurum-text">Riwayat ubah</p>
             {(sale.edit_history ?? []).map((h, i) => (
-              <p key={i} className="text-sm text-aurum-text-muted">
-                {formatTime(h.at as string)} · {h.by} · {h.note}
-              </p>
+              <div key={i} className="text-sm text-aurum-text-muted break-words">
+                <p>{[formatTime(h.at), h.by, h.note].filter(Boolean).join(" · ")}</p>
+                {(h.changes ?? []).map((change, j) => (
+                  <p key={j} className="pl-3 text-aurum-text">
+                    {saleChangeText(change)}
+                  </p>
+                ))}
+              </div>
             ))}
           </div>
         )}

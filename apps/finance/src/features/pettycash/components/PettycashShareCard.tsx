@@ -1,8 +1,7 @@
 import {
   DOC,
-  DocBox,
+  DocHero,
   DocLine,
-  DocPair,
   DocRow,
   DocSheet,
   DocTableHead,
@@ -26,20 +25,13 @@ const PettycashShareCard = forwardRef<HTMLDivElement, PettycashShareCardProps>(
         : `${fmtTanggalPendek(fromDate)} — ${fmtTanggalPendek(toDate)}`;
 
     return (
-      <DocSheet
-        ref={ref}
-        width={320}
-        title="PETTY CASH"
-        subtitle="Laporan internal Deera Indonesia"
-      >
-        <DocBox title="RINGKASAN">
-          <DocPair label="Periode" value={periodeLabel} />
-          <DocPair
-            label="Saldo Sekarang"
-            value={fmtRp(saldo)}
-            color={saldo >= 0 ? DOC.green : "#B71C1C"}
-          />
-        </DocBox>
+      <DocSheet ref={ref} width={320} title="KAS" subtitle="Laporan internal Deera Indonesia">
+        <DocHero
+          label="Saldo Sekarang"
+          value={fmtRp(saldo)}
+          note={`Periode ${periodeLabel}`}
+          negative={saldo < 0}
+        />
 
         {rows.length > 0 && (
           <>
@@ -49,7 +41,7 @@ const PettycashShareCard = forwardRef<HTMLDivElement, PettycashShareCardProps>(
                 <DocLine
                   left={r.keterangan || r.kategori || "—"}
                   right={`${r.jenis === "isi" ? "+" : "-"}${fmtRp(r.jumlah)}`}
-                  color={r.jenis === "isi" ? DOC.plus : "#B71C1C"}
+                  color={r.jenis === "isi" ? DOC.plus : DOC.red}
                 />
                 <DocLine sub left={fmtTanggalPendek(r.tanggal)} />
               </DocRow>

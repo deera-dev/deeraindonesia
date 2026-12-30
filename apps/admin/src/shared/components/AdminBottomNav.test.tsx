@@ -27,7 +27,7 @@ describe("AdminBottomNav — 5 kelompok", () => {
   it("menampilkan tepat 5 kelompok tanpa menu Lainnya", () => {
     renderNav();
     const labels = screen.getAllByRole("link").map((l) => l.textContent);
-    expect(labels).toEqual(["Beranda", "Stok", "Produksi", "Penjualan", "Laporan"]);
+    expect(labels).toEqual(["Beranda", "Produk", "Produksi", "Penjualan", "Laporan"]);
     expect(screen.queryByText("Lainnya")).not.toBeInTheDocument();
   });
 
@@ -45,7 +45,7 @@ describe("AdminBottomNav — 5 kelompok", () => {
 
   it.each([
     ["/", "Beranda"],
-    ["/stok/transfer", "Stok"],
+    ["/stok/transfer", "Produk"],
     ["/produksi/batch", "Produksi"],
     ["/penjualan/ngorder", "Penjualan"],
     ["/laporan/riwayat", "Laporan"],
@@ -68,6 +68,6 @@ describe("AdminBottomNav — 5 kelompok", () => {
 
   it("tidak ada angka saat tidak ada yang menunggu", () => {
     renderNav();
-    expect(screen.getByRole("link", { name: "Produk & Stok" })).toHaveTextContent(/^Stok$/);
+    expect(screen.getByRole("link", { name: "Produk & Stok" })).toHaveTextContent(/^Produk$/);
   });
 });

@@ -12,6 +12,7 @@ export const DOC = {
   ink: "#1A1A1A",
   minus: "#B45309",
   plus: "#1B5E20",
+  red: "#B71C1C",
 };
 
 const SANS = "Helvetica, Arial, sans-serif";
@@ -110,6 +111,37 @@ export function DocBox({ title, children }: { title: string; children: ReactNode
         {title}
       </div>
       <div style={{ padding: "6px 8px" }}>{children}</div>
+    </div>
+  );
+}
+
+/** The one figure people open the document for. Long amounts shrink to stay on one line. */
+export function DocHero({
+  label,
+  value,
+  note,
+  negative = false,
+}: {
+  label: string;
+  value: string;
+  note?: ReactNode;
+  negative?: boolean;
+}) {
+  return (
+    <div style={{ background: DOC.tint, padding: "12px 12px 10px", marginBottom: 12 }}>
+      <div style={{ color: DOC.ink, fontSize: 12, fontWeight: 700 }}>{label}</div>
+      <div
+        style={{
+          color: negative ? DOC.red : DOC.green,
+          fontSize: Math.min(34, Math.floor(480 / Math.max(value.length, 1))),
+          fontWeight: 700,
+          lineHeight: 1.2,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {value}
+      </div>
+      {note && <div style={{ color: DOC.muted, fontSize: 11, marginTop: 4 }}>{note}</div>}
     </div>
   );
 }

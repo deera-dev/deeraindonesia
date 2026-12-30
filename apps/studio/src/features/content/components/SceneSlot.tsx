@@ -92,7 +92,7 @@ export function SceneSlot({
             Foto gagal dibuat. {result.error_message ?? "Coba buat lagi."}
           </p>
         )}
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <Button
             type="button"
             size="sm"

@@ -131,7 +131,7 @@ export default function CustomersTab() {
                 className="bg-aurum-surface border border-transparent p-3 sm:p-4"
               >
                 <div className="flex items-center gap-2 mb-2.5">
-                  <span className="flex-shrink-0 w-5 h-5 rounded-full bg-aurum-bg text-aurum-text-muted text-sm font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 min-w-6 h-6 px-1 rounded-full bg-aurum-bg text-aurum-text-muted text-sm font-bold flex items-center justify-center">
                     {i + 1}
                   </span>
                   <p className="font-semibold text-aurum-text text-sm sm:text-base break-words">

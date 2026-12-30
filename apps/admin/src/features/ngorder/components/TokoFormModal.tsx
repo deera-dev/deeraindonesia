@@ -117,7 +117,7 @@ export default function TokoFormModal({
           />
           <Input
             label="No HP"
-            type="tel"
+            type="text"
             inputMode="tel"
             value={noHp}
             onChange={(e) => setNoHp(e.target.value)}

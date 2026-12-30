@@ -31,6 +31,22 @@ export interface SaleItem {
   [key: string]: unknown;
 }
 
+interface ChangedItem {
+  kode: string;
+  size?: string;
+}
+
+export type SaleChange =
+  | (ChangedItem & { type: "item_added"; qty: number; harga: number })
+  | (ChangedItem & { type: "item_removed"; qty: number; harga: number })
+  | (ChangedItem & { type: "qty"; warna?: string; from: number; to: number })
+  | (ChangedItem & { type: "price"; from: number; to: number })
+  | (ChangedItem & { type: "source"; warna?: string; from: StokBreakdown[]; to: StokBreakdown[] })
+  | { type: "discount"; from: number; to: number }
+  | { type: "total"; from: number; to: number }
+  | { type: "buyer_name"; from: string | null; to: string | null }
+  | { type: "buyer_hp"; from: string | null; to: string | null };
+
 export interface SaleLike {
   buyer_name?: string | null;
   items?: SaleItem[] | null;

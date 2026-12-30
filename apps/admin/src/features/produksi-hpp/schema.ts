@@ -26,6 +26,10 @@ export interface BahanItem {
   jenis?: BahanJenis;
   warna_qtys?: WarnaQty[];
   subtotal?: number;
+  /** Spreads cut for this code only. qty_per_baju and subtotal already include them. */
+  extra_spreads?: BahanItem[];
+  /** The whole row is such a spread: the shared spread doesn't use this fabric. */
+  is_extra_spread?: boolean;
 }
 
 export interface HppTemplate {

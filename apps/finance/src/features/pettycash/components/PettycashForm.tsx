@@ -1,5 +1,7 @@
 import { Button, ChoiceChips, Modal, NumberField } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { type FormEvent, useRef, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
 import {
@@ -55,6 +57,9 @@ export default function PettycashForm({
   const kategori = form.kategori || (isIsi ? "Operasional" : "");
   const rJumlah = form.jumlah !== "" ? Number(form.jumlah) : (initial?.jumlah ?? 0);
   const notes = catatanSering(rows, form.kategori, form.jenis);
+  const noteRef = useFieldPicks(
+    matchWords(catatanSering(rows, form.kategori, form.jenis, 50), form.keterangan),
+  );
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -88,13 +93,13 @@ export default function PettycashForm({
         onSave();
       }
     } catch (err) {
-      toast.error(errorText("Petty cash belum tersimpan.", err));
+      toast.error(errorText("Kas belum tersimpan.", err));
     } finally {
       setSaving(false);
     }
   }
 
-  const title = isEdit ? "Edit Petty Cash" : isIsi ? "Isi saldo" : "Catat pengeluaran";
+  const title = isEdit ? "Edit entri kas" : isIsi ? "Isi saldo" : "Catat pengeluaran";
   const tanggal = form.tanggal === localDateStr() ? "Hari ini" : fmtTanggalPendek(form.tanggal);
 
   return (
@@ -182,6 +187,7 @@ export default function PettycashForm({
             />
           )}
           <input
+            ref={noteRef}
             id="pettycash-keterangan"
             type="text"
             value={form.keterangan}

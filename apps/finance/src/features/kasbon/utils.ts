@@ -1,3 +1,4 @@
+import { byUse } from "@deera/shared/lib/suggest";
 import type { Karyawan } from "../karyawan/schema";
 import { TIM_OPTIONS } from "../karyawan/utils";
 import type { Kasbon, KasbonRiwayat } from "./schema";
@@ -30,4 +31,9 @@ export function urutKaryawan(list: Karyawan[], rows: Pick<Kasbon, "karyawan_id" 
   const rank = (k: Karyawan) =>
     owing.has(k.id) ? -1 : teams.includes(k.tim) ? teams.indexOf(k.tim) : teams.length;
   return [...list].sort((a, b) => rank(a) - rank(b) || a.nama.localeCompare(b.nama));
+}
+
+/** Notes worth offering again: short ones, the most used first. */
+export function catatanPendek(notes: (string | null | undefined)[]): string[] {
+  return byUse(notes).filter((note) => note.length <= 40 && !potonganGajianTanggal(note));
 }

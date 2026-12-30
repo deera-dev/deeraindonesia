@@ -44,6 +44,7 @@ export function buildPerluTindakan(c: {
       label: `${c.jahitBelumDiterima} jahitan belum diterima`,
       to: "/produksi/jahit",
       status: "warning",
+      target: { page: "/produksi/jahit", tab: "penjahit" },
     });
   if (c.tagihanSegera > 0)
     items.push({
@@ -58,6 +59,7 @@ export function buildPerluTindakan(c: {
       label: `${c.sampelMenunggu} sampel menunggu ditinjau`,
       to: "/produksi/rencana",
       status: "info",
+      target: { page: "/produksi/rencana", tab: "perlu" },
     });
   if (c.hitungStokGudang > 0)
     items.push({

@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fieldPicks } from "@deera/shared/lib/fieldPicks";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Pengiriman } from "../schema";
 import PengirimanForm from "./PengirimanForm";
 
 const createPengirimanMock = vi.fn();
@@ -553,5 +555,54 @@ describe("PengirimanForm", () => {
       );
       expect(getInputByPlaceholder("Nama penerima barang")).toHaveValue("Nama Asli");
     });
+  });
+
+  it("keyboard nawarin penerima dan ekspedisi dari kiriman sebelumnya, tanpa nyimpen", async () => {
+    const previous = [
+      {
+        tanggal: "2026-12-20",
+        nama_penerima: "SARI",
+        no_telp_penerima: "0812",
+        alamat: "JL. MAWAR",
+        pelanggan_id: null,
+        isi_karung: "GAMIS",
+        nama_ekspedisi: "BARAKA",
+      },
+    ] as Pengiriman[];
+    render(<PengirimanForm previous={previous} onClose={() => {}} onSaved={() => {}} />);
+    const penerima = getInputByPlaceholder("Nama penerima barang");
+    expect(fieldPicks(getInputByPlaceholder("mis. JNE, J&T"))).toEqual([{ label: "BARAKA" }]);
+    act(() => fieldPicks(penerima)?.[0]?.onPick?.());
+    expect(penerima).toHaveValue("SARI");
+    expect(screen.getByDisplayValue("JL. MAWAR")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("BARAKA")).toBeInTheDocument();
+    expect(createPengirimanMock).not.toHaveBeenCalled();
+  });
+
+  it("penerima lama yang terdaftar pakai alamat dan ekspedisinya yang sekarang", async () => {
+    const previous = [
+      {
+        tanggal: "2026-12-20",
+        nama_penerima: "SARI",
+        pelanggan_id: "p7",
+        alamat: "LAMA",
+        nama_ekspedisi: "BARAKA",
+      },
+      { tanggal: "2026-12-19", nama_penerima: "BUDI", pelanggan_id: null, nama_ekspedisi: "JNE" },
+    ] as Pengiriman[];
+    searchPelangganMock.mockResolvedValue([
+      { id: "p7", nama: "SARI", no_hp: "0812", alamat: "BARU", ekspedisi_biasa: "INDAH" },
+    ]);
+    const user = userEvent.setup();
+    render(<PengirimanForm previous={previous} onClose={() => {}} onSaved={() => {}} />);
+    const penerima = getInputByPlaceholder("Nama penerima barang");
+    const ekspedisi = getInputByPlaceholder("mis. JNE, J&T");
+    act(() => fieldPicks(penerima)?.[0]?.onPick?.());
+    await waitFor(() => expect(ekspedisi).toHaveValue("INDAH"));
+    expect(screen.queryByText(/LAMA/)).not.toBeInTheDocument();
+    expect(screen.getByText(/BARU/)).toBeInTheDocument();
+    await user.clear(penerima);
+    act(() => fieldPicks(penerima)?.[1]?.onPick?.());
+    expect(ekspedisi).toHaveValue("JNE");
   });
 });

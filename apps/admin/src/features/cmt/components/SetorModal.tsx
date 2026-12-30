@@ -68,7 +68,7 @@ export default function SetorModal({
         photoOf={photoOf}
         onChange={(id, v) => setQtyByRow((prev) => ({ ...prev, [id]: v }))}
       />
-      <div className="mt-2 -mx-4">
+      <div className="mt-2 -mx-3.5">
         <DateNoteFold
           dateLabel="Tanggal terima"
           date={tanggalSetor}

@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import type { Product } from "@deera/shared/features/products/schema";
+import { byUse } from "@deera/shared/lib/suggest";
 import { useMemo } from "react";
 import {
   useBukuPotonganInfo,
@@ -95,7 +96,13 @@ export function useCountList({
     ? (ordered.find((p) => p.kode !== openKode && !locCounted[p.kode])?.kode ?? null)
     : null;
 
+  const words = useMemo(
+    () => [...(products ?? []).map((p) => p.kode), ...byUse((products ?? []).map((p) => p.bahan))],
+    [products],
+  );
+
   return {
+    words,
     loading: prodLoading || stokLoading,
     total: sorted.length,
     counts: {

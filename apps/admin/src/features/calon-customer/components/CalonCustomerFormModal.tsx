@@ -123,7 +123,7 @@ export default function CalonCustomerFormModal({
         />
         <Input
           label="No HP"
-          type="tel"
+          type="text"
           inputMode="tel"
           value={noHp ?? ""}
           onChange={(e) => setNoHp(e.target.value)}

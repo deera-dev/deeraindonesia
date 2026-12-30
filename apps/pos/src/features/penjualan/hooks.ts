@@ -21,6 +21,7 @@ import type {
   StokBreakdown,
   WarnaQty,
 } from "../../shared/types";
+import { saleChanges } from "./saleChanges";
 
 export interface CreateSaleInput {
   items: SaleItem[];
@@ -40,6 +41,8 @@ export interface CreateReturInput {
   total: number;
   clientRef?: string;
 }
+
+export type ReturPart = CreateReturInput & { clientRef: string };
 
 export type UpdateSaleInput = LocalSale & { _editNote?: string };
 
@@ -313,6 +316,32 @@ export function useSalesReport(dateFilter: string) {
   return { sales, returs, loading, reload };
 }
 
+const RECENT_DAYS = 60;
+
+/** Sales of the last two months kept on this phone, newest first. Works offline. */
+export function useRecentSales() {
+  const [recentSales, setRecentSales] = useState<LocalSale[]>([]);
+  const reloadRecent = useCallback(async () => {
+    const from = new Date();
+    from.setDate(from.getDate() - RECENT_DAYS);
+    try {
+      const rows = await db.sales
+        .where("date")
+        .aboveOrEqual(localDateStr(from))
+        .filter((s) => s.type !== "retur")
+        .reverse()
+        .sortBy("created_at");
+      setRecentSales(rows);
+    } catch {
+      setRecentSales([]);
+    }
+  }, []);
+  useEffect(() => {
+    void reloadRecent();
+  }, [reloadRecent]);
+  return { recentSales, reloadRecent };
+}
+
 export async function isSaleSynced(localId: number): Promise<boolean> {
   return (await db.sales.get(localId))?.status === "synced";
 }
@@ -422,6 +451,37 @@ export function useReverseStokAdjustments() {
 
 const ORIGINAL_SALE_SYNC_MS = 3000;
 
+/** Newest copy of a sale from the server, kept on this phone so it can be edited. Null when deleted. */
+export async function loadSaleForEdit(sale: LocalSale): Promise<LocalSale | null> {
+  let remoteId = sale.supabase_id;
+  if (!remoteId && typeof sale.id === "number") {
+    // The list may be older than the last sync, which can have sent this sale.
+    const current = await db.sales.get(sale.id);
+    if (!current?.supabase_id) return current ?? null;
+    remoteId = current.supabase_id;
+  }
+  remoteId ??= String(sale.id);
+  const { data, error } = await supabase.from("sales").select("*").eq("id", remoteId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { id, ...rest } = data;
+  const row: LocalSale = { ...rest, supabase_id: id, status: "synced", error_msg: null };
+  return db.transaction("rw", db.sales, async () => {
+    const local =
+      (await db.sales.where("supabase_id").equals(id).first()) ??
+      (row.client_ref
+        ? await db.sales.filter((s) => s.client_ref === row.client_ref).first()
+        : undefined);
+    // Edited here before the server's answer arrived: that edit still has to be sent.
+    if (local && !local.supabase_id && local.edit_history?.length) return local;
+    if (local) {
+      await db.sales.update(local.id as number, row);
+      return { ...local, ...row };
+    }
+    return { ...row, id: await db.sales.add(row) };
+  });
+}
+
 async function findLocalSale({ id, supabase_id: supabaseId }: LocalSale) {
   const synced = supabaseId
     ? await db.sales.where("supabase_id").equals(supabaseId).first()
@@ -438,54 +498,84 @@ export async function isSaleUnchanged(sale: LocalSale): Promise<boolean> {
   return !!current && sameSaleContents(current, sale);
 }
 
-export function useCreateRetur() {
+const RETUR_UPLOAD_MS = 8000;
+
+async function sendReturs(ids: number[]) {
+  for (const id of ids) {
+    try {
+      // Sending an earlier part can change the customer id, and the sync may have sent this one.
+      const row = await db.sales.get(id);
+      if (!row || row.status === "synced") continue;
+      const { id: supaId } = await saveSaleWithStok(row);
+      await db.sales.update(id, { status: "synced", supabase_id: supaId });
+    } catch {}
+  }
+}
+
+/** One return over one or more sales. Every sale gets its own row, so totals, stock and location stay with it. */
+export function useCreateReturs() {
   const { user } = useAuth();
 
-  return async function createRetur({
-    originalSale,
-    items,
-    total,
-    clientRef,
-  }: CreateReturInput): Promise<number> {
-    if (clientRef) {
-      const recorded = await db.sales.filter((s) => s.client_ref === clientRef).first();
-      if (recorded) return recorded.id as number;
-    }
+  return async function createReturs(parts: ReturPart[]): Promise<number[]> {
     const now = new Date();
-    const location = originalSale.location ?? getMarketLocation(now);
-    const adjs = buildReturnAdjustments(originalSale, items, location);
+    const rows = parts.map(({ originalSale, items, total, clientRef }): LocalSale => {
+      const location = originalSale.location ?? getMarketLocation(now);
+      const returDari = returRefOf(originalSale);
+      const marks = {
+        ...(returDari ? { retur_dari: returDari } : {}),
+        ...(parts.length > 1
+          ? { return_group: parts[0]?.clientRef, return_from_date: originalSale.date }
+          : {}),
+      };
+      return {
+        date: localDateStr(now),
+        created_at: now.toISOString(),
+        type: "retur",
+        location,
+        buyer_name: originalSale.buyer_name ?? null,
+        buyer_hp: originalSale.buyer_hp ?? null,
+        pelanggan_id: originalSale.pelanggan_id ?? null,
+        items: items.map((item) => ({ ...item, ...marks })),
+        discount: 0,
+        total,
+        status: "pending",
+        stok_adjustments: buildReturnAdjustments(originalSale, items, location),
+        created_by_email: user?.email ?? null,
+        created_by_name: displayName(user),
+        client_ref: clientRef,
+      };
+    });
 
-    const returDari = returRefOf(originalSale);
-    const retur: LocalSale = {
-      date: localDateStr(now),
-      created_at: now.toISOString(),
-      type: "retur",
-      location,
-      buyer_name: originalSale.buyer_name ?? null,
-      buyer_hp: originalSale.buyer_hp ?? null,
-      pelanggan_id: originalSale.pelanggan_id ?? null,
-      items: returDari ? items.map((item) => ({ ...item, retur_dari: returDari })) : items,
-      discount: 0,
-      total,
-      status: "pending",
-      stok_adjustments: adjs,
-      created_by_email: user?.email ?? null,
-      created_by_name: displayName(user),
-      client_ref: clientRef ?? newClientRef(),
-    };
+    const refs = rows.map((r) => r.client_ref);
+    const added: (LocalSale & { id: number })[] = [];
+    const ids = await db.transaction("rw", db.sales, async () => {
+      const recorded = await db.sales.filter((s) => refs.includes(s.client_ref)).toArray();
+      const result: number[] = [];
+      for (const row of rows) {
+        const existing = recorded.find((s) => s.client_ref === row.client_ref);
+        const id = existing?.id ?? (await db.sales.add(row));
+        if (!existing) added.push({ ...row, id });
+        result.push(id);
+      }
+      return result;
+    });
 
-    const localId = await db.sales.add(retur);
-    await applyStokLocal(adjs);
+    for (const row of added) await applyStokLocal(row.stok_adjustments ?? []);
 
     if (navigator.onLine) {
-      try {
-        const { id: _lid, status, supabase_id: _sid, ...payload } = { ...retur, id: localId };
-        const { id: supaId } = await saveSaleWithStok(payload);
-        await db.sales.update(localId, { status: "synced", supabase_id: supaId });
-      } catch {}
+      const slow = new Promise((resolve) => setTimeout(resolve, RETUR_UPLOAD_MS));
+      await Promise.race([sendReturs(added.map((row) => row.id)), slow]);
     }
 
-    return localId;
+    return ids;
+  };
+}
+
+export function useCreateRetur() {
+  const createReturs = useCreateReturs();
+  return async function createRetur(input: CreateReturInput): Promise<number> {
+    const [id] = await createReturs([{ ...input, clientRef: input.clientRef ?? newClientRef() }]);
+    return id as number;
   };
 }
 
@@ -512,7 +602,8 @@ export function useUpdateSale() {
     const editEntry = {
       at: new Date().toISOString(),
       by: user?.email ?? "unknown",
-      note: updatedSale._editNote ?? "Edit transaksi",
+      note: updatedSale._editNote?.trim() ?? "",
+      changes: saleChanges(freshSale, { ...updatedSale, items, discount, total }),
     };
 
     const editHistory = [...(updatedSale.edit_history ?? []), editEntry];

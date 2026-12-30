@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,16 @@ vi.mock("../hooks", () => ({
   useSalesByBuyerName: vi.fn(() => ({ sales: [], loading: false, error: null, reload: vi.fn() })),
 }));
 vi.mock("../../penjualan", () => ({
-  useCreateRetur: vi.fn(() => vi.fn().mockResolvedValue(1)),
+  useCreateReturs: vi.fn(() => vi.fn().mockResolvedValue(1)),
+  useUpdateSale: vi.fn(() => vi.fn().mockResolvedValue(undefined)),
+  loadSaleForEdit: vi.fn(),
+}));
+vi.mock("../../daftar-penjualan/components/EditSaleModal", () => ({
+  default: ({ sale, onSave }) => (
+    <button data-testid="save-edit" onClick={() => onSave({ ...sale, discount: 5000 })}>
+      {sale.supabase_id}
+    </button>
+  ),
 }));
 vi.mock("@deera/shared/lib/marketDay", () => ({
   LOCATIONS: ["gudang", "cideng", "tegalgubug"],
@@ -18,7 +27,7 @@ vi.mock("../../daftar-penjualan/components/ReturModal", () => ({
   default: ({ onConfirm, onClose }) => (
     <div data-testid="retur-modal">
       <button
-        onClick={() => onConfirm([{ kode: "D-01", qty: 1 }], 50000)}
+        onClick={() => onConfirm([{ items: [{ kode: "D-01", qty: 1 }], total: 50000 }])}
         data-testid="confirm-retur"
       >
         Konfirmasi
@@ -50,7 +59,7 @@ vi.mock("../../../shared/components/Struk", () => ({
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useCreateRetur } from "../../penjualan";
+import { loadSaleForEdit, type ReturPart, useCreateReturs, useUpdateSale } from "../../penjualan";
 import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import PelangganRiwayatModal from "./PelangganRiwayatModal";
 
@@ -137,19 +146,76 @@ describe("PelangganRiwayatModal", () => {
     expect(screen.getByTestId("struk-modal")).toBeInTheDocument();
   });
 
-  it("opens the same transaction detail as the Penjualan page, without Ubah and Hapus", () => {
+  it("opens the same transaction detail as the Penjualan page, without Hapus", () => {
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     const dialog = detailDialog();
     expect(within(dialog).getByText("D-07-OSK")).toBeInTheDocument();
-    for (const name of ["Struk", "Kirim Foto", "Surat Jalan", "Retur"]) {
+    for (const name of ["Struk", "Kirim Foto", "Surat Jalan", "Ubah", "Retur"]) {
       expect(within(dialog).getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(within(dialog).queryByRole("button", { name: "Ubah" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: "Hapus" })).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Riwayat belanja" }),
     ).not.toBeInTheDocument();
+  });
+
+  function openEdit() {
+    const reload = vi.fn();
+    vi.mocked(useSalesByPelanggan).mockReturnValue({
+      sales: [sale1 as never],
+      loading: false,
+      error: null,
+      reload,
+    });
+    render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Ubah" }));
+    return reload;
+  }
+
+  it("edits the newest copy of the sale, then reloads", async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useUpdateSale).mockReturnValue(save);
+    const fresh = { ...sale1, id: 7, supabase_id: "s1" };
+    vi.mocked(loadSaleForEdit).mockResolvedValue(fresh as never);
+    const reload = openEdit();
+    expect(screen.getByText("Memuat transaksi...")).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId("save-edit"));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Perubahan transaksi disimpan."),
+    );
+    expect(loadSaleForEdit).toHaveBeenCalledWith(sale1);
+    expect(save).toHaveBeenCalledWith({ ...fresh, discount: 5000 });
+    expect(reload).toHaveBeenCalled();
+    expect(screen.queryByTestId("save-edit")).not.toBeInTheDocument();
+  });
+
+  it("does not open the edit when the sale is gone or there is no internet", async () => {
+    vi.mocked(loadSaleForEdit).mockResolvedValueOnce(null);
+    const reload = openEdit();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Transaksi ini sudah dihapus."));
+    expect(reload).toHaveBeenCalled();
+    vi.mocked(loadSaleForEdit).mockRejectedValueOnce(new Error("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
+    fireEvent.click(within(detailDialog()).getByRole("button", { name: "Ubah" }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Gagal membuka transaksi. Periksa internet lalu coba lagi.",
+      ),
+    );
+    expect(screen.queryByTestId("save-edit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Memuat transaksi...")).not.toBeInTheDocument();
+  });
+
+  it("stays closed when the cashier closes it while the sale is loading", async () => {
+    let answer: (sale: never) => void = () => {};
+    vi.mocked(loadSaleForEdit).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    openEdit();
+    const loading = screen.getByRole("dialog", { name: "Ubah Transaksi" });
+    fireEvent.click(within(loading).getByRole("button", { name: "Tutup" }));
+    await act(async () => answer({ ...sale1, supabase_id: "s1" } as never));
+    expect(screen.queryByTestId("save-edit")).not.toBeInTheDocument();
   });
 
   it("only offers Struk for a retur", () => {
@@ -196,7 +262,7 @@ describe("PelangganRiwayatModal", () => {
   });
 
   it("shows error toast when retur confirm fails", async () => {
-    vi.mocked(useCreateRetur).mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
+    vi.mocked(useCreateReturs).mockReturnValue(vi.fn().mockRejectedValue(new Error("stok gagal")));
     render(<PelangganRiwayatModal pelanggan={pelanggan} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Agu 2026/ }));
     fireEvent.click(within(detailDialog()).getByRole("button", { name: "Retur" }));

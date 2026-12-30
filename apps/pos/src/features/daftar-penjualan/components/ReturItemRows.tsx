@@ -1,18 +1,6 @@
 import { NumberStepper, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { formatHarga } from "@deera/shared/lib/constants";
-import type { WarnaQty } from "../../../shared/types";
-
-export type ReturWarna = WarnaQty & { returQty: number };
-
-export interface ReturItem {
-  kode: string;
-  size?: string;
-  harga?: number;
-  qty?: number | null;
-  warna?: ReturWarna[] | null;
-  returQty?: number;
-  [key: string]: unknown;
-}
+import type { ReturItem } from "../returDraft";
 
 export default function ReturItemRows({
   item,
@@ -54,6 +42,7 @@ export default function ReturItemRows({
               label={name}
               value={item.returQty ?? 0}
               max={item.qty ?? 0}
+              offersAll
               onChange={(qty) => onQty(qty ?? 0)}
             />
           )
@@ -72,6 +61,7 @@ export default function ReturItemRows({
             label={w.nama}
             value={w.returQty}
             max={w.qty}
+            offersAll
             onChange={(qty) => onWarnaQty(warnaIdx, qty ?? 0)}
           />
         </div>

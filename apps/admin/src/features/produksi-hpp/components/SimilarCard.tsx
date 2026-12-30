@@ -1,10 +1,14 @@
 import { ConfirmDialog, choiceChipClass } from "@deera/shared/components/aurum";
 import { useState } from "react";
+import { splitSpreads } from "../extraSpread";
 import type { HppFormState } from "../hooks";
 import type { HppTemplate } from "../schema";
 import { fmtRp, hasHpp } from "../utils";
 import { cardCls, headingCls, mutedCls } from "./fields";
 import PickKodeModal from "./PickKodeModal";
+
+const hasExtraSpread = (tpl: HppTemplate | undefined) =>
+  splitSpreads(tpl?.bahan_items).extras.length > 0;
 
 /** Copies a similar code into the form. Nothing is saved until Simpan. */
 export default function SimilarCard({ form }: { form: HppFormState }) {
@@ -43,7 +47,9 @@ export default function SimilarCard({ form }: { form: HppFormState }) {
       </div>
       <p role="status" className={`!mt-3 ${mutedCls}`}>
         {form.copiedFrom
-          ? `Disalin dari ${form.copiedFrom}. Belum kesimpan, cek dulu angkanya.`
+          ? `Disalin dari ${form.copiedFrom}. Belum kesimpan, cek dulu angkanya.${
+              hasExtraSpread(other) ? " Gelar tambahannya nggak ikut disalin." : ""
+            }`
           : "Bahan, pemakaian, sama ongkosnya disalin ke sini."}
       </p>
       {isPicking && (

@@ -41,7 +41,7 @@ export default function StokOpnamePage() {
   const { loc, counted, setLoc, markCounted, resetCounted } = useStokOpnameSession();
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<CountFilter>("belum");
+  const [filter, setFilter] = useState<CountFilter>("semua");
   const [openKode, setOpenKode] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"reset" | "pindah" | "lokasi" | null>(null);
   const [history, setHistory] = useState<{ kode: string; selisih: number } | null>(null);
@@ -70,7 +70,7 @@ export default function StokOpnamePage() {
   function pickLocation(next: string) {
     setLoc(next);
     setDialog(null);
-    if (next === "semua" && filter === "tempo") setFilter("belum");
+    if (next === "semua" && filter === "tempo") setFilter("semua");
   }
 
   async function startOver() {
@@ -145,6 +145,7 @@ export default function StokOpnamePage() {
             total={list.total}
             counts={list.counts}
             search={search}
+            words={list.words}
             onSearch={setSearch}
             filter={filter}
             onFilter={setFilter}

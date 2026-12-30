@@ -14,7 +14,7 @@ export default function FinanceSearch() {
       <GlobalSearch
         places={places}
         useResults={useFinanceSearchResults}
-        examples="Contoh: nama karyawan, kasbon, tanggal gajian, belanja petty cash, atau nama fitur."
+        examples="Contoh: nama karyawan, kasbon, tanggal gajian, belanja kas, atau nama fitur."
       />
       {account.dialog}
     </>

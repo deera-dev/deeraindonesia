@@ -44,6 +44,7 @@ export default function BahanListTab({
         search={search}
         onSearch={setSearch}
         placeholder={isPinjam ? "Cari bahan, kode, nama" : "Cari bahan atau kode"}
+        words={items.map((b) => b.nama_bahan)}
       >
         <ChipSelect<StatusBayar | "semua">
           label="Status bayar"

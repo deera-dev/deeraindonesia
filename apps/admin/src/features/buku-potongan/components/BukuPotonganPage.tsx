@@ -18,7 +18,7 @@ import { useBukuList } from "../useBukuList";
 import { bukuLines, rowKey } from "../utils";
 import ProductBukuCard from "./ProductBukuCard";
 
-type View = "selisih" | "semua";
+type View = "semua" | "selisih";
 const empty = "py-14 text-center font-body text-base text-aurum-text-muted";
 
 export default function BukuPotonganPage() {
@@ -28,7 +28,7 @@ export default function BukuPotonganPage() {
   const [changed, setChanged] = useState<Record<string, number>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<View>("selisih");
+  const [view, setView] = useState<View>("semua");
 
   function handleChangeExpected(kode: string, size: string, warna: string, val: string) {
     const k = rowKey(kode, size, warna);
@@ -92,19 +92,24 @@ export default function BukuPotonganPage() {
             <p>Hubungi admin untuk memeriksa tabel target produksi di database.</p>
           </div>
         )}
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode atau bahan">
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode atau bahan"
+          words={[...(products ?? []).map((p) => p.kode), ...(products ?? []).map((p) => p.bahan)]}
+        >
           <OneLineChips<View>
             mode="pressed"
             label="Tampilkan"
             value={view}
             onChange={setView}
             items={[
+              { value: "semua", label: "Semua" },
               {
                 value: "selisih",
                 label: "Ada selisih",
                 count: loading ? undefined : items.filter((i) => i.beda).length,
               },
-              { value: "semua", label: "Semua produk" },
             ]}
           />
         </FilterBar>

@@ -1,6 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../shared/hooks/useKnownWarna", () => ({
+  useKnownWarna: () => ["HITAM", "NAVY", "MARUN"],
+}));
+
+import { fieldPicks } from "@deera/shared/lib/fieldPicks";
 import WarnaSection from "./WarnaSection";
 
 const warnaHasStokFalse = vi.fn(() => false);
@@ -24,6 +30,17 @@ describe("WarnaSection", () => {
     renderSection();
     expect(screen.getByPlaceholderText(/Hitam, Putih/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tambah" })).toBeInTheDocument();
+  });
+
+  it("keyboard nawarin warna yang pernah dipakai dan belum ada di seri ini", () => {
+    const onAdd = vi.fn();
+    renderSection({ warna: ["HITAM"], onAdd });
+    const input = screen.getByLabelText("Warna baru");
+    expect(fieldPicks(input)?.map((p) => p.label)).toEqual(["NAVY", "MARUN"]);
+    fireEvent.change(input, { target: { value: "mar" } });
+    act(() => fieldPicks(input)?.[0]?.onPick?.());
+    expect(onAdd).toHaveBeenCalledWith("MARUN");
+    expect(input).toHaveValue("");
   });
 
   it("menampilkan jumlah warna dalam label", () => {

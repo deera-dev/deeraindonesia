@@ -134,6 +134,7 @@ export default function ProduksiRecordPage() {
             search={search}
             onSearch={setSearch}
             placeholder="Cari kode, bahan, nomor batch"
+            words={batches.map((b) => b.kode_produk)}
             onOpenFilter={filter.openModal}
             activeFilters={active}
             onRemoveFilter={(key) =>

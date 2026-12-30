@@ -64,7 +64,7 @@ export const ISTILAH_POS = {
 } as const;
 
 export const ISTILAH_FINANCE = {
-  pettyCash: "Petty Cash",
+  pettyCash: "Kas",
   totalMingguan: "Total Mingguan",
   pengaturanTarif: "Pengaturan Tarif",
   kasbonKaryawan: "Kasbon Karyawan",

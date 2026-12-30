@@ -154,7 +154,7 @@ describe("GajianShareCard (draft mode)", () => {
         totalRequest={4700000}
       />,
     );
-    expect(screen.getByText("+ Petty Cash")).toBeInTheDocument();
+    expect(screen.getByText("+ Kas")).toBeInTheDocument();
   });
 
   it("renders kasbon deductions when > 0", () => {
@@ -211,5 +211,24 @@ describe("GajianShareCard (draft mode)", () => {
       />,
     );
     expect(ref.current).not.toBeNull();
+  });
+
+  it("shows the weekly total first and large", () => {
+    render(
+      <GajianShareCard
+        gajian={gajianFinal as never}
+        totals={totals}
+        perKaryawan={[]}
+        tambahan={[]}
+        pettycash="0"
+        kasbonDeds={[]}
+        totalRequest={0}
+      />,
+    );
+    const [main] = screen.getAllByText("Rp4800000");
+    expect(main!.style.fontSize).toBe("34px");
+    expect(main!.compareDocumentPosition(screen.getByText("RINCIAN PER TIM"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 });

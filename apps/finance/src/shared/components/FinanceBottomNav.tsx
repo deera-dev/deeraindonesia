@@ -5,13 +5,12 @@ export const NAV_ITEMS: {
   to: "/" | "/gajian" | "/kasbon" | "/pettycash" | "/karyawan";
   exact: boolean;
   label: string;
-  short?: string;
   Icon: LucideIcon;
 }[] = [
   { to: "/", exact: true, label: "Beranda", Icon: House },
   { to: "/gajian", exact: false, label: "Gajian", Icon: Wallet },
   { to: "/kasbon", exact: false, label: "Kasbon", Icon: HandCoins },
-  { to: "/pettycash", exact: false, label: "Petty Cash", short: "Kas", Icon: Banknote },
+  { to: "/pettycash", exact: false, label: "Kas", Icon: Banknote },
   { to: "/karyawan", exact: false, label: "Karyawan", Icon: Users },
 ];
 
@@ -26,7 +25,7 @@ export default function FinanceBottomNav() {
 
   return (
     <div className="flex w-full gap-0.5">
-      {NAV_ITEMS.map(({ to, exact, label, short, Icon }) => {
+      {NAV_ITEMS.map(({ to, exact, label, Icon }) => {
         const active = isActive(to, exact);
         return (
           <Link
@@ -37,7 +36,7 @@ export default function FinanceBottomNav() {
             className="aurum-dock__item"
           >
             <Icon size={20} strokeWidth={2} aria-hidden="true" />
-            <span className="aurum-dock__label">{short ?? label}</span>
+            <span className="aurum-dock__label">{label}</span>
           </Link>
         );
       })}

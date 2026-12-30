@@ -92,7 +92,7 @@ export default function GeneratePage({
   return (
     <>
       <PageTitle />
-      <div className="grid gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
         <div className="flex flex-col gap-2">
           <PhotoRow
             photo={product?.image}

@@ -11,6 +11,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { useState } from "react";
 import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import Struk from "../../../shared/components/Struk";
+import { saleWords } from "../../kasir/suggest";
 import {
   buildKeepStruk,
   groupKeeps,
@@ -90,7 +91,12 @@ export default function KeepList({
       <div className="flex flex-col min-h-0 flex-1">
         {allList.length > 0 && (
           <div className="shrink-0 pb-1">
-            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
+            <FilterBar
+              search={search}
+              onSearch={setSearch}
+              placeholder="Cari pembeli atau kode"
+              words={saleWords(allList)}
+            />
           </div>
         )}
 

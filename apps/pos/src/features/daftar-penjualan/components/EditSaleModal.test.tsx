@@ -117,10 +117,25 @@ describe("EditSaleModal", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
   });
 
-  it("shows a toast when Simpan clicked with empty note", () => {
-    render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={vi.fn()} />);
+  it("saves a change without a reason", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText("Diskon (Rp)"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
-    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("alasan perubahan"));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ discount: 5000, _editNote: "" }),
+      ),
+    );
+    expect(toast.warn).not.toHaveBeenCalled();
+  });
+
+  it("does not write an empty edit when nothing changed", () => {
+    const onSave = vi.fn();
+    render(<EditSaleModal sale={simpleSale as never} onClose={vi.fn()} onSave={onSave} />);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan Perubahan" }));
+    expect(toast.warn).toHaveBeenCalledWith("Belum ada yang diubah.");
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it("shows saving state while onSave is pending", async () => {

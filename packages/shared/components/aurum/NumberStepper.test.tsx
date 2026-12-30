@@ -51,3 +51,22 @@ describe("NumberStepper", () => {
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("taking everything", () => {
+  it("offers the maximum on the phone's pad, only when it is asked for and known", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { unmount } = render(<Host max={12} offersAll />);
+    await userEvent.click(field());
+    await userEvent.click(screen.getByRole("button", { name: "Semua 12" }));
+    expect(field()).toHaveValue("12");
+    unmount();
+    render(<Host offersAll />);
+    await userEvent.click(field());
+    expect(screen.queryByRole("button", { name: /^Semua/ })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});

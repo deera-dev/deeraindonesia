@@ -70,7 +70,7 @@ export default function DashboardPage() {
             <AngkaList
               items={[
                 {
-                  label: "Saldo Petty Cash",
+                  label: "Saldo kas",
                   value: fmtRp(pettycashSaldo),
                   minus: pettycashSaldo < 0,
                   onOpen: () => navigate({ to: "/pettycash" }),
@@ -79,7 +79,10 @@ export default function DashboardPage() {
                   label: "Sisa kasbon",
                   value: fmtRp(totalSisaKasbon),
                   note: `${kasbonCount} kasbon belum lunas`,
-                  onOpen: () => navigate({ to: "/kasbon" }),
+                  onOpen: () => {
+                    setTarget({ page: "/kasbon", tab: "belum" });
+                    navigate({ to: "/kasbon" });
+                  },
                 },
                 {
                   label: "Gaji minggu lalu",
