@@ -1,6 +1,7 @@
 import { Button, PhotoRow, PhotoThumb, RowMeta } from "@deera/shared/components/aurum";
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
+import { downloadImage } from "../../../shared/lib/download";
 import { type ContentPost, formatPostTime, type PostGroupKey } from "../hooks";
 import { PostSheet } from "./PostSheet";
 import { usePostActions } from "./usePostActions";
@@ -10,7 +11,7 @@ export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKe
   const wide = useWideScreen(TABLE_WIDTH);
   const [open, setOpen] = useState(false);
   const actions = usePostActions(post);
-  const { instagram, published, main } = actions;
+  const { instagram, published, main, handleCopy } = actions;
   const due = group === "today" || group === "late" || group === "failed";
   const error = instagram.state.status === "failed" ? instagram.state.error : post.error_message;
 
@@ -30,6 +31,28 @@ export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKe
       {main.label}
     </Button>
   );
+  const photo = post.image_urls[0];
+  const more = (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        {published ? "Lihat" : "Ubah"}
+      </Button>
+      {main.run !== handleCopy && (
+        <Button size="sm" variant="outline" onClick={handleCopy}>
+          Salin
+        </Button>
+      )}
+      {photo && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => downloadImage(photo, `${post.product_kode}-1.jpg`.toLowerCase())}
+        >
+          Unduh
+        </Button>
+      )}
+    </>
+  );
   const whenText = <RowMeta tone={group === "late" ? "warning" : "muted"}>{when}</RowMeta>;
   const news =
     error && !published ? (
@@ -47,9 +70,9 @@ export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKe
       {wide ? (
         <div
           onClick={() => setOpen(true)}
-          className="grid min-h-[60px] cursor-pointer grid-cols-[34px_minmax(84px,130px)_minmax(110px,190px)_minmax(0,1fr)_150px] items-center gap-4 border-t border-aurum-border px-4 py-2 hover:bg-aurum-surface-raised/70"
+          className="grid min-h-[60px] cursor-pointer grid-cols-[34px_minmax(84px,130px)_minmax(110px,190px)_minmax(0,1fr)_auto] items-center gap-4 border-t border-aurum-border px-4 py-2 hover:bg-aurum-surface-raised/70"
         >
-          <PhotoThumb photo={post.image_urls[0]} badge={badge} tiny />
+          <PhotoThumb photo={photo} badge={badge} tiny />
           <button
             type="button"
             aria-label={openLabel}
@@ -63,18 +86,20 @@ export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKe
           </button>
           {whenText}
           <div className="min-w-0">{news}</div>
-          <div className="justify-self-end" onClick={(e) => e.stopPropagation()}>
+          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+            {more}
             {button}
           </div>
         </div>
       ) : (
         <PhotoRow
-          photo={post.image_urls[0]}
+          photo={photo}
           badge={badge}
           title={post.product_kode}
           openLabel={openLabel}
           onOpen={() => setOpen(true)}
           action={button}
+          footer={<div className="mt-2 flex gap-2 pl-16">{more}</div>}
         >
           {whenText}
           {news}

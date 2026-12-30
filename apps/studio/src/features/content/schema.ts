@@ -64,6 +64,8 @@ export interface CaptionRequest {
   theme: string | null;
   contentType: ContentType;
   extraNotes?: string;
+  /** The other products in a group photo. The caption then tells one shared moment. */
+  additionalProductKodes?: string[];
 }
 
 export interface PhotoOption {

@@ -2,7 +2,6 @@ import { Button, FilterBar } from "@deera/shared/components/aurum";
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Plus, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
-import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { Card } from "../../../shared/components/ui/Card";
 import { PAGES_AT_ONCE, useContentPosts } from "../hooks";
 import { CalendarPanel } from "./CalendarPanel";
@@ -53,9 +52,9 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
             Buat Konten
           </Button>
           {!planning && (
-            <MoreMenu
-              items={[{ label: "Isi jadwal sebulan", onSelect: () => setPlanning(true) }]}
-            />
+            <Button variant="outline" onClick={() => setPlanning(true)}>
+              Isi Jadwal
+            </Button>
           )}
         </div>
 

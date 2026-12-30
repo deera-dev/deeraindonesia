@@ -6,6 +6,7 @@ import {
   CONTENT_TYPE_LABELS,
   type ContentType,
   DEFAULT_NEW_THEME,
+  groupKodesOf,
   newPostMissing,
   type PhotoOption,
   type ProductOption,
@@ -51,6 +52,7 @@ export function NewPostPanel({
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
   const [posters, setPosters] = useState<PhotoOption[]>([]);
+  const [groups, setGroups] = useState<Record<string, string[]>>({});
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const handleVideo = useCallback((url: string | null) => setVideoUrl(url), []);
@@ -84,7 +86,8 @@ export function NewPostPanel({
     toast.success("Poster dipakai sebagai foto konten.");
   }
 
-  function applyCombo(url: string) {
+  function applyCombo(url: string, otherKodes: string[]) {
+    setGroups((prev) => ({ ...prev, [url]: otherKodes }));
     setPosters((prev) => [{ label: `Foto Gabungan ${prev.length + 1}`, url }, ...prev]);
     setPhotos((prev) => (prev.includes(url) ? prev : togglePhotoUrl(prev, url, contentType)));
     toast.success("Foto gabungan dipakai sebagai foto konten.");
@@ -104,6 +107,7 @@ export function NewPostPanel({
         theme,
         contentType,
         extraNotes: notes,
+        additionalProductKodes: groupKodesOf(photos, groups),
       });
       setCaption(result.caption);
       setHashtags(result.hashtags.join(" "));

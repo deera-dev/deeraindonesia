@@ -15,6 +15,13 @@ import type {
 export const PAGE_SIZE = 10;
 export const SET_POLL_MS = 5000;
 
+/** Parts of a result page, also in its address as `bagian`. */
+export type SetTab = "foto" | "kolase" | "jejer";
+
+export function parseSetTab(value: string | undefined): SetTab {
+  return value === "kolase" || value === "jejer" ? value : "foto";
+}
+
 export const ROLE_LABELS: Record<string, string> = {
   utama: "Utama",
   angle: "Belakang",
@@ -95,6 +102,13 @@ export function lineupProblem(colors: LineupColorDraft[]): string | null {
 
 export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; image: string }[] {
   return colors.map((c) => ({ warna: c.warna.trim().toUpperCase(), image: c.image as string }));
+}
+
+export const MAX_COLLAGE_SIZE = 40;
+
+/** The sizes of a product as the collage prints them: each one once, in catalog order. */
+export function sizeText(variants: { size: string }[]): string {
+  return [...new Set(variants.map((v) => v.size.trim()).filter(Boolean))].join(" / ");
 }
 
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {

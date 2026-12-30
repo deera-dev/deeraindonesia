@@ -119,6 +119,9 @@ export async function generateCaption(req: CaptionRequest): Promise<CaptionResul
       theme: captionThemeFor(req.theme),
       contentType: req.contentType,
       extraNotes: req.extraNotes?.trim() || undefined,
+      additionalProductKodes: req.additionalProductKodes?.length
+        ? req.additionalProductKodes
+        : undefined,
     },
     captionResultSchema,
     CAPTION_ERROR,

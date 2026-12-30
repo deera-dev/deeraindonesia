@@ -11,7 +11,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, params, search, className }) => {
     const path = params?.setId ? to.replace("$setId", params.setId) : to;
     return (
-      <a className={className} href={search?.set ? `${path}?set=${search.set}` : path}>
+      <a className={className} href={search?.bagian ? `${path}?bagian=${search.bagian}` : path}>
         {children}
       </a>
     );
@@ -162,7 +162,7 @@ describe("HistoryPage", () => {
     mockEnsureSet.mockResolvedValueOnce("s-new");
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Kolase dari foto lama" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kolase" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Buka D-90-SFN" }));
     });
@@ -170,7 +170,20 @@ describe("HistoryPage", () => {
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/hasil-foto/$setId",
       params: { setId: "s-new" },
+      search: { bagian: "kolase" },
     });
+  });
+
+  it("offers Jejer Warna for a product that already has results, and can be cancelled", () => {
+    mockUseGenerationSets.mockReturnValue(page([set()]));
+    render(<HistoryPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Jejer Warna" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Pilih produknya buat Jejer Warna");
+    const row = () => screen.getByText("D-01-OSK").closest("a");
+    expect(row()).toHaveAttribute("href", "/hasil-foto/s1?bagian=jejer");
+    fireEvent.click(screen.getByRole("button", { name: "Batal" }));
+    expect(row()).toHaveAttribute("href", "/hasil-foto/s1");
+    expect(screen.getByRole("button", { name: "Jejer Warna" })).toBeInTheDocument();
   });
 
   it("debounces search and goes back to the first page", () => {

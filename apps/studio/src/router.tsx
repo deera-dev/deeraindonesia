@@ -106,12 +106,15 @@ const historyRoute = createRoute({
 const generationSetRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/hasil-foto/$setId",
+  validateSearch: (search: Record<string, unknown>): { bagian?: string } =>
+    textParam(search, "bagian"),
   component: GenerationSetRouteComponent,
 });
 
 function GenerationSetRouteComponent() {
   const { setId } = generationSetRoute.useParams();
-  return <GenerationSetPage setId={setId} />;
+  const { bagian } = generationSetRoute.useSearch();
+  return <GenerationSetPage setId={setId} tab={bagian} />;
 }
 
 const oldHistoryRoute = createRoute({

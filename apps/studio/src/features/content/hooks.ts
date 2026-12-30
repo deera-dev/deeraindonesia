@@ -1,3 +1,4 @@
+import { useProducts } from "@deera/shared/features/products/hooks";
 import { useEffect, useRef, useState } from "react";
 import {
   useCheckInstagramPublishMutation,
@@ -19,8 +20,14 @@ import {
   useSuggestStoryboardMutation,
   useUpdateContentPostMutation,
 } from "./queries";
-import type { CalendarProgress, CalendarResult, ClipJob, VideoStartRequest } from "./schema";
-import { INSTAGRAM_POLL_MS, PAGES_AT_ONCE, VIDEO_POLL_MS } from "./utils";
+import type {
+  CalendarProgress,
+  CalendarResult,
+  ClipJob,
+  ProductOption,
+  VideoStartRequest,
+} from "./schema";
+import { INSTAGRAM_POLL_MS, PAGES_AT_ONCE, posterColors, VIDEO_POLL_MS } from "./utils";
 
 export function useContentPosts(search: string, maxPages: number = PAGES_AT_ONCE) {
   const { data, isLoading, isFetching, error } = useContentPostsQuery(search, maxPages);
@@ -54,6 +61,13 @@ export function useGenerateCaption() {
 export function useCreateContentPost() {
   const m = useCreateContentPostMutation();
   return { create: m.mutateAsync, creating: m.isPending };
+}
+
+/** All colours of the product. Until they load, only the ones that have a catalog photo. */
+export function usePosterColors(product: ProductOption): string[] {
+  const { products } = useProducts();
+  const warna = products?.find((p) => p.kode === product.kode)?.warna.filter((w) => w.trim());
+  return warna?.length ? warna : posterColors(product);
 }
 
 export function useProductSearch(search: string) {
@@ -230,6 +244,7 @@ export {
   formatRupiah,
   fromDatetimeLocalValue,
   GROUP_SCENE_OPTIONS,
+  groupKodesOf,
   groupPosts,
   headlineText,
   linesFromSuggestion,
@@ -246,7 +261,6 @@ export {
   parseHashtags,
   photoOptionsForProduct,
   photosForContentType,
-  posterColors,
   replacePhotoUrl,
   type SceneDraft,
   STATUS_LABELS,

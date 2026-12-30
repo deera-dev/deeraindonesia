@@ -1,3 +1,4 @@
+import { useProducts } from "@deera/shared/features/products/hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGenerateProgress } from "../generate/hooks";
 import {
@@ -20,7 +21,7 @@ import {
   useUngeneratedProductsQuery,
 } from "./queries";
 import type { LineupStartInput } from "./schema";
-import { isRunning, LINEUP_POLL_MS, withPrevious } from "./utils";
+import { isRunning, LINEUP_POLL_MS, sizeText, withPrevious } from "./utils";
 
 export function useGenerationSets(search: string, page: number) {
   const { data, isLoading, isFetching, error } = useGenerationSetsQuery(search, page);
@@ -85,6 +86,17 @@ export function useProductPhotos(kode: string | null) {
 export function useProductColors(kode: string | null) {
   const { data } = useProductColorsQuery(kode);
   return kode ? (data ?? []) : [];
+}
+
+export function useProductSizes(kode: string) {
+  const { products, loading, error } = useProducts();
+  const wanted = kode.trim().toUpperCase();
+  const product = products?.find((p) => p.kode.toUpperCase() === wanted);
+  return {
+    sizes: product ? sizeText(product.variants) : "",
+    loading,
+    failed: !!error && products === null,
+  };
 }
 
 export function useUngeneratedProducts() {
@@ -187,11 +199,13 @@ export {
   lineupDraftFromSet,
   lineupProblem,
   MAX_ADD_SERI,
+  MAX_COLLAGE_SIZE,
   MAX_CORRECTION_NOTE,
   MAX_CORRECTION_REFERENCES,
   mainWarna,
   missingWarna,
   moveItem,
+  parseSetTab,
   pickCollagePhoto,
   pickFromKey,
   productPhotoPickKey,
@@ -204,6 +218,7 @@ export {
   regenerateConfirmText,
   restoreConfirmText,
   roleLabel,
+  type SetTab,
   STATUS_LABELS,
   STATUS_TONE,
   setTodo,

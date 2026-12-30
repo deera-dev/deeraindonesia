@@ -3,7 +3,6 @@ import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
-import { MoreMenu } from "../../../shared/components/MoreMenu";
 import { ReuseForOtherCode } from "../../reuse";
 import {
   collagePhotos,
@@ -12,6 +11,7 @@ import {
   formatRp,
   type GenerationSet,
   isRunning,
+  type SetTab,
   setTodo,
   sortGenerations,
   useProductPhotos,
@@ -25,11 +25,15 @@ import { SetPhotos } from "./SetPhotos";
 import { TransferPanel } from "./TransferPanel";
 import { usePublishFlow } from "./usePublishFlow";
 
-type DetailTab = "foto" | "kolase" | "jejer";
-
-export function GenerationSetDetail({ set }: { set: GenerationSet }) {
+export function GenerationSetDetail({
+  set,
+  startTab = "foto",
+}: {
+  set: GenerationSet;
+  startTab?: SetTab;
+}) {
   const gens = sortGenerations(set.ai_generations);
-  const [tab, setTab] = useState<DetailTab>("foto");
+  const [tab, setTab] = useState(startTab);
   const [moving, setMoving] = useState(false);
   const wide = useWideScreen(TABLE_WIDTH);
   const running = isRunning(set.status);
@@ -37,7 +41,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const { run: publish, publishing } = usePublishFlow(set);
   const canCollage = !running && collagePhotos(gens).length + productPhotos.length >= 2;
 
-  const tabs: ChipItem<DetailTab>[] = [
+  const tabs: ChipItem<SetTab>[] = [
     { value: "foto", label: "Foto" },
     ...(canCollage ? [{ value: "kolase" as const, label: "Kolase" }] : []),
     ...(running ? [] : [{ value: "jejer" as const, label: "Jejer Warna" }]),
@@ -63,7 +67,6 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
   const noPhotos = (
     <p className="py-6 text-base text-aurum-text-muted">Set ini belum punya gambar.</p>
   );
-  const reuse = !running && set.product_kode && <ReuseForOtherCode setId={set.id} />;
   const costNote = (
     <p className="px-1 text-sm text-aurum-text-muted">
       Biaya foto {formatRp(set.total_cost)}
@@ -77,15 +80,15 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
       <SetHeader
         title={displayLabel(set)}
         status={gens.length === 0 ? "Belum ada foto" : status}
-        menu={
-          set.product_kode && (
-            <MoreMenu
-              items={[
-                ...(set.published_at ? [{ label: "Pasang Ulang", onSelect: publish }] : []),
+        actions={
+          set.product_kode
+            ? [
+                ...(set.published_at
+                  ? [{ label: "Pasang Ulang", onSelect: publish, busy: publishing }]
+                  : []),
                 { label: "Pindah Produk", onSelect: () => setMoving(true) },
-              ]}
-            />
-          )
+              ]
+            : []
         }
       />
 
@@ -111,7 +114,9 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
             <div className="flex min-w-0 flex-col gap-3">
               {!running && <SetBar set={set} publishing={publishing} onPublish={publish} aside />}
               {!running && gens.length > 0 && <AddSeriPanel set={set} defaultOpen />}
-              {gens.length > 0 && reuse}
+              {!running && gens.length > 0 && set.product_kode && (
+                <ReuseForOtherCode setId={set.id} />
+              )}
               {gens.length > 0 && costNote}
             </div>
           </div>
@@ -125,7 +130,7 @@ export function GenerationSetDetail({ set }: { set: GenerationSet }) {
               <div className="flex flex-col gap-3">
                 <SetPhotos set={set} gens={gens} />
                 {!running && <AddSeriPanel set={set} />}
-                {reuse}
+                {!running && set.product_kode && <ReuseForOtherCode setId={set.id} />}
                 {costNote}
               </div>
             )}

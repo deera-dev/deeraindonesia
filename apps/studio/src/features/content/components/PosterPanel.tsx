@@ -8,7 +8,9 @@ import {
   headlineText,
   linesFromSuggestion,
   type PosterLineDraft,
+  type ProductOption,
   useCreatePoster,
+  usePosterColors,
   useSuggestBottomCaption,
   useSuggestHeadline,
 } from "../hooks";
@@ -17,26 +19,26 @@ import { PostPhoto } from "./PostPhoto";
 
 export function PosterPanel({
   photoUrl,
-  productKode,
-  colors,
+  product,
   theme,
   notes,
   onUse,
   onClose,
 }: {
   photoUrl: string;
-  productKode: string;
-  colors: string[];
+  product: ProductOption;
   theme: string;
   notes: string;
   onUse: (url: string) => void;
   onClose: () => void;
 }) {
+  const productKode = product.kode;
+  const colors = usePosterColors(product);
   const [lines, setLines] = useState<PosterLineDraft[]>(emptyPosterLines);
   const [subtitle, setSubtitle] = useState("");
   const [bottomCaption, setBottomCaption] = useState("");
   const [showCode, setShowCode] = useState(true);
-  const [showColors, setShowColors] = useState(colors.length > 0);
+  const [showColors, setShowColors] = useState(true);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const { createPoster, creating } = useCreatePoster();

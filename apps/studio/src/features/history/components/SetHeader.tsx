@@ -1,18 +1,24 @@
+import { Button } from "@deera/shared/components/aurum";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import type { ReactNode } from "react";
+
+export interface SetAction {
+  label: string;
+  onSelect: () => void;
+  busy?: boolean;
+}
 
 export function SetHeader({
   title,
   status,
-  menu,
+  actions = [],
 }: {
   title: string;
   status?: string;
-  menu?: ReactNode;
+  actions?: SetAction[];
 }) {
   return (
-    <header className="mb-3 flex items-center gap-1">
+    <header className="mb-3 flex flex-wrap items-center gap-1">
       <Link
         to="/hasil-foto"
         aria-label="Kembali ke Hasil Foto"
@@ -26,7 +32,15 @@ export function SetHeader({
         </h1>
         {status && <p className="text-sm font-semibold text-aurum-text-muted">{status}</p>}
       </div>
-      {menu}
+      {actions.length > 0 && (
+        <div className="flex w-full flex-wrap gap-2 pt-1 sm:w-auto sm:pt-0">
+          {actions.map((a) => (
+            <Button key={a.label} size="sm" variant="outline" loading={a.busy} onClick={a.onSelect}>
+              {a.label}
+            </Button>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

@@ -24,7 +24,9 @@ export function PresetSection({
   return (
     <section aria-label={noun}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-aurum-text-muted">{summary}</p>
+        <p className="text-sm font-semibold text-aurum-text-muted">
+          {empty ? summary : `${summary}. Tap buat ubah.`}
+        </p>
         <Button variant="highlight" onClick={() => setAdding(true)}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           {noun}

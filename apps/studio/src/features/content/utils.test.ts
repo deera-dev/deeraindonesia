@@ -11,6 +11,7 @@ import {
   formatPostTime,
   formatRupiah,
   fromDatetimeLocalValue,
+  groupKodesOf,
   groupPosts,
   headlineText,
   linesFromSuggestion,
@@ -96,6 +97,14 @@ describe("content utils", () => {
     expect(togglePhotoUrl(full, "x", "carousel")).toBe(full);
     expect(photosForContentType(["a", "b"], "feed_single")).toEqual(["a"]);
     expect(photosForContentType(["a", "b"], "carousel")).toEqual(["a", "b"]);
+  });
+});
+
+describe("groupKodesOf", () => {
+  it("names the other products of the picked group photos, each one once", () => {
+    const groups = { "g1.jpg": ["D-02", "D-03"], "g2.jpg": ["D-03"], "g3.jpg": ["D-09"] };
+    expect(groupKodesOf(["a.jpg", "g1.jpg", "g2.jpg"], groups)).toEqual(["D-02", "D-03"]);
+    expect(groupKodesOf(["a.jpg"], groups)).toEqual([]);
   });
 });
 

@@ -89,7 +89,7 @@ describe("GroupComboPanel", () => {
       sceneDescription: "scene group-scene-0",
     });
     fireEvent.click(screen.getByRole("button", { name: "pakai group-scene-0" }));
-    expect(onUse).toHaveBeenCalledWith("https://img/group-scene-0.png");
+    expect(onUse).toHaveBeenCalledWith("https://img/group-scene-0.png", ["D-02"]);
   });
 
   it("fills the scenes from the group storyboard", async () => {

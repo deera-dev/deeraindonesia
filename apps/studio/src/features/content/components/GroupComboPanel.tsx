@@ -25,7 +25,7 @@ export function GroupComboPanel({
   mainProduct: ProductOption;
   theme: string;
   notes: string;
-  onUse: (url: string) => void;
+  onUse: (url: string, otherKodes: string[]) => void;
   onClose: () => void;
 }) {
   const [extras, setExtras] = useState<ProductOption[]>([]);
@@ -159,7 +159,12 @@ export function GroupComboPanel({
             confirmTitle="Buat foto gabungan?"
             onChange={(scene) => updateScene(i, scene)}
             onStart={(scene) => startCombo({ sourceImageUrls: sources, sceneDescription: scene })}
-            onUse={onUse}
+            onUse={(url) =>
+              onUse(
+                url,
+                extras.filter((p) => p.image).map((p) => p.kode),
+              )
+            }
           />
         ))}
       </div>

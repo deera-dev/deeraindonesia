@@ -2,12 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockCreate = vi.fn();
+let sizes = { sizes: "", loading: false, failed: false };
+const mockSizes = vi.fn((_kode: string) => sizes);
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
 vi.mock("../hooks", async () => {
   const utils = await vi.importActual<Record<string, unknown>>("../utils");
-  return { ...utils, useCreateCollage: () => ({ createCollage: mockCreate, creating: false }) };
+  return {
+    ...utils,
+    useCreateCollage: () => ({ createCollage: mockCreate, creating: false }),
+    useProductSizes: (kode: string) => mockSizes(kode),
+  };
 });
 
 import { CollagePanel } from "./CollagePanel";
@@ -32,7 +38,18 @@ const set = {
   ],
 };
 
-beforeEach(() => vi.clearAllMocks());
+function openAndPick() {
+  const panel = () => <CollagePanel set={set as never} productPhotos={[]} onClose={vi.fn()} />;
+  const { rerender } = render(panel());
+  fireEvent.click(screen.getByRole("button", { name: "Pilih Belakang" }));
+  fireEvent.click(screen.getByRole("button", { name: "Pilih Utama" }));
+  return () => rerender(panel());
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sizes = { sizes: "", loading: false, failed: false };
+});
 
 describe("CollagePanel", () => {
   it("lists only finished photos and needs two picks", () => {
@@ -98,5 +115,54 @@ describe("CollagePanel", () => {
     await waitFor(() =>
       expect(mockToast.error).toHaveBeenCalledWith("Kolase gagal disimpan. Coba lagi."),
     );
+  });
+
+  it("waits for the sizes of the product, then fills them in", async () => {
+    sizes = { sizes: "", loading: true, failed: false };
+    const refresh = openAndPick();
+    expect(screen.getByRole("button", { name: "Buat Kolase" })).toBeDisabled();
+    expect(screen.getByText("Ukuran lagi diambil dari data produk.")).toBeInTheDocument();
+    sizes = { sizes: "Gamis / Gamis Jumbo", loading: false, failed: false };
+    refresh();
+    expect(mockSizes).toHaveBeenCalledWith("D-07-OSK");
+    expect(screen.getByLabelText("Ukuran")).toHaveValue("Gamis / Gamis Jumbo");
+    fireEvent.click(screen.getByRole("button", { name: "Buat Kolase" }));
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ size: "Gamis / Gamis Jumbo" }),
+      ),
+    );
+  });
+
+  it("keeps a typed size when the sizes arrive later", () => {
+    sizes = { sizes: "", loading: true, failed: false };
+    const refresh = openAndPick();
+    fireEvent.change(screen.getByLabelText("Ukuran"), { target: { value: "Jumbo" } });
+    expect(screen.getByRole("button", { name: "Buat Kolase" })).toBeEnabled();
+    sizes = { sizes: "Gamis", loading: false, failed: false };
+    refresh();
+    expect(screen.getByLabelText("Ukuran")).toHaveValue("Jumbo");
+  });
+
+  it("looks up the sizes of the kode that is printed", () => {
+    openAndPick();
+    fireEvent.change(screen.getByLabelText("Kode"), { target: { value: "D-08-OSK" } });
+    expect(mockSizes).toHaveBeenLastCalledWith("D-08-OSK");
+  });
+
+  it("says when there is no size data or it could not be read, and still makes the collage", () => {
+    const refresh = openAndPick();
+    expect(screen.getByText(/D-07-OSK belum punya data ukuran/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat Kolase" })).toBeEnabled();
+    sizes = { sizes: "", loading: false, failed: true };
+    refresh();
+    expect(screen.getByText(/Data ukuran gagal diambil/)).toBeInTheDocument();
+  });
+
+  it("stops a size that is too long for the bar", () => {
+    sizes = { sizes: "Gamis / ".repeat(6), loading: false, failed: false };
+    openAndPick();
+    expect(screen.getByText(/kepanjangan/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buat Kolase" })).toBeDisabled();
   });
 });
