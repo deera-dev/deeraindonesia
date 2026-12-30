@@ -42,9 +42,14 @@
 - Grafiknya HTML biasa (`shared/components/charts`), tanpa library: tombolnya
   jalan buat jempol, keyboard, dan pembaca layar, dan halamannya lebih enteng.
 
-## Untung di BEP ikut diskon nota (2026-12-30, Denny: "Samain sama Dasbor")
+## Untung ikut diskon nota (2026-12-30, Denny: "Samain sama Dasbor", "Samain sekalian")
 
-- `saleTotals` di `packages/shared/lib/bepUtils.ts` ngikutin `sales_flat()` di
-  database: diskon cuma di nota jual, paling banyak sebesar notanya. Retur udah
-  nyimpan harga setelah diskon. Kalau salah satunya diubah, ubah dua-duanya.
-- Selama fungsi `admin-laporan` belum ngirim diskon, angkanya tetap kayak dulu.
+- BEP, Laporan Keuangan, dan notifikasi laporan pasar pakai satu hitungan:
+  `saleTotals` di `supabase/functions/_shared/sale-totals.ts`. Isinya ngikutin
+  `sales_flat()` di database: diskon cuma di nota jual, paling banyak sebesar
+  notanya. Retur udah nyimpan harga setelah diskon. Kalau salah satunya diubah,
+  ubah dua-duanya.
+- Vercel nggak lihat folder `supabase/`. Kalau cuma file itu yang berubah,
+  sentuh juga `packages/shared/lib/saleTotals.ts` supaya semua app kebangun.
+- Selama fungsi `admin-laporan` belum ngirim diskon buat BEP, angka BEP tetap
+  kayak dulu.

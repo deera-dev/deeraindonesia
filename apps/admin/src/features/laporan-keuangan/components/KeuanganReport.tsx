@@ -27,9 +27,9 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
           />
           <KeuCard
             label="Keuntungan"
-            value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
+            value={keuntungan !== 0 ? `Rp ${fmtSigned(keuntungan)}` : "—"}
             sub={`Margin ${marginPct}%`}
-            color="green"
+            color={keuntungan < 0 ? "red" : "green"}
           />
           <KeuCard
             label="Modal (HPP)"
@@ -40,7 +40,7 @@ export default function KeuanganReport({ sales }: { sales: KeuanganSale[] }) {
           <KeuCard
             label="Total Diskon"
             value={totalDiskon > 0 ? `Rp ${formatHarga(totalDiskon)}` : "—"}
-            sub="dari semua transaksi"
+            sub="udah kepotong dari untung"
             color="neutral"
           />
         </div>

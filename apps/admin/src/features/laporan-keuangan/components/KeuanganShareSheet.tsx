@@ -70,7 +70,7 @@ const KeuanganShareSheet = forwardRef<
       <DocStats>
         <DocStat
           label="Keuntungan"
-          value={keuntungan > 0 ? `Rp ${formatHarga(keuntungan)}` : "—"}
+          value={keuntungan !== 0 ? `Rp ${fmtSigned(keuntungan)}` : "—"}
           sub={`Margin ${marginPct}%`}
         />
         <DocStat
@@ -81,7 +81,7 @@ const KeuanganShareSheet = forwardRef<
         <DocStat
           label="Total Diskon"
           value={totalDiskon > 0 ? `Rp ${formatHarga(totalDiskon)}` : "—"}
-          sub="dari semua transaksi"
+          sub="udah kepotong dari untung"
         />
       </DocStats>
 

@@ -1,11 +1,5 @@
 import { getMarketLocation, LOCATIONS } from "./marketDay";
-
-export interface BepSaleItem {
-  harga?: number | null;
-  hpp?: number | null;
-  qty?: number | null;
-  warna?: { qty?: number | null }[] | string | null;
-}
+import { itemQty, type SoldItem, saleTotals } from "./saleTotals";
 
 export interface BepSaleRow {
   date?: string | null;
@@ -13,7 +7,7 @@ export interface BepSaleRow {
   location?: string | null;
   /** Rupiah off the whole nota. Missing while the server still runs the older function. */
   discount?: number | null;
-  items?: BepSaleItem[] | null;
+  items?: SoldItem[] | null;
 }
 
 export interface BiayaPasarRow {
@@ -39,33 +33,6 @@ export const DEFAULT_BIAYA_PASAR = {
   cideng: { transport_per_trip: 180000, sewa_lapak_per_tahun: 50000000 },
   tegalgubug: { transport_per_trip: 1250000, sewa_lapak_per_tahun: 27000000 },
 };
-
-function effQty(item: BepSaleItem): number {
-  if (Array.isArray(item.warna) && item.warna.length > 0) {
-    return item.warna.reduce((s, w) => s + (w.qty ?? 0), 0);
-  }
-  return item.qty ?? 0;
-}
-
-/**
- * What one nota adds to the figures. The discount comes off the same way as in the database's
- * sales_flat(), so BEP and Dasbor show the same profit. A return already stores the price after it.
- */
-function saleTotals(sale: BepSaleRow): { pcs: number; omzet: number; margin: number } {
-  let pcs = 0,
-    gross = 0,
-    modal = 0;
-  for (const item of sale.items ?? []) {
-    const q = effQty(item);
-    pcs += q;
-    gross += (item.harga ?? 0) * q;
-    modal += (item.hpp ?? 0) * q;
-  }
-  const discount = sale.type === "sale" && gross > 0 ? Math.min(gross, sale.discount ?? 0) : 0;
-  const omzet = gross - discount;
-  const sign = sale.type === "retur" ? -1 : 1;
-  return { pcs: sign * pcs, omzet: sign * omzet, margin: sign * (omzet - modal) };
-}
 
 export function localDateStr(d: Date = new Date()): string {
   return (
@@ -318,7 +285,7 @@ export function computeKebutuhanBahanMingguan(
   let totalPcs = 0;
   for (const s of rows) {
     const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) totalPcs += sign * effQty(item);
+    for (const item of s.items ?? []) totalPcs += sign * itemQty(item);
   }
   if (totalPcs <= 0 && windowDays) {
     return computeKebutuhanBahanMingguan(salesRows, hppRataRata, { windowDays: 0, today });

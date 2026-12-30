@@ -16,7 +16,9 @@ export default function KeuCard({
       ? "text-aurum-accent"
       : color === "green"
         ? "text-aurum-success"
-        : "text-aurum-text";
+        : color === "red"
+          ? "text-aurum-danger"
+          : "text-aurum-text";
 
   return (
     <div className="bg-aurum-surface border border-transparent px-4 py-4 lg:rounded-[22px]">

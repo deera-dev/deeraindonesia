@@ -68,14 +68,14 @@ const EXPECTED = [
   "Rp 530000",
   "3 transaksi",
   "Keuntungan",
-  "Rp 220000",
-  "Margin 42%",
+  "Rp 195000",
+  "Margin 37%",
   "Modal (HPP)",
   "Rp 335000",
   "total biaya produk",
   "Total Diskon",
   "Rp 25000",
-  "dari semua transaksi",
+  "udah kepotong dari untung",
   "↩ Total Retur: Rp 160000 (1 transaksi)",
   "Ringkasan Mingguan",
   "Rata-rata/Minggu",
@@ -85,16 +85,16 @@ const EXPECTED = [
   "13 Jul – 19 Jul 2026",
   "2 transaksi",
   "-80000",
-  "-45000",
+  "-50000",
   "6 Jul – 12 Jul 2026",
   "2 transaksi",
   "450000",
-  "+195000",
+  "+175000",
   "Omset per Hari",
   "Rab, 15 Jul",
   "1 transaksi",
   "80000",
-  "+25000",
+  "+20000",
   "Sel, 14 Jul",
   "1 transaksi",
   "-160000",
@@ -106,7 +106,7 @@ const EXPECTED = [
   "Sen, 6 Jul",
   "1 transaksi",
   "300000",
-  "+140000",
+  "+120000",
 ];
 
 describe("KeuanganReport", () => {
@@ -114,6 +114,13 @@ describe("KeuanganReport", () => {
     const { container } = render(<LaporanKeuangan sales={twoWeeks as never} />);
     const shown = [...container.querySelectorAll("p")].map((p) => p.textContent);
     expect(shown).toEqual(EXPECTED);
+  });
+
+  it("kalau rugi, ruginya ditulis dan merah", () => {
+    render(
+      <LaporanKeuangan sales={[{ ...twoWeeks[1], total: 85000, discount: 65000 }] as never} />,
+    );
+    expect(screen.getByText("Rp -10000")).toHaveClass("text-aurum-danger");
   });
 
   it("renders Omset section", () => {
