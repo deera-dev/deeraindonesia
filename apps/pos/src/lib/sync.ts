@@ -2,6 +2,7 @@ import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { supabase } from "@deera/shared/lib/supabase";
 import type { StokAdjustment } from "../shared/types";
 import { db, type LocalPelanggan, type LocalSale, type LocalStokWarna } from "./db";
+import { buyerIdOnServer, isUnsentPelanggan, sendUnsentPelanggan } from "./pelangganSync";
 
 type SalePayload = Partial<LocalSale>;
 type SupabaseErrorLike = { code?: string; message?: string } | null | undefined;
@@ -164,11 +165,10 @@ export async function insertSaleIdempotent(
   return { id: existing.id, isNew: false };
 }
 
-export async function saveSaleWithStok(
-  sale: SalePayload,
-  { applyStok = true }: { applyStok?: boolean } = {},
+async function sendSale(
+  payload: SalePayload,
+  applyStok: boolean,
 ): Promise<{ id: string | null; isNew: boolean }> {
-  const payload = toSalePayload(sale);
   const { data, error } = await supabase.rpc("create_sale_with_stok", {
     p_sale: payload,
     p_apply_stok: applyStok,
@@ -179,6 +179,32 @@ export async function saveSaleWithStok(
   const result = await insertSaleIdempotent(payload);
   if (result.isNew && applyStok) await applyStokBestEffort(payload.stok_adjustments);
   return result;
+}
+
+function isMissingBuyer(error: unknown, payload: SalePayload) {
+  return !!payload.pelanggan_id && (error as SupabaseErrorLike)?.code === "23503";
+}
+
+export async function saveSaleWithStok(
+  sale: SalePayload,
+  { applyStok = true }: { applyStok?: boolean } = {},
+): Promise<{ id: string | null; isNew: boolean }> {
+  const payload = toSalePayload(sale);
+  if (payload.pelanggan_id && (await isUnsentPelanggan(payload.pelanggan_id))) {
+    payload.pelanggan_id = await buyerIdOnServer(payload);
+  }
+  try {
+    return await sendSale(payload, applyStok);
+  } catch (err) {
+    if (!isMissingBuyer(err, payload)) throw err;
+  }
+  payload.pelanggan_id = await buyerIdOnServer(payload);
+  try {
+    return await sendSale(payload, applyStok);
+  } catch (err) {
+    if (!isMissingBuyer(err, payload)) throw err;
+  }
+  return sendSale({ ...payload, pelanggan_id: null }, applyStok);
 }
 
 export async function updateSaleWithStok(
@@ -207,41 +233,56 @@ export async function updateSaleWithStok(
   if ((stockDiff?.length ?? 0) > 0) await applyStokBestEffort(stockDiff);
 }
 
-// "error" hanya diretry kalau punya client_ref (aman dari dobel). Baris lama
-// tanpa client_ref tidak diretry otomatis.
-export async function flushPendingSales() {
+// Refused before anything was stored, so sending it again cannot record it twice.
+const wasRefusedForBuyer = (s: LocalSale) => !!s.error_msg?.includes("sales_pelanggan_id_fkey");
+
+// "error" hanya diretry kalau punya client_ref (aman dari dobel) atau ditolak
+// karena pembelinya. Baris lama lain tanpa client_ref tidak diretry otomatis.
+export async function flushPendingSales({ olderThanMs = 0 }: { olderThanMs?: number } = {}) {
   const candidates = await db.sales.where("status").anyOf(["pending", "error"]).toArray();
-  const pending = candidates.filter((s) => s.status === "pending" || s.client_ref);
+  const newest = Date.now() - olderThanMs;
+  const pending = candidates.filter(
+    (s) =>
+      (s.status === "pending" || s.client_ref || wasRefusedForBuyer(s)) &&
+      (!olderThanMs || Date.parse(s.created_at) <= newest),
+  );
   if (pending.length === 0) return { synced: 0, errors: 0 };
 
   let synced = 0,
     errors = 0;
-  for (const sale of pending) {
+  for (const { id } of pending) {
     const insertPromise = (async () => {
+      // Read again: the sale may have been edited, deleted or sent since the list was made.
+      const sale = await db.sales.get(id as number);
+      if (!sale || sale.status === "synced") return;
+      if (!sale.client_ref && wasRefusedForBuyer(sale)) {
+        sale.client_ref = crypto.randomUUID();
+        await db.sales.update(id as number, { client_ref: sale.client_ref });
+      }
       try {
         const { id: supabaseId } = await saveSaleWithStok(sale, {
           applyStok: !sale.skip_stok_remote,
         });
 
-        await db.sales.update(sale.id as number, {
+        await db.sales.update(id as number, {
           status: "synced",
           supabase_id: supabaseId,
           error_msg: null,
         });
         synced++;
       } catch (err) {
-        await db.sales.update(sale.id as number, {
-          status: "error",
-          error_msg: (err as Error).message,
-        });
-        errors++;
+        errors += await db.sales
+          .where("id")
+          .equals(id as number)
+          .and((s) => s.status !== "synced")
+          .modify({ status: "error", error_msg: (err as Error).message });
       }
     })();
-    _inFlightInserts.set(sale.id, insertPromise);
+    _inFlightInserts.set(id, insertPromise);
     try {
       await insertPromise;
     } finally {
-      _inFlightInserts.delete(sale.id);
+      _inFlightInserts.delete(id);
     }
   }
   return { synced, errors };
@@ -310,6 +351,22 @@ export async function syncSalesForRange(
         if (existing) return;
 
         const { id: supabaseId, ...saleData } = remoteSale;
+        // Its answer got lost: the server has the sale, this phone still calls it unsent.
+        const unconfirmed = remoteSale.client_ref
+          ? await db.sales
+              .where("date")
+              .equals(remoteSale.date)
+              .and((s) => s.client_ref === remoteSale.client_ref)
+              .first()
+          : undefined;
+        if (unconfirmed) {
+          await db.sales.update(unconfirmed.id as number, {
+            status: "synced",
+            supabase_id: supabaseId,
+            error_msg: null,
+          });
+          return;
+        }
         await db.sales.add({
           ...saleData,
           supabase_id: supabaseId,
@@ -351,13 +408,17 @@ export async function deleteSaleFromSupabase(sale: LocalSale) {
 
 export async function syncPelanggan() {
   try {
+    await sendUnsentPelanggan();
     const { data, error } = await supabase
       .from("pelanggan")
       .select("*")
       .order("nama", { ascending: true });
     if (error) throw error;
-    await db.pelanggan.clear();
-    await db.pelanggan.bulkPut((data ?? []) as LocalPelanggan[]);
+    await db.transaction("rw", db.pelanggan, async () => {
+      const unsent = await db.pelanggan.filter((p) => !!p.sync_state).toArray();
+      await db.pelanggan.clear();
+      await db.pelanggan.bulkPut([...((data ?? []) as LocalPelanggan[]), ...unsent]);
+    });
     return data ?? [];
   } catch (err) {
     console.warn("[sync] syncPelanggan failed:", (err as Error).message);
