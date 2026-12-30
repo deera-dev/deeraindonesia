@@ -1,1 +1,0 @@
-import{u as s}from"./store-ny5Rr5Qb.js";const a=6e3,r={success:t=>s.getState().push("success",t),error:t=>s.getState().push("error",t),warn:t=>s.getState().push("warn",t),undo:(t,e)=>s.getState().push("success",t,{action:{label:"Batalkan",onClick:e},duration:a})};export{r as t};
