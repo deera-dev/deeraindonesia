@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>frame</title><style>body{margin:0;display:flex;gap:24px;background:#cfcfd6;font:600 15px sans-serif;padding:12px;align-items:flex-start}iframe{border:0;background:#fff;border-radius:18px;display:block;margin-top:6px}</style><body><script>
+/* #w=390&h=844&do=...  shows the page before and after side by side at one width */
+const q=new URLSearchParams(location.hash.slice(1));
+for(const [side,name] of [["before","Sebelum"],["after","Sesudah"]]){if(q.get("only")&&q.get("only")!==side)continue;const d=document.createElement("div");d.textContent=name;const f=document.createElement("iframe");f.width=q.get("w")||390;f.height=q.get("h")||844;const p=new URLSearchParams();for(const k of ["to","y","dark"])if(q.get(k))p.set(k,q.get(k));const steps=q.get("do_"+side)||q.get("do");if(steps)p.set("do",steps);f.src=side+"/index.html#"+p;f.onload=()=>{setInterval(()=>{d.firstChild.data=name+(q.get("t")?" "+f.contentDocument.title:"")},500)};d.append(f);document.body.append(d);}
+</script>

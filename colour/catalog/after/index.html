@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+<script>(() => {
+  const dir = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  const q = new URLSearchParams(location.hash.slice(1));
+  document.write(`<base href="${dir}">`);
+  history.replaceState(null, "", q.get("to") || "/code/D-201-ZUR");
+  const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "contoh@deera.id", user_metadata: { full_name: "Contoh" }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  const b = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + 86400 * 30;
+  const session = { access_token: `${b({ alg: "HS256" })}.${b({ sub: "u1", exp })}.x`, refresh_token: "x", token_type: "bearer", expires_in: 86400 * 30, expires_at: exp, user };
+  localStorage.setItem("sb-demo-auth-token", JSON.stringify(session));
+  localStorage.setItem("deera-theme", q.get("dark") ? "dark" : "light");
+  localStorage.setItem("studio_generate_last_pick_v1", JSON.stringify({ modelId: "m1", poseId: "p1" }));
+  window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() {} addEventListener() {} removeEventListener() {} };
+  const svg = (s) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e9e4dc"/>${s}</svg>`);
+  const C = { HITAM: "#26262b", NAVY: "#27395f", MAROON: "#6e2230", MOCCA: "#8d6b55", SAGE: "#8ea088", CREAM: "#d9c7a5", ARMY: "#4d5a3a" };
+  const dots = (x, y, w, h) => Array.from({ length: 40 }, (_, i) => `<circle cx="${x + ((i * 37) % w)}" cy="${y + ((i * 53) % h)}" r="4" fill="#fff" opacity=".45"/>`).join("");
+  const gown = (c) => svg(`<path d="M120 50h60l70 90-28 30-32-34 45 214H65l45-214-32 34-28-30z" fill="${C[c] ?? "#777"}"/>${dots(110, 150, 80, 180)}`);
+  const close = (c) => svg(`<rect x="60" width="180" height="400" fill="${C[c] ?? "#777"}"/>${dots(70, 20, 160, 340)}<path d="M60 300h180" stroke="#fff" stroke-width="5"/>`);
+  const face = svg('<circle cx="150" cy="120" r="52" fill="#c9a183"/><path d="M85 130a65 70 0 0 1 130 0v60H85z" fill="#7b6a8f" opacity=".85"/><circle cx="150" cy="128" r="36" fill="#d8b294"/><path d="M80 400l25-200h90l25 200z" fill="#7b6a8f"/>');
+  const t = "2026-12-01T00:00:00Z";
+  const products = [["D-201-ZUR", ["HITAM", "NAVY", "MAROON", "MOCCA", "SAGE", "CREAM", "ARMY"]], ["D-202-OSK", ["MOCCA", "SAGE"]]].map(([kode, warna]) => ({ kode, warna, image: gown(warna[0]) }));
+  const data = {
+    "studio-models-crud": () => [{ id: "m1", name: "Model Contoh", thumbnail_url: face, is_active: true, created_at: t }],
+    "studio-poses-crud": () => [["p1", "Berdiri", false], ["p2", "Belakang", true]].map(([id, name, back]) => ({ id, model_id: "m1", name, reference_image_url: face, description: null, source: "new_shoot", is_active: true, is_back_view: back, created_at: t })),
+    "studio-data": (a) => (a === "generateProducts" ? products : []),
+  };
+  const json = (v) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json" } });
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url || String(input);
+    if (!url.includes("supabase.co")) return real(input, init);
+    if (url.includes("/auth/v1/user")) return json(user);
+    if (url.includes("/auth/v1")) return json(session);
+    if (url.includes("/functions/v1/")) {
+      const fn = url.split("/functions/v1/")[1].split("?")[0];
+      let action = ""; try { action = JSON.parse(init?.body ?? "{}").action; } catch {}
+      if (fn === "app-version") return json({ data: null });
+      if (fn === "products") {
+        const main = gown("NAVY");
+        const saved = location.href && dir.includes("/after/") ? { NAVY: { image: main } } : {};
+        return json({ data: [{ id: "p1", kode: "D-201-ZUR", nama: "", bahan: "ZURICH", image: main, video: null, seri_warna: null, detail: [], variants: [{ size: "Gamis", ld: 110, pb: 140 }], warna: ["HITAM", "NAVY", "MAROON"], warna_images: { MAROON: { image: gown("MAROON") }, ...saved }, position: 1, created_at: t }] });
+      }
+      if (fn === "catalog-badges") return json({ data: {} });
+      return json({ data: data[fn]?.(action) ?? [] });
+    }
+    return json([]);
+  };
+  // Uploads never leave the page: each one answers with a drawn sample photo.
+  window.XMLHttpRequest = class {
+    constructor() { this.upload = {}; }
+    open() {}
+    send(form) {
+      const [kind, colour] = form.get("file").name.split(".")[0].split("_");
+      setTimeout(() => { this.status = 200; this.responseText = JSON.stringify({ secure_url: kind === "g" ? gown(colour) : close(colour), public_id: "x", width: 3, height: 4, bytes: 1, format: "jpg" }); this.onload(); }, 30);
+    }
+  };
+  const errors = [];
+  window.addEventListener("error", (e) => { errors.push(e.message); document.title = "ERR " + e.message; });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // #do=click:Tambah warna|click:NAVY|photo:Foto Depan=g_HITAM
+  addEventListener("load", async () => {
+    for (const step of (q.get("do") || "").split("|").filter(Boolean)) {
+      const kind = step.slice(0, step.indexOf(":")); const [name, file] = step.slice(step.indexOf(":") + 1).split("=");
+      let el;
+      for (let i = 0; i < 40 && !el; i++) {
+        el = kind === "photo" ? [...document.querySelectorAll("input[type=file]")].find((e) => e.ariaLabel === name || e.getAttribute("aria-label") === name) : [...document.querySelectorAll("button,a")].find((e) => (e.getAttribute("aria-label") || e.textContent).trim().startsWith(name));
+        if (!el) await wait(80);
+      }
+      if (!el) { document.title = "MISSING " + step; return; }
+      if (kind === "photo") { const d = new DataTransfer(); d.items.add(new File(["x"], file + ".jpg", { type: "image/jpeg" })); el.files = d.files; el.dispatchEvent(new Event("change", { bubbles: true })); await wait(150); }
+      else { el.click(); await wait(200); }
+    }
+    if (q.get("y")) scrollTo(0, +q.get("y"));
+    const wide = document.documentElement.scrollWidth > innerWidth;
+    document.title = errors[0] ? "ERR " + errors[0] : wide ? `WIDE ${document.documentElement.scrollWidth}` : `READY ${innerWidth}`;
+  });
+})();
+</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, interactive-widget=resizes-content" />
+
+    <!-- Primary SEO -->
+    <title>Grosir Gamis &amp; Busana Muslim Premium | Deera Indonesia</title>
+    <meta
+      name="description"
+      content="Grosir gamis dan busana muslim premium Deera Indonesia untuk toko &amp; reseller. Pembelian per seri, tersedia di Pasar Tasik Cideng Jakarta dan Pasar Sandang Tegalgubug Cirebon."
+    />
+    <meta
+      name="keywords"
+      content="deera, deera indonesia, gamis, gamis premium, gamis terbaru, busana muslim, pakaian wanita muslim, gamis elegan, gamis syari, busana muslim premium, baju muslim wanita, gamis modern"
+    />
+    <meta name="author" content="Deera Indonesia" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://deera.id/catalog" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://deera.id/catalog" />
+    <meta property="og:title" content="Grosir Gamis &amp; Busana Muslim Premium | Deera Indonesia" />
+    <meta
+      property="og:description"
+      content="Grosir gamis dan busana muslim premium dari Deera Indonesia, pembelian per seri. Tersedia di Pasar Tasik Cideng Jakarta dan Pasar Sandang Tegalgubug Cirebon."
+    />
+    <meta property="og:image" content="https://deera.id/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Deera Indonesia — Gamis & Busana Muslim Premium" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Deera Indonesia" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Grosir Gamis &amp; Busana Muslim Premium | Deera Indonesia" />
+    <meta
+      name="twitter:description"
+      content="Grosir gamis dan busana muslim premium dari Deera Indonesia, pembelian per seri."
+    />
+    <meta name="twitter:image" content="https://deera.id/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Deera Indonesia — Gamis & Busana Muslim Premium" />
+
+    <!-- Mobile & PWA -->
+    <meta name="theme-color" content="#0F1013" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Deera Indonesia" />
+
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ClothingStore",
+        "@id": "https://deera.id/#store",
+        "image": "https://deera.id/og-image.jpg",
+        "logo": "https://deera.id/logo.png",
+        "name": "Deera Indonesia",
+        "description": "Toko grosir gamis dan busana muslim premium dengan koleksi Midi, Midi Jumbo, Gamis, dan Gamis Jumbo.",
+        "url": "https://deera.id",
+        "telephone": "+62811947254",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+62811947254",
+          "contactType": "customer service",
+          "availableLanguage": "Indonesian"
+        },
+        "location": [
+          {
+            "@type": "Place",
+            "name": "Pasar Tasik Cideng",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Jl. Cideng Timur RT 5 RW 1, Gg. 8 Zona C",
+              "addressLocality": "Jakarta Pusat",
+              "addressRegion": "DKI Jakarta",
+              "postalCode": "10130",
+              "addressCountry": "ID"
+            }
+          },
+          {
+            "@type": "Place",
+            "name": "Pasar Sandang Tegalgubug",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Jl. Pantura, Blok E, Tegalgubug, Arjawinangun",
+              "addressLocality": "Cirebon",
+              "addressRegion": "Jawa Barat",
+              "postalCode": "45162",
+              "addressCountry": "ID"
+            }
+          }
+        ],
+        "sameAs": ["https://www.instagram.com/deeraindonesia"]
+      }
+    </script>
+    <style>html{background:#15141a}</style>
+    <script type="module" crossorigin src="./assets/index-BLXoV6tr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BWNdjPNN.css">
+  </head>
+  <body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NQMGGHRL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <div id="root"></div>
+    <noscript>
+      <h1>Grosir Gamis &amp; Busana Muslim Premium Deera Indonesia</h1>
+      <p>
+        Koleksi gamis, busana muslim, dan pakaian wanita premium. Tersedia di Pasar Tasik Cideng Jakarta dan
+        Pasar Sandang Tegalgubug Cirebon. Aktifkan JavaScript untuk melihat katalog lengkap.
+      </p>
+    </noscript>
+  </body>
+</html>
