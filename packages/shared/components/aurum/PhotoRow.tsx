@@ -58,12 +58,19 @@ export function PhotoThumb({
   photo,
   badge,
   compact,
+  tiny,
 }: {
   photo?: string | null;
   badge?: ReactNode;
   compact?: boolean;
+  /** For table rows. */
+  tiny?: boolean;
 }) {
-  const box = compact ? "w-10 h-[52px] rounded-xl" : "w-[52px] h-[68px] rounded-[15px]";
+  const box = tiny
+    ? "w-[34px] h-11 rounded-[10px]"
+    : compact
+      ? "w-10 h-[52px] rounded-xl"
+      : "w-[52px] h-[68px] rounded-[15px]";
   return (
     <span
       className={`relative block shrink-0 overflow-hidden bg-aurum-surface-raised ${box}`}
@@ -160,7 +167,10 @@ export function PhotoRow({
 export function RowList({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
-      className={["grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3 items-start", className]
+      className={[
+        "grid grid-cols-1 gap-2 lg:grid-cols-[repeat(auto-fill,minmax(330px,1fr))] items-start",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >

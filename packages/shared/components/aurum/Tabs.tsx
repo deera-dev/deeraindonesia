@@ -49,7 +49,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
     <>
       <div
         ref={rowRef}
-        className="relative flex gap-1 p-1 mx-4 my-2 rounded-full bg-aurum-surface overflow-hidden"
+        className="relative flex gap-1 p-1 mx-4 my-2 lg:w-fit lg:max-w-[calc(100%-2rem)] rounded-full bg-aurum-surface overflow-hidden"
       >
         <div role="tablist" aria-label={label} onKeyDown={move} className="contents">
           {visible.map((t) => {
@@ -63,7 +63,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
                 aria-selected={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => onChange(t.value)}
-                className={`${size} px-3 whitespace-nowrap min-h-11 rounded-full font-body text-sm font-bold leading-tight transition ${
+                className={`${size} px-3 lg:px-5 whitespace-nowrap min-h-11 rounded-full font-body text-sm font-bold leading-tight transition ${
                   on
                     ? "bg-aurum-accent text-aurum-on-accent"
                     : "text-aurum-text-muted hover:text-aurum-text"

@@ -26,6 +26,13 @@ export {
 } from "./ChoiceChips";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
+  DataTable,
+  type DataTableProps,
+  type TableColumn,
+  type TableGroup,
+  TableItem,
+} from "./DataTable";
+export {
   type DenseColumn,
   type DenseRow,
   DenseTable,
@@ -43,7 +50,7 @@ export { type ActiveFilter, FilterBar, type FilterBarProps } from "./FilterBar";
 export { Fold, type FoldProps } from "./Fold";
 export { InfoTip, type InfoTipProps } from "./InfoTip";
 export { Input, type InputProps } from "./Input";
-export { Modal, type ModalProps } from "./Modal";
+export { CloseButton, Modal, type ModalProps } from "./Modal";
 export { MultiSelectField, type MultiSelectFieldProps } from "./MultiSelectField";
 export { NumberField, type NumberFieldProps } from "./NumberField";
 export type { QuickNumber } from "./NumberPad";

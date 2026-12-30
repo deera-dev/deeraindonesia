@@ -34,8 +34,8 @@ export function FilterBar({
 }: FilterBarProps) {
   const searchRef = useFieldPicks(matchWords(words, search));
   return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
+    <div className="space-y-2 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:gap-3">
+      <div className="flex gap-2 lg:flex-1 lg:min-w-[260px] lg:max-w-md">
         <input
           ref={searchRef}
           type="search"
@@ -58,7 +58,7 @@ export function FilterBar({
           </button>
         )}
       </div>
-      {children}
+      {children && <div className="space-y-2 empty:hidden lg:flex-auto lg:min-w-0">{children}</div>}
       {activeFilters.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {activeFilters.map((f) => (
