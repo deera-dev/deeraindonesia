@@ -13,21 +13,19 @@ import {
   EXECUTIVE_RETURN_RATE_RISK,
   EXECUTIVE_RETURN_RATE_WARNING,
   EXECUTIVE_RISK_LIMIT,
-  FOCUS,
+  FORECAST_MIN_WEEKS,
 } from "./constants";
 import type {
   AnalyticsAdvanced,
   AnalyticsBepHarian,
   AnalyticsForecast,
-  AnalyticsInventory,
   AnalyticsOverview,
   BusinessHealthItem,
   ForecastHistoryPoint,
   OpportunityItem,
-  PrioritizedQuickActions,
-  RestockForecastItem,
   RiskItem,
 } from "./schema";
+import type { CodeFacts, LossItem } from "./stockSchema";
 
 export function fmtRp(n: number | string | null | undefined): string {
   return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
@@ -99,6 +97,31 @@ export function defaultDateRange(today: Date = new Date()): { fromDate: string; 
   return dateRangeForDays(DEFAULT_RANGE_DAYS, today);
 }
 
+/**
+ * The Monday to Sunday weeks of a period, at least FORECAST_MIN_WEEKS. A week that is still
+ * running looks like a drop, so it never counts.
+ */
+export function fullWeeks(
+  { fromDate, toDate }: { fromDate: string; toDate: string },
+  today: Date = new Date(),
+): { fromDate: string; toDate: string } {
+  const sinceMonday = (d: Date) => (d.getDay() + 6) % 7;
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const end = new Date(
+    `${toDate < localDateStr(yesterday) ? toDate : localDateStr(yesterday)}T00:00:00`,
+  );
+  end.setDate(end.getDate() - ((sinceMonday(end) + 1) % 7));
+  const start = new Date(`${fromDate}T00:00:00`);
+  start.setDate(start.getDate() - sinceMonday(start));
+  const latestStart = new Date(end);
+  latestStart.setDate(latestStart.getDate() - (FORECAST_MIN_WEEKS * 7 - 1));
+  return {
+    fromDate: localDateStr(start < latestStart ? start : latestStart),
+    toDate: localDateStr(end),
+  };
+}
+
 export function daysUntil(dateStr: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -136,14 +159,14 @@ export function buildBusinessHealth({
   momPctChange,
   overallMarginPct,
   returnRate,
-  deadStockCount,
-  overstockCount,
+  idleCount,
+  slowCount,
 }: {
   momPctChange: number | null | undefined;
   overallMarginPct: number;
   returnRate: number;
-  deadStockCount: number;
-  overstockCount: number;
+  idleCount: number;
+  slowCount: number;
 }): BusinessHealthItem[] {
   const items: BusinessHealthItem[] = [
     {
@@ -165,57 +188,51 @@ export function buildBusinessHealth({
       detail: fmtPercent(returnRate),
     },
   ];
-  if (deadStockCount > 0) {
+  if (idleCount > 0) {
     items.push({
       status: "yellow",
-      label: "Stok Tidak Bergerak",
-      detail: `${deadStockCount} produk belum pernah terjual`,
+      label: "Lama Nggak Laku",
+      detail: `${idleCount} kode, 30 hari lebih nggak ada yang beli`,
     });
   }
-  if (overstockCount > 0) {
+  if (slowCount > 0) {
     items.push({
       status: "yellow",
       label: "Stok Berlebih",
-      detail: `${overstockCount} produk kelebihan stok`,
+      detail: `${slowCount} kode lakunya pelan, sisanya cukup buat setengah tahun lebih`,
     });
   }
   return items;
 }
 
+/** Best sellers that are nearly gone: the model can be made again, the code can't. */
 export function buildBiggestOpportunity(
-  restockForecast: RestockForecastItem[],
+  toRemake: CodeFacts[],
   limit: number = EXECUTIVE_OPPORTUNITY_LIMIT,
 ): OpportunityItem[] {
-  return [...restockForecast]
-    .sort((a, b) => (b.suggestedOrderQty ?? 0) - (a.suggestedOrderQty ?? 0))
-    .slice(0, limit)
-    .map((r) => ({
-      kode: r.kode,
-      detail: `Perkiraan permintaan ${r.forecastedDemandNextPeriod} pcs, stok ${r.currentStock} pcs — sarankan order ${r.suggestedOrderQty} pcs`,
-    }));
+  return toRemake.slice(0, limit).map((f) => ({
+    kode: f.kode,
+    detail: `Laku ${fmtNumber(f.sold90)} pcs dalam 90 hari, ${f.left > 0 ? `sisa ${fmtNumber(f.left)}` : "udah habis"}. Modelnya bisa dibikin lagi pakai bahan lain.`,
+  }));
 }
 
 export function buildBiggestRisk(
-  {
-    deadStock,
-    negativeMarginProducts,
-  }: {
-    deadStock: Array<{ kode: string }>;
-    negativeMarginProducts: Array<{ kode: string; marginPct: number }>;
-  },
+  { idle, atLoss }: { idle: CodeFacts[]; atLoss: LossItem[] },
   limit: number = EXECUTIVE_RISK_LIMIT,
 ): RiskItem[] {
-  const fromDeadStock: RiskItem[] = deadStock.map((d) => ({
-    kode: d.kode,
-    category: "Stok Tidak Bergerak",
-    detail: "Belum pernah terjual",
+  const fromLoss: RiskItem[] = atLoss.map((l) => ({
+    kode: l.kode,
+    category: "Kejual Rugi",
+    detail: `Jual rata-rata ${fmtRp(l.price)}, modal ${fmtRp(l.cost)}`,
   }));
-  const fromMargin: RiskItem[] = negativeMarginProducts.map((m) => ({
-    kode: m.kode,
-    category: "Margin Negatif",
-    detail: `${fmtDecimal(m.marginPct)}% (jual rugi)`,
-  }));
-  return [...fromDeadStock, ...fromMargin].slice(0, limit);
+  const fromIdle: RiskItem[] = [...idle]
+    .sort((a, b) => b.left - a.left)
+    .map((f) => ({
+      kode: f.kode,
+      category: "Lama Nggak Laku",
+      detail: `${f.idleDays === null ? "Belum pernah laku" : `${f.idleDays} hari nggak laku`}, sisa ${fmtNumber(f.left)} pcs`,
+    }));
+  return [...fromLoss, ...fromIdle].slice(0, limit);
 }
 
 export function trendDirection(
@@ -233,7 +250,7 @@ export function trendDirection(
 export function buildExecutiveInsights({
   overview,
   advanced,
-  inventory,
+  idleCount,
   forecast,
 }: {
   overview: {
@@ -242,11 +259,10 @@ export function buildExecutiveInsights({
   advanced: {
     periodComparison: Pick<AnalyticsAdvanced["periodComparison"], "mom">;
     kpi: Pick<AnalyticsAdvanced["kpi"], "overallMarginPct" | "returnRate" | "returnRevenueImpact">;
-    marginRisk: Pick<AnalyticsAdvanced["marginRisk"], "negativeMarginProducts">;
     revenueConcentration: Pick<AnalyticsAdvanced["revenueConcentration"], "top5Pct">;
     newVsReturning: Pick<AnalyticsAdvanced["newVsReturning"], "newRevenue" | "returningRevenue">;
   };
-  inventory: { stockHealth: Pick<AnalyticsInventory["stockHealth"], "dead"> };
+  idleCount: number;
   forecast: { revenueForecast: Pick<AnalyticsForecast["revenueForecast"], "history" | "es"> };
 }): string[] {
   const insights: string[] = [];
@@ -277,10 +293,8 @@ export function buildExecutiveInsights({
     );
   }
 
-  if (inventory.stockHealth.dead > 0) {
-    insights.push(
-      `Ada ${inventory.stockHealth.dead} produk yang belum pernah terjual (stok tidak bergerak).`,
-    );
+  if (idleCount > 0) {
+    insights.push(`Ada ${idleCount} kode yang udah 30 hari lebih nggak laku.`);
   }
 
   if (advanced.kpi.returnRate >= EXECUTIVE_RETURN_RATE_WARNING) {
@@ -295,13 +309,9 @@ export function buildExecutiveInsights({
   );
   if (revenueTrend) {
     insights.push(
-      `Perkiraan penjualan periode berikutnya cenderung ${revenueTrend} (berdasarkan tren terbaru).`,
-    );
-  }
-
-  if (advanced.marginRisk.negativeMarginProducts.length > 0) {
-    insights.push(
-      `Ada ${advanced.marginRisk.negativeMarginProducts.length} produk yang terjual rugi (persentase keuntungan negatif).`,
+      revenueTrend === "stabil"
+        ? "Perkiraan penjualan minggu berikutnya sama kayak minggu penuh terakhir."
+        : `Perkiraan penjualan minggu berikutnya ${revenueTrend === "naik" ? "lebih tinggi" : "lebih rendah"} dari minggu penuh terakhir.`,
     );
   }
 
@@ -318,147 +328,50 @@ export function buildExecutiveInsights({
   return insights.slice(0, EXECUTIVE_INSIGHT_MAX);
 }
 
+const firstCodes = (items: { kode: string }[]) =>
+  `${items
+    .slice(0, 3)
+    .map((i) => i.kode)
+    .join(", ")}${items.length > 3 ? ", dan lainnya" : ""}`;
+
 export function buildRecommendations({
-  advanced,
-  inventory,
-  forecast,
+  marketConcentration,
+  atLoss,
+  piledUp,
+  toRemake,
 }: {
-  advanced: {
-    marginRisk: Pick<AnalyticsAdvanced["marginRisk"], "negativeMarginProducts">;
-    marketConcentration: AnalyticsAdvanced["marketConcentration"];
-  };
-  inventory: {
-    suggestedRestock: AnalyticsInventory["suggestedRestock"];
-    stockHealth: Pick<AnalyticsInventory["stockHealth"], "overstock">;
-    overstock: AnalyticsInventory["overstock"];
-  };
-  forecast: { restockForecast: AnalyticsForecast["restockForecast"] };
+  marketConcentration: AnalyticsAdvanced["marketConcentration"];
+  atLoss: LossItem[];
+  /** Codes with plenty left that sell slowly or not at all. */
+  piledUp: CodeFacts[];
+  toRemake: CodeFacts[];
 }): string[] {
   const recs: string[] = [];
 
-  if (inventory.suggestedRestock.length > 0) {
-    const kodes = inventory.suggestedRestock
-      .slice(0, 3)
-      .map((r) => r.kode)
-      .join(", ");
+  if (toRemake.length > 0) {
     recs.push(
-      `Restock produk: ${kodes}${inventory.suggestedRestock.length > 3 ? ", dan lainnya" : ""}.`,
+      `Model laris yang mau habis, bisa dibikin lagi pakai bahan lain: ${firstCodes(toRemake)}.`,
     );
   }
 
-  if (advanced.marginRisk.negativeMarginProducts.length > 0) {
-    const kodes = advanced.marginRisk.negativeMarginProducts
-      .slice(0, 3)
-      .map((m) => m.kode)
-      .join(", ");
-    recs.push(`Evaluasi harga/modal produk yang terjual rugi: ${kodes}.`);
-  }
-
-  if (inventory.stockHealth.overstock > 0) {
-    const kodes = inventory.overstock
-      .slice(0, 3)
-      .map((o) => o.kode)
-      .join(", ");
+  if (piledUp.length > 0) {
     recs.push(
-      `Kurangi/tunda produksi produk stok berlebih: ${kodes || `${inventory.stockHealth.overstock} produk`}.`,
+      `Model ini jangan dibikin ulang dulu, lakunya pelan: ${firstCodes([...piledUp].sort((a, b) => b.left - a.left))}.`,
     );
   }
 
-  if (advanced.marketConcentration.length > 0) {
-    const top = [...advanced.marketConcentration].sort((a, b) => b.value - a.value)[0];
-    if (top)
-      recs.push(
-        `Fokuskan promosi di cabang ${(LOCATION_LABELS as Record<string, string>)[top.location] ?? top.location} (kontribusi penjualan tertinggi, ${fmtPct1(top.pct)}).`,
-      );
+  if (atLoss.length > 0) {
+    recs.push(`Cek lagi harga jual atau HPP kode yang kejual rugi: ${firstCodes(atLoss)}.`);
   }
 
-  if (forecast.restockForecast.length > 0) {
-    const kodes = forecast.restockForecast
-      .slice(0, 3)
-      .map((r) => r.kode)
-      .join(", ");
-    recs.push(`Siapkan stok untuk perkiraan permintaan periode berikutnya: ${kodes}.`);
+  const top = [...marketConcentration].sort((a, b) => b.value - a.value)[0];
+  if (top) {
+    recs.push(
+      `Fokuskan promosi di cabang ${(LOCATION_LABELS as Record<string, string>)[top.location] ?? top.location} (kontribusi penjualan tertinggi, ${fmtPct1(top.pct)}).`,
+    );
   }
 
   return recs;
-}
-
-export function buildPrioritizedQuickActions({
-  restockCount,
-  restockKodes = [],
-  criticalStockCount,
-  negativeMarginCount,
-  lowStockCount,
-  deadStockCount,
-  demandTrend,
-  revenueMomPctChange,
-}: {
-  restockCount: number;
-  restockKodes?: string[];
-  criticalStockCount: number;
-  negativeMarginCount: number;
-  lowStockCount: number;
-  deadStockCount: number;
-  demandTrend: "naik" | "turun" | "stabil" | null;
-  revenueMomPctChange: number | null | undefined;
-}): PrioritizedQuickActions {
-  const tinggi: PrioritizedQuickActions["tinggi"] = [];
-  const sedang: PrioritizedQuickActions["sedang"] = [];
-  const rendah: PrioritizedQuickActions["rendah"] = [];
-
-  if (restockCount > 0) {
-    tinggi.push({
-      label: `${restockCount} produk perlu segera ditambah stoknya.`,
-      detail: restockKodes.length ? `Termasuk: ${restockKodes.join(", ")}.` : null,
-      to: { section: "inventory", focus: FOCUS.restock },
-    });
-  }
-  if (criticalStockCount > 0) {
-    tinggi.push({
-      label: `${criticalStockCount} produk stoknya kritis, hampir habis.`,
-      detail: null,
-      to: { section: "inventory", focus: FOCUS.stockShort },
-    });
-  }
-  if (negativeMarginCount > 0) {
-    tinggi.push({
-      label: `${negativeMarginCount} produk terjual di bawah harga modal (rugi).`,
-      detail: null,
-      to: { section: "advanced", focus: FOCUS.marginRisk },
-    });
-  }
-
-  if (lowStockCount > 0) {
-    sedang.push({
-      label: `${lowStockCount} produk stoknya mulai menipis.`,
-      detail: null,
-      to: { section: "inventory", focus: FOCUS.stockShort },
-    });
-  }
-  if (deadStockCount > 0) {
-    sedang.push({
-      label: `${deadStockCount} produk sudah lama tidak terjual sama sekali.`,
-      detail: null,
-      to: { section: "inventory", focus: FOCUS.deadStock },
-    });
-  }
-
-  if (demandTrend === "naik") {
-    rendah.push({
-      label: "Perkiraan permintaan produk meningkat pada periode berikutnya.",
-      detail: null,
-      to: { section: "forecast" },
-    });
-  }
-  if (revenueMomPctChange != null && revenueMomPctChange > 0) {
-    rendah.push({
-      label: `Penjualan naik ${revenueMomPctChange}% dibanding bulan sebelumnya.`,
-      detail: null,
-      to: { section: "trends" },
-    });
-  }
-
-  return { tinggi, sedang, rendah };
 }
 
 export interface BepHarianPasar {

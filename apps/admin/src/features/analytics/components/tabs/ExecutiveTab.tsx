@@ -17,6 +17,8 @@ const STATUS_DOT: Record<BusinessHealthItem["status"], string> = {
   red: "bg-aurum-danger",
 };
 
+const STOCK_UNREAD = "Data stoknya belum kebaca.";
+
 function fmtSignedPct(v: number | null | undefined) {
   if (v == null) return "Data belum cukup";
   const n = Number(v) || 0;
@@ -33,7 +35,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
     recommendations,
     forecastSummary,
     inventorySummary,
-    quickActionsPrioritized,
+    stock,
     loading,
     error,
     refetch,
@@ -67,7 +69,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
       <KpiCard
         label="Naik per Bulan"
         value={fmtSignedPct(kpi.growthMomPct)}
-        hint="Perbandingan penjualan bulan ini vs bulan lalu."
+        hint="Penjualan bulan lalu dibanding bulan sebelumnya."
       />
       <KpiCard label="Pelanggan" value={fmtNumber(kpi.customer)} sub="pelanggan" />
       <KpiCard label="Transaksi" value={fmtNumber(kpi.transaksi)} sub="transaksi" />
@@ -96,7 +98,15 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
         <h2 className="px-1 pt-2 font-body text-lg font-extrabold text-aurum-text">
           Tindakan Prioritas
         </h2>
-        <PriorityActions actions={quickActionsPrioritized} onOpen={onOpen} />
+        <p className="px-1 pb-1 font-body text-sm text-aurum-text-muted">
+          Dari stok sekarang dan penjualan 90 hari terakhir di semua pasar, nggak ikut saringan di
+          atas.
+        </p>
+        {stock.error ? (
+          <ErrorState message="Gagal memuat data stok dan penjualannya." onRetry={stock.refetch} />
+        ) : (
+          <PriorityActions actions={stock.actions} onOpen={onOpen} />
+        )}
       </section>
 
       <div className="grid grid-cols-1 gap-2 pt-2 lg:grid-cols-2 xl:grid-cols-3 items-start">
@@ -124,7 +134,11 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
 
         <Section title="Risiko Terbesar" note={`${biggestRisk.length} produk`}>
           {biggestRisk.length === 0 ? (
-            <Empty>Tidak ada risiko besar yang kelihatan.</Empty>
+            <Empty>
+              {stock.error
+                ? STOCK_UNREAD
+                : "Nggak ada barang yang lama nggak laku atau kejual rugi."}
+            </Empty>
           ) : (
             <div className="divide-y divide-aurum-border">
               {biggestRisk.map((r, i) => (
@@ -141,7 +155,7 @@ export default function ExecutiveTab({ onOpen }: { onOpen: (target: QuickActionT
 
         <Section title="Peluang Terbesar" note={`${biggestOpportunity.length} produk`}>
           {biggestOpportunity.length === 0 ? (
-            <Empty>Belum ada saran tambah stok dari perkiraan penjualan di periode ini.</Empty>
+            <Empty>{stock.error ? STOCK_UNREAD : "Belum ada model laris yang mau habis."}</Empty>
           ) : (
             <div className="divide-y divide-aurum-border">
               {biggestOpportunity.map((o, i) => (

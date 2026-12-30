@@ -28,19 +28,26 @@ const BASE = {
   bestCustomer: { pelangganId: "p1", nama: "BUDI", value: 2000000 },
   bestMarket: { location: "cideng", value: 700000 },
   biggestOpportunity: [
-    { kode: "D-02-SFN", detail: "Perkiraan permintaan 20 pcs, stok 2 pcs — sarankan order 25 pcs" },
+    {
+      kode: "D-02-SFN",
+      detail: "Laku 80 pcs dalam 90 hari, sisa 2. Modelnya bisa dibikin lagi pakai bahan lain.",
+    },
   ],
   biggestRisk: [
-    { kode: "D-05-ABC", category: "Stok Tidak Bergerak", detail: "Belum pernah terjual" },
-    { kode: "D-09-XYZ", category: "Margin Negatif", detail: "-5,2% (jual rugi)" },
+    { kode: "D-05-ABC", category: "Lama Nggak Laku", detail: "40 hari nggak laku, sisa 8 pcs" },
+    {
+      kode: "D-09-XYZ",
+      category: "Kejual Rugi",
+      detail: "Jual rata-rata Rp 90.000, modal Rp 95.000",
+    },
   ],
   insights: [
     "Persentase keuntungan keseluruhan saat ini 24,0%.",
     "5 produk teratas menyumbang 62.1% dari total penjualan.",
   ],
   recommendations: [
-    "Restock produk: D-04-CTN.",
-    "Evaluasi harga/modal produk yang terjual rugi: D-09-XYZ.",
+    "Model ini jangan dibikin ulang dulu, lakunya pelan: D-04-CTN.",
+    "Cek lagi harga jual atau HPP kode yang kejual rugi: D-09-XYZ.",
   ],
   forecastSummary: {
     meta: {
@@ -65,38 +72,44 @@ const BASE = {
     sales: { history: [{ periode: "2024-03-25", value: 15 }], ma: 14, wma: 14.5, es: 14.8 },
   },
   inventorySummary: {
-    deadStockCount: 2,
-    criticalStockCount: 1,
     totalInventoryValue: 20000000,
     daysOfInventory: 45,
   },
-  quickActionsPrioritized: {
-    tinggi: [
-      {
-        label: "1 produk perlu segera ditambah stoknya.",
-        detail: "Termasuk: D-04-CTN.",
-        to: { section: "inventory", focus: "saran-restock" },
-      },
-      {
-        label: "1 produk terjual di bawah harga modal (rugi).",
-        detail: null,
-        to: { section: "advanced", focus: "risiko-keuntungan" },
-      },
-    ],
-    sedang: [
-      {
-        label: "3 produk stoknya mulai menipis.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-kurang" },
-      },
-    ],
-    rendah: [
-      {
-        label: "Penjualan naik 25% dibanding bulan sebelumnya.",
-        detail: null,
-        to: { section: "trends" },
-      },
-    ],
+  stock: {
+    actions: {
+      tinggi: [
+        {
+          label: "2 kode numpuk di Gudang dan lakunya pelan, bawa ngorder.",
+          detail: "D-04-CTN (sisa 40), D-07-CTN (sisa 30).",
+          action: "Bawa ngorder",
+          to: { page: "/stok/pasar", tab: "ngorder" },
+        },
+        {
+          label: "1 kode kejual di bawah modal, cek harganya.",
+          detail: "D-09-XYZ (jual Rp 90.000, modal Rp 95.000).",
+          action: "Lihat daftar",
+          to: { section: "inventory", focus: "kejual-rugi" },
+        },
+      ],
+      sedang: [
+        {
+          label: "3 kode masih numpuk di Gudang, bawa ke Cideng.",
+          detail: "Di sana tinggal dikit: D-10-ABC (12 pcs).",
+          action: "Siapin barang",
+          to: { page: "/stok/pasar", tab: "cideng" },
+        },
+      ],
+      rendah: [
+        {
+          label: "1 model laris udah mau habis, bisa dibikin lagi pakai bahan lain.",
+          detail: "D-02-SFN (laku 80, sisa 2). Sisanya nggak usah didiskon.",
+          action: "Bikin rencana",
+          to: { page: "/produksi/rencana", create: true },
+        },
+      ],
+    },
+    error: null,
+    refetch: vi.fn(),
   },
   loading: false,
 };
@@ -126,36 +139,41 @@ function renderOpened() {
 
 const SHOWN = [
   "+25%",
-  "-5,2% (jual rugi)",
-  "1 produk perlu segera ditambah stoknya.",
-  "1 produk terjual di bawah harga modal (rugi).",
+  "1 kode kejual di bawah modal, cek harganya.",
+  "1 model laris udah mau habis, bisa dibikin lagi pakai bahan lain.",
   "1 produk",
+  "2 kode numpuk di Gudang dan lakunya pelan, bawa ngorder.",
   "2 perlu dicek",
   "2 produk",
   "24%",
   "24%",
-  "3 produk stoknya mulai menipis.",
+  "3 kode masih numpuk di Gudang, bawa ke Cideng.",
+  "40 hari nggak laku, sisa 8 pcs",
   "5 produk teratas menyumbang 62.1% dari total penjualan.",
   "5",
   "5",
   "6%",
   "8",
+  "Di sana tinggal dikit: D-10-ABC (12 pcs).",
+  "Cek lagi harga jual atau HPP kode yang kejual rugi: D-09-XYZ.",
   "Cukup untuk sekitar 45 hari penjualan, jika penjualan tetap seperti sekarang.",
   "D-02-SFN",
-  "D-05-ABC · Stok Tidak Bergerak",
-  "D-09-XYZ · Margin Negatif",
-  "Evaluasi harga/modal produk yang terjual rugi: D-09-XYZ.",
+  "D-02-SFN (laku 80, sisa 2). Sisanya nggak usah didiskon.",
+  "D-04-CTN (sisa 40), D-07-CTN (sisa 30).",
+  "D-05-ABC · Lama Nggak Laku",
+  "D-09-XYZ (jual Rp 90.000, modal Rp 95.000).",
+  "D-09-XYZ · Kejual Rugi",
+  "Dari stok sekarang dan penjualan 90 hari terakhir di semua pasar, nggak ikut saringan di atas.",
+  "Jual rata-rata Rp 90.000, modal Rp 95.000",
   "Keuntungan sekitar Rp 680.000 · 15 pcs terjual",
+  "Laku 80 pcs dalam 90 hari, sisa 2. Modelnya bisa dibikin lagi pakai bahan lain.",
+  "Model ini jangan dibikin ulang dulu, lakunya pelan: D-04-CTN.",
   "Naik 25%",
-  "Penjualan naik 25% dibanding bulan sebelumnya.",
-  "Perkiraan permintaan 20 pcs, stok 2 pcs — sarankan order 25 pcs",
   "Persentase keuntungan keseluruhan saat ini 24,0%.",
-  "Restock produk: D-04-CTN.",
   "Rp 1,2 jt",
   "Rp 20,0 jt",
   "Rp 3,0 jt",
   "Rp 5,0 jt",
-  "Termasuk: D-04-CTN.",
 ].sort();
 
 describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
@@ -220,41 +238,42 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
     renderOpened();
     expect(screen.getByText("Tindakan Prioritas")).toBeInTheDocument();
     expect(screen.getByText("Prioritas Tinggi")).toBeInTheDocument();
-    expect(screen.getByText("1 produk perlu segera ditambah stoknya.")).toBeInTheDocument();
-    expect(screen.getByText("Termasuk: D-04-CTN.")).toBeInTheDocument();
+    expect(screen.getByText("D-04-CTN (sisa 40), D-07-CTN (sisa 30).")).toBeInTheDocument();
+    expect(screen.getByText("Bawa ngorder")).toBeInTheDocument();
     expect(screen.getByText("Prioritas Sedang")).toBeInTheDocument();
-    expect(screen.getByText("3 produk stoknya mulai menipis.")).toBeInTheDocument();
     expect(screen.getByText("Prioritas Rendah")).toBeInTheDocument();
-    expect(screen.getByText("Penjualan naik 25% dibanding bulan sebelumnya.")).toBeInTheDocument();
   });
 
-  it("Tindakan Prioritas kosong semua -> pesan 'kondisi bisnis sedang baik', BUKAN section kosong", () => {
+  it("Tindakan Prioritas kosong semua -> pesan kalau barangnya lancar, BUKAN section kosong", () => {
     vi.mocked(useAnalyticsExecutive).mockReturnValue({
       ...BASE,
-      quickActionsPrioritized: EMPTY_QUICK_ACTIONS,
+      stock: { ...BASE.stock, actions: EMPTY_QUICK_ACTIONS },
     } as never);
     renderOpened();
-    expect(screen.getByText("Kondisi bisnis Anda sedang baik.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Tidak ada tindakan mendesak yang perlu dilakukan saat ini."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Barangnya lagi lancar semua.")).toBeInTheDocument();
     expect(screen.queryByText("Prioritas Tinggi")).not.toBeInTheDocument();
+  });
+
+  it("data stok gagal dibaca: bilang gagal dan bisa diulang, bukan bilang semuanya lancar", () => {
+    const refetch = vi.fn();
+    vi.mocked(useAnalyticsExecutive).mockReturnValue({
+      ...BASE,
+      biggestRisk: [],
+      biggestOpportunity: [],
+      stock: { actions: EMPTY_QUICK_ACTIONS, error: new Error("gagal"), refetch },
+    } as never);
+    renderOpened();
+    expect(screen.queryByText("Barangnya lagi lancar semua.")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Data stoknya belum kebaca.")).toHaveLength(2);
+    expect(screen.getByText("Rp 5,0 jt")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Coba Lagi"));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("hanya menampilkan grup prioritas yang punya isi (mis. hanya Sedang, tanpa Tinggi/Rendah)", () => {
     vi.mocked(useAnalyticsExecutive).mockReturnValue({
       ...BASE,
-      quickActionsPrioritized: {
-        tinggi: [],
-        sedang: [
-          {
-            label: "2 produk lama belum terjual.",
-            detail: null,
-            to: { section: "inventory", focus: "stok-tidak-bergerak" },
-          },
-        ],
-        rendah: [],
-      },
+      stock: { ...BASE.stock, actions: { ...BASE.stock.actions, tinggi: [], rendah: [] } },
     } as never);
     renderOpened();
     expect(screen.queryByText("Prioritas Tinggi")).not.toBeInTheDocument();
@@ -265,7 +284,7 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
   it("renders Risiko Terbesar (dulu Biggest Risk)", () => {
     renderOpened();
     expect(screen.getByText("Risiko Terbesar")).toBeInTheDocument();
-    expect(screen.getByText("D-05-ABC · Stok Tidak Bergerak")).toBeInTheDocument();
+    expect(screen.getByText("D-05-ABC · Lama Nggak Laku")).toBeInTheDocument();
   });
 
   it("renders Peluang Terbesar (dulu Biggest Opportunity)", () => {
@@ -292,7 +311,7 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
   it("renders Rekomendasi", () => {
     renderOpened();
     expect(screen.getByText("Rekomendasi")).toBeInTheDocument();
-    expect(screen.getByText("Restock produk: D-04-CTN.")).toBeInTheDocument();
+    expect(screen.getByText(/jangan dibikin ulang dulu/)).toBeInTheDocument();
   });
 
   it("renders Prediksi Singkat sebagai 1 kartu naratif (BUKAN 3 KpiCard terpisah)", () => {
@@ -359,9 +378,9 @@ describe("ExecutiveTab (Ringkasan Bisnis, redesign 2026-07)", () => {
   it("setiap tindakan bisa ditap dan menuju bagian yang memuat daftarnya", () => {
     renderTab();
     const actions = [
-      ...BASE.quickActionsPrioritized.tinggi,
-      ...BASE.quickActionsPrioritized.sedang,
-      ...BASE.quickActionsPrioritized.rendah,
+      ...BASE.stock.actions.tinggi,
+      ...BASE.stock.actions.sedang,
+      ...BASE.stock.actions.rendah,
     ];
     for (const action of actions) {
       fireEvent.click(

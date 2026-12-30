@@ -75,12 +75,13 @@ export function RestockRutin({
         <StatCard label="Modal bahan" value={fmtRp(kebutuhan.modalBahanMingguan)} />
       </div>
       <Explain>
-        Ini bukan soal BEP. Ini perkiraan modal bahan per minggu supaya stok yang terjual terus
-        terisi lagi, dihitung dari {fmtPcs(kebutuhan.pcsPerMinggu)} pcs per minggu di semua lokasi (
+        Ini bukan soal BEP. Ini perkiraan modal bahan per minggu buat produksi baru sebanyak yang
+        terjual, dihitung dari {fmtPcs(kebutuhan.pcsPerMinggu)} pcs per minggu di semua lokasi (
         {Math.round(kebutuhan.effectiveWindowDays)} hari terakhir) dikali rata-rata HPP{" "}
         {hppRataRata > 0 ? fmtRp(hppRataRata) : "yang belum ada"} per pcs. Tetap muncul walau saldo
-        sudah lebih, karena stok harus terus diisi. Untuk cek uang kasnya sudah ada atau belum,
-        lihat Kas, kategori &quot;Bahan &amp; Produksi&quot; di Keuangan.
+        sudah lebih, karena barang yang habis perlu diganti produksi baru dari bahan lain. Untuk cek
+        uang kasnya sudah ada atau belum, lihat Kas, kategori &quot;Bahan &amp; Produksi&quot; di
+        Keuangan.
       </Explain>
     </div>
   );

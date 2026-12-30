@@ -11,10 +11,16 @@ export interface PackSize {
   sample: number;
 }
 
+export interface SoldItem extends KeepItem {
+  harga?: number | null;
+  hpp?: number | null;
+}
+
 export interface SoldRow {
   date: string | null;
   type: string | null;
-  items: KeepItem[] | null;
+  discount?: number | null;
+  items: SoldItem[] | null;
 }
 
 export interface PackSources {

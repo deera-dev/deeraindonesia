@@ -1,13 +1,14 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 import { TREND_GRANULARITIES } from "../../constants";
-import { useAnalyticsForecast } from "../../hooks";
+import { leftText, useAnalyticsForecast } from "../../hooks";
 import type { ForecastSeries } from "../../schema";
 import { fmtDate, fmtNumber, fmtPeriode, fmtRp } from "../../utils";
 import BarList from "../shared/BarList";
 import { sectionPair, sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
+import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 import TrendChart from "../shared/TrendChart";
 
@@ -133,7 +134,7 @@ export default function ForecastTab() {
           <LoadingState variant="chart" />
         </section>
         <section>
-          <h2 className={sectionTitleCls}>Saran Restock Berdasarkan Prediksi</h2>
+          <h2 className={sectionTitleCls}>Sisa Stok Produk Terlaris</h2>
           <LoadingState variant="list" rows={4} />
         </section>
       </div>
@@ -145,9 +146,9 @@ export default function ForecastTab() {
     .map((p) => ({ label: p.kode, value: p.es }));
   const demandWithoutForecast = productDemandForecast.filter((p) => p.es == null);
 
-  const restockBars = restockForecast.map((r) => ({
-    label: `${r.kode} — permintaan ${fmtNumber(r.forecastedDemandNextPeriod)} pcs · stok ${fmtNumber(r.currentStock)} pcs`,
-    value: r.suggestedOrderQty,
+  const stockLeft = restockForecast.map((r) => ({
+    kode: r.kode,
+    value: `laku sekitar ${fmtNumber(r.forecastedDemandNextPeriod)} seminggu, ${leftText(Number(r.currentStock) || 0)}`,
   }));
 
   return (
@@ -241,11 +242,15 @@ export default function ForecastTab() {
         </details>
 
         <section>
-          <h2 className={sectionTitleCls}>Saran Restock Berdasarkan Prediksi</h2>
-          <BarList
-            items={restockBars}
-            valueFormatter={(v) => `${fmtNumber(v)} pcs disarankan`}
-            emptyMessage="Tidak ada saran restock saat ini."
+          <h2 className={sectionTitleCls}>Sisa Stok Produk Terlaris</h2>
+          <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
+            Kalau habis ya wajar, bahannya cuma cukup buat sekali potong. Modelnya bisa dibikin lagi
+            pakai bahan lain.
+          </p>
+          <Leaderboard
+            items={stockLeft}
+            valueFormatter={(v) => v}
+            emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
           />
         </section>
       </div>

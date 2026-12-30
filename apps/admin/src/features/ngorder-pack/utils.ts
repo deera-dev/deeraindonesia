@@ -100,6 +100,10 @@ function whyText(sold: number, days: number, left: number): string {
   return sold > 0 ? `Laku ${sold} dalam ${span}, sisa ${left}` : `Nggak laku ${span}, sisa ${left}`;
 }
 
+/** More than half a year of stock at this pace, and it has not picked up lately. */
+export const isSlowPace = (left: number, soldIn90Days: number, soldIn30Days: number) =>
+  left > 2 * soldIn90Days && left > 3 * soldIn30Days;
+
 /** Every code that can leave Gudang: slow movers first, the most stuck on top. */
 export function packCandidates(
   sources: PackSources,
@@ -146,8 +150,7 @@ export function packCandidates(
       const isSlow =
         !isNew &&
         !isUntried &&
-        total > 2 * nextMonths &&
-        total > 3 * (recent.get(kode) ?? 0) &&
+        isSlowPace(total, nextMonths, recent.get(kode) ?? 0) &&
         sumSelected(pack) >= wanted / 2;
 
       const notes = [

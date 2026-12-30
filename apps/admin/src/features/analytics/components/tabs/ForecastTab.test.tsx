@@ -14,6 +14,7 @@ vi.mock("recharts", async () => {
 
 vi.mock("../../hooks", () => ({
   useAnalyticsForecast: vi.fn(),
+  leftText: (n: number) => (n > 0 ? `sisa ${n}` : "habis"),
 }));
 
 import { useAnalyticsForecast } from "../../hooks";
@@ -143,7 +144,7 @@ describe("ForecastTab", () => {
   it("renders Prediksi Permintaan per Produk — produk dengan forecast valid tampil di BarList", () => {
     render(<ForecastTab />);
     expect(screen.getByText("Prediksi Permintaan per Produk")).toBeInTheDocument();
-    expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
+    expect(screen.getAllByText("D-01-OSK")).toHaveLength(2);
     expect(screen.queryByText(/Gamis A/)).not.toBeInTheDocument();
   });
 
@@ -153,11 +154,11 @@ describe("ForecastTab", () => {
     expect(screen.getByText(/Data belum cukup untuk: D-05-XYZ/)).toBeInTheDocument();
   });
 
-  it("renders Saran Restock Berdasarkan Prediksi dengan label kode + permintaan/stok + suggestedOrderQty", () => {
-    render(<ForecastTab />);
-    expect(screen.getByText("Saran Restock Berdasarkan Prediksi")).toBeInTheDocument();
-    expect(screen.getByText(/D-01-OSK — permintaan 10 pcs · stok 5 pcs/)).toBeInTheDocument();
-    expect(screen.getByText("15 pcs disarankan")).toBeInTheDocument();
+  it("sisa stok produk terlaris, tanpa saran nambah stok", () => {
+    const { container } = render(<ForecastTab />);
+    expect(screen.getByText("Sisa Stok Produk Terlaris")).toBeInTheDocument();
+    expect(screen.getByText("laku sekitar 10 seminggu, sisa 5")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/restock|disarankan/i);
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {

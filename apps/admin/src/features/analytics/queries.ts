@@ -11,11 +11,13 @@ import {
   fetchAnalyticsProduction,
   fetchAnalyticsProducts,
   fetchAnalyticsTrend,
+  fetchStockSources,
   fetchTagihanJatuhTempo,
 } from "./api";
 
 export const analyticsKeys = {
   all: ["analytics"],
+  stockSources: ["analytics", "stockSources"],
   overview: (
     fromDate: string,
     toDate: string,
@@ -384,5 +386,13 @@ export function useAnalyticsBepHarianQuery({
     queryKey: analyticsKeys.bepHarian(fromDate, toDate),
     queryFn: () => fetchAnalyticsBepHarian({ fromDate, toDate }),
     enabled: !!fromDate && !!toDate,
+  });
+}
+
+export function useStockSourcesQuery() {
+  return useQuery({
+    queryKey: analyticsKeys.stockSources,
+    queryFn: fetchStockSources,
+    refetchOnMount: "always",
   });
 }

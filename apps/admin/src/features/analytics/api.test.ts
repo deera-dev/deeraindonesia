@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@deera/shared/lib/edgeFunction", () => ({ invokeEdgeFunction: vi.fn() }));
+const fetchPackSources = vi.hoisted(() => vi.fn());
+vi.mock("../ngorder-pack/api", () => ({ fetchPackSources }));
 
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import {
@@ -15,6 +17,7 @@ import {
   fetchAnalyticsProduction,
   fetchAnalyticsProducts,
   fetchAnalyticsTrend,
+  fetchStockSources,
   fetchTagihanJatuhTempo,
 } from "./api";
 
@@ -1218,5 +1221,42 @@ describe("fetchTagihanJatuhTempo", () => {
     const result = await fetchTagihanJatuhTempo({ fromDate: "2026-07-01", toDate: "2026-07-31" });
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("fetchStockSources", () => {
+  const answers = (salesRows: unknown[]) =>
+    vi.mocked(invokeEdgeFunction).mockImplementation(
+      (async (_fn: string, action: string) =>
+        ({
+          "bep-sources": { salesRows },
+          "belum-ke-pasar": { "D-1": ["cideng"] },
+          list: [{ id: "t1" }],
+          "sampel-list": [{ id: "s1" }],
+        })[action]) as never,
+    );
+
+  it("menggabungkan stok, penjualan per pasar, transfer yang udah sampai, dan rencana", async () => {
+    const pack = { sales: [{ date: "2026-12-20" }] };
+    fetchPackSources.mockResolvedValue(pack);
+    answers([{ date: "2026-12-20", location: "cideng" }]);
+    await expect(fetchStockSources()).resolves.toEqual({
+      pack,
+      sales: [{ date: "2026-12-20", location: "cideng" }],
+      notYetAt: { "D-1": ["cideng"] },
+      arrived: [{ id: "t1" }],
+      plans: [{ id: "s1" }],
+    });
+    expect(invokeEdgeFunction).toHaveBeenCalledWith(
+      "transfers",
+      "list",
+      expect.objectContaining({ statusFilter: "approved" }),
+    );
+  });
+
+  it("penjualan yang gagal dibaca server jadi error, bukan 'nggak ada yang laku'", async () => {
+    fetchPackSources.mockResolvedValue({ sales: [{ date: "2026-12-20" }] });
+    answers([]);
+    await expect(fetchStockSources()).rejects.toThrow("Data penjualan");
   });
 });
