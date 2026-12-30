@@ -15,9 +15,8 @@ import { useMemo, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import { effectiveQty, formatTime } from "../../../shared/lib/salesUtils";
-import type { SaleItem } from "../../../shared/types";
 import { ReturModal } from "../../daftar-penjualan";
-import { useSalesReport } from "../../penjualan";
+import { type ReturPart, useSalesReport } from "../../penjualan";
 import type { ExchangeInput } from "../schema";
 import { saleWords } from "../suggest";
 
@@ -65,7 +64,9 @@ export default function TukarTambahModal({
     });
   }, [sales, search, viewOf]);
 
-  function handleReturConfirm(items: SaleItem[], total: number) {
+  function handleReturConfirm([part]: ReturPart[]) {
+    if (!part) return;
+    const { items, total } = part;
     onConfirm({ originalSale: pickedSale && viewOf(pickedSale), pickedSale, items, total });
   }
 

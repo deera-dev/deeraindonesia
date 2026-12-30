@@ -351,6 +351,9 @@ Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa 
 TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
 dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.ts`). Retur lama tanpa
 `retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+Retur gabungan (beberapa transaksi sekaligus, `useCreateReturs`) tetap SATU baris retur per transaksi asal,
+supaya diskon, lokasi, stok, dan laporan ikut transaksinya. Barisnya disatukan lewat `return_group` di item
+(plus `return_from_date` buat struk); `strukOf` di `buildReturView` menggabungkannya jadi satu struk.
 
 #### `transfers`
 

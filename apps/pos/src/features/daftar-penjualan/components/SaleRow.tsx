@@ -3,6 +3,7 @@ import { formatHarga } from "@deera/shared/lib/constants";
 import { getMarketLabel } from "@deera/shared/lib/marketDay";
 import { Printer } from "lucide-react";
 import type { LocalSale } from "../../../lib/db";
+import { returGroupOf } from "../../../shared/lib/returUtils";
 import type { SaleAction, SaleView } from "../schema";
 import { saleCodes, saleJam, salePcs, saleTanggal } from "../utils";
 
@@ -30,7 +31,7 @@ export default function SaleRow({
   const canRetur = !!onRetur && !isRetur && salePcs(shown) > 0;
   const codes = saleCodes(sale);
   const flags = [
-    isRetur && "Retur",
+    isRetur && (returGroupOf(sale) ? "Retur gabungan" : "Retur"),
     sale.status === "pending" && "Belum kirim",
     shown.retur_info && `Diretur ${shown.retur_info.pcs} pcs`,
     note,

@@ -1,3 +1,4 @@
+export type { ReturPart } from "./hooks";
 export {
   isSaleSynced,
   isSaleUnchanged,
@@ -5,6 +6,7 @@ export {
   newClientRef,
   useAdjustStokOnly,
   useCreateRetur,
+  useCreateReturs,
   useCreateSale,
   useDeleteSale,
   useRecentSales,
