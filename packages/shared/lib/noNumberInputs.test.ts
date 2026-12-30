@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const APPS = ["admin", "catalog", "finance", "studio"];
+const APPS = ["admin", "catalog", "finance", "pos", "studio"];
 
 const shared = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const root = path.resolve(shared, "../..");
