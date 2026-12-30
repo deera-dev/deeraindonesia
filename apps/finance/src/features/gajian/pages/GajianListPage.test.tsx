@@ -162,6 +162,39 @@ describe("GajianListPage", () => {
     expect(mockToast.success).toHaveBeenCalled();
   });
 
+  function openDeleteFinal() {
+    fireEvent.click(screen.getByRole("button", { name: "Menu gajian Sabtu, 2026-06-27" }));
+    fireEvent.click(screen.getByText("Hapus periode"));
+  }
+
+  it("never deletes a locked week, and leads to unlocking it", async () => {
+    vi.mocked(useGajianList).mockReturnValueOnce({
+      gajianList: [
+        { id: "g2", tanggal_sabtu: "2026-06-27", status: "final", unlock_log: [] },
+      ] as never,
+      loading: false,
+    });
+    const { navigate } = renderPage();
+    openDeleteFinal();
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/gajian/$id",
+        params: { id: "g2" },
+        search: { bagian: "Cek" },
+      }),
+    );
+    expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
+  });
+
+  it("refuses to delete a locked week when the server can't unlock yet", () => {
+    renderPage();
+    openDeleteFinal();
+    expect(mockToast.error).toHaveBeenCalledWith(
+      "Gajian ini sudah dikunci, jadi tidak bisa dihapus.",
+    );
+    expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
+  });
+
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     renderPage();

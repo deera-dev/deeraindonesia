@@ -54,6 +54,7 @@ import {
   fetchProduksiTotalByKode,
   fetchQC,
   fetchStokMasukLogByKode,
+  fetchUnlockPreview,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
@@ -67,6 +68,7 @@ import {
   saveQC,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
+  unlockGajian,
 } from "./api";
 
 beforeEach(() => {
@@ -1041,6 +1043,21 @@ describe("gajian writes go through atomic RPCs", () => {
     vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: null } as never);
     await deleteGajianPeriode("g1");
     expect(supabase.rpc).toHaveBeenCalledWith("delete_gajian_periode", { p_gajian_id: "g1" });
+  });
+
+  it("fetchUnlockPreview only looks, unlockGajian does it", async () => {
+    const preview = { kasbon: [], kas: null, problems: [] };
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: preview, error: null } as never);
+    expect(await fetchUnlockPreview("g1")).toEqual(preview);
+    expect(supabase.rpc).toHaveBeenLastCalledWith("unlock_gajian", {
+      p_gajian_id: "g1",
+      p_apply: false,
+    });
+    await unlockGajian("g1");
+    expect(supabase.rpc).toHaveBeenLastCalledWith("unlock_gajian", {
+      p_gajian_id: "g1",
+      p_apply: true,
+    });
   });
 
   it("finalizeGajian sends the request with today's local date", async () => {

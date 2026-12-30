@@ -26,6 +26,11 @@ export function fmtTanggalPendek(dateStr: string | null | undefined): string {
   });
 }
 
+export function fmtWaktu(iso: string): string {
+  const jam = new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return `${fmtTanggalPendek(iso)} jam ${jam}`;
+}
+
 export function getSabtu(date: Date | string | number = new Date()): string {
   const d = new Date(date);
   const day = d.getDay();

@@ -19,6 +19,24 @@ export interface KasbonDeduction {
   jumlah: number;
 }
 
+export interface UnlockLogEntry {
+  at: string;
+  by: string | null;
+}
+
+/** What unlocking a week gives back, or why it can't. */
+export interface UnlockPreview {
+  kasbon: {
+    nama: string;
+    jumlah: number;
+    sisa?: number;
+    sisa_baru?: number;
+    dihapus?: boolean;
+  }[];
+  kas: { jumlah: number; dihapus?: boolean } | null;
+  problems: string[];
+}
+
 export interface GajianMinggu {
   id: string;
   tanggal_sabtu: string;
@@ -35,6 +53,8 @@ export interface GajianMinggu {
   tambahan?: TambahanItem[] | null;
   kasbon_deductions?: KasbonDeduction[] | null;
   total_request?: number | null;
+  /** Missing until the server can unlock a week. */
+  unlock_log?: UnlockLogEntry[] | null;
   created_by?: string | null;
   created_at?: string;
   updated_at?: string;
