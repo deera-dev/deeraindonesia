@@ -188,7 +188,7 @@ async function lineupStart(supabase: SupabaseClient, raw: unknown) {
     })
     .eq("id", request.setId)
     .select("id");
-  if (error) throw new Error(`Warna lineup gagal disimpan: ${error.message}`);
+  if (error) throw new Error(`Seri Warna gagal disimpan: ${error.message}`);
   if (!updated?.length) throw new Error("Set foto tidak ditemukan.");
 
   const requestId = await submitFalQueue(
@@ -261,7 +261,7 @@ async function lineupFinish(supabase: SupabaseClient, raw: unknown) {
       assets.fonts,
     );
   } catch {
-    throw new Error("Lineup warna gagal disusun. Coba lagi.");
+    throw new Error("Seri Warna gagal disusun. Coba lagi.");
   }
   const dataUri = `data:image/png;base64,${toBase64(png)}`;
   const stored = await storeGeneratedImage(
@@ -270,7 +270,7 @@ async function lineupFinish(supabase: SupabaseClient, raw: unknown) {
     generationId,
     cloudinaryConfig(),
   );
-  if (stored.imageUrl === dataUri) throw new Error("Lineup warna gagal disimpan. Coba lagi.");
+  if (stored.imageUrl === dataUri) throw new Error("Seri Warna gagal disimpan. Coba lagi.");
 
   const row = {
     output_image_url: stored.imageUrl,
@@ -289,7 +289,7 @@ async function lineupFinish(supabase: SupabaseClient, raw: unknown) {
         image_role: "kolase_warna",
         ...row,
       });
-  if (saveError) throw new Error(`Lineup warna gagal disimpan: ${saveError.message}`);
+  if (saveError) throw new Error(`Seri Warna gagal disimpan: ${saveError.message}`);
 
   return { status: "completed", generationId, imageUrl: stored.imageUrl };
 }

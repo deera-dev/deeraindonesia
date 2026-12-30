@@ -132,7 +132,7 @@ export function CheckStep({
               <PhotoRow
                 key={p.id}
                 photo={p.photo}
-                title={p.kind === "lineup" ? "Jejer warna" : "Kolase"}
+                title={p.kind === "lineup" ? "Seri Warna" : "Kolase"}
                 action={
                   p.state !== "no" && (
                     <Button

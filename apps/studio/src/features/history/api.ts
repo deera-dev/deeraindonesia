@@ -247,7 +247,7 @@ export async function startLineup(input: LineupStartInput): Promise<string> {
     "lineupStart",
     { ...input, styleNote: input.styleNote?.trim() || undefined },
     lineupStartSchema,
-    "Lineup warna gagal dimulai. Coba lagi.",
+    "Seri Warna gagal dimulai. Coba lagi.",
   );
   return result.requestId;
 }
@@ -262,7 +262,7 @@ export function finishLineup(input: {
     "lineupFinish",
     input,
     lineupFinishSchema,
-    "Status lineup warna gagal dicek. Coba lagi.",
+    "Status Seri Warna gagal dicek. Coba lagi.",
   );
 }
 

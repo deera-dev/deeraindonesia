@@ -34,7 +34,7 @@ describe("parseLineupStartRequest", () => {
       "Set foto tidak ditemukan.",
     );
     expect(() => parseLineupStartRequest({ setId: SET, colors: colors.slice(0, 1) })).toThrow(
-      "Lineup butuh 2 sampai 7 warna.",
+      "Seri Warna butuh 2 sampai 7 warna.",
     );
     expect(() =>
       parseLineupStartRequest({
@@ -52,7 +52,7 @@ describe("parseLineupStartRequest", () => {
       }),
     ).toThrow("Nama warna wajib diisi.");
     expect(() => parseLineupStartRequest({ setId: SET, colors, style: "zigzag" })).toThrow(
-      "Gaya lineup tidak dikenal.",
+      "Gaya Seri Warna tidak dikenal.",
     );
     expect(() =>
       parseLineupStartRequest({ setId: SET, colors, styleNote: "a".repeat(301) }),
@@ -68,7 +68,7 @@ describe("parseLineupFinishRequest", () => {
       style: "vertical",
     });
     expect(() => parseLineupFinishRequest({ setId: SET, requestId: "" })).toThrow(
-      "Permintaan lineup tidak dikenal.",
+      "Permintaan Seri Warna tidak dikenal.",
     );
   });
 });

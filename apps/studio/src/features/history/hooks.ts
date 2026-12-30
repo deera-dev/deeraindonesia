@@ -155,14 +155,14 @@ export function useLineupGeneration(setId: string, pollMs: number = LINEUP_POLL_
         if (res.status === "completed" && res.imageUrl) {
           setState({ status: "completed", imageUrl: res.imageUrl });
         } else if (res.status === "failed") {
-          setState({ status: "failed", error: res.error ?? "Lineup warna gagal dibuat." });
+          setState({ status: "failed", error: res.error ?? "Coba lagi." });
         } else {
           setState((prev) => (prev.status === "processing" ? { ...prev } : prev));
         }
       } catch (err) {
         setState({
           status: "failed",
-          error: err instanceof Error ? err.message : "Lineup warna gagal dibuat.",
+          error: err instanceof Error ? err.message : "Coba lagi.",
         });
       }
     }, pollMs);

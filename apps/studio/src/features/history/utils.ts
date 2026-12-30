@@ -29,7 +29,7 @@ export const ROLE_LABELS: Record<string, string> = {
   seri_angle: "Seri Belakang",
   kolase_gabungan: "Kolase Gabungan",
   kolase_detail: "Kolase Detail",
-  kolase_warna: "Lineup Warna",
+  kolase_warna: "Seri Warna",
   kolase_pilihan: "Kolase Pilihan",
   detail: "Detail (lama)",
 };
@@ -62,12 +62,11 @@ export const LINEUP_POLL_MS = 5000;
 export const LINEUP_MIN_COLORS = 2;
 export const LINEUP_MAX_COLORS = 7;
 
+/** The values are the styles that studio-template knows. The first one is the default. */
 export const LINEUP_STYLE_OPTIONS = [
-  { value: "hanger", label: "Digantung di hanger" },
-  { value: "fanned", label: "Berdiri berjejer" },
-  { value: "folded", label: "Terlipat rapi" },
-  { value: "flatlay", label: "Flat lay dari atas" },
-  { value: "vertical", label: "Tumpukan tegak (potret)" },
+  { value: "vertical", label: "Potret" },
+  { value: "fanned", label: "Berjejer" },
+  { value: "hanger", label: "Digantung" },
 ];
 
 export function lineupDraftFromSet(
@@ -307,7 +306,7 @@ export function publishPlan(
     return { ok: false, error: "Ada foto angle atau kolase yang belum selesai atau gagal." };
   }
   if (seri.some((g) => g.status !== "completed")) {
-    return { ok: false, error: "Ada foto seri warna yang belum selesai atau gagal." };
+    return { ok: false, error: "Ada foto warna lain yang belum selesai atau gagal." };
   }
   return {
     ok: true,

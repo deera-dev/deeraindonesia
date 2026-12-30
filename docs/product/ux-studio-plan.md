@@ -103,7 +103,7 @@ Setelah selesai: **langsung membuka halaman hasil set itu**, dengan tombol
 ### 3.3 Detail hasil foto
 
 Halaman sendiri (bukan di bawah daftar) dengan tab: **Foto · Warna Seri ·
-Kolase · Jejer Warna**. Satu tombol utama "Pasang di Katalog", aksi lain
+Kolase · Seri Warna**. Satu tombol utama "Pasang di Katalog", aksi lain
 (Pindah Produk, Generate Ulang) di menu "⋯". Hanya satu panel terbuka pada satu
 waktu. Ada tombol "Unduh" per foto.
 
@@ -132,7 +132,7 @@ di "⋯".
 | Prompt | Deskripsi |
 | Publish ke Katalog | Pasang di Katalog |
 | Terbitkan ke Instagram | Posting ke Instagram |
-| Lineup Warna | Jejer Warna |
+| Lineup Warna | Seri Warna |
 | Kolase 2 Foto, Foto Gabungan Produk | Kolase |
 | Content Studio | Konten |
 | Dipublish | Terpasang |

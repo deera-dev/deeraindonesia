@@ -174,16 +174,16 @@ describe("HistoryPage", () => {
     });
   });
 
-  it("offers Jejer Warna for a product that already has results, and can be cancelled", () => {
+  it("offers Seri Warna for a product that already has results, and can be cancelled", () => {
     mockUseGenerationSets.mockReturnValue(page([set()]));
     render(<HistoryPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Jejer Warna" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Pilih produknya buat Jejer Warna");
+    fireEvent.click(screen.getByRole("button", { name: "Seri Warna" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Pilih produknya buat Seri Warna");
     const row = () => screen.getByText("D-01-OSK").closest("a");
     expect(row()).toHaveAttribute("href", "/hasil-foto/s1?bagian=jejer");
     fireEvent.click(screen.getByRole("button", { name: "Batal" }));
     expect(row()).toHaveAttribute("href", "/hasil-foto/s1");
-    expect(screen.getByRole("button", { name: "Jejer Warna" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Seri Warna" })).toBeInTheDocument();
   });
 
   it("debounces search and goes back to the first page", () => {

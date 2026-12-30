@@ -48,7 +48,8 @@ function parseSetId(value: unknown): string {
 
 function parseStyle(value: unknown): LineupStyle {
   const style = value ?? "hanger";
-  if (!LINEUP_STYLES.includes(style as LineupStyle)) throw new Error("Gaya lineup tidak dikenal.");
+  if (!LINEUP_STYLES.includes(style as LineupStyle))
+    throw new Error("Gaya Seri Warna tidak dikenal.");
   return style as LineupStyle;
 }
 
@@ -68,7 +69,7 @@ export function parseLineupStartRequest(raw: unknown): LineupStartRequest {
     throw new Error("Ada nama warna yang dobel.");
   }
   if (colors.length < MIN_LINEUP_COLORS || colors.length > MAX_LINEUP_COLORS) {
-    throw new Error(`Lineup butuh ${MIN_LINEUP_COLORS} sampai ${MAX_LINEUP_COLORS} warna.`);
+    throw new Error(`Seri Warna butuh ${MIN_LINEUP_COLORS} sampai ${MAX_LINEUP_COLORS} warna.`);
   }
   const note = typeof body.styleNote === "string" ? body.styleNote.trim() : "";
   if (note.length > 300) throw new Error("Catatan gaya maksimal 300 huruf.");
@@ -78,7 +79,7 @@ export function parseLineupStartRequest(raw: unknown): LineupStartRequest {
 export function parseLineupFinishRequest(raw: unknown): LineupFinishRequest {
   const body = (raw ?? {}) as Record<string, unknown>;
   const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
-  if (!requestId || requestId.length > 100) throw new Error("Permintaan lineup tidak dikenal.");
+  if (!requestId || requestId.length > 100) throw new Error("Permintaan Seri Warna tidak dikenal.");
   return { setId: parseSetId(body.setId), requestId, style: parseStyle(body.style) };
 }
 

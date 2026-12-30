@@ -10,7 +10,7 @@ import { UngeneratedRow } from "./UngeneratedRow";
 
 const TOOLS: { tab: SetTab; label: string }[] = [
   { tab: "kolase", label: "Kolase" },
-  { tab: "jejer", label: "Jejer Warna" },
+  { tab: "jejer", label: "Seri Warna" },
 ];
 
 export default function HistoryPage() {
