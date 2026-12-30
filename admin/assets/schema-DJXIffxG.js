@@ -1,1 +1,0 @@
-import{aq as r,ap as e,as as a,ar as n,ay as s}from"./index-CHtdFdjE.js";const l=r({size:a(),ld:n(),pb:n(),harga:n()}),o=r({from:a(),to:a()}),i=r({isEdit:s(),originalKode:a().nullable(),finalKode:a(),image:a().nullable(),seriWarna:a().nullable(),video:a().nullable(),detail:e(a()),bahan:a(),variants:e(l),hpp:n(),warna:e(a()),warnaRenames:e(o)});export{i as s};
