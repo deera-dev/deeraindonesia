@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+<script>(() => {
+  const dir = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  const q = new URLSearchParams(location.hash.slice(1));
+  window.__q = q;
+  document.write(`<base href="${dir}">`);
+  history.replaceState(null, "", (q.get("to") || "/"));
+  const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "contoh@deera.id", user_metadata: { full_name: "Contoh" }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  const b = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + 86400 * 30;
+  const session = { access_token: `${b({ alg: "HS256" })}.${b({ sub: "u1", exp })}.x`, refresh_token: "x", token_type: "bearer", expires_in: 86400 * 30, expires_at: exp, user };
+  localStorage.setItem("sb-demo-auth-token", JSON.stringify(session));
+  if (q.get("dark")) localStorage.setItem("deera-theme", "dark"); else localStorage.setItem("deera-theme", "light");
+  const mm = window.matchMedia.bind(window);
+  window.matchMedia = (s) => { const m = mm(s); if (!/coarse/.test(s)) return m; return { matches: true, media: s, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }; };
+  try { Object.defineProperty(window.Notification, "permission", { get: () => "granted" }); } catch {}
+  window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() {} addEventListener() {} removeEventListener() {} };
+  const kode = [["D-137-ZUR", "ZURICH", ["HITAM", "NAVY", "MAROON"]], ["D-140-OSK", "OSKAR", ["MOCCA", "SAGE"]], ["D-142-SFN", "SIFON", ["DUSTY", "HITAM"]], ["D-145-TOY", "TOYOBO", ["ARMY", "CREAM"]], ["D-148-CRK", "CRINKLE", ["HITAM", "TAUPE"]]];
+  const variants = [{ size: "Midi", harga: 185000, ld: 110, pb: 130 }, { size: "Gamis", harga: 195000, ld: 110, pb: 140 }];
+  const products = kode.map(([k, bahan, warna], i) => ({ id: "p" + i, kode: k, nama: "", bahan, hpp: 100000, image: null, video: null, detail: [], variants, warna, position: i, created_at: `2026-12-0${i + 1}T00:00:00Z` }));
+  const stok = products.flatMap((p) => p.variants.flatMap((v) => p.warna.map((w, i) => ({ id: p.kode + v.size + w, kode: p.kode, size: v.size, warna: w, gudang: 12 + i, cideng: 8 + i, tegalgubug: 5 + i, updated_at: "2026-12-20T00:00:00Z" }))));
+  indexedDB.deleteDatabase("deera_pos");
+  const iso = (d, h = 3) => `${d}T0${h}:15:00.000Z`;
+  const adj = (items, location) => items.flatMap((i) => i.warna.map((w) => ({ kode: i.kode, size: i.size, warna: w.nama, location, delta: -w.qty })));
+  const it = (kode, size, harga, warna) => ({ kode, size, harga, hpp: 100000, qty: null, warna: Object.entries(warna).map(([nama, qty]) => ({ nama, qty })) });
+  const mk = (id, date, location, items, discount = 0, extra = {}) => ({ id, client_ref: "ref-" + id, date, created_at: iso(date), type: "sale", location, buyer_name: "SITI AMINAH", buyer_hp: "081200000000", pelanggan_id: "c1", items, discount, total: items.reduce((s, i) => s + i.harga * i.warna.reduce((t, w) => t + w.qty, 0), 0) - discount, stok_adjustments: adj(items, location), edit_history: [], created_by_email: "contoh@deera.id", created_by_name: "Contoh", ...extra });
+  const now = new Date(); const pad = (n) => String(n).padStart(2, "0"); const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const sales = [
+    mk("s-today", today, "cideng", [it("D-137-ZUR", "Midi", 185000, { HITAM: 2, NAVY: 2, MAROON: 1 }), it("D-140-OSK", "Gamis", 195000, { MOCCA: 1, SAGE: 1 })]),
+    mk("s-nov", "2026-11-20", "tegalgubug", [it("D-142-SFN", "Midi", 185000, { DUSTY: 2, HITAM: 2 })], 40000),
+    mk("s-oct", "2026-10-08", "gudang", [it("D-145-TOY", "Midi", 185000, { ARMY: 3, CREAM: 2 }), it("D-148-CRK", "Gamis", 195000, { HITAM: 2 })]),
+    mk("r-old", "2026-10-12", "gudang", [{ ...it("D-145-TOY", "Midi", 185000, { ARMY: 1 }), retur_dari: "ref-s-oct" }], 0, { type: "retur", stok_adjustments: [] }),
+    mk("s-other", today, "cideng", [it("D-142-SFN", "Gamis", 195000, { HITAM: 1 })], 0, { buyer_name: "BU RINA", buyer_hp: "", pelanggan_id: "c2" }),
+  ];
+  const customers = [{ id: "c1", nama: "SITI AMINAH", no_hp: "081200000000", alamat: "Contoh", updated_at: iso("2026-12-01") }, { id: "c2", nama: "BU RINA", no_hp: null, alamat: null, updated_at: iso("2026-12-01") }];
+  const applied = (list, sign = 1) => { for (const a of list ?? []) { const r = stok.find((x) => x.kode === a.kode && x.size === a.size && x.warna === a.warna); if (r) r[a.location] = Math.max(0, r[a.location] + sign * a.delta); } };
+  window.__server = { sales, stok, calls: [] };
+  const rpc = (name, p) => {
+    window.__server.calls.push([name, structuredClone(p)]);
+    if (name === "create_sale_with_stok") {
+      const old = sales.find((s) => s.client_ref === p.p_sale.client_ref);
+      if (old) return { id: old.id, is_new: false };
+      const row = { id: crypto.randomUUID(), edit_history: [], ...structuredClone(p.p_sale) };
+      sales.push(row); applied(row.stok_adjustments); return { id: row.id, is_new: true };
+    }
+    if (name === "update_sale_with_stok") {
+      const row = sales.find((s) => s.id === p.p_id); applied(row.stok_adjustments, -1);
+      Object.assign(row, structuredClone(p.p_patch)); applied(row.stok_adjustments); return { id: row.id };
+    }
+    return {};
+  };
+  const json = (v, h = {}) => new Response(JSON.stringify(v), { status: 200, headers: { "content-type": "application/json", ...h } });
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url || String(input);
+    if (!url.includes("supabase.co")) return real(input, init);
+    if (url.includes("/auth/v1/user")) return json(user);
+    if (url.includes("/auth/v1")) return json(session);
+    if (url.includes("/functions/v1/")) {
+      const fn = url.split("/functions/v1/")[1].split("?")[0];
+      let action = "", inp = {}; try { ({ action, input: inp } = JSON.parse(init?.body ?? "{}")); } catch {}
+      if (fn === "pos-pelanggan") { const desc = [...sales].sort((x, y) => y.created_at.localeCompare(x.created_at)); return json({ data: desc.filter((s) => inp.pelangganId ? s.pelanggan_id === inp.pelangganId : s.buyer_name === inp.buyerName) }); }
+      if (fn === "app-version") return json({ data: null });
+            if (fn === "products") return json({ data: products });
+      if (fn === "stok") return json({ data: stok });
+      return json({ data: [] });
+    }
+    if (url.includes("/rest/v1/")) {
+      const t = url.split("/rest/v1/")[1].split("?")[0];
+      if (t.startsWith("rpc/")) return json(rpc(t.slice(4), JSON.parse(init?.body ?? "{}")));
+      if (t === "sales") {
+        const p = new URL(url).searchParams; let rows = sales;
+        for (const [k, v] of p) { const m = /^(eq|gte|lte|neq)\.(.*)$/.exec(v); if (m) rows = rows.filter((r) => m[1] === "eq" ? String(r[k]) === m[2] : m[1] === "neq" ? r[k] !== m[2] : m[1] === "gte" ? r[k] >= m[2] : r[k] <= m[2]); }
+        const one = /vnd\.pgrst\.object/.test(new Headers(init?.headers).get("accept") ?? "");
+        return json(one ? rows[0] ?? null : rows);
+      }
+      const from = Number(new URL(url).searchParams.get("offset") ?? 0);
+      const rows = { products, stok_warna: stok, pelanggan: customers }[t] ?? [];
+      return json(from ? [] : rows, { "content-range": `0-${rows.length}/${rows.length}` });
+    }
+    return json([]);
+  };
+  window.addEventListener("error", (e) => { document.title = "ERR " + e.message; });
+})();
+</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, interactive-widget=resizes-content" />
+    <title>POS — Deera Indonesia</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#F1F1F4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Deera POS" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <style>html{background:#f7f4ed}html.dark{background:#15141a}</style>
+    <script>try{var t=localStorage.getItem("deera-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
+    <script type="module" crossorigin src="./assets/index-95KXTuv0.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-WnKqA6bk.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
