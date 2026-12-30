@@ -1,0 +1,107 @@
+name: Cloudflare
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App
+        type: choice
+        options: [studio, finance, admin, pos, catalog]
+      target:
+        description: Address
+        type: choice
+        options: [dev, live]
+      attach:
+        description: Point the address to Cloudflare
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  deploy:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["studio","finance","admin","pos","catalog"]') }}
+    concurrency:
+      group: cloudflare-${{ matrix.app }}-${{ inputs.target || 'live' }}
+      cancel-in-progress: false
+    env:
+      APP: ${{ matrix.app }}
+      TARGET: ${{ inputs.target || 'live' }}
+      ATTACH: ${{ inputs.attach || false }}
+      HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - name: Live comes from master only
+        if: env.TARGET == 'live' && github.ref != 'refs/heads/master'
+        run: exit 1
+
+      - name: Skip until the Cloudflare token is set
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, nothing to deploy"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cloudflare/package-lock.json
+
+      - run: npm ci --prefix cloudflare
+        if: env.HAS_TOKEN == 'true'
+
+      - name: See if this app changed
+        id: change
+        if: env.HAS_TOKEN == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            node cloudflare/needs-deploy.mjs "$APP" >> "$GITHUB_OUTPUT"
+          fi
+
+      - run: npm ci
+        if: steps.change.outputs.needed == 'true'
+
+      - name: Build
+        if: steps.change.outputs.needed == 'true'
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ matrix.app == 'admin' && secrets.VITE_GOOGLE_MAPS_API_KEY || '' }}
+        run: node cloudflare/build.mjs "$APP" "--$TARGET"
+
+      - name: Compare build values with the live app
+        if: steps.change.outputs.needed == 'true' && env.ATTACH == 'true'
+        run: node cloudflare/check-values.mjs "$APP"
+
+      - name: Deploy
+        if: steps.change.outputs.needed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          flags=("--$TARGET")
+          if [ "$ATTACH" = true ]; then flags+=(--attach); fi
+          node cloudflare/deploy.mjs "$APP" "${flags[@]}"
+
+      - name: Check the site
+        if: steps.change.outputs.needed == 'true'
+        run: node cloudflare/check-site.mjs "$APP" --"$TARGET" --version="$GITHUB_SHA" --attempts=16

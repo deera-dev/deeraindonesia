@@ -30,6 +30,7 @@
     "test:pos": "vitest run --config apps/pos/vitest.config.js",
     "test:finance": "vitest run --config apps/finance/vitest.config.js",
     "test:studio": "vitest run --config apps/studio/vitest.config.js",
+    "test:cloudflare": "vitest run --config cloudflare/vitest.config.js",
     "test:watch:shared": "vitest --config packages/shared/vitest.config.js",
     "test:watch:catalog": "vitest --config apps/catalog/vitest.config.js",
     "test:watch:admin": "vitest --config apps/admin/vitest.config.js",

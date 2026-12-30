@@ -36,3 +36,7 @@ supabase-migration*.sql
 
 # Test coverage reports
 coverage
+
+# Wrangler (Cloudflare)
+.wrangler
+.dev.vars
