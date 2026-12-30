@@ -98,7 +98,7 @@ export default function GeneratePage({
   return (
     <>
       <PageTitle />
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-4">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-4">
         <div className="flex flex-col gap-2 lg:sticky lg:top-6">
           <PhotoRow
             photo={product?.image}

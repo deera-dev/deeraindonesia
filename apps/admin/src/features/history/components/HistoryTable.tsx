@@ -44,6 +44,7 @@ const COLUMNS: TableColumn<HistoryEntry>[] = [
   {
     key: "perubahan",
     label: "Perubahan",
+    priority: 2,
     grow: true,
     cell: (item) => summarizeHistory(item),
   },

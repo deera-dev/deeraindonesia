@@ -47,7 +47,7 @@ export function RowMeta({
 }) {
   return (
     <span
-      className={`block font-body text-sm font-semibold leading-snug ${TONE[tone]} ${truncate ? "truncate" : ""}`}
+      className={`block font-body text-sm font-semibold leading-snug ${TONE[tone]} ${truncate ? "truncate lg:whitespace-normal lg:line-clamp-2" : ""}`}
     >
       {children}
     </span>

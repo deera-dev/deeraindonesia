@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useState } from "react";
 import { Chevron } from "./Chips";
 import { useFitChips } from "./fitChips";
 import { Modal } from "./Modal";
@@ -31,7 +31,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
   const [sheet, setSheet] = useState(false);
   const active = tabs.findIndex((t) => t.value === value);
   const key = tabs.map((t) => `${t.value}:${t.label}:${t.count ?? ""}`).join("|");
-  const { rowRef, shown, measuring } = useFitChips(active, key);
+  const { rowRef, shown, measuring, need } = useFitChips(active, key);
   const visible = shown ? shown.map((i) => tabs[i] as TabItem<T>) : tabs;
   const hidden = shown ? tabs.filter((_, i) => !shown.includes(i)) : [];
 
@@ -49,7 +49,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: TabsPro
     <>
       <div
         ref={rowRef}
-        className="relative flex gap-1 p-1 mx-4 my-2 lg:w-fit lg:max-w-[calc(100%-2rem)] rounded-full bg-aurum-surface overflow-hidden"
+        style={{ "--tabs-w": need ? `${need}px` : undefined } as CSSProperties}
+        className="relative flex gap-1 p-1 mx-4 my-2 lg:w-[var(--tabs-w,fit-content)] lg:max-w-[calc(100%-2rem)] rounded-full bg-aurum-surface overflow-hidden"
       >
         <div role="tablist" aria-label={label} onKeyDown={move} className="contents">
           {visible.map((t) => {

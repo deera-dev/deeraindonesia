@@ -145,7 +145,7 @@ export default function PenjualanPage() {
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-aurum-bg">
       <h1 className="sr-only">Penjualan</h1>
       <div className="contents lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-1 lg:shrink-0 lg:px-4 lg:pb-1">
-        <div className="-my-1 shrink-0 lg:my-0 lg:[&>*]:mx-0">
+        <div className="-my-1 shrink-0 lg:my-0 lg:[&>*]:mx-0 lg:[&>*]:!max-w-full">
           <Tabs
             tabs={[
               { value: "transaksi", label: "Transaksi" },

@@ -35,6 +35,7 @@ export function useFitChips(active: number, key: string) {
   const [fontTick, setFontTick] = useState(0);
   const [measured, setMeasured] = useState<string | null>(null);
   const [shown, setShown] = useState<number[] | null>(null);
+  const [need, setNeed] = useState<number | null>(null);
   const tag = `${key}#${fontTick}`;
   const measuring = measured !== tag;
 
@@ -49,6 +50,12 @@ export function useFitChips(active: number, key: string) {
         more: more?.offsetWidth ?? 0,
         gap: Number.parseFloat(getComputedStyle(row).columnGap) || 0,
       };
+      const { items, gap } = sizes.current;
+      const cs = getComputedStyle(row);
+      const pad =
+        (Number.parseFloat(cs.paddingLeft) || 0) + (Number.parseFloat(cs.paddingRight) || 0);
+      const wide = items.reduce((s, w) => s + w, 0) + gap * Math.max(items.length - 1, 0);
+      setNeed(wide ? wide + pad + items.length : null);
       setMeasured(tag);
       return;
     }
@@ -57,7 +64,7 @@ export function useFitChips(active: number, key: string) {
       const cs = getComputedStyle(row);
       const pad =
         (Number.parseFloat(cs.paddingLeft) || 0) + (Number.parseFloat(cs.paddingRight) || 0);
-      // From lg a row is exactly as wide as its chips, and whole-pixel widths can add up to a bit more.
+      // From lg a row can be exactly as wide as its chips, and whole-pixel widths can add up to a bit more.
       const slack = window.innerWidth >= 1024 ? items.length : 0;
       const next = fitChips(items, more, gap, row.clientWidth - pad + slack, active);
       setShown((prev) => (String(prev) === String(next) ? prev : next));
@@ -80,5 +87,11 @@ export function useFitChips(active: number, key: string) {
     };
   }, []);
 
-  return { rowRef, shown: measuring ? null : shown, measuring };
+  return {
+    rowRef,
+    shown: measuring ? null : shown,
+    measuring,
+    /** Width at which every chip fits, padding included. */
+    need,
+  };
 }

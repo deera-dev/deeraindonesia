@@ -88,7 +88,7 @@ export default function PettycashPage() {
           )
         }
       >
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 min-[1360px]:grid-cols-[340px_minmax(0,1fr)] min-[1360px]:gap-8 items-start">
           <div className="space-y-3 lg:sticky lg:top-20">
             <Figure
               label="Saldo"

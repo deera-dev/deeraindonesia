@@ -261,6 +261,11 @@
 html[data-dock] {
   --aurum-dock-w: 460px;
 }
+@media (max-width: 1365px) {
+  html[data-dock] {
+    --aurum-dock-w: 400px;
+  }
+}
 html[data-dock="wide"] {
   --aurum-dock-w: clamp(560px, 44vw, 900px);
 }
@@ -289,6 +294,12 @@ html[data-dock] body {
   .aurum-table [data-p="3"] {
     display: none;
   }
+  .aurum-table table {
+    font-size: 14px;
+  }
+  .aurum-table :is(td, th) {
+    padding-inline: 8px;
+  }
 }
 html[data-dock] .aurum-table [data-p="3"] {
   display: none;
@@ -296,6 +307,14 @@ html[data-dock] .aurum-table [data-p="3"] {
 @media (max-width: 1699px) {
   html[data-dock] .aurum-table [data-p="2"] {
     display: none;
+  }
+}
+@media (max-width: 1439px) {
+  html[data-dock] .aurum-table :is(td, th) {
+    padding-inline: 8px;
+  }
+  html[data-dock] .aurum-table td {
+    white-space: normal;
   }
 }
 

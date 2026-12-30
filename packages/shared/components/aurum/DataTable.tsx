@@ -7,7 +7,7 @@ export interface TableColumn<T> {
   align?: "left" | "right";
   /** 2 and 3 drop out first when the table gets narrow, e.g. beside a detail column. */
   priority?: 1 | 2 | 3;
-  /** Takes the spare width. One column should. */
+  /** Long text, such as an address. Wraps first, so the other columns stay on one line. */
   grow?: boolean;
 }
 
@@ -69,7 +69,7 @@ export function DataTable<T>({
                 key={c.key}
                 scope="col"
                 data-p={c.priority}
-                className={`h-10 px-3 first:pl-4 last:pr-4 font-bold whitespace-nowrap ${side(c.align)} ${c.grow ? "w-full" : ""}`}
+                className={`h-10 px-3 first:pl-4 last:pr-4 font-bold whitespace-nowrap ${side(c.align)}`}
               >
                 {c.label}
               </th>
@@ -134,13 +134,18 @@ export function DataTable<T>({
                         >
                           {c.cell(row)}
                         </button>
+                      ) : c.grow ? (
+                        <div className="max-w-[26rem]">{c.cell(row)}</div>
                       ) : (
                         c.cell(row)
                       )}
                     </td>
                   ))}
                   {actions && (
-                    <td className="h-14 pl-2 pr-3 py-1.5" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className="h-14 pl-2 pr-3 py-1.5 whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="flex items-center justify-end gap-1">{actions(row)}</div>
                     </td>
                   )}
