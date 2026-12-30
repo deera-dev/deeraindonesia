@@ -130,8 +130,8 @@ export default function ProduksiHPPPage() {
             setLinkedSearch("");
           }}
           tabs={[
-            { value: "template", label: "Semua HPP" },
-            { value: "belum", label: "Belum ada HPP", count: cut.length },
+            { value: "template", label: "Semua" },
+            { value: "belum", label: "Belum ada", count: cut.length },
             { value: "kalkulator", label: "Kalkulator" },
             { value: "harga-dasar", label: "Harga dasar" },
           ]}

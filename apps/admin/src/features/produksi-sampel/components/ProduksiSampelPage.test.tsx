@@ -214,7 +214,7 @@ describe("the list", () => {
     const { result } = renderHook(() => useSearchDialog());
     act(() => result.current.setTarget({ page: "/produksi/rencana", tab: "perlu" }));
     await open(plan({}));
-    expect(tab(/^Perlu dikerjain/)).toHaveAttribute("aria-selected", "true");
+    expect(tab(/^Menunggu/)).toHaveAttribute("aria-selected", "true");
   });
 });
 

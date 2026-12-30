@@ -105,7 +105,7 @@ export default function PlanLists({
           onChange={onTab}
           tabs={[
             { value: "semua", label: "Semua" },
-            { value: "perlu", label: "Perlu dikerjain", count: active.length },
+            { value: "perlu", label: "Menunggu", count: active.length },
             ...STAGES.map((st) => ({
               value: st.key,
               label: st.label,

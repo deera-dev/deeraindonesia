@@ -186,10 +186,7 @@ describe("StokOpnamePage (hitung per produk)", () => {
     session.counted = { gudang: { "D-02-OSK": { selisih: 0 } } };
     renderPage();
     expect(listed()).toEqual(["D-01-OSK", "D-02-OSK"]);
-    expect(screen.getByRole("button", { name: "Semua kode" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Semua" })).toHaveAttribute("aria-pressed", "true");
     expect(row("D-02-OSK")).toHaveTextContent("✓ Sudah");
     expect(row("D-01-OSK")).toHaveTextContent("5 pcs di catatan");
     expect(row("D-02-OSK")).toHaveTextContent("3 pcs di catatan");
