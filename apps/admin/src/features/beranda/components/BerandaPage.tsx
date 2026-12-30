@@ -1,6 +1,6 @@
 import { PageHeader } from "@deera/shared/components/aurum";
 import { SearchField } from "@deera/shared/components/search";
-import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { type SearchTarget, useSearchDialog } from "@deera/shared/features/search/hooks";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -15,19 +15,31 @@ import ProfileMenu from "../../../shared/components/ProfileMenu";
 import { useBeranda } from "../hooks";
 import { fmtRupiah } from "../utils";
 
-const CEPAT: { to: string; label: string; Icon: LucideIcon; tile: string; search?: { baru: 1 } }[] =
-  [
-    { to: "/stok/hitung", label: "Hitung stok", Icon: ClipboardCheck, tile: "aurum-tile--lime" },
-    {
-      to: "/stok/transfer",
-      label: "Buat transfer",
-      Icon: ArrowLeftRight,
-      tile: "aurum-tile--sky",
-      search: { baru: 1 },
-    },
-    { to: "/produksi/jahit", label: "Terima jahitan", Icon: Inbox, tile: "aurum-tile--peach" },
-    { to: "/produksi/batch", label: "Batch produksi", Icon: Layers, tile: "aurum-tile--lilac" },
-  ];
+const CEPAT: {
+  to: string;
+  label: string;
+  Icon: LucideIcon;
+  tile: string;
+  search?: { baru: 1 };
+  target?: SearchTarget;
+}[] = [
+  { to: "/stok/hitung", label: "Hitung stok", Icon: ClipboardCheck, tile: "aurum-tile--lime" },
+  {
+    to: "/stok/transfer",
+    label: "Buat transfer",
+    Icon: ArrowLeftRight,
+    tile: "aurum-tile--sky",
+    search: { baru: 1 },
+  },
+  {
+    to: "/produksi/jahit",
+    label: "Terima jahitan",
+    Icon: Inbox,
+    tile: "aurum-tile--peach",
+    target: { page: "/produksi/jahit", tab: "penjahit" },
+  },
+  { to: "/produksi/batch", label: "Batch produksi", Icon: Layers, tile: "aurum-tile--lilac" },
+];
 
 const LOKASI = ["gudang", "cideng", "tegalgubug"] as const;
 const tileLabel = "font-body text-sm font-bold";
@@ -118,6 +130,7 @@ export default function BerandaPage() {
               key={c.to}
               to={c.to}
               search={c.search}
+              onClick={() => c.target && setTarget(c.target)}
               className={`aurum-tile ${c.tile} min-h-[104px] flex flex-col justify-between gap-3 font-body text-base font-extrabold leading-tight hover:brightness-95 lg:min-h-14 lg:!px-3 lg:!py-2 lg:flex-row lg:items-center lg:justify-start`}
             >
               <span

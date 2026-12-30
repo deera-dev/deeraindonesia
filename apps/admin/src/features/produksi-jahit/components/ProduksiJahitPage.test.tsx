@@ -61,6 +61,7 @@ vi.mock("../hooks", () => ({
   useMarkCardDone: () => h.done,
 }));
 
+import { useSearchStore } from "@deera/shared/features/search/store";
 import { toast } from "@deera/shared/features/toast/hooks";
 import ProduksiJahitPage from "./ProduksiJahitPage";
 
@@ -97,8 +98,30 @@ beforeEach(() => {
 });
 
 describe("ProduksiJahitPage", () => {
-  it("tab Di penjahit: Belum dibagikan dan per penjahit, dengan foto kodenya", () => {
+  it("opens on every card per tailor, each with its status, and the finished ones below", async () => {
+    render(<ProduksiJahitPage />);
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent(/^Semua$/);
+    expect(screen.getByRole("tab", { name: "Semua" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "Belum dibagikan" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Sri" })).toHaveTextContent("Di penjahit");
+    expect(screen.getByRole("region", { name: "Yanti" })).toHaveTextContent("Disetor");
+    expect(screen.queryByText("Arsip")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /^Udah selesai/ }));
+    expect(screen.getByText("Arsip")).toBeInTheDocument();
+  });
+
+  it("a link to what is at the tailors lands on that tab", () => {
+    useSearchStore.setState({ target: { page: "/produksi/jahit", tab: "penjahit" } });
+    render(<ProduksiJahitPage />);
+    expect(screen.getByRole("tab", { name: /^Di penjahit/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("tab Di penjahit: Belum dibagikan dan per penjahit, dengan foto kodenya", async () => {
     const { container } = render(<ProduksiJahitPage />);
+    await userEvent.click(screen.getByRole("tab", { name: /^Di penjahit/ }));
     expect(container.querySelectorAll('img[src*="d07.jpg"]')).toHaveLength(2);
     expect(screen.getByRole("tab", { name: /Di penjahit\s*2/ })).toHaveAttribute(
       "aria-selected",

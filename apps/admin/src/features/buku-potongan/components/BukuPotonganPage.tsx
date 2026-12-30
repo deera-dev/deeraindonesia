@@ -20,7 +20,7 @@ import { bukuLines, rowKey } from "../utils";
 import BukuTable from "./BukuTable";
 import ProductBukuCard from "./ProductBukuCard";
 
-type View = "selisih" | "semua";
+type View = "semua" | "selisih";
 const empty = "py-14 text-center font-body text-base text-aurum-text-muted";
 
 export default function BukuPotonganPage() {
@@ -30,7 +30,7 @@ export default function BukuPotonganPage() {
   const [changed, setChanged] = useState<Record<string, number>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
-  const [view, setView] = useState<View>("selisih");
+  const [view, setView] = useState<View>("semua");
 
   const asTable = useWideScreen(TABLE_WIDTH);
   const toggle = (kode: string) => setExpanded((prev) => ({ ...prev, [kode]: !prev[kode] }));
@@ -109,12 +109,12 @@ export default function BukuPotonganPage() {
             value={view}
             onChange={setView}
             items={[
+              { value: "semua", label: "Semua" },
               {
                 value: "selisih",
                 label: "Ada selisih",
                 count: loading ? undefined : items.filter((i) => i.beda).length,
               },
-              { value: "semua", label: "Semua produk" },
             ]}
           />
         </FilterBar>

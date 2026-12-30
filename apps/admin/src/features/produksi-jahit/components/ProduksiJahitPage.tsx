@@ -1,4 +1,11 @@
-import { Button, EmptyState, FilterBar, type TabItem, Tabs } from "@deera/shared/components/aurum";
+import {
+  Button,
+  EmptyState,
+  FilterBar,
+  Fold,
+  type TabItem,
+  Tabs,
+} from "@deera/shared/components/aurum";
 import ScanKartuModal from "@deera/shared/components/ScanKartuModal";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
@@ -26,7 +33,7 @@ import PrintKartuBatchModal from "./PrintKartuBatchModal";
 import PrintKartuModal from "./PrintKartuModal";
 import ReceiveCardModal from "./ReceiveCardModal";
 
-type JahitTab = "penjahit" | "setor" | "selesai";
+type JahitTab = "semua" | "penjahit" | "setor" | "selesai";
 
 export default function ProduksiJahitPage() {
   const { cards, loading } = useJahitCards();
@@ -38,7 +45,7 @@ export default function ProduksiJahitPage() {
   const unassignCard = useUnassignCard();
   const markCardDone = useMarkCardDone();
 
-  const [tab, setTab] = useState<JahitTab>("penjahit");
+  const [tab, setTab] = useState<JahitTab>("semua");
   const [search, setSearch] = useState("");
   const [scannerOpen, setScannerOpen] = useState(false);
   const [fromScan, setFromScan] = useState(false);
@@ -60,11 +67,14 @@ export default function ProduksiJahitPage() {
     () => new Map((products ?? []).map((p) => [p.kode, p.image ?? null])),
     [products],
   );
-  const status = useMemo(() => groupByStatus(filterCards(cards, search)), [cards, search]);
+  const found = useMemo(() => filterCards(cards, search), [cards, search]);
+  const status = useMemo(() => groupByStatus(found), [found]);
+  const everyone = useMemo(() => groupByPenjahit(found), [found]);
   const diPenjahit = useMemo(() => groupByPenjahit(status.belum_diterima), [status]);
   const disetor = useMemo(() => groupByPenjahit(status.ready_finishing), [status]);
 
   const tabs: TabItem<JahitTab>[] = [
+    { value: "semua", label: "Semua" },
     { value: "penjahit", label: "Di penjahit", count: status.belum_diterima.length },
     { value: "setor", label: "Disetor", count: status.ready_finishing.length },
     { value: "selesai", label: "Selesai" },
@@ -182,7 +192,12 @@ export default function ProduksiJahitPage() {
     onPrint: setPrintTarget,
   };
 
-  const groups = tab === "penjahit" ? diPenjahit : disetor;
+  const groups = tab === "semua" ? everyone : tab === "penjahit" ? diPenjahit : disetor;
+
+  function shareCards(list: JahitCard[]) {
+    setFromScan(false);
+    setBagikanTarget(list.filter((c) => c.status !== "ready_finishing"));
+  }
 
   return (
     <ProduksiLayout
@@ -193,7 +208,9 @@ export default function ProduksiJahitPage() {
         </Button>
       }
     >
-      <Tabs tabs={tabs} value={tab} onChange={setTab} label="Status kartu jahit" />
+      <div className="-mx-4 -mt-2 mb-2">
+        <Tabs tabs={tabs} value={tab} onChange={setTab} label="Status kartu jahit" />
+      </div>
       <div className="pb-24 space-y-3">
         {tab === "selesai" ? (
           <JahitDoneSection embedded onPrint={setPrintTarget} onPrintGroup={setPrintGroupTarget} />
@@ -217,9 +234,9 @@ export default function ProduksiJahitPage() {
             ) : groups.length === 0 ? (
               <EmptyState
                 message={
-                  tab === "penjahit"
-                    ? "Belum ada kartu. Kartu terbuat otomatis saat batch produksi disimpan."
-                    : "Belum ada setoran."
+                  tab === "setor"
+                    ? "Belum ada setoran."
+                    : "Belum ada kartu. Kartu terbuat otomatis saat batch produksi disimpan."
                 }
               />
             ) : (
@@ -230,18 +247,21 @@ export default function ProduksiJahitPage() {
                     group={g}
                     photos={photos}
                     onRow={setActionCard}
-                    onBagikan={
-                      tab === "penjahit"
-                        ? (cs) => {
-                            setFromScan(false);
-                            setBagikanTarget(cs);
-                          }
-                        : undefined
-                    }
+                    showStatus={tab === "semua"}
+                    onBagikan={tab === "setor" ? undefined : shareCards}
                     onPrintAll={setPrintGroupTarget}
                   />
                 ))}
               </div>
+            )}
+            {tab === "semua" && !loading && (
+              <Fold title="Udah selesai" summary="Buka arsipnya">
+                <JahitDoneSection
+                  embedded
+                  onPrint={setPrintTarget}
+                  onPrintGroup={setPrintGroupTarget}
+                />
+              </Fold>
             )}
           </>
         )}

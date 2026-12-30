@@ -24,7 +24,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "stok",
     to: "/stok",
     label: "Produk & Stok",
-    short: "Stok",
+    short: "Produk",
     Icon: Package,
     pages: [
       { to: "/stok/produk", label: "Produk" },

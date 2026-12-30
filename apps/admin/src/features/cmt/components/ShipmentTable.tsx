@@ -1,15 +1,20 @@
 import { DataTable, PhotoThumb, type TableColumn, TableItem } from "@deera/shared/components/aurum";
-import { localDateStr } from "@deera/shared/lib/bepUtils";
 import type { Shipment } from "../hooks";
-import { type CmtTab, daysLate, fmtTanggal, groupRowsByKode } from "../utils";
-import { ShipmentAction, type ShipmentHandlers, ShipmentNote, shipmentPcs } from "./ShipmentRow";
+import { type CmtTab, fmtTanggal, groupRowsByKode } from "../utils";
+import {
+  lateOf,
+  ShipmentAction,
+  type ShipmentHandlers,
+  ShipmentNote,
+  shipmentPcs,
+} from "./ShipmentRow";
 
 const nowrap = "whitespace-nowrap";
 const kodesOf = (s: Shipment) => groupRowsByKode(s.group.rows).map((k) => k.kode);
 
 function DueCell({ shipment }: { shipment: Shipment }) {
   const { estimasiSelesai } = shipment.group;
-  const late = daysLate(estimasiSelesai, localDateStr());
+  const late = lateOf(shipment);
   if (late === null) return estimasiSelesai ? fmtTanggal(estimasiSelesai) : "-";
   return <ShipmentNote shipment={shipment} late={late} />;
 }
@@ -23,7 +28,7 @@ export default function ShipmentTable({
   ...handlers
 }: ShipmentHandlers & {
   shipments: Shipment[];
-  tab: Exclude<CmtTab, "full">;
+  tab: "semua" | Exclude<CmtTab, "full">;
   photoOf: (kode: string) => string | null | undefined;
   /** Shipment that stands open beside the table, which leaves less room here. */
   selectedNo?: string | null;
@@ -80,7 +85,7 @@ export default function ShipmentTable({
           key: "bayar",
           label: tab === "bayar" ? "Upah" : "Status",
           align: tab === "bayar" ? "right" : "left",
-          cell: (s) => <ShipmentNote shipment={s} late={null} />,
+          cell: (s) => <ShipmentNote shipment={s} late={lateOf(s)} />,
         },
   ];
 

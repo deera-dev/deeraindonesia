@@ -22,7 +22,7 @@ export function ShipmentNote({ shipment, late }: { shipment: Shipment; late: num
   if (!group.hargaUpah) return <RowMeta tone="warning">Upah belum diisi</RowMeta>;
   return (
     <RowMeta tone="strong">
-      {fmtRp(money.totalBersih)}
+      Belum dibayar, {fmtRp(money.totalBersih)}
       {group.gajiCmtId ? ", ada di gajian" : ""}
     </RowMeta>
   );
@@ -34,7 +34,7 @@ export interface ShipmentHandlers {
   onPaid: (shipment: Shipment) => void;
 }
 
-const lateOf = ({ group }: Shipment) => daysLate(group.estimasiSelesai, localDateStr());
+export const lateOf = ({ group }: Shipment) => daysLate(group.estimasiSelesai, localDateStr());
 
 /** Pieces that are at the vendor, or that came back. */
 export const shipmentPcs = ({ group, tab }: Shipment) =>
