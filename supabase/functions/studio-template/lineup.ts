@@ -154,6 +154,54 @@ export function lineupHeight(style: LineupStyle): number {
   return lineupHeroHeight(style) + LINEUP_CAPTION_HEIGHT;
 }
 
+/** The strip under a colour lineup with the colour names and the code. */
+export function buildCaptionBar(input: { productKode: string; labels: string[] }): VNode {
+  return el(
+    "div",
+    {
+      style: {
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        width: LINEUP_WIDTH,
+        height: LINEUP_CAPTION_HEIGHT,
+        backgroundColor: BACKDROP,
+      },
+    },
+    el(
+      "span",
+      {
+        style: {
+          display: "flex",
+          fontFamily: "Poppins",
+          fontWeight: 600,
+          fontSize: 22,
+          letterSpacing: 1,
+          color: INK,
+        },
+      },
+      input.labels.join("   ·   "),
+    ),
+    el(
+      "span",
+      {
+        style: {
+          display: "flex",
+          marginTop: 8,
+          fontFamily: "Poppins",
+          fontWeight: 400,
+          fontSize: 13,
+          letterSpacing: 2,
+          color: MUTED,
+          textTransform: "uppercase",
+        },
+      },
+      input.productKode,
+    ),
+  );
+}
+
 export function buildLineupCaption(input: {
   heroUrl: string;
   productKode: string;
@@ -184,49 +232,7 @@ export function buildLineupCaption(input: {
         style: { width: LINEUP_WIDTH, height: heroHeight, objectFit: "cover" },
       }),
     ),
-    el(
-      "div",
-      {
-        style: {
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          width: LINEUP_WIDTH,
-          height: LINEUP_CAPTION_HEIGHT,
-        },
-      },
-      el(
-        "span",
-        {
-          style: {
-            display: "flex",
-            fontFamily: "Poppins",
-            fontWeight: 600,
-            fontSize: 22,
-            letterSpacing: 1,
-            color: INK,
-          },
-        },
-        input.labels.join("   ·   "),
-      ),
-      el(
-        "span",
-        {
-          style: {
-            display: "flex",
-            marginTop: 8,
-            fontFamily: "Poppins",
-            fontWeight: 400,
-            fontSize: 13,
-            letterSpacing: 2,
-            color: MUTED,
-            textTransform: "uppercase",
-          },
-        },
-        input.productKode,
-      ),
-    ),
+    buildCaptionBar(input),
   );
 }
 
