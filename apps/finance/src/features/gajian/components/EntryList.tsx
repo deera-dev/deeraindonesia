@@ -8,6 +8,7 @@ import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { CircleCheck } from "lucide-react";
 import { ubahColumn } from "../../../shared/components/ubahColumn";
 import { fmtRp } from "../../../shared/lib/format";
+import { useGajianLocked } from "../lock";
 import EntryCard from "./EntryCard";
 import { TeamList } from "./TeamList";
 
@@ -41,6 +42,7 @@ export default function EntryList<T extends { id: string; total_upah: number | n
   onDelete,
 }: EntryListProps<T>) {
   const wide = useWideScreen(TEAM_TABLE_WIDTH);
+  const locked = useGajianLocked();
 
   if (!wide) {
     return (
@@ -65,7 +67,7 @@ export default function EntryList<T extends { id: string; total_upah: number | n
         caption="Sudah masuk gajian"
         rows={rows}
         rowKey={(r) => r.id}
-        onOpen={onEdit}
+        onOpen={locked ? undefined : onEdit}
         openLabel={(r) => `Ubah ${nama(r)}`}
         columns={[
           {
@@ -96,21 +98,25 @@ export default function EntryList<T extends { id: string; total_upah: number | n
               <span className="font-extrabold whitespace-nowrap">{fmtRp(r.total_upah)}</span>
             ),
           },
-          ubahColumn(),
+          ...(locked ? [] : [ubahColumn<T>()]),
         ]}
-        actions={(r) => (
-          <OverflowMenu
-            label={`Menu ${nama(r)}`}
-            items={[
-              {
-                key: "hapus",
-                label: "Hapus",
-                destructive: true,
-                onClick: () => onDelete(r.id),
-              },
-            ]}
-          />
-        )}
+        actions={
+          locked
+            ? undefined
+            : (r) => (
+                <OverflowMenu
+                  label={`Menu ${nama(r)}`}
+                  items={[
+                    {
+                      key: "hapus",
+                      label: "Hapus",
+                      destructive: true,
+                      onClick: () => onDelete(r.id),
+                    },
+                  ]}
+                />
+              )
+        }
       />
     </TeamList>
   );

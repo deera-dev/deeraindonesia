@@ -20,7 +20,6 @@ import ProductFilterModal from "./ProductFilterModal";
 import ProductForm from "./ProductForm";
 import ProductToolbar from "./ProductToolbar";
 import SelectBar from "./SelectBar";
-import TransferNotice from "./TransferNotice";
 
 const EMPTY_STOK = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
 const NO_PRODUCTS: Product[] = [];
@@ -168,8 +167,6 @@ export default function AdminPage() {
           onClose={list.filter.closeModal}
         />
       )}
-
-      <TransferNotice />
 
       {detailProduct && (
         <ProductDetailModal

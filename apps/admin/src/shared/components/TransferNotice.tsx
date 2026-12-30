@@ -2,7 +2,7 @@ import { useAuth } from "@deera/shared/features/auth/hooks";
 import { useSearchDialog } from "@deera/shared/features/search/hooks";
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
 import { supabase } from "@deera/shared/lib/supabase";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -17,7 +17,15 @@ interface TransferNotif {
 
 const LABELS: Record<string, string | undefined> = LOCATION_LABELS;
 
+/** The first page and the product list. One notice serves both, so moving between them keeps it. */
+const SHOWN_ON = ["/", "/stok/produk"];
+
 export default function TransferNotice() {
+  const { pathname } = useLocation();
+  return SHOWN_ON.includes(pathname) ? <Notice /> : null;
+}
+
+function Notice() {
   const { user } = useAuth();
   const { setTarget } = useSearchDialog();
   const [notif, setNotif] = useState<TransferNotif | null>(null);

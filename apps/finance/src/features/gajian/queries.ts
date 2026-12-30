@@ -40,6 +40,7 @@ import {
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
+  isLockedError,
   loadFinishingReconciliation,
   saveCmt,
   saveFinishing,
@@ -93,6 +94,13 @@ function invalidateGajian(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: gajianKeys.all });
 }
 
+/** Another device locked the week: load it again, so this screen turns read only too. */
+function refreshIfLocked(queryClient: QueryClient) {
+  return (err: unknown) => {
+    if (isLockedError(err)) invalidateGajian(queryClient);
+  };
+}
+
 export function useGajianListQuery() {
   return useQuery({ queryKey: gajianKeys.list(), queryFn: fetchGajianList });
 }
@@ -126,6 +134,7 @@ export function useSaveGajianRequestMutation() {
   return useMutation({
     mutationFn: ({ gajianId, payload }: { gajianId: string; payload: GajianRequestPayload }) =>
       saveGajianRequest(gajianId, payload),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -155,6 +164,7 @@ export function useFinalizeGajianMutation() {
   return useMutation({
     mutationFn: ({ gajianId, payload }: { gajianId: string; payload: FinalizeGajianPayload }) =>
       finalizeGajian(gajianId, payload),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => {
       invalidateGajian(queryClient);
       queryClient.invalidateQueries({ queryKey: ["kasbon"] });
@@ -230,6 +240,7 @@ export function useSavePotongMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs) => savePotong(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -237,6 +248,7 @@ export function useDeletePotongMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deletePotong(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -275,6 +287,7 @@ export function useSaveJahitMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs<JahitPayload>) => saveJahit(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -282,6 +295,7 @@ export function useDeleteJahitMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteJahit(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -314,6 +328,7 @@ export function useSaveFinishingMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs<FinishingPayload>) => saveFinishing(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -321,6 +336,7 @@ export function useDeleteFinishingMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteFinishing(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -347,6 +363,7 @@ export function useSaveQCMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs) => saveQC(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -354,6 +371,7 @@ export function useDeleteQCMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteQC(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -369,6 +387,7 @@ export function useSaveKreatifMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs) => saveKreatif(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -376,6 +395,7 @@ export function useDeleteKreatifMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteKreatif(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -391,6 +411,7 @@ export function useSaveCmtMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (args: SaveGajiArgs) => saveCmt(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -398,6 +419,7 @@ export function useDeleteCmtMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteCmt(id),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => invalidateGajian(queryClient),
   });
 }
@@ -410,6 +432,7 @@ export function useSyncPendingCmtIntoGajianMutation() {
   return useMutation({
     mutationFn: (args: { gajianId: string; group: PendingCmtGroup }) =>
       syncPendingCmtIntoGajian(args),
+    onError: refreshIfLocked(queryClient),
     onSuccess: () => {
       invalidateGajian(queryClient);
       queryClient.invalidateQueries({ queryKey: gajianKeys.pendingCmtSetoran() });
