@@ -17,7 +17,7 @@ import { flushPendingSales } from "../../lib/sync";
 import { buildReturView } from "../../shared/lib/returUtils";
 import { returPartOf, startRetur, withQty, withWarnaQty } from "../daftar-penjualan/returDraft";
 import { loadReturnableSales, useSalesByPelanggan } from "../pelanggan/hooks";
-import { useCreateReturs } from "./index";
+import { loadSaleForEdit, useCreateReturs, useUpdateSale } from "./index";
 
 const buyer = { buyer_name: "SITI", buyer_hp: null, pelanggan_id: "p1" };
 const cideng = {
@@ -205,6 +205,49 @@ describe("one return over two sales", () => {
     const [row] = (await returs()) as [LocalSale];
     expect(row.items?.[0]).not.toHaveProperty("return_group");
     expect(row.items?.[0]).not.toHaveProperty("return_from_date");
+  });
+});
+
+describe("sales the server keeps refusing", () => {
+  it("can be edited and returned on this phone, and arrive complete once accepted", async () => {
+    const refused = { data: null, error: { code: "23503", message: "pelanggan_id" } };
+    vi.mocked(supabase.rpc).mockResolvedValue(refused as never);
+    serverHas([]);
+    const stuck = { id: undefined, status: "error", pelanggan_id: "made-offline" };
+    await db.sales.bulkAdd([
+      { ...cideng, ...stuck },
+      { ...tegal, ...stuck },
+    ]);
+
+    const [first] = (await db.sales.toArray()) as [LocalSale];
+    const loaded = (await loadSaleForEdit(first)) as LocalSale;
+    await renderHook(() => useUpdateSale()).result.current({ ...loaded, discount: 0 });
+    const { sales } = await loadReturnableSales(first);
+    expect(sales.map((s) => [s.client_ref, s.total])).toEqual([
+      ["ref-1", 400000],
+      ["ref-2", 180000],
+    ]);
+    await createReturs()([
+      returPartOf(withWarnaQty(startRetur(sales[0] as LocalSale), 0, 0, 1)),
+      returPartOf(withQty(startRetur(sales[1] as LocalSale), 0, 2)),
+    ]);
+    expect((await loadReturnableSales(first)).sales.map((s) => [s.client_ref, s.total])).toEqual([
+      ["ref-1", 300000],
+    ]);
+
+    vi.mocked(supabase.rpc).mockClear();
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: { id: "x" }, error: null } as never);
+    expect(await flushPendingSales()).toEqual({ synced: 4, errors: 0 });
+    const sent = vi
+      .mocked(supabase.rpc)
+      .mock.calls.map((c) => (c[1] as { p_sale: LocalSale }).p_sale);
+    expect(sent.map((s) => [s.type, s.total])).toEqual([
+      ["sale", 400000],
+      ["sale", 180000],
+      ["retur", 100000],
+      ["retur", 180000],
+    ]);
+    expect(sent[0]?.edit_history?.at(-1)).toMatchObject({ note: "" });
   });
 });
 
