@@ -237,8 +237,6 @@ describe("otherWarna", () => {
   });
 });
 
-const colors = ["HITAM", "NAVY", "MAROON"];
-
 describe("withSeriImage", () => {
   it("fills and clears the photo of a chosen colour", () => {
     const f = formWith({
