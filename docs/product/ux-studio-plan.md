@@ -85,8 +85,9 @@ Revisi 26 Des 2026 (Denny: alur lebih singkat, teks lebih sedikit). Stepper 5
 langkah dihapus; semua di satu halaman, dari atas ke bawah:
 
 1. **Produk** — cari produk jadi atau sampel, pilih warna utama.
-2. **Foto flat-lay** — Depan dan Belakang tampil; foto detail dilipat di
-   "Foto detail (opsional)".
+2. **Foto flat-lay** — cuma warna utama yang muncul: Depan, Belakang, lalu foto
+   detail yang selalu kebuka (tanpa Detail Leher). Warna lain masuk lewat
+   "Tambah warna" kalau dipilih (Denny, 30 Des 2026).
 3. **Model & pose** — model dan pose terakhir yang dipakai sudah terpilih;
    ganti model langsung memilih pose depan pertama.
 4. **Gaya & Seri** — dilipat, ringkasannya terlihat (mis. "Background

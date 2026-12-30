@@ -38,7 +38,6 @@ export function useProductByKode(kode: string | null) {
 export function useGenerateForm() {
   const [form, setForm] = useState<GenerateForm>(() => initialForm(loadLastPick()));
   const [product, setProduct] = useState<ProductOption | null>(null);
-  const colors = product?.kode === form.productKode ? (product?.warna ?? []) : [];
   const patch = (changes: Partial<GenerateForm>) => setForm((f) => ({ ...f, ...changes }));
 
   return {
@@ -73,7 +72,7 @@ export function useGenerateForm() {
     removeSeri: (warna: string) =>
       setForm((f) => ({ ...f, seriEntries: f.seriEntries.filter((e) => e.warna !== warna) })),
     setSeriImage: (warna: string, image: string | null) =>
-      setForm((f) => withSeriImage(f, warna, image, colors)),
+      setForm((f) => withSeriImage(f, warna, image)),
     setBackgroundMode: (backgroundMode: GenerateForm["backgroundMode"]) =>
       patch({ backgroundMode }),
     setBackgroundPreset: (backgroundPresetId: string) => patch({ backgroundPresetId }),
@@ -110,7 +109,7 @@ export {
   mainWarnaWarning,
   missingItems,
   optionsSummary,
+  otherWarna,
   progressCount,
   roleLabel,
-  seriWarnaOptions,
 } from "./utils";

@@ -81,7 +81,10 @@ export default function DashboardPage() {
                   label: "Sisa kasbon",
                   value: fmtRp(totalSisaKasbon),
                   note: `${kasbonCount} kasbon belum lunas`,
-                  onOpen: () => navigate({ to: "/kasbon" }),
+                  onOpen: () => {
+                    setTarget({ page: "/kasbon", tab: "belum" });
+                    navigate({ to: "/kasbon" });
+                  },
                 },
                 {
                   label: "Gaji minggu lalu",

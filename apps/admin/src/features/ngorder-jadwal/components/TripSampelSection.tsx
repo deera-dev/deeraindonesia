@@ -1,8 +1,12 @@
-import { fieldInputClass, PhotoRow } from "@deera/shared/components/aurum";
+import { Button, fieldInputClass, PhotoRow } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { useSearchDialog } from "@deera/shared/features/search/hooks";
+import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { addSampelToTrip, changeSampelQty, removeSampelFromTrip } from "../hooks";
 import type { Trip, UpdateTripPatch } from "../schema";
+
+const PACK_PAGE = "/stok/pasar";
 
 function Stepper({
   label,
@@ -41,6 +45,13 @@ export default function TripSampelSection({
   const { products = [] } = useProducts();
   const [search, setSearch] = useState("");
   const list = trip.sampel ?? [];
+  const { setTarget } = useSearchDialog();
+  const navigate = useNavigate();
+
+  function openPack() {
+    setTarget({ page: PACK_PAGE, tab: "ngorder" });
+    void navigate({ to: PACK_PAGE });
+  }
 
   const photoByKode = useMemo(
     () => new Map((products ?? []).map((p) => [p.kode, p.image])),
@@ -58,6 +69,9 @@ export default function TripSampelSection({
 
   return (
     <div className="space-y-3">
+      <Button variant="outline" className="w-full" onClick={openPack}>
+        Pilihin barang bawaan dari Gudang
+      </Button>
       {list.length === 0 && <p className="text-sm text-aurum-text-muted">Belum ada sampel.</p>}
       {list.map((s) => (
         <PhotoRow

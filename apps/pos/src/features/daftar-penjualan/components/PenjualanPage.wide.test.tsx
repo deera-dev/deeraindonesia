@@ -4,7 +4,7 @@ import { stubScreenWidth } from "../../../../../../test/helpers/screenWidth";
 
 vi.mock("../../penjualan", () => ({
   useSalesReport: vi.fn(),
-  useCreateRetur: vi.fn(),
+  useCreateReturs: vi.fn(),
   useDeleteSale: vi.fn(),
   useUpdateSale: vi.fn(),
 }));

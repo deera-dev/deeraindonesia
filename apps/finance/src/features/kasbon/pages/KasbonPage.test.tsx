@@ -70,6 +70,7 @@ vi.mock("../hooks", () => ({
   useDeleteKasbon: vi.fn(() => mockDeleteKasbon),
 }));
 
+import { useSearchStore } from "@deera/shared/features/search/store";
 import { useKasbonList } from "../hooks";
 import KasbonPage from "./KasbonPage";
 
@@ -80,13 +81,13 @@ beforeEach(() => {
 });
 
 describe("KasbonPage — tab status", () => {
-  it("shows the status filter as shared tabs, Belum Lunas first", () => {
+  it("shows the status filter as shared tabs, opening on Semua", () => {
     render(<KasbonPage />);
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual([
+      "Semua",
       "Belum Lunas",
       "Lunas",
-      "Semua",
     ]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     fireEvent.click(tabs[2]);
@@ -106,17 +107,20 @@ describe("KasbonPage", () => {
     expect(screen.getByText("Memuat...")).toBeInTheDocument();
   });
 
-  it("renders belum kasbon by default filter", () => {
+  it("opens on every kasbon", () => {
     render(<KasbonPage />);
-    expect(screen.getByTestId("card-kb1")).toBeInTheDocument();
-    expect(screen.queryByTestId("card-kb2")).toBeNull();
-  });
-
-  it("renders semua kasbon when filter=semua", () => {
-    render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Semua"));
     expect(screen.getByTestId("card-kb1")).toBeInTheDocument();
     expect(screen.getByTestId("card-kb2")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["belum", "card-kb1", "card-kb2"],
+    ["lunas", "card-kb2", "card-kb1"],
+  ])("a link to %s still lands on that tab", (tab, shown, hidden) => {
+    useSearchStore.setState({ target: { page: "/kasbon", tab } });
+    render(<KasbonPage />);
+    expect(screen.getByTestId(shown)).toBeInTheDocument();
+    expect(screen.queryByTestId(hidden)).toBeNull();
   });
 
   it("shows total sisa", () => {
@@ -132,19 +136,19 @@ describe("KasbonPage", () => {
 
   it("opens CicilanModal when Cicilan clicked on card", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Cicilan"));
+    fireEvent.click(screen.getAllByText("Cicilan")[0]!);
     expect(screen.getByTestId("cicilan-modal")).toBeInTheDocument();
   });
 
   it("opens edit form when Edit clicked", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getAllByText("Edit")[0]!);
     expect(screen.getByTestId("kasbon-form")).toBeInTheDocument();
   });
 
   it("calls deleteKasbon when Hapus confirmed", async () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getAllByText("Hapus")[0]!);
     await waitFor(() => expect(mockDeleteKasbon).toHaveBeenCalledWith("kb1"));
     expect(mockToast.success).toHaveBeenCalled();
   });
@@ -152,7 +156,7 @@ describe("KasbonPage", () => {
   it("shows an error when delete fails", async () => {
     mockDeleteKasbon.mockRejectedValueOnce(new Error("DB error"));
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getAllByText("Hapus")[0]!);
     await waitFor(() => expect(mockDeleteKasbon).toHaveBeenCalledWith("kb1"));
     expect(mockToast.error).toHaveBeenCalledWith("Kasbon belum terhapus. DB error");
     expect(mockToast.success).not.toHaveBeenCalled();
@@ -161,7 +165,7 @@ describe("KasbonPage", () => {
   it("does not delete when confirm=false", async () => {
     mockAskConfirm.mockResolvedValue(false);
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Hapus"));
+    fireEvent.click(screen.getAllByText("Hapus")[0]!);
     await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
     expect(mockDeleteKasbon).not.toHaveBeenCalled();
   });
@@ -198,7 +202,7 @@ describe("KasbonPage — additional coverage", () => {
 
   it("editTarget KasbonForm onClose closes the edit form", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getAllByText("Edit")[0]!);
     expect(screen.getByTestId("kasbon-form")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Close"));
     expect(screen.queryByTestId("kasbon-form")).toBeNull();
@@ -206,14 +210,14 @@ describe("KasbonPage — additional coverage", () => {
 
   it("editTarget KasbonForm onSave closes the edit form", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getAllByText("Edit")[0]!);
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("kasbon-form")).toBeNull();
   });
 
   it("CicilanModal onClose closes the modal", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Cicilan"));
+    fireEvent.click(screen.getAllByText("Cicilan")[0]!);
     expect(screen.getByTestId("cicilan-modal")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Close"));
     expect(screen.queryByTestId("cicilan-modal")).toBeNull();
@@ -221,7 +225,7 @@ describe("KasbonPage — additional coverage", () => {
 
   it("CicilanModal onSave closes the modal", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("Cicilan"));
+    fireEvent.click(screen.getAllByText("Cicilan")[0]!);
     fireEvent.click(screen.getByText("Save"));
     expect(screen.queryByTestId("cicilan-modal")).toBeNull();
   });
@@ -235,20 +239,20 @@ describe("KasbonPage — additional coverage", () => {
 describe("KasbonPage — edit riwayat spesifik", () => {
   it("opens RiwayatEditModal when EditRiwayat clicked on card", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("EditRiwayat"));
+    fireEvent.click(screen.getAllByText("EditRiwayat")[0]!);
     expect(screen.getByTestId("riwayat-edit-modal")).toBeInTheDocument();
   });
 
   it("RiwayatEditModal onClose closes the modal", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("EditRiwayat"));
+    fireEvent.click(screen.getAllByText("EditRiwayat")[0]!);
     fireEvent.click(screen.getAllByText("Close")[0]);
     expect(screen.queryByTestId("riwayat-edit-modal")).toBeNull();
   });
 
   it("RiwayatEditModal onSave closes the modal", () => {
     render(<KasbonPage />);
-    fireEvent.click(screen.getByText("EditRiwayat"));
+    fireEvent.click(screen.getAllByText("EditRiwayat")[0]!);
     fireEvent.click(screen.getAllByText("Save")[0]);
     expect(screen.queryByTestId("riwayat-edit-modal")).toBeNull();
   });

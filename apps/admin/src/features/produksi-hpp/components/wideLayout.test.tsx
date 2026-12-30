@@ -51,7 +51,7 @@ beforeEach(async () => {
   stubScreenWidth(1440);
   render(<ProduksiHPPPage />, { wrapper: createWrapper() });
   await waitFor(() => expect(screen.queryByText("Memuat...")).not.toBeInTheDocument());
-  await user.click(screen.getByRole("tab", { name: "Semua HPP" }));
+  await user.click(screen.getByRole("tab", { name: "Semua" }));
 });
 afterEach(() => vi.unstubAllGlobals());
 

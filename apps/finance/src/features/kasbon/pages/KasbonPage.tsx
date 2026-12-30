@@ -36,13 +36,12 @@ export default function KasbonPage() {
     index: number;
     entry: KasbonRiwayat;
   } | null>(null);
-  const [filterStatus, setFilterStatus] = useState<"belum" | "lunas" | "semua">("belum");
+  const [filterStatus, setFilterStatus] = useState<"semua" | "belum" | "lunas">("semua");
 
   useSearchTarget("/kasbon", ({ tab, open, create }) => {
     if (create) setShowForm(true);
-    if (!open) return;
-    setFilterStatus(tab === "lunas" ? "lunas" : "belum");
-    highlightRecord(open);
+    if (tab === "belum" || tab === "lunas") setFilterStatus(tab);
+    if (open) highlightRecord(open);
   });
 
   const askConfirm = useConfirm();
@@ -87,13 +86,13 @@ export default function KasbonPage() {
             value={filterStatus}
             onChange={setFilterStatus}
             tabs={[
+              { value: "semua", label: "Semua" },
               {
                 value: "belum",
                 label: "Belum Lunas",
                 count: belum.length,
               },
               { value: "lunas", label: "Lunas" },
-              { value: "semua", label: "Semua" },
             ]}
           />
         </div>

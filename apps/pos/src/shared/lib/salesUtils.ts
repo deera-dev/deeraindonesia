@@ -62,6 +62,11 @@ export function formatStrukDateTime(iso: string | null | undefined): string {
   return `${day} ${month} ${year}, ${hh}:${mm} WIB`;
 }
 
+export function formatStrukDate(date: string): string {
+  const [y, m = 1, d] = date.slice(0, 10).split("-").map(Number);
+  return `${d} ${BULAN_ID[m - 1]} ${y}`;
+}
+
 export function getStokWarna(
   product: StokProduct,
   size: string,

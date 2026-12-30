@@ -342,11 +342,18 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+`edit_history` (jsonb) = `[{at, by, note, changes}]`. Alasan (`note`) boleh kosong; `changes` diisi
+sendiri saat simpan (`saleChanges` di `apps/pos/src/features/penjualan/saleChanges.ts`). `EditSale` selalu
+memuat isi terbaru dari server dulu (`loadSaleForEdit`), supaya perubahan dari HP lain tidak tertimpa.
+
 Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
 (client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
 TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
 dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.ts`). Retur lama tanpa
 `retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+Retur gabungan (beberapa transaksi sekaligus, `useCreateReturs`) tetap SATU baris retur per transaksi asal,
+supaya diskon, lokasi, stok, dan laporan ikut transaksinya. Barisnya disatukan lewat `return_group` di item
+(plus `return_from_date` buat struk); `strukOf` di `buildReturView` menggabungkannya jadi satu struk.
 
 #### `transfers`
 
@@ -755,6 +762,11 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   2. Sync dari Supabase → update IndexedDB → re-render
   3. Realtime listener (debounced 600ms) untuk perubahan `stok_warna`
   4. `visibilitychange` listener sebagai backup
+  5. Nota yang belum terkirim dicoba lagi tiap menit (`App.tsx`)
+- **Pelanggan yang dibuat/diubah offline** ditandai `sync_state` di Dexie dan dikirim lewat `lib/pelangganSync.ts`
+  sebelum notanya: id dari HP dipakai apa adanya, kecuali server sudah punya orang yang sama (nama sama, no HP dan
+  alamat tidak bertentangan). `saveSaleWithStok` membereskan pembeli yang tidak ada di server (23503) sendiri; kalau
+  pembelinya tetap ditolak, nota dikirim dengan nama saja. Pembeli tidak boleh menahan nota.
 - Simpan/edit/hapus transaksi ke server lewat RPC `create_sale_with_stok`, `update_sale_with_stok`,
   `delete_sale_with_stok` (migrasi `20261224_sales_simpan_stok_satu_langkah.sql`): baris `sales` dan
   stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`

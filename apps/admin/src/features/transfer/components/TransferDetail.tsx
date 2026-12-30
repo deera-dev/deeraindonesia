@@ -1,6 +1,13 @@
 import { Button, Modal, RowMeta, StatusBadge } from "@deera/shared/components/aurum";
 import type { Transfer } from "@deera/shared/features/transfers/schema";
-import { canDuplicate, creatorName, formatShort, locLabel, transferSummary } from "../utils";
+import {
+  canDuplicate,
+  creatorName,
+  formatShort,
+  locLabel,
+  returnLabel,
+  transferSummary,
+} from "../utils";
 import TransferContents from "./TransferContents";
 
 const STATUS = { pending: "menunggu", approved: "disetujui", rejected: "ditolak" } as const;
@@ -57,7 +64,7 @@ export default function TransferDetail({
           <>
             {canDuplicate(transfer) && (
               <Button variant="outline" onClick={onDuplicate}>
-                Salin & Balik
+                {returnLabel(transfer)}
               </Button>
             )}
             <Button className="flex-1" onClick={onSuratJalan}>

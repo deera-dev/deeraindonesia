@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { toast } from "@deera/shared/features/toast/hooks";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../test/utils";
@@ -169,6 +170,11 @@ describe("App routing", () => {
     expect(router.state.location.href).toBe("/stok/ekspedisi");
   });
 
+  it("a transfer notification opens the waiting ones", async () => {
+    await renderAtPath("/transfer");
+    expect(router.state.location.href).toBe("/stok/transfer?tab=pending");
+  });
+
   it("link lama tab Pengiriman di Transfer diarahkan ke Kirim ke Ekspedisi", async () => {
     await renderAtPath("/stok/transfer?tab=pengiriman");
     expect(await screen.findByText("PengirimanPage")).toBeInTheDocument();
@@ -190,5 +196,11 @@ describe("App routing", () => {
   it("path yang tidak dikenal kembali ke /", async () => {
     await renderAtPath("/produksi/laporan");
     expect(await screen.findByText("BerandaPage")).toBeInTheDocument();
+  });
+
+  it("shows messages on every page", async () => {
+    await renderAtPath("/stok/transfer");
+    act(() => void toast.success("Transfer dibuat."));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Transfer dibuat.");
   });
 });

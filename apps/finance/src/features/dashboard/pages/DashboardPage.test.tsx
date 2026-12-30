@@ -143,6 +143,7 @@ describe("DashboardPage", () => {
     expect(navigate).toHaveBeenLastCalledWith({ to: "/pettycash" });
     fireEvent.click(kasbon);
     expect(navigate).toHaveBeenLastCalledWith({ to: "/kasbon" });
+    expect(useSearchStore.getState().target).toEqual({ page: "/kasbon", tab: "belum" });
     fireEvent.click(lalu);
     expect(navigate).toHaveBeenLastCalledWith({ to: "/gajian/$id", params: { id: "g2" } });
   });

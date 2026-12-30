@@ -94,12 +94,15 @@ export function needsAction(s: Sampel, now: Date = new Date()): boolean {
   return s.status === "draft" || stageOf(s) === "siap" || isMacet(s, now);
 }
 
+function lastMoved(s: Sampel): number {
+  const dates = [s.created_at, s.wo_sampel_at, s.approved_at, s.wo_selesai_at];
+  return Math.max(...dates.map((d) => new Date(d ?? 0).getTime() || 0));
+}
+
 export function sortPlans(list: Sampel[]): Sampel[] {
-  const time = (s: Sampel) => new Date(stageSince(s) ?? 0).getTime() || 0;
-  return [...list].sort((a, b) => {
-    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
-    return isWoSelesai(a) && isWoSelesai(b) ? time(b) - time(a) : time(a) - time(b);
-  });
+  return [...list].sort(
+    (a, b) => Number(!!b.pinned) - Number(!!a.pinned) || lastMoved(b) - lastMoved(a),
+  );
 }
 
 export function searchPlans(list: Sampel[], query: string): Sampel[] {
