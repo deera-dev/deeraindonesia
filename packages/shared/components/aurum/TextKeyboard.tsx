@@ -32,7 +32,7 @@ import {
   typesCapitals,
 } from "../../lib/textField";
 import { type TextFieldWatcher, watchTextFields } from "../../lib/textFieldWatcher";
-import { NumberPad, padHome, useBackCloses } from "./NumberPad";
+import { NumberPad, padHome, SLIP, useBackCloses } from "./NumberPad";
 
 const DOUBLE_TAP = 350;
 
@@ -97,6 +97,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const shiftedAt = useRef(0);
+  const typedAt = useRef(Number.NEGATIVE_INFINITY);
   const settledAt = useRef("");
   const [, setLength] = useState(field.value.length);
 
@@ -143,6 +144,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   }, [field]);
 
   function choose(shown: FieldPick, at: number) {
+    if (performance.now() - typedAt.current < SLIP) return;
     const pick = readPicks(field)?.[at];
     // The list may have changed under the finger.
     if (pick?.label !== shown.label || pick.note !== shown.note) return;
@@ -161,6 +163,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
 
   useKeyTouches(boardRef, {
     onKey: (key) => {
+      typedAt.current = performance.now();
       if (key === "shift") pressShift();
       else if (key === "symbols" || key === "letters") setPage(key);
       else if (key === "enter") pressEnter(field);

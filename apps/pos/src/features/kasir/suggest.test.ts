@@ -40,8 +40,8 @@ describe("saleWords and regularBuyers", () => {
   });
   it("counts a buyer once, however the name was typed", () => {
     expect(regularBuyers(sales)).toEqual([
-      { nama: "SARI", pelangganId: "p7" },
-      { nama: "BUDI", pelangganId: undefined },
+      { nama: "SARI", pelangganIds: ["p7"] },
+      { nama: "BUDI", pelangganIds: [] },
     ]);
   });
 });

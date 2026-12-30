@@ -289,6 +289,8 @@ describe("quick values on the pad", () => {
     expect(onDone).not.toHaveBeenCalled();
     await press("4");
     expect(field()).toHaveValue("4");
+    fireEvent.click(within(pad()).getByRole("button", { name: "Jadi 1.250.000" }));
+    expect(field()).toHaveValue("4");
   });
 
   it("makes room for its row only when there is something to offer", async () => {

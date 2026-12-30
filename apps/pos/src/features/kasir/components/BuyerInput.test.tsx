@@ -116,6 +116,16 @@ describe("BuyerInput", () => {
       expect(addPelanggan).not.toHaveBeenCalled();
     });
 
+    it("doesn't guess which customer it is when two share the name", async () => {
+      const fns = { onChange: vi.fn(), onSelect: vi.fn() };
+      const twins = [sale("YANTI", "p1"), sale("YANTI", "p2")];
+      render(<BuyerInput value="" recentSales={twins} {...fns} />);
+      choose("YANTI");
+      expect(fns.onChange).toHaveBeenCalledWith("YANTI");
+      expect(findPelanggan).not.toHaveBeenCalled();
+      expect(fns.onSelect).not.toHaveBeenCalled();
+    });
+
     it("tells customers with the same name apart, and closes the list after a choice", async () => {
       const twins = [
         { id: "p1", nama: "BUDI", no_hp: "08121111" },

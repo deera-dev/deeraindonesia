@@ -27,6 +27,8 @@ const HOLD_DELAY = 400;
 const HOLD_REPEAT = 80;
 /** A click this soon after a touch belongs to that touch. */
 const CLICK_AFTER_TOUCH = 700;
+/** A choice touched this soon after a key is a slip while typing. */
+export const SLIP = 200;
 
 const key = "h-12 rounded-2xl font-body font-bold touch-manipulation select-none active:opacity-60";
 const digitKey = `${key} bg-aurum-surface text-[22px] text-aurum-text`;
@@ -86,6 +88,7 @@ export function NumberPad({
   const [next] = useState(() => nextNumberField(field));
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
+  const typedAt = useRef(Number.NEGATIVE_INFINITY);
   const deleteRef = useRef(onDelete);
   deleteRef.current = onDelete;
   const hasQuick = quick.length > 0;
@@ -124,7 +127,10 @@ export function NumberPad({
       type="button"
       tabIndex={-1}
       className={digitKey}
-      onPointerDown={() => onKey(d)}
+      onPointerDown={() => {
+        typedAt.current = performance.now();
+        onKey(d);
+      }}
       onClick={onScreenReaderClick(() => onKey(d))}
     >
       {d}
@@ -154,7 +160,9 @@ export function NumberPad({
               type="button"
               tabIndex={-1}
               className="aurum-quick__pick"
-              onClick={() => onQuick?.(q.value)}
+              onClick={() => {
+                if (performance.now() - typedAt.current > SLIP) onQuick?.(q.value);
+              }}
             >
               {q.label}
             </button>

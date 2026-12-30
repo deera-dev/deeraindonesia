@@ -52,6 +52,9 @@ const tap = (...keys: string[]) => {
 };
 const word = (text: string) => tap(...Array.from(text, (c) => (c === " " ? "space" : c)));
 
+/** Longer than a slip while typing. */
+const pause = () => new Promise((done) => setTimeout(done, 220));
+
 function pointer(coarse: boolean) {
   vi.stubGlobal("matchMedia", () => ({
     matches: coarse,
@@ -442,6 +445,7 @@ describe("around the keyboard", () => {
     await userEvent.click(field("Kode"));
     word("13");
     expect(within(keyboard()).queryByRole("button", { name: "D-140-OSK" })).toBeNull();
+    await pause();
     await userEvent.click(within(keyboard()).getByRole("button", { name: "D-137-ZUR" }));
     expect(field("Kode")).toHaveValue("D-137-ZUR");
   });
@@ -493,6 +497,17 @@ describe("around the keyboard", () => {
     await userEvent.click(pick("D-137-ZUR"));
     expect(field("Cari kode")).toHaveValue("D-137-ZUR");
     expect(closed()).toBe(true);
+  });
+
+  it("ignores a choice that is touched while typing fast", async () => {
+    show(<Offered picks={["JNE"]} />);
+    await userEvent.click(field());
+    word("ab");
+    fireEvent.click(pick("JNE"));
+    expect(field()).toHaveValue("Ab");
+    await pause();
+    fireEvent.click(pick("JNE"));
+    expect(field()).toHaveValue("JNE");
   });
 
   it("follows the page when its suggestions change", async () => {

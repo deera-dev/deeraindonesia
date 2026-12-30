@@ -30,9 +30,9 @@ export default function BuyerInput({
   const inputRef = useFieldPicks(
     value.trim()
       ? personPicks(suggestions, (p) => pickAndClose(() => onSelect(p), p.nama))
-      : regularBuyers(recentSales).map(({ nama, pelangganId }) => ({
+      : regularBuyers(recentSales).map(({ nama, pelangganIds }) => ({
           label: nama,
-          onPick: () => pickRegular(nama, pelangganId),
+          onPick: () => pickRegular(nama, pelangganIds),
         })),
   );
 
@@ -42,8 +42,13 @@ export default function BuyerInput({
     setOpen(false);
     inputRef.current?.blur();
   }
-  async function pickRegular(nama: string, id: string | null | undefined) {
-    const pelanggan = id ? await findPelanggan(id) : undefined;
+  async function pickRegular(nama: string, ids: string[]) {
+    // Two customers share this name, so the keyboard stays open to choose one.
+    if (ids.length > 1) {
+      onChange(nama);
+      return;
+    }
+    const pelanggan = ids[0] ? await findPelanggan(ids[0]) : undefined;
     pickAndClose(() => (pelanggan ? onSelect(pelanggan) : onChange(nama)), pelanggan?.nama ?? nama);
   }
 

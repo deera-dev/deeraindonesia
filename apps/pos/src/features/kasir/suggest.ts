@@ -37,13 +37,19 @@ export function saleWords(sales: SaleLike[]): string[] {
   ];
 }
 
-/** Buyers who came most, with the customer they belong to. */
+/** Buyers who came most, with the customers known under that name. */
 export function regularBuyers(sales: LocalSale[], max = 12) {
   return byUse(sales.map((s) => s.buyer_name?.toUpperCase()))
     .slice(0, max)
     .map((nama) => ({
       nama,
-      pelangganId: sales.find((s) => s.pelanggan_id && sameName(s.buyer_name, nama))?.pelanggan_id,
+      pelangganIds: [
+        ...new Set(
+          sales.flatMap((s) =>
+            s.pelanggan_id && sameName(s.buyer_name, nama) ? [s.pelanggan_id] : [],
+          ),
+        ),
+      ],
     }));
 }
 
