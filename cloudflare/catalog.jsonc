@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "deera-catalog",
+  "main": "./workers/catalog.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "../apps/catalog/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/",
+      "/catalog",
+      "/catalog/",
+      "/code/*",
+      "/pasar/*",
+      "/api/*",
+      "/sitemap.xml"
+    ]
+  }
+}
