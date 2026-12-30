@@ -347,8 +347,33 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - **Aplikasi:** tombol tambah, Ubah, dan Hapus hilang. Kalau server menolak
   karena dikunci dari HP lain, minggu itu dimuat ulang dan ikut terkunci di layar.
 - **Tetap boleh:** lihat, Bagikan, "Masukkan ke Stok Gudang" (cuma menyentuh stok
-  dan kartu, bukan upah), bayar kasbon di halaman Kasbon, dan "Hapus periode"
-  untuk satu minggu utuh.
-- "Hapus periode" pada minggu yang sudah dikunci tidak mengembalikan potongan
-  kasbon, isi kas, dan kartu jahit. Belum ada tombol buka kunci.
+  dan kartu, bukan upah), dan bayar kasbon di halaman Kasbon. Untuk memperbaiki
+  isinya, buka kuncinya dulu (§16).
 - Tes database: `scripts/tes-lokal/locked-gajian.sql`.
+
+## 16. Buka kunci mengembalikan kasbon dan kas (2026-12-30)
+
+**File:** `components/BukaKunciModal.tsx` · `CekKunci.tsx` ·
+`GajianListPage.tsx` · `supabase/migrations/20261231_unlock_final_gajian.sql`
+
+- `unlock_gajian` membatalkan yang dilakukan kunci: tiap potongan kasbon dan
+  catatan isi kas, semuanya atau tidak sama sekali. Tanpa `p_apply` fungsi yang
+  sama cuma melaporkan apa yang akan balik; itu isi jendela konfirmasinya.
+- `finalize_gajian` sekarang mencatat potongan dan id catatan kas di
+  `gajian_minggu.lock_effects`. Minggu yang dikunci sebelum ini dicari dari
+  keterangannya ("Potongan gajian <tanggal>"), jadi bisa dibuka juga selama
+  catatannya masih utuh.
+- **Ditolak, bukan ditebak:** potongan kasbon atau isi kas yang diubah setelah
+  dikunci. Pesannya menyebut apa yang harus disamakan dulu.
+- **Tetap boleh:** kasbon dibayar lagi setelah dikunci (cuma potongan minggu itu
+  yang balik), kasbon atau catatan kas yang sudah dihapus (dilewati, disebut di
+  jendelanya).
+- **Tidak ikut balik:** stok yang sudah masuk gudang, dan kartu jahit yang
+  ditandai selesai waktu dikunci. Kunci kedua tidak menandai kartu lagi.
+- Siapa dan kapan dicatat di `unlock_log` di minggunya, bukan di riwayat Admin,
+  karena staf Admin tidak perlu lihat angka gaji. Kolom itu juga tanda bahwa
+  server sudah bisa; sebelum SQL dijalankan tombolnya diganti keterangan.
+- "Hapus periode" untuk minggu yang dikunci ditolak di layar dan di server: buka
+  kuncinya dulu, supaya potongan kasbonnya balik. Kartu jahit di minggu yang
+  dihapus sekarang ikut dilepas.
+- Tes database: `scripts/tes-lokal/unlocked-gajian.sql`.

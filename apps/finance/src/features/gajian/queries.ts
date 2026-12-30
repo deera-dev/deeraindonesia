@@ -37,6 +37,7 @@ import {
   fetchProduksiTotalByKode,
   fetchQC,
   fetchQCForRincian,
+  fetchUnlockPreview,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
@@ -51,6 +52,7 @@ import {
   saveQC,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
+  unlockGajian,
 } from "./api";
 import type {
   FinalizeGajianPayload,
@@ -166,6 +168,30 @@ export function useFinalizeGajianMutation() {
       finalizeGajian(gajianId, payload),
     onError: refreshIfLocked(queryClient),
     onSuccess: () => {
+      invalidateGajian(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["kasbon"] });
+      queryClient.invalidateQueries({ queryKey: ["pettycash"] });
+    },
+  });
+}
+
+/** Always asked again, so the amounts shown are the ones that will be given back. */
+export function useUnlockPreviewQuery(gajianId: string) {
+  return useQuery({
+    queryKey: ["gajian-unlock", gajianId],
+    queryFn: () => fetchUnlockPreview(gajianId),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export function useUnlockGajianMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: unlockGajian,
+    // Also after an error: another phone may have unlocked it, or a kasbon may have changed.
+    onSettled: () => {
       invalidateGajian(queryClient);
       queryClient.invalidateQueries({ queryKey: ["kasbon"] });
       queryClient.invalidateQueries({ queryKey: ["pettycash"] });

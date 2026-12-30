@@ -27,6 +27,7 @@ import type {
   StockIntakeRow,
   StokMasukLog,
   StokRow,
+  UnlockPreview,
 } from "./schema";
 import {
   buildKodeReconciliation,
@@ -145,6 +146,14 @@ export async function finalizeGajian(
     p_total_request: Number(totalRequest) || 0,
     p_tanggal: localDateStr(),
   });
+}
+
+export async function fetchUnlockPreview(gajianId: string): Promise<UnlockPreview> {
+  return callRpc<UnlockPreview>("unlock_gajian", { p_gajian_id: gajianId, p_apply: false });
+}
+
+export async function unlockGajian(gajianId: string): Promise<void> {
+  await callRpc("unlock_gajian", { p_gajian_id: gajianId, p_apply: true });
 }
 
 export async function fetchGajianTotals(gajianId: string): Promise<GajianTotals> {

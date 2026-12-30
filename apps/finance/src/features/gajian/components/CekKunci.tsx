@@ -1,11 +1,11 @@
 import { Button, Fold } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { CircleCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
-import { fmtRp } from "../../../shared/lib/format";
+import { fmtRp, fmtWaktu } from "../../../shared/lib/format";
 import {
   useAutosaveTambahan,
   useFinalizeGajian,
@@ -14,6 +14,7 @@ import {
 } from "../hooks";
 import type { GajianMinggu, GajianTotals } from "../schema";
 import type { TimKey } from "../utils";
+import BukaKunciModal from "./BukaKunciModal";
 import DibayarKe from "./DibayarKe";
 import LoadError from "./LoadError";
 import RingkasanTotals from "./RingkasanTotals";
@@ -37,8 +38,16 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
   const askConfirm = useConfirm();
   const [finalizing, setFinalizing] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showUnlock, setShowUnlock] = useState(false);
   const autosave = useAutosaveTambahan(gajianId, v, finalizing);
-  const { isFinal, totals } = v;
+  const { isFinal, totals, hasDraft, clearDraft } = v;
+  const canUnlock = isFinal && !!gajian.unlock_log;
+  const lastUnlock = gajian.unlock_log?.at(-1);
+
+  // A phone that still holds old typing would write it back once the week is unlocked.
+  useEffect(() => {
+    if (isFinal && hasDraft) clearDraft();
+  }, [isFinal, hasDraft, clearDraft]);
 
   async function handleFinalize() {
     const ok = await askConfirm({
@@ -99,6 +108,22 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
               Gajian sudah dikunci
             </p>
           )}
+          {canUnlock && (
+            <Button variant="outline" className="w-full" onClick={() => setShowUnlock(true)}>
+              Buka kunci
+            </Button>
+          )}
+          {isFinal && !canUnlock && (
+            <p className="px-1 font-body text-sm text-aurum-text-muted">
+              Buka kunci belum bisa dipakai, karena belum dipasang di server.
+            </p>
+          )}
+          {lastUnlock && (
+            <p className="px-1 font-body text-sm text-aurum-text-muted">
+              Kunci terakhir dibuka {fmtWaktu(lastUnlock.at)}
+              {lastUnlock.by ? `, oleh ${lastUnlock.by}` : ""}.
+            </p>
+          )}
           <Fold title="Hitungan" summary={fmtRp(v.totalGaji)} defaultOpen={isLaptop()}>
             <RingkasanTotals gajian={gajian} v={v} />
           </Fold>
@@ -136,6 +161,7 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
           onClose={() => setShowShare(false)}
         />
       )}
+      {showUnlock && <BukaKunciModal gajianId={gajianId} onClose={() => setShowUnlock(false)} />}
     </BarPage>
   );
 }

@@ -116,13 +116,4 @@ select set_config('request.jwt.claims', '', true);
 select pg_temp.allowed('a repair in the SQL editor',
   $$update public.gaji_potong set catatan = 'x' where id = 'aaaaaaaa-0000-4000-8000-000000000101'$$);
 
-set local role authenticated;
-select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
-select pg_temp.allowed('deleting a whole locked week',
-  $$select public.delete_gajian_periode('aaaaaaaa-0000-4000-8000-000000000010')$$);
-do $$
-begin
-  assert not exists (select 1 from public.gaji_jahit where gajian_id = 'aaaaaaaa-0000-4000-8000-000000000010'), 'entries go with the week';
-end $$;
-
 rollback;
