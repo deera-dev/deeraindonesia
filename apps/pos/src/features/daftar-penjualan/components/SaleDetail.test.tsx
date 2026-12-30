@@ -77,6 +77,22 @@ describe("SaleDetail", () => {
     expect(screen.getByText("− Rp 5.000")).toBeInTheDocument();
   });
 
+  it("lists what each edit changed, with or without a reason", () => {
+    const edit_history = [
+      { at: "2026-08-01T11:00:00Z", by: "ani@deera.id", note: "salah harga" },
+      {
+        at: "2026-08-01T12:00:00Z",
+        by: "budi@deera.id",
+        note: "",
+        changes: [{ type: "discount" as const, from: 0, to: 5000 }],
+      },
+    ];
+    render(<SaleDetail sale={{ ...sale, edit_history }} onClose={vi.fn()} {...all()} />);
+    expect(screen.getByText(/ani@deera\.id · salah harga$/)).toBeInTheDocument();
+    expect(screen.getByText(/budi@deera\.id$/)).toBeInTheDocument();
+    expect(screen.getByText("Diskon: Rp 0 jadi Rp 5.000")).toBeInTheDocument();
+  });
+
   it("renders nothing without a sale", () => {
     render(<SaleDetail sale={null} onClose={vi.fn()} onStruk={vi.fn()} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

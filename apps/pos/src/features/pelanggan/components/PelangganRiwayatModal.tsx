@@ -9,10 +9,9 @@ import { useProductPhotos } from "../../../hooks/useProductPhotos";
 import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
-import type { SaleItem } from "../../../shared/types";
-import { ReturModal, SaleDetail, SaleRow } from "../../daftar-penjualan";
+import { EditSale, ReturModal, SaleDetail, SaleRow } from "../../daftar-penjualan";
 import { FotoCantikModal } from "../../foto-cantik";
-import { useCreateRetur } from "../../penjualan";
+import { type ReturPart, useCreateReturs } from "../../penjualan";
 import { SuratJalanModal } from "../../surat-jalan";
 import { useSalesByBuyerName, useSalesByPelanggan } from "../hooks";
 import { fmtDate } from "../utils";
@@ -32,7 +31,7 @@ export default function PelangganRiwayatModal({
   );
   const byName = useSalesByBuyerName(!isRegistered ? pelanggan?.nama : null);
   const { sales, loading, error, reload } = isRegistered ? byId : byName;
-  const createRetur = useCreateRetur();
+  const createReturs = useCreateReturs();
   const photoOf = useProductPhotos();
   const returView = useMemo(() => buildReturView(sales), [sales]);
   const viewOf = returView.viewOf;
@@ -43,19 +42,24 @@ export default function PelangganRiwayatModal({
   const [suratJalanSale, setSuratJalanSale] = useState<LocalSale | null>(null);
   const [returSale, setReturSale] = useState<LocalSale | null>(null);
   const [returSaving, setReturSaving] = useState(false);
+  const [editSale, setEditSale] = useState<LocalSale | null>(null);
 
   const totalBelanja = sales.reduce(
     (sum, s) => sum + (s.type === "retur" ? -1 : 1) * (Number(s.total) || 0),
     0,
   );
 
-  async function handleReturConfirm(items: SaleItem[], total: number) {
+  async function handleReturConfirm(parts: ReturPart[]) {
     setReturSaving(true);
     try {
-      await createRetur({ originalSale: returSale as LocalSale, items, total });
+      await createReturs(parts);
       setReturSale(null);
       setDetail(null);
-      toast.success("Retur dicatat, stok sudah kembali.");
+      toast.success(
+        parts.length > 1
+          ? `Retur dari ${parts.length} transaksi dicatat, stok sudah kembali.`
+          : "Retur dicatat, stok sudah kembali.",
+      );
       reload();
     } catch (err) {
       toast.error(friendlyError("mencatat retur", err));
@@ -115,7 +119,7 @@ export default function PelangganRiwayatModal({
                   byDate
                   note={originNote(sale)}
                   onOpen={setDetail}
-                  onStruk={(s) => setStrukSale(viewOf(s))}
+                  onStruk={(s) => setStrukSale(returView.strukOf(s))}
                   onRetur={(s) => setReturSale(viewOf(s))}
                 />
               ))}
@@ -128,10 +132,11 @@ export default function PelangganRiwayatModal({
         sale={detail}
         view={detail ? viewOf(detail) : undefined}
         onClose={() => setDetail(null)}
-        onStruk={(s) => setStrukSale(viewOf(s))}
+        onStruk={(s) => setStrukSale(returView.strukOf(s))}
         onFoto={(s) => setFotoSale(viewOf(s))}
         onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
         onRetur={(s) => setReturSale(viewOf(s))}
+        onEdit={setEditSale}
       />
       {strukSale && <Struk sale={strukSale} onClose={() => setStrukSale(null)} />}
       {fotoSale && <FotoCantikModal sale={fotoSale} onClose={() => setFotoSale(null)} />}
@@ -144,7 +149,11 @@ export default function PelangganRiwayatModal({
           onClose={() => setReturSale(null)}
           onConfirm={handleReturConfirm}
           saving={returSaving}
+          canCombine
         />
+      )}
+      {editSale && (
+        <EditSale sale={editSale} onClose={() => setEditSale(null)} onChanged={() => reload()} />
       )}
     </>
   );

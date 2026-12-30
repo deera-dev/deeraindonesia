@@ -5,9 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../penjualan", () => ({
   useSalesReport: vi.fn(),
-  useCreateRetur: vi.fn(),
+  useCreateReturs: vi.fn(),
   useDeleteSale: vi.fn(),
   useUpdateSale: vi.fn(),
+  loadSaleForEdit: vi.fn(async (sale) => sale),
 }));
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -40,7 +41,12 @@ vi.mock("../../../shared/components/Struk", () => ({
 vi.mock("./ReturModal", () => ({
   default: ({ onConfirm }) => (
     <div data-testid="retur-modal">
-      <button onClick={() => onConfirm([], 0)} data-testid="confirm-retur" />
+      <button
+        onClick={() =>
+          onConfirm([{ originalSale: { id: 1 }, clientRef: "r1", items: [], total: 0 }])
+        }
+        data-testid="confirm-retur"
+      />
     </div>
   ),
 }));
@@ -53,7 +59,7 @@ vi.mock("./EditSaleModal", () => ({
 }));
 
 import { toast } from "@deera/shared/features/toast/hooks";
-import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import { useCreateReturs, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
 import PenjualanPage from "./PenjualanPage";
 
 const sale = {
@@ -80,7 +86,7 @@ beforeEach(() => {
     loading: false,
     reload,
   });
-  vi.mocked(useCreateRetur).mockReturnValue(vi.fn().mockResolvedValue(1));
+  vi.mocked(useCreateReturs).mockReturnValue(vi.fn().mockResolvedValue([1]));
   vi.mocked(useDeleteSale).mockReturnValue(vi.fn().mockResolvedValue(undefined));
   vi.mocked(useUpdateSale).mockReturnValue(vi.fn().mockResolvedValue(undefined));
 });
@@ -169,9 +175,22 @@ describe("PenjualanPage", () => {
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Gagal menghapus transaksi"));
   });
 
+  it("says that deleting a combined return only takes back this part", () => {
+    const items = [{ ...sale.items[0], return_group: "g1" }];
+    vi.mocked(useSalesReport).mockReturnValue({
+      sales: [{ ...sale, type: "retur", items }],
+      returs: [],
+      loading: false,
+      reload,
+    } as never);
+    openDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus" }));
+    expect(screen.getByText(/Yang dihapus cuma bagian ini/)).toBeInTheDocument();
+  });
+
   it("records a return", async () => {
-    const retur = vi.fn().mockResolvedValue(1);
-    vi.mocked(useCreateRetur).mockReturnValue(retur);
+    const retur = vi.fn().mockResolvedValue([1]);
+    vi.mocked(useCreateReturs).mockReturnValue(retur);
     openDetail();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Retur" }));
     await act(async () => {
@@ -183,16 +202,16 @@ describe("PenjualanPage", () => {
   });
 
   it("retur langsung dari kartu transaksi tanpa buka detail", async () => {
-    const retur = vi.fn().mockResolvedValue(1);
-    vi.mocked(useCreateRetur).mockReturnValue(retur);
+    const retur = vi.fn().mockResolvedValue([1]);
+    vi.mocked(useCreateReturs).mockReturnValue(retur);
     render(<PenjualanPage />);
     fireEvent.click(screen.getByRole("button", { name: "Retur" }));
     await act(async () => {
       fireEvent.click(screen.getByTestId("confirm-retur"));
     });
-    expect(retur).toHaveBeenCalledWith(
+    expect(retur).toHaveBeenCalledWith([
       expect.objectContaining({ originalSale: expect.anything() }),
-    );
+    ]);
   });
 
   it("saves an edit", async () => {
@@ -200,10 +219,13 @@ describe("PenjualanPage", () => {
     vi.mocked(useUpdateSale).mockReturnValue(update);
     openDetail();
     fireEvent.click(screen.getByRole("button", { name: "Ubah" }));
+    const save = await screen.findByTestId("save-edit");
     await act(async () => {
-      fireEvent.click(screen.getByTestId("save-edit"));
+      fireEvent.click(save);
     });
     expect(update).toHaveBeenCalledWith({ id: "s1" });
+    expect(reload).toHaveBeenCalled();
+    expect(screen.queryByTestId("edit-modal")).not.toBeInTheDocument();
   });
 
   it("opens surat jalan and foto", () => {

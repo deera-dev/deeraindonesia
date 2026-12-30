@@ -342,11 +342,18 @@ created_by_name  text
 supabase_id      uuid   -- untuk reconcile offline→online
 ```
 
+`edit_history` (jsonb) = `[{at, by, note, changes}]`. Alasan (`note`) boleh kosong; `changes` diisi
+sendiri saat simpan (`saleChanges` di `apps/pos/src/features/penjualan/saleChanges.ts`). `EditSale` selalu
+memuat isi terbaru dari server dulu (`loadSaleForEdit`), supaya perubahan dari HP lain tidak tertimpa.
+
 Retur disimpan sbg baris `sales` terpisah (`type: "retur"`). Item retur membawa `retur_dari`
 (client_ref / id transaksi asal) dan baris retur ikut `pelanggan_id` transaksi asal. Transaksi asal
 TIDAK diubah di database; tampilannya (riwayat pelanggan, Laporan, struk, surat jalan, share foto)
 dikurangi retur lewat `buildReturView` (`apps/pos/src/shared/lib/returUtils.ts`). Retur lama tanpa
 `retur_dari` dicocokkan ke transaksi terakhir pembeli yang sama yang memuat barang tsb.
+Retur gabungan (beberapa transaksi sekaligus, `useCreateReturs`) tetap SATU baris retur per transaksi asal,
+supaya diskon, lokasi, stok, dan laporan ikut transaksinya. Barisnya disatukan lewat `return_group` di item
+(plus `return_from_date` buat struk); `strukOf` di `buildReturView` menggabungkannya jadi satu struk.
 
 #### `transfers`
 

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { PosLocation, SaleItem, StokAdjustment } from "../shared/types";
+import type { PosLocation, SaleChange, SaleItem, StokAdjustment } from "../shared/types";
 
 export interface LocalSale {
   id?: number;
@@ -20,7 +20,7 @@ export interface LocalSale {
   stok_adjustments?: StokAdjustment[];
   created_by_email?: string | null;
   created_by_name?: string | null;
-  edit_history?: { note?: string; by?: string; at?: string }[] | null;
+  edit_history?: { note?: string; by?: string; at?: string; changes?: SaleChange[] }[] | null;
   [key: string]: unknown;
 }
 

@@ -14,16 +14,15 @@ import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocalSale } from "../../../lib/db";
 import Struk from "../../../shared/components/Struk";
-import { buildReturView } from "../../../shared/lib/returUtils";
-import type { SaleItem } from "../../../shared/types";
+import { buildReturView, returGroupOf } from "../../../shared/lib/returUtils";
 import { FotoCantikModal } from "../../foto-cantik";
 import { saleWords } from "../../kasir/suggest";
 import { KeepList } from "../../keep";
 import { PelangganRiwayatModal } from "../../pelanggan";
-import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
+import { type ReturPart, useCreateReturs, useDeleteSale, useSalesReport } from "../../penjualan";
 import { SuratJalanModal } from "../../surat-jalan";
 import { searchSales, widerPeriod } from "../utils";
-import EditSaleModal from "./EditSaleModal";
+import EditSale from "./EditSale";
 import ReturModal from "./ReturModal";
 import SaleDetail from "./SaleDetail";
 import SaleList from "./SaleList";
@@ -48,9 +47,8 @@ export default function PenjualanPage() {
   const shownSales = useMemo(() => searchSales(sales, search), [sales, search]);
   const wider = widerPeriod(period);
 
-  const createRetur = useCreateRetur();
+  const createReturs = useCreateReturs();
   const deleteSale = useDeleteSale();
-  const updateSale = useUpdateSale();
 
   const [detail, setDetail] = useState<LocalSale | null>(null);
   const [strukSale, setStrukSale] = useState<LocalSale | null>(null);
@@ -85,13 +83,17 @@ export default function PenjualanPage() {
     setWantedSale(null);
   }, [wantedSale, sales]);
 
-  async function handleRetur(items: SaleItem[], total: number) {
+  async function handleRetur(parts: ReturPart[]) {
     setReturSaving(true);
     try {
-      await createRetur({ originalSale: returSale as LocalSale, items, total });
+      await createReturs(parts);
       setReturSale(null);
       setDetail(null);
-      toast.success("Retur dicatat, stok sudah kembali.");
+      toast.success(
+        parts.length > 1
+          ? `Retur dari ${parts.length} transaksi dicatat, stok sudah kembali.`
+          : "Retur dicatat, stok sudah kembali.",
+      );
       reload();
     } catch (err) {
       toast.error(friendlyError("mencatat retur", err));
@@ -110,17 +112,6 @@ export default function PenjualanPage() {
       toast.error(friendlyError("menghapus transaksi", err));
     }
     setDeleting(false);
-  }
-
-  async function handleEdit(updated: LocalSale) {
-    try {
-      await updateSale(updated);
-      setEditSale(null);
-      toast.success("Perubahan transaksi disimpan.");
-      reload();
-    } catch (err) {
-      toast.error(friendlyError("menyimpan perubahan transaksi", err));
-    }
   }
 
   return (
@@ -162,7 +153,7 @@ export default function PenjualanPage() {
                 sales={shownSales}
                 viewOf={viewOf}
                 onOpen={setDetail}
-                onStruk={(s) => setStrukSale(viewOf(s))}
+                onStruk={(s) => setStrukSale(returView.strukOf(s))}
                 onRetur={(s) => setReturSale(viewOf(s))}
               />
             ) : (
@@ -188,7 +179,7 @@ export default function PenjualanPage() {
         sale={detail}
         view={detail ? viewOf(detail) : undefined}
         onClose={() => setDetail(null)}
-        onStruk={(s) => setStrukSale(viewOf(s))}
+        onStruk={(s) => setStrukSale(returView.strukOf(s))}
         onFoto={(s) => setFotoSale(viewOf(s))}
         onSuratJalan={(s) => setSuratJalanSale(viewOf(s))}
         onRetur={(s) => setReturSale(viewOf(s))}
@@ -214,22 +205,35 @@ export default function PenjualanPage() {
           onClose={() => setReturSale(null)}
           onConfirm={handleRetur}
           saving={returSaving}
+          canCombine
         />
       )}
       {editSale && (
-        <EditSaleModal sale={editSale} onClose={() => setEditSale(null)} onSave={handleEdit} />
+        <EditSale sale={editSale} onClose={() => setEditSale(null)} onChanged={reload} />
       )}
       <ConfirmDialog
         open={!!deleteTarget}
         title="Hapus transaksi?"
-        message="Stok dikembalikan dan transaksi dihapus permanen. Ini tidak bisa dibatalkan."
+        message={
+          returGroupOf(deleteTarget)
+            ? "Retur ini gabungan dari beberapa transaksi. Yang dihapus cuma bagian ini, bagian lainnya tetap ada. Ini tidak bisa dibatalkan."
+            : "Stok dikembalikan dan transaksi dihapus permanen. Ini tidak bisa dibatalkan."
+        }
         confirmLabel="Ya, Hapus"
         danger
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-      {buyer && <PelangganRiwayatModal pelanggan={buyer} onClose={() => setBuyer(null)} />}
+      {buyer && (
+        <PelangganRiwayatModal
+          pelanggan={buyer}
+          onClose={() => {
+            setBuyer(null);
+            reload();
+          }}
+        />
+      )}
     </div>
   );
 }
