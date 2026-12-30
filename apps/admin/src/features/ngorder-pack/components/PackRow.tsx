@@ -46,7 +46,7 @@ export default function PackRow({
           type="button"
           onClick={onColors}
           aria-label={`Ubah warna ${item.kode}`}
-          className="w-14 min-h-11 font-body text-sm font-bold leading-tight text-aurum-text underline underline-offset-4"
+          className="w-14 lg:w-auto lg:whitespace-nowrap min-h-11 font-body text-sm font-bold leading-tight text-aurum-text underline underline-offset-4"
         >
           Ubah warna
         </button>

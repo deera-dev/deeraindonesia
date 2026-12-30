@@ -209,6 +209,7 @@ export default function EditSaleModal({
               onSelect={handleBuyerSelect}
               disabled={saving}
               recentSales={recentSales}
+              inColumn={wide}
             />
             <input
               type="text"

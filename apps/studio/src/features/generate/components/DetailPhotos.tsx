@@ -26,7 +26,7 @@ export function DetailPhotos({
           {filled} dari {DETAIL_SLOTS.length} terisi
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-[repeat(auto-fill,minmax(104px,150px))]">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:max-w-[800px]">
         {DETAIL_SLOTS.map((s) => {
           const label = s.label.replace("Detail ", "");
           // A filled box hides its own label, so the name moves under it.
