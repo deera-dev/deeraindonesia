@@ -16,28 +16,7 @@ vi.mock("@deera/shared/features/products/hooks", () => ({
   useInvalidateProducts: () => invalidateProductsMock,
 }));
 
-const realtimeState: { handler: any } = { handler: null };
-const channelOnMock = vi.fn();
-const channelSubscribeMock = vi.fn();
-const channelObj = {
-  on: (event, filter, callback) => {
-    channelOnMock(event, filter, callback);
-    realtimeState.handler = callback;
-    return channelObj;
-  },
-  subscribe: (...a) => {
-    channelSubscribeMock(...a);
-    return channelObj;
-  },
-};
-const channelMock = vi.fn(() => channelObj);
-const removeChannelMock = vi.fn();
-vi.mock("@deera/shared/lib/supabase", () => ({
-  supabase: {
-    channel: (...a: any[]) => (channelMock as any)(...a),
-    removeChannel: (...a: any[]) => (removeChannelMock as any)(...a),
-  },
-}));
+vi.mock("@deera/shared/lib/supabase", () => ({ supabase: {} }));
 
 const signOutMock = vi.fn();
 const authState = { user: null as unknown };
@@ -190,11 +169,6 @@ beforeEach(() => {
   navigateMock.mockReset();
   useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
   invalidateProductsMock.mockReset();
-  channelOnMock.mockReset();
-  channelSubscribeMock.mockReset();
-  channelMock.mockClear();
-  removeChannelMock.mockReset();
-  realtimeState.handler = null;
   signOutMock.mockReset();
   authState.user = null;
   toastMock.success.mockReset();
@@ -342,99 +316,6 @@ describe("AdminPage", () => {
     renderPage();
     expect(screen.getByText(/Gagal memuat produk/)).toBeInTheDocument();
     expect(screen.queryByText("boom")).not.toBeInTheDocument();
-  });
-
-  it("subscribe ke channel realtime 'admin-transfer-notif' saat mount", () => {
-    renderPage();
-    expect(channelMock).toHaveBeenCalledWith("admin-transfer-notif");
-    expect(channelOnMock).toHaveBeenCalledWith(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "transfers" },
-      expect.any(Function),
-    );
-  });
-
-  it("unmount memanggil removeChannel", () => {
-    const { unmount } = renderPage();
-    unmount();
-    expect(removeChannelMock).toHaveBeenCalledWith(channelObj);
-  });
-
-  it("menampilkan notif transfer baru pending dari user lain", () => {
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({
-        new: {
-          status: "pending",
-          created_by: "lain@deera.id",
-          created_by_name: "Lain",
-          from_location: "gudang",
-          to_location: "cideng",
-          items: [{ qty: 2 }, { qty: 3 }],
-        },
-      });
-    });
-    const notifTitle = screen.getByText("Transfer baru");
-    expect(notifTitle).toBeInTheDocument();
-    expect(screen.getByText("Lain")).toBeInTheDocument();
-    const notifBox = screen.getByRole("status");
-    expect(notifBox).toHaveTextContent("Gudang");
-    expect(notifBox).toHaveTextContent("Cideng");
-    expect(notifBox).toHaveTextContent("5 pcs");
-  });
-
-  it("tidak menampilkan notif saat created_by === user.email (self)", () => {
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({ new: { status: "pending", created_by: "admin@deera.id" } });
-    });
-    expect(screen.queryByText("Transfer baru")).toBeNull();
-  });
-
-  it("tidak menampilkan notif saat status bukan pending", () => {
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({ new: { status: "approved", created_by: "lain@deera.id" } });
-    });
-    expect(screen.queryByText("Transfer baru")).toBeNull();
-  });
-
-  it("tombol Tutup pada notif transfer menutup notif", () => {
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
-    expect(screen.queryByText("Transfer baru")).toBeNull();
-  });
-
-  it("klik 'Lihat Transfer' menutup notif", () => {
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
-    });
-    fireEvent.click(screen.getByText("Lihat Transfer"));
-    expect(screen.queryByText("Transfer baru")).toBeNull();
-  });
-
-  it("auto-dismiss notif setelah 12 detik", () => {
-    vi.useFakeTimers();
-    authState.user = { email: "admin@deera.id" };
-    renderPage();
-    act(() => {
-      realtimeState.handler({ new: { status: "pending", created_by: "lain@deera.id", items: [] } });
-    });
-    expect(screen.getByText("Transfer baru")).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(12000);
-    });
-    expect(screen.queryByText("Transfer baru")).toBeNull();
-    vi.useRealTimers();
   });
 
   describe("ProductCard stok prop", () => {

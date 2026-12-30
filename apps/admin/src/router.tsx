@@ -13,6 +13,7 @@ import { AdminSearch } from "./features/search";
 import AdminBottomNav from "./shared/components/AdminBottomNav";
 import AdminSidebar from "./shared/components/AdminSidebar";
 import ProtectedRoute from "./shared/components/ProtectedRoute";
+import TransferNotice from "./shared/components/TransferNotice";
 import { groupHome, NAV_GROUPS, OLD_PATHS } from "./shared/nav";
 
 export const FREQUENT_PAGES = [
@@ -47,6 +48,7 @@ function AppLayout() {
       <AdminSidebar />
       <AdminBottomNav />
       <AdminSearch />
+      <TransferNotice />
     </ProtectedRoute>
   );
 }
