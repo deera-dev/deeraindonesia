@@ -62,8 +62,11 @@ async function fetchBuyerSales({ pelanggan_id: id, buyer_name: name }: LocalSale
 
 /** The buyer's sales that still hold pieces to return, earlier returns taken off, newest first. */
 export async function loadReturnableSales(
-  sale: LocalSale,
+  shown: LocalSale,
 ): Promise<{ sales: LocalSale[]; isLocalOnly: boolean }> {
+  // Sending an offline buyer can give their sales another customer id while the page is open.
+  const current = typeof shown.id === "number" ? await db.sales.get(shown.id) : undefined;
+  const sale = current ?? shown;
   const mine = await db.sales.filter((s) => sameBuyer(s, sale)).toArray();
   const remote = await fetchBuyerSales(sale);
   const local = remote ? mine.filter((s) => !s.supabase_id) : mine;

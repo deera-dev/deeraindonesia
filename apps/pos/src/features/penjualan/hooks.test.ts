@@ -575,6 +575,13 @@ describe("useReverseStokAdjustments", () => {
 });
 
 describe("useCreateRetur", () => {
+  beforeEach(() => {
+    vi.mocked(db.sales.add).mockImplementation((async (row: object) => {
+      vi.mocked(db.sales.get).mockResolvedValue({ ...row, id: 1 } as never);
+      return 1;
+    }) as never);
+  });
+
   it("keeps the pelanggan and marks each item with the original sale reference", async () => {
     const { result } = renderHook(() => useCreateRetur());
     await result.current({
