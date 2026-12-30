@@ -213,7 +213,8 @@ export default function EditSaleModal({
               recentSales={recentSales}
             />
             <input
-              type="tel"
+              type="text"
+              inputMode="tel"
               aria-label="No HP pembeli"
               value={buyerHp}
               onChange={(e) => setBuyerHp(e.target.value)}

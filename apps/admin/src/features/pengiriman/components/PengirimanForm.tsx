@@ -85,7 +85,8 @@ export default function PengirimanForm({
             <label className="block">
               <span className={fieldLabelClass}>No. telp penerima</span>
               <input
-                type="tel"
+                type="text"
+                inputMode="tel"
                 value={f.noTelpPenerima ?? ""}
                 onChange={(e) => f.setNoTelpPenerima(e.target.value.toUpperCase())}
                 className={fieldInputClass}

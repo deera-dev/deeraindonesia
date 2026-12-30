@@ -123,7 +123,7 @@ describe("which fields get it", () => {
   });
 
   it("gives phone numbers the number pad", async () => {
-    show(<Field label="No HP" type="tel" />);
+    show(<Field label="No HP" inputMode="tel" />);
     await userEvent.click(field("No HP"));
     const pad = screen.getByRole("group", { name: "Keyboard angka" });
     for (const key of ["+", "6", "2"]) {
@@ -131,6 +131,16 @@ describe("which fields get it", () => {
     }
     expect(field("No HP")).toHaveValue("+62");
   });
+
+  it.each(["tel", "email", "url"])(
+    "leaves type=%s to the phone, where inputmode has no effect",
+    async (type) => {
+      show(<Field type={type} />);
+      await userEvent.click(field());
+      expect(field()).not.toHaveAttribute("inputmode");
+      expect(screen.queryByRole("group", { name: /^Keyboard/ })).toBeNull();
+    },
+  );
 
   it("swaps with the number pad when the focus moves between them", async () => {
     show(
@@ -416,9 +426,20 @@ describe("around the keyboard", () => {
     away.mockReturnValue(true);
     fireEvent.focusIn(field());
     expect(closed()).toBe(true);
-    fireEvent.focusOut(field());
-    fireEvent.focusIn(field());
+    await userEvent.click(document.body);
+    await userEvent.click(field());
     expect(keyboard()).toBeInTheDocument();
+  });
+
+  it("keeps the phone's keyboard closed while another app is in front", async () => {
+    show(<Field label="No HP" inputMode="tel" />);
+    await userEvent.click(field("No HP"));
+    // The page loses the focus, the field stays its active element.
+    fireEvent.focusOut(field("No HP"));
+    expect(field("No HP")).toHaveFocus();
+    expect(field("No HP")).toHaveAttribute("inputmode", "none");
+    fireEvent.focusIn(field("No HP"));
+    expect(screen.getByRole("group", { name: "Keyboard angka" })).toBeInTheDocument();
   });
 
   it("steps aside for an attached keyboard until the field is tapped again", async () => {

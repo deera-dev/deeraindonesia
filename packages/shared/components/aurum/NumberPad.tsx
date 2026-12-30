@@ -1,5 +1,6 @@
 import { type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useOneKeyboard } from "../../hooks/useOneKeyboard";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
 import { neighbourField } from "../../lib/textField";
 
@@ -18,6 +19,8 @@ export interface NumberPadProps {
   /** Replaces the clear key; holding delete still empties the field. */
   onSign?: () => void;
   onDone?: () => void;
+  /** The phone's keyboard won't close, so the field is its to use. */
+  onStuck: () => void;
   /** Whole values in a row above the digits. */
   quick?: QuickNumber[];
   onQuick?: (value: number) => void;
@@ -81,6 +84,7 @@ export function NumberPad({
   onClear,
   onSign,
   onDone,
+  onStuck,
   quick = [],
   onQuick,
 }: NumberPadProps) {
@@ -101,6 +105,7 @@ export function NumberPad({
   }, [field, hasQuick]);
 
   useBackCloses(field);
+  useOneKeyboard(field, onStuck);
 
   useEffect(() => () => clearTimeout(hold.current), []);
 

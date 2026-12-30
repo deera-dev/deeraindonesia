@@ -60,9 +60,11 @@ export function watchTextFields(onField: (field: TextField | null) => void): Tex
   }
   function onFocusOut(e: FocusEvent) {
     if (swapping) return e.stopImmediatePropagation();
-    // Voice typing can take the focus away from the whole page for a moment.
-    if (document.hasFocus()) onPhone = null;
-    if (isTextField(e.target)) release(e.target);
+    // Voice typing or another app takes the focus from the whole page; the field stays active.
+    if (e.target !== document.activeElement) {
+      onPhone = null;
+      if (isTextField(e.target)) release(e.target);
+    }
     if (!isTextField(e.relatedTarget)) show(null);
   }
   const hideFocus = (e: Event) => {

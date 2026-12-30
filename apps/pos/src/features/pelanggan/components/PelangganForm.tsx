@@ -46,7 +46,8 @@ export default function PelangganForm({
       />
       <Input
         label="No HP / WhatsApp"
-        type="tel"
+        type="text"
+        inputMode="tel"
         value={noHp}
         onChange={(e) => setNoHp(e.target.value)}
         disabled={saving}

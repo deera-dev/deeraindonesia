@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useKeyTouches } from "../../hooks/useKeyTouches";
+import { useOneKeyboard } from "../../hooks/useOneKeyboard";
 import { useTouchDevice } from "../../hooks/useTouchDevice";
 import { type FieldPick, fieldPicks, onFieldPicks } from "../../lib/fieldPicks";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
@@ -109,6 +110,7 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const upper = capitals || shift !== "off";
 
   useBackCloses(field);
+  useOneKeyboard(field, onPhoneKeyboard);
 
   useLayoutEffect(() => {
     const release = holdPadInset("letters");
@@ -340,6 +342,7 @@ export function TextKeyboardHost({ capitalInputs = false }: TextKeyboardHostProp
   }, [touch]);
 
   const { field, count } = visit;
+  const toPhone = () => watcher.current?.switchToPhone();
   if (!field) return null;
   if (isPhoneNumberField(field)) {
     return (
@@ -350,16 +353,10 @@ export function TextKeyboardHost({ capitalInputs = false }: TextKeyboardHostProp
         onKey={(text) => insertText(field, text)}
         onDelete={() => deleteBack(field)}
         onClear={() => replaceAll(field, "")}
+        onStuck={toPhone}
       />
     );
   }
   const capitals = typesCapitals(field) || (capitalInputs && field.type === "text");
-  return (
-    <TextKeyboard
-      key={count}
-      field={field}
-      capitals={capitals}
-      onPhoneKeyboard={() => watcher.current?.switchToPhone()}
-    />
-  );
+  return <TextKeyboard key={count} field={field} capitals={capitals} onPhoneKeyboard={toPhone} />;
 }
