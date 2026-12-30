@@ -1,5 +1,5 @@
--- Saving a production batch from before the sewing cards existed (Sep 12, 2026) makes no cards.
--- Those batches have none, so a save made a card for every piece, as if nothing had been sewn.
+-- Saving a production batch from before the sewing cards were in use makes no cards. The last old batches
+-- were entered in the evening of Sep 12, 2026. They have none, so a save made a card for every piece, as if nothing had been sewn.
 -- A batch made since then, or one that has cards, still gets cards for what is missing.
 -- Run after 20261231_rename_color_renames_cards.sql.
 -- Undo: supabase/after-go-live/undo-old-batches-get-no-cards.sql
@@ -13,7 +13,7 @@ begin
   if not exists (
     select 1 from pg_proc
     where oid = to_regprocedure('public.sync_batch_jahit_cards(uuid, text, jsonb)')
-      and md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), '\s', '', 'g')) in ('4d5ca4b4352a271174b2f940e186c5f7', '31029a559b0ab57b812b1812176886f0')) then
+      and md5(regexp_replace(regexp_replace(prosrc, '--[^\n]*', '', 'g'), '\s', '', 'g')) in ('4d5ca4b4352a271174b2f940e186c5f7', '31029a559b0ab57b812b1812176886f0', '3a94357c1a747a29e910c699ab67fe1d')) then
     raise exception 'BERHENTI, belum ada yang diubah: fungsi sync_batch_jahit_cards di server beda dari yang aku kenal.';
   end if;
 end $$;
@@ -47,7 +47,7 @@ begin
   -- Batches from before the sewing cards existed never got any, and their pieces are long done.
   if exists (
     select 1 from public.produksi_batch b
-    where b.id = p_batch_id and b.created_at < timestamptz '2026-09-12 00:00:00+07'
+    where b.id = p_batch_id and b.created_at < timestamptz '2026-09-13 00:00:00+07'
       and not exists (select 1 from public.jahit_cards c where c.batch_id = b.id)) then
     return jsonb_build_object('inserted', v_inserted, 'resyncKirimIds', '[]'::jsonb, 'moved', 0, 'removed', 0);
   end if;
