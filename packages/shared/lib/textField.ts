@@ -1,7 +1,9 @@
 /** Finds and edits the text fields that our own text keyboard types into. */
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
 
-const TEXT_TYPES = ["text", "search", "email", "url", "tel"];
+// Chrome ignores inputmode on tel, email and url, so the phone's keyboard would open too.
+// Phone numbers use type="text" inputMode="tel".
+const TEXT_TYPES = ["text", "search"];
 const SECRET = /username|password|one-time-code/;
 
 const isField = (el: unknown): el is TextField =>
@@ -13,14 +15,15 @@ export function isTextField(el: unknown): el is TextField {
   return (
     isField(el) &&
     !el.disabled &&
-    !el.readOnly &&
+    // Read-only for a moment while the phone's keyboard closes (useOneKeyboard).
+    (!el.readOnly || el.dataset.closingPhone !== undefined) &&
     !el.hasAttribute("data-number-field") &&
     !SECRET.test(el.getAttribute("autocomplete") ?? "")
   );
 }
 
 export function isPhoneNumberField(el: TextField): el is HTMLInputElement {
-  return el instanceof HTMLInputElement && (el.type === "tel" || el.dataset.inputmode === "tel");
+  return el instanceof HTMLInputElement && el.dataset.inputmode === "tel";
 }
 
 export function isSearchField(el: TextField): boolean {
@@ -126,7 +129,7 @@ export function moveCaret(field: TextField, by: number) {
 
 /** True where a phone keyboard would start with a capital by itself. */
 export function startsSentence(field: TextField): boolean {
-  if (isSearchField(field) || ["email", "url"].includes(field.type)) return false;
+  if (isSearchField(field)) return false;
   if (/^(none|off)$/.test(field.getAttribute("autocapitalize") ?? "")) return false;
   return /(^|[.!?]\s+|\n)$/.test(field.value.slice(0, selection(field)[0]));
 }
@@ -151,8 +154,9 @@ export function listMatches(field: TextField, max = 12): string[] {
 
 const isOnlyField = (field: TextField) =>
   field.form !== null &&
-  Array.from(field.form.elements).filter((el) => isField(el) || el.matches("[type=password]"))
-    .length === 1;
+  Array.from(field.form.elements).filter(
+    (el) => isField(el) || el.matches("[type=password], [type=tel], [type=email], [type=url]"),
+  ).length === 1;
 
 export type EnterAction = "newline" | "search" | "next" | "submit" | "close";
 

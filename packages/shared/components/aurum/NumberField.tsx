@@ -84,6 +84,7 @@ export function NumberField({
   const selectAll = useRef(false);
   const [draft, setDraft] = useState<{ raw: string } | null>(null);
   const [focused, setFocused] = useState(false);
+  const [onPhone, setOnPhone] = useState(false);
 
   const stored = value === null || value === undefined ? "" : String(value);
   const raw = draft && same(draft.raw, stored) ? draft.raw : stored;
@@ -137,11 +138,13 @@ export function NumberField({
     // A screen reader may move focus onto the pad itself.
     if ((e.relatedTarget as HTMLElement | null)?.closest?.("[data-number-pad]")) return;
     setFocused(false);
+    setOnPhone(false);
     setDraft(null);
     onBlur?.(e);
   }
 
-  const pad = touch && focused && !disabled && !readOnly && inputRef.current;
+  const ownPad = touch && !onPhone;
+  const pad = ownPad && focused && !disabled && !readOnly && inputRef.current;
   return (
     <>
       <input
@@ -153,7 +156,7 @@ export function NumberField({
           else if (ref) ref.current = el;
         }}
         type="text"
-        inputMode={touch ? "none" : kind === "decimal" ? "decimal" : "numeric"}
+        inputMode={ownPad ? "none" : kind === "decimal" ? "decimal" : "numeric"}
         data-number-field=""
         disabled={disabled}
         readOnly={readOnly}
@@ -178,6 +181,7 @@ export function NumberField({
           onClear={() => commit("", 0)}
           onSign={allowNegative ? toggleSign : undefined}
           onDone={onDone}
+          onStuck={() => setOnPhone(true)}
           quick={quick}
           onQuick={fill}
         />

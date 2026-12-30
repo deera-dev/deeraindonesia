@@ -52,7 +52,7 @@ function NoHpEditor({
   return (
     <form onSubmit={submit} className="flex items-center gap-1.5 flex-wrap">
       <input
-        type="tel"
+        type="text"
         inputMode="tel"
         autoFocus
         value={value}

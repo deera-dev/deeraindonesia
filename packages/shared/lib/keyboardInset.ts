@@ -9,6 +9,8 @@ const VAR = "--aurum-kb-h";
 const MIN_KEYBOARD = 120;
 
 let padUsers = 0;
+let tallest = 0;
+let width = 0;
 
 const root = () => document.documentElement;
 
@@ -44,22 +46,29 @@ function usesPhoneKeyboard(el: Element | null): boolean {
   );
 }
 
+/** The page is much shorter than it has been, so the phone's keyboard is open. */
+export function phoneKeyboardIsOpen(): boolean {
+  const vv = window.visualViewport;
+  if (!vv || vv.scale > 1.05 || vv.width !== width) return false;
+  return tallest - vv.height > MIN_KEYBOARD;
+}
+
 export function installKeyboardInset(): () => void {
   const vv = window.visualViewport;
   if (!vv) return () => {};
-  let tallest = vv.height;
-  let width = vv.width;
+  tallest = vv.height;
+  width = vv.width;
 
   function update() {
-    if (!vv || padUsers > 0) return;
+    if (!vv) return;
     if (vv.width !== width) {
       width = vv.width;
       tallest = vv.height;
     }
     tallest = Math.max(tallest, vv.height);
+    if (padUsers > 0) return;
     const active = document.activeElement;
-    const zoomed = vv.scale > 1.05;
-    const open = !zoomed && usesPhoneKeyboard(active) && tallest - vv.height > MIN_KEYBOARD;
+    const open = usesPhoneKeyboard(active) && phoneKeyboardIsOpen();
     const html = root();
     if (!open) {
       if (html.dataset.keyboard === "text") delete html.dataset.keyboard;
@@ -76,11 +85,14 @@ export function installKeyboardInset(): () => void {
   const later = () => setTimeout(update);
 
   vv.addEventListener("resize", update);
+  // Inside an iframe only the window reports it.
+  window.addEventListener("resize", update);
   vv.addEventListener("scroll", update);
   document.addEventListener("focusin", later);
   document.addEventListener("focusout", later);
   return () => {
     vv.removeEventListener("resize", update);
+    window.removeEventListener("resize", update);
     vv.removeEventListener("scroll", update);
     document.removeEventListener("focusin", later);
     document.removeEventListener("focusout", later);
