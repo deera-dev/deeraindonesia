@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useTouchDevice } from "../../hooks/useTouchDevice";
+import { revealCaret } from "../../lib/caretView";
 import {
   caretFor,
   digitsRightOf,
@@ -97,6 +98,7 @@ export function NumberField({
     if (!el || digitsRight.current === null || document.activeElement !== el) return;
     const at = caretFor(el.value, digitsRight.current);
     el.setSelectionRange(selectAll.current ? 0 : at, at);
+    revealCaret(el);
     digitsRight.current = null;
     selectAll.current = false;
   });

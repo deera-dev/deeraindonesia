@@ -147,6 +147,8 @@ export default function BahanForm({
                 />
               )}
             </Field>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-2">
             <Field label="Nama bahan">{(id) => <input id={id} {...text("nama_bahan")} />}</Field>
             <Field label="Kode, kalau ada">
               {(id) => <input id={id} {...text("kode_bahan")} />}
