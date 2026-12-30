@@ -1,42 +1,54 @@
 import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
-import { ArrowLeft, ArrowRight, Loader2, Plus, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { Loader2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { confirmDialog } from "../../../shared/components/ui/ConfirmDialog";
-import { Input, Label, Select, Textarea } from "../../../shared/components/ui/Field";
-import { ImageUploadField } from "../../../shared/components/ui/ImageUploadField";
+import { Label, Select, Textarea } from "../../../shared/components/ui/Field";
 import {
   COST_PER_PHOTO,
   formatRp,
   type GenerationSet,
+  isSameWarna,
   LINEUP_MAX_COLORS,
   LINEUP_STYLE_OPTIONS,
   type LineupColorDraft,
-  lineupDraftFromSet,
   lineupProblem,
-  moveItem,
   readyLineupColors,
+  useLineupColors,
   useLineupGeneration,
 } from "../hooks";
+import { AddLineupColor, LineupColors } from "./LineupColors";
 
 export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () => void }) {
-  const [colors, setColors] = useState<LineupColorDraft[]>(() => lineupDraftFromSet(set));
-  const [newWarna, setNewWarna] = useState("");
+  const { saved, productColors, photoOf, loading } = useLineupColors(set);
+  const [edited, setEdited] = useState<LineupColorDraft[] | null>(null);
+  const colors = edited ?? saved;
+  const latest = useRef(colors);
+  latest.current = colors;
   const [style, setStyle] = useState("hanger");
   const [styleNote, setStyleNote] = useState("");
   const { state, start, starting } = useLineupGeneration(set.id);
   const problem = lineupProblem(colors);
   const running = state.status === "processing";
+  const unused = productColors.filter((w) => !colors.some((c) => isSameWarna(c.warna, w)));
+  const colorHint = loading
+    ? "Lagi nyari foto warna yang udah ada."
+    : colors.some((c) => c.image) &&
+      "Foto warna yang udah ada langsung dimasukin. Cek dulu, bisa diganti atau dihapus.";
 
-  function addColor() {
-    const warna = newWarna.trim().toUpperCase();
+  function addColor(name: string) {
+    const warna = name.trim().toUpperCase();
     if (!warna || colors.length >= LINEUP_MAX_COLORS) return;
-    if (colors.some((c) => c.warna.toUpperCase() === warna)) {
+    if (colors.some((c) => isSameWarna(c.warna, warna))) {
       toast.error(`Warna ${warna} sudah ada.`);
       return;
     }
-    setColors((all) => [...all, { warna, image: null }]);
-    setNewWarna("");
+    change((all) => [...all, { warna, image: photoOf(warna) }]);
+  }
+
+  function change(update: (all: LineupColorDraft[]) => LineupColorDraft[]) {
+    latest.current = update(latest.current);
+    setEdited(latest.current);
   }
 
   async function handleGenerate() {
@@ -69,75 +81,12 @@ export function LineupPanel({ set, onClose }: { set: GenerationSet; onClose: () 
       <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
         <div className="contents lg:flex lg:flex-col lg:gap-3">
           <p className="text-xs text-aurum-text-muted">Urutan = kiri ke kanan.</p>
-          <div className="flex flex-wrap gap-3">
-            {colors.map((c, i) => (
-              <div key={c.warna} className="flex w-32 flex-col gap-1">
-                <ImageUploadField
-                  label={c.warna}
-                  folder="generate-input"
-                  aspect="aspect-[3/4]"
-                  required
-                  value={c.image}
-                  onChange={(url) =>
-                    setColors((all) => all.map((x, j) => (j === i ? { ...x, image: url } : x)))
-                  }
-                />
-                <div className="flex justify-between">
-                  <button
-                    type="button"
-                    aria-label={`Geser ${c.warna} ke kiri`}
-                    disabled={i === 0}
-                    onClick={() => setColors((all) => moveItem(all, i, -1))}
-                    className="text-aurum-text-muted hover:text-aurum-text disabled:opacity-30"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Hapus ${c.warna}`}
-                    onClick={() => setColors((all) => all.filter((_, j) => j !== i))}
-                    className="text-aurum-text-muted hover:text-aurum-danger"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Geser ${c.warna} ke kanan`}
-                    disabled={i === colors.length - 1}
-                    onClick={() => setColors((all) => moveItem(all, i, 1))}
-                    className="text-aurum-text-muted hover:text-aurum-text disabled:opacity-30"
-                  >
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          {colorHint && <p className="text-xs text-aurum-text-muted">{colorHint}</p>}
+          <LineupColors colors={colors} onChange={change} />
         </div>
         <div className="contents lg:flex lg:flex-col lg:gap-3">
           {colors.length < LINEUP_MAX_COLORS && (
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <Label htmlFor="lineup-new-warna">Tambah warna</Label>
-                <Input
-                  id="lineup-new-warna"
-                  maxLength={40}
-                  value={newWarna}
-                  onChange={(e) => setNewWarna(e.target.value)}
-                  placeholder="mis. MAROON"
-                />
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!newWarna.trim()}
-                onClick={addColor}
-              >
-                <Plus className="h-4 w-4" />
-                Tambah
-              </Button>
-            </div>
+            <AddLineupColor suggestions={unused} onAdd={addColor} />
           )}
           <div className="flex flex-wrap gap-3">
             <div className="min-w-40 flex-1">

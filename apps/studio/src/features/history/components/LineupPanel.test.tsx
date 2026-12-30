@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 const mockConfirm = vi.hoisted(() => vi.fn());
 const mockStart = vi.hoisted(() => vi.fn());
+const saved = vi.hoisted(() => ({
+  colors: [] as string[],
+  photos: {} as Record<string, string>,
+  loading: false,
+}));
 const lineup = vi.hoisted(() => ({ state: { status: "idle" } }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -18,9 +23,15 @@ vi.mock("../../../shared/components/ui/ImageUploadField", () => ({
   ),
 }));
 vi.mock("../hooks", async () => {
-  const utils = await vi.importActual<Record<string, unknown>>("../utils");
+  const utils = await vi.importActual<typeof import("../utils")>("../utils");
   return {
     ...utils,
+    useLineupColors: (set) => ({
+      saved: utils.lineupDraft(set, saved.colors, new Map(Object.entries(saved.photos))),
+      productColors: saved.colors,
+      photoOf: (warna) => saved.photos[warna] ?? null,
+      loading: saved.loading,
+    }),
     useLineupGeneration: () => ({ state: lineup.state, start: mockStart, starting: false }),
   };
 });
@@ -45,6 +56,7 @@ function renderPanel(props = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   lineup.state = { status: "idle" };
+  Object.assign(saved, { colors: [], photos: {}, loading: false });
 });
 
 describe("LineupPanel", () => {
@@ -53,6 +65,28 @@ describe("LineupPanel", () => {
     const labels = screen.getAllByRole("button", { name: /^Ganti/ }).map((b) => b.textContent);
     expect(labels).toEqual(["Ganti NAVY", "Ganti HITAM"]);
     expect(screen.getByRole("button", { name: "Buat Lineup Warna" })).toBeEnabled();
+  });
+
+  it("adds product colours that already have a photo, also when they load later", () => {
+    saved.loading = true;
+    const panel = () => <LineupPanel set={set as never} onClose={vi.fn()} />;
+    const { rerender } = render(panel());
+    expect(screen.getByText("Lagi nyari foto warna yang udah ada.")).toBeInTheDocument();
+    Object.assign(saved, {
+      loading: false,
+      colors: ["NAVY", "MAROON", "SAGE"],
+      photos: { NAVY: "https://img/other.jpg", MAROON: "https://img/m.jpg" },
+    });
+    rerender(panel());
+    const labels = screen.getAllByRole("button", { name: /^Ganti/ }).map((b) => b.textContent);
+    expect(labels).toEqual(["Ganti NAVY", "Ganti HITAM", "Ganti MAROON"]);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah SAGE" }));
+    expect(screen.getByRole("button", { name: "Upload SAGE" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hapus MAROON" }));
+    rerender(panel());
+    expect(screen.queryByRole("button", { name: "Ganti MAROON" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah MAROON" }));
+    expect(screen.getByRole("button", { name: "Ganti MAROON" })).toBeInTheDocument();
   });
 
   it("adds a colour that needs a photo first, and blocks duplicates", () => {

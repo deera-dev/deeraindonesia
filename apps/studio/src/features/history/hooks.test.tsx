@@ -18,7 +18,7 @@ vi.mock("./queries", () => ({
   })),
 }));
 
-import { useGenerationSets, useLineupGeneration, useProductSizes } from "./hooks";
+import { useGenerationSets, useLineupColors, useLineupGeneration, useProductSizes } from "./hooks";
 import { useGenerationSetsQuery } from "./queries";
 
 describe("useProductSizes", () => {
@@ -42,6 +42,29 @@ describe("useProductSizes", () => {
     expect(renderHook(() => useProductSizes("D-07")).result.current.loading).toBe(true);
     mockProducts.mockReturnValue({ products: null, loading: false, error: new Error("x") });
     expect(renderHook(() => useProductSizes("D-07")).result.current.failed).toBe(true);
+  });
+});
+
+describe("useLineupColors", () => {
+  const set = {
+    product_kode: "D-07",
+    lineup_color_refs: [],
+    lineup_color_order: [],
+    ai_generations: [],
+  };
+
+  it("starts from the catalog photos of the product and knows the photo of a colour", () => {
+    mockProducts.mockReturnValue({
+      products: [
+        { kode: "D-07", warna: ["NAVY", "SAGE"], warna_images: { NAVY: { image: "n.jpg" } } },
+      ],
+      loading: false,
+    });
+    const { result } = renderHook(() => useLineupColors(set as never));
+    expect(result.current.saved).toEqual([{ warna: "NAVY", image: "n.jpg" }]);
+    expect(result.current.photoOf("navy")).toBe("n.jpg");
+    expect(result.current.photoOf("SAGE")).toBeNull();
+    expect(result.current.productColors).toEqual(["NAVY", "SAGE"]);
   });
 });
 

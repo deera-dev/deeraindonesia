@@ -18,6 +18,7 @@ import {
   useSuggestGroupStoryboardMutation,
   useSuggestHeadlineMutation,
   useSuggestStoryboardMutation,
+  useSuggestVideoMotionMutation,
   useUpdateContentPostMutation,
 } from "./queries";
 import type {
@@ -153,6 +154,11 @@ export function useSuggestBottomCaption() {
   return { suggestBottom: m.mutateAsync, suggestingBottom: m.isPending };
 }
 
+export function useSuggestVideoMotion() {
+  const m = useSuggestVideoMotionMutation();
+  return { suggestMotion: m.mutateAsync, suggestingMotion: m.isPending };
+}
+
 export function useSuggestStoryboard() {
   const m = useSuggestStoryboardMutation();
   return { suggestStoryboard: m.mutateAsync, suggestingStoryboard: m.isPending };
@@ -251,6 +257,7 @@ export {
   MAX_GROUP_EXTRAS,
   MAX_PHOTOS,
   MAX_POSTER_LINES,
+  MOTION_COST,
   type NewPostDraft,
   newPostMissing,
   nextMonthValue,

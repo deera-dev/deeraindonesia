@@ -81,6 +81,40 @@ export function lineupDraftFromSet(
   });
 }
 
+type WarnaImages = Record<string, { image?: string } | null> | null | undefined;
+
+/** Photos of a colour that are saved somewhere, by colour in capitals. The uploaded ones win. */
+export function savedColorPhotos(
+  set: Pick<GenerationSet, "ai_generations" | "product_warna" | "product_images">,
+  catalog: WarnaImages,
+): Map<string, string> {
+  const photos = new Map<string, string>();
+  const add = (warna: string | null | undefined, image: string | null | undefined) => {
+    if (warna?.trim() && image) photos.set(upper(warna), image);
+  };
+  for (const [warna, entry] of Object.entries(catalog ?? {})) add(warna, entry?.image);
+  for (const gen of set.ai_generations) {
+    if (gen.image_role === "seri") add(gen.variant_warna, gen.variant_product_images?.image);
+  }
+  add(set.product_warna, set.product_images?.front || set.product_images?.fullBody);
+  return photos;
+}
+
+/** The lineup to start with: what was saved for it, then product colours that have a photo. */
+export function lineupDraft(
+  set: Pick<GenerationSet, "lineup_color_refs" | "lineup_color_order">,
+  productColors: string[],
+  photos: Map<string, string>,
+): LineupColorDraft[] {
+  const draft = lineupDraftFromSet(set);
+  for (const warna of productColors) {
+    const image = photos.get(upper(warna));
+    if (!image || draft.length >= LINEUP_MAX_COLORS) continue;
+    if (!draft.some((d) => isSameWarna(d.warna, warna))) draft.push({ warna, image });
+  }
+  return draft;
+}
+
 export function moveItem<T>(list: T[], index: number, delta: number): T[] {
   const target = index + delta;
   if (target < 0 || target >= list.length) return list;

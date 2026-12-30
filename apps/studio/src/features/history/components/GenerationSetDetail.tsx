@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import {
-  collagePhotos,
   displayLabel,
   formatDate,
   formatRp,
@@ -38,12 +37,15 @@ export function GenerationSetDetail({
   const running = isRunning(set.status);
   const { photos: productPhotos } = useProductPhotos(set.product_kode);
   const { run: publish, publishing } = usePublishFlow(set);
-  const canCollage = !running && collagePhotos(gens).length + productPhotos.length >= 2;
 
   const tabs: ChipItem<SetTab>[] = [
     { value: "foto", label: "Foto" },
-    ...(canCollage ? [{ value: "kolase" as const, label: "Kolase" }] : []),
-    ...(running ? [] : [{ value: "jejer" as const, label: "Jejer Warna" }]),
+    ...(running
+      ? []
+      : [
+          { value: "kolase" as const, label: "Kolase" },
+          { value: "jejer" as const, label: "Jejer Warna" },
+        ]),
   ];
   const activeTab = tabs.some((t) => t.value === tab) ? tab : "foto";
   const backToPhotos = () => setTab("foto");

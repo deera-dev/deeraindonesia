@@ -52,6 +52,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useSuggestBottomCaption: () => ({ suggestBottom: vi.fn(), suggestingBottom: false }),
     useSuggestStoryboard: () => ({ suggestStoryboard: vi.fn(), suggestingStoryboard: false }),
     useSuggestGroupStoryboard: () => ({ suggestGroup: vi.fn(), suggestingGroup: false }),
+    useSuggestVideoMotion: () => ({ suggestMotion: vi.fn(), suggestingMotion: false }),
     useVideoGeneration: () => ({
       state: { status: "completed", videoUrl: "https://v.mp4", clipJobs: [] },
       start: vi.fn(),

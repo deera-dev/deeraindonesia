@@ -2,11 +2,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockCreate = vi.fn();
+const mockUpload = vi.hoisted(() => vi.fn());
 let sizes = { sizes: "", loading: false, failed: false };
 const mockSizes = vi.fn((_kode: string) => sizes);
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
+vi.mock("@deera/shared/lib/mediaUpload", () => ({
+  uploadMedia: mockUpload,
+  friendlyMediaErrorMessage: () => "Upload gagal. Coba lagi.",
+}));
 vi.mock("../hooks", async () => {
   const utils = await vi.importActual<Record<string, unknown>>("../utils");
   return {
@@ -98,6 +103,35 @@ describe("CollagePanel", () => {
       left: { imageUrl: "https://res/p.jpg" },
       right: { generationId: "g1" },
     });
+  });
+
+  it("takes a photo uploaded from the phone and picks it right away", async () => {
+    mockUpload.mockResolvedValueOnce({ url: "https://res/image/upload/hp.jpg" });
+    render(<CollagePanel set={set as never} productPhotos={[]} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pilih Utama" }));
+    fireEvent.change(screen.getByLabelText("Foto dari HP buat kolase"), {
+      target: { files: [new File(["x"], "hp.jpg", { type: "image/jpeg" })] },
+    });
+    expect(await screen.findByRole("button", { name: "Pilih Foto HP 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Buat Kolase" }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+    expect(mockCreate.mock.calls[0][0]).toMatchObject({
+      left: { generationId: "g1" },
+      right: { imageUrl: "https://res/image/upload/hp.jpg" },
+    });
+  });
+
+  it("says when the upload fails", async () => {
+    mockUpload.mockRejectedValueOnce(new Error("x"));
+    render(<CollagePanel set={set as never} productPhotos={[]} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Foto dari HP buat kolase"), {
+      target: { files: [new File(["x"], "hp.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("Upload gagal. Coba lagi."));
+    expect(screen.queryByRole("button", { name: "Pilih Foto HP 1" })).toBeNull();
   });
 
   it("hides the info fields when the info bar is off", () => {

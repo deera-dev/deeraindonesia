@@ -29,6 +29,7 @@ import {
   suggestGroupStoryboard,
   suggestHeadline,
   suggestStoryboard,
+  suggestVideoMotion,
   updateContentPost,
 } from "./api";
 
@@ -326,6 +327,34 @@ describe("suggestBottomCaption", () => {
       error: null,
     });
     await expect(suggestBottomCaption({ productKode: "D-01", theme: "promo" })).rejects.toThrow();
+  });
+});
+
+describe("suggestVideoMotion", () => {
+  it("asks for one motion prompt for the clips", async () => {
+    ai.mockResolvedValueOnce({ data: { data: { motionPrompt: "Fabric sways." } }, error: null });
+    const res = await suggestVideoMotion({
+      productKode: "D-01",
+      durationSeconds: 5,
+      extraNotes: " ",
+    });
+    expect(ai).toHaveBeenCalledWith("studio-ai-text", {
+      body: {
+        action: "videoMotion",
+        input: { productKode: "D-01", durationSeconds: 5, extraNotes: undefined },
+      },
+    });
+    expect(res.motionPrompt).toBe("Fabric sways.");
+  });
+
+  it("tells people to write it themselves when the server doesn't know it yet", async () => {
+    const context = new Response(JSON.stringify({ error: "Unknown action: videoMotion" }), {
+      status: 400,
+    });
+    ai.mockResolvedValueOnce({ data: null, error: { context } });
+    await expect(suggestVideoMotion({ productKode: "D-01", durationSeconds: 5 })).rejects.toThrow(
+      "tulis sendiri dulu",
+    );
   });
 });
 

@@ -254,19 +254,18 @@ describe("GenerationSetDetail", () => {
   });
 
   it("falls back to the photos when that part is not available", () => {
-    render(<GenerationSetDetail startTab="kolase" set={set() as never} />);
-    expect(screen.getByRole("radio", { name: "Foto" })).toHaveAttribute("aria-checked", "true");
+    render(<GenerationSetDetail startTab="kolase" set={set({ status: "processing" }) as never} />);
+    expect(screen.getByText("Belum selesai")).toBeInTheDocument();
+    expect(screen.queryByText(/^Kolase 2 foto/)).toBeNull();
   });
 
-  it("offers the Kolase tab only when 2 photos are available", () => {
-    const { unmount } = render(<GenerationSetDetail set={set() as never} />);
+  it("offers Kolase even with one photo, because the other can be uploaded", () => {
+    const { unmount } = render(
+      <GenerationSetDetail set={set({ status: "processing" }) as never} />,
+    );
     expect(screen.queryByRole("radio", { name: "Kolase" })).not.toBeInTheDocument();
     unmount();
-    render(
-      <GenerationSetDetail
-        set={set({ ai_generations: [gen(), gen({ id: "g2", image_role: "angle" })] }) as never}
-      />,
-    );
+    render(<GenerationSetDetail set={set() as never} />);
     fireEvent.click(screen.getByRole("radio", { name: "Kolase" }));
     expect(screen.getByText("Kolase 2 foto: pilih foto kiri lalu foto kanan")).toBeInTheDocument();
   });
