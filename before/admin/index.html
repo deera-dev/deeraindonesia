@@ -3,6 +3,15 @@
   <head>
     <meta charset="UTF-8" />
 <script id="stub">(() => {
+  /* Each page gets its own storage, so pages loaded side by side do not disturb each other. */
+  const id = Math.random().toString(36).slice(2);
+  const mem = () => { const m = new Map; return { getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null), setItem: (k, v) => void m.set(String(k), String(v)), removeItem: (k) => void m.delete(String(k)), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  for (const k of ["localStorage", "sessionStorage"]) { const v = mem(); Object.defineProperty(window, k, { get: () => v, configurable: true }); }
+  const P = IDBFactory.prototype, o = P.open, d = P.deleteDatabase;
+  P.open = function (n, v) { return v === undefined ? o.call(this, n + "-" + id) : o.call(this, n + "-" + id, v); };
+  P.deleteDatabase = function (n) { return d.call(this, n + "-" + id); };
+})();
+(() => {
   const dir = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
   const q = new URLSearchParams(location.hash.slice(1));
   window.__q = q;
