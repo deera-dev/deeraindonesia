@@ -24,10 +24,22 @@ bawah.
 - Form Finishing cuma catat kode + total pcs, tanpa breakdown size/warna —
   padahal `stok_warna` butuh size+warna. Breakdown diambil dari kartu Kanban
   Jahit (`jahit_cards`) berstatus `ready_finishing` untuk kode yang sama.
-- **Mismatch:** kalau total qty kartu ≠ jumlah yang dicatat Finance (atau
-  belum ada kartu sama sekali), kode ditandai mismatch — modal menampilkan
-  peringatan dan baris kosong untuk dikoreksi/diisi manual.
-- **Qty ditambahkan** = `max(0, qtyKartu − stokSaatIni − terjualSaatIni)` —
+- **Harus pas dengan finishing** (2026-12-30, Denny: "Benerin"): kode yang
+  jumlahnya lebih dari finishing tidak ikut masuk, dan modal bilang kenapa
+  (`checkIntake`). Kalau kurang, admin harus mencentang bahwa sisanya rusak
+  atau hilang. Kode lain yang pas tetap bisa masuk. Server
+  (`20261231_finishing_stock_guard.sql`) menolak hal yang sama, juga kalau
+  total stok + terjual + dikirim jadi lebih dari yang difinishing di semua
+  minggu atau lebih dari potongannya.
+- **Kartu sisa:** kartu yang ukuran/warnanya sudah tidak ada di batch tidak
+  dihitung (`currentCards` di `finance-gajian`). Kartu selesai yang mewakili
+  potongan itu dihitung dengan ukuran/warna batch yang sekarang.
+- **Kartu yang semua bajunya sudah di stok atau terjual** dicatat di
+  `stok_masuk_log` dengan 0 pcs, tanpa mengubah status kartu, supaya tidak
+  ditawarkan lagi setelah stok opname.
+- **Qty ditambahkan** = `max(0, qtyKartu − stokSaatIni − terjualSaatIni)`.
+  Terjual termasuk yang sudah dikirim tapi belum lunas (`keep_orders`
+  berstatus `terkirim`) —
   kalau hasilnya minus berarti barang sudah kebawa ke pasar/terjual duluan
   sebelum Finishing resmi selesai, jadi tidak usah nambah stok lagi.
 - **Baris manual WAJIB mulai kosong** (`""`, bukan `0`) — placeholder saja,

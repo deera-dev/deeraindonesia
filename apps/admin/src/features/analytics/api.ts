@@ -1,4 +1,10 @@
+import { fetchTransfers } from "@deera/shared/features/transfers/api";
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
+import { fetchBepSources } from "../laporan-bep/api";
+import { fetchPackSources } from "../ngorder-pack/api";
+import { daysAgo } from "../ngorder-pack/utils";
+import { fetchKodeBelumKePasar } from "../produk/api";
+import { fetchSampels } from "../produksi-sampel/api";
 import type {
   AnalyticsAdvanced,
   AnalyticsBepHarian,
@@ -13,6 +19,8 @@ import type {
   TagihanItem,
   TrendData,
 } from "./schema";
+import { RECENT_DAYS } from "./stockFacts";
+import type { StockSources } from "./stockSchema";
 
 function analyticsView<T>(view: string, args: Record<string, unknown>): Promise<T | null> {
   return invokeEdgeFunction<T | null>("admin-laporan", "analytics", { view, args }).catch(
@@ -432,4 +440,26 @@ export async function fetchTagihanJatuhTempo({
     ...(beli ?? []).map((r) => ({ ...r, _type: "beli" as const })),
     ...(pinjam ?? []).map((r) => ({ ...r, _type: "pinjam" as const })),
   ].sort((a, b) => new Date(a.jatuh_tempo).getTime() - new Date(b.jatuh_tempo).getTime());
+}
+
+/** Errors go through: an empty answer would read as "nothing to do". */
+export async function fetchStockSources(): Promise<StockSources> {
+  const [pack, bep, notYetAt, arrived, plans] = await Promise.all([
+    fetchPackSources(),
+    fetchBepSources(),
+    fetchKodeBelumKePasar(),
+    fetchTransfers("approved", daysAgo(RECENT_DAYS)),
+    fetchSampels(),
+  ]);
+  // The server answers a failed read of the sales with an empty list.
+  if (bep.salesRows.length === 0 && pack.sales.length > 0) {
+    throw new Error("Data penjualan belum kebaca semua.");
+  }
+  return {
+    pack,
+    sales: bep.salesRows,
+    notYetAt: notYetAt ?? {},
+    arrived,
+    plans: plans ?? [],
+  };
 }

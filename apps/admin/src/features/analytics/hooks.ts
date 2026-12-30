@@ -25,16 +25,19 @@ import {
   useTagihanJatuhTempoQuery,
 } from "./queries";
 import { useAnalyticsFilterStore } from "./store";
+import { useStockReport } from "./useStockReport";
 import {
   buildBepHarian,
   buildBiggestOpportunity,
   buildBiggestRisk,
   buildBusinessHealth,
   buildExecutiveInsights,
-  buildPrioritizedQuickActions,
   buildRecommendations,
-  trendDirection,
+  fullWeeks,
 } from "./utils";
+
+export { leftText } from "./stockActions";
+export { useStockReport };
 
 export function useAnalyticsFilter() {
   const filter = useAnalyticsFilterStore((s) => s.filter);
@@ -278,21 +281,6 @@ export function useAnalyticsInventory() {
       inventoryTurnover: 0,
       method: "days_of_inventory_from_current_stock_and_period_cogs",
     },
-    stockHealth: data?.stockHealth ?? {
-      dead: 0,
-      critical: 0,
-      low: 0,
-      healthy: 0,
-      overstock: 0,
-      noMovementPeriod: 0,
-    },
-    deadStock: data?.deadStock ?? [],
-    agingStock: data?.agingStock ?? [],
-    overstock: data?.overstock ?? [],
-    understock: data?.understock ?? [],
-    suggestedRestock: data?.suggestedRestock ?? [],
-    restockPriority: data?.restockPriority ?? [],
-    stockRiskIndicator: data?.stockRiskIndicator ?? [],
     loading: isLoading,
     error,
     refetch,
@@ -303,6 +291,7 @@ export function useAnalyticsForecast() {
   const { filter } = useAnalyticsFilter();
   const { data, isLoading, error, refetch } = useAnalyticsForecastQuery({
     ...filter,
+    ...fullWeeks(filter),
     granularity: FORECAST_GRANULARITY_DEFAULT,
     alpha: FORECAST_ALPHA_DEFAULT,
     lookbackPeriods: FORECAST_LOOKBACK_PERIODS_DEFAULT,
@@ -376,13 +365,15 @@ export function useAnalyticsExecutive() {
   const customers = useAnalyticsCustomers();
   const inventory = useAnalyticsInventory();
   const forecast = useAnalyticsForecast();
+  const stock = useStockReport();
 
   const loading =
     overview.loading ||
     advanced.loading ||
     customers.loading ||
     inventory.loading ||
-    forecast.loading;
+    forecast.loading ||
+    stock.loading;
   const error =
     overview.error || advanced.error || customers.error || inventory.error || forecast.error;
 
@@ -392,14 +383,15 @@ export function useAnalyticsExecutive() {
     customers.refetch();
     inventory.refetch();
     forecast.refetch();
+    stock.refetch();
   }
 
   const businessHealth = buildBusinessHealth({
     momPctChange: advanced.periodComparison.mom?.pctChange ?? null,
     overallMarginPct: advanced.kpi.overallMarginPct,
     returnRate: advanced.kpi.returnRate,
-    deadStockCount: inventory.stockHealth.dead,
-    overstockCount: inventory.stockHealth.overstock,
+    idleCount: stock.states.idle,
+    slowCount: stock.states.slow,
   });
 
   return {
@@ -416,13 +408,23 @@ export function useAnalyticsExecutive() {
     bestProduct: overview.quickInsight.produkTerlaris,
     bestCustomer: overview.quickInsight.customerTerbaik,
     bestMarket: overview.quickInsight.pasarTerbaik,
-    biggestOpportunity: buildBiggestOpportunity(forecast.restockForecast),
+    biggestOpportunity: buildBiggestOpportunity(stock.plan.toRemake),
     biggestRisk: buildBiggestRisk({
-      deadStock: inventory.deadStock,
-      negativeMarginProducts: advanced.marginRisk.negativeMarginProducts,
+      idle: stock.facts.filter((f) => f.state === "idle"),
+      atLoss: stock.plan.atLoss,
     }),
-    insights: buildExecutiveInsights({ overview, advanced, inventory, forecast }),
-    recommendations: buildRecommendations({ advanced, inventory, forecast }),
+    insights: buildExecutiveInsights({
+      overview,
+      advanced,
+      idleCount: stock.states.idle,
+      forecast,
+    }),
+    recommendations: buildRecommendations({
+      marketConcentration: advanced.marketConcentration,
+      atLoss: stock.plan.atLoss,
+      piledUp: stock.facts.filter((f) => f.state === "slow" || f.state === "idle"),
+      toRemake: stock.plan.toRemake,
+    }),
     forecastSummary: {
       meta: forecast.meta,
       revenue: forecast.revenueForecast,
@@ -430,26 +432,11 @@ export function useAnalyticsExecutive() {
       sales: forecast.salesForecast,
     },
     inventorySummary: {
-      deadStockCount: inventory.stockHealth.dead,
-      criticalStockCount: inventory.stockHealth.critical,
       totalInventoryValue: inventory.summary.totalInventoryValue,
       daysOfInventory: inventory.summary.daysOfInventory,
     },
-    quickActions: {
-      restockCount: inventory.suggestedRestock.length,
-      negativeMarginCount: advanced.marginRisk.negativeMarginProducts.length,
-      deadStockCount: inventory.stockHealth.dead,
-    },
-    quickActionsPrioritized: buildPrioritizedQuickActions({
-      restockCount: inventory.suggestedRestock.length,
-      restockKodes: inventory.suggestedRestock.slice(0, 3).map((r) => r.kode),
-      criticalStockCount: inventory.stockHealth.critical,
-      negativeMarginCount: advanced.marginRisk.negativeMarginProducts.length,
-      lowStockCount: inventory.stockHealth.low,
-      deadStockCount: inventory.stockHealth.dead,
-      demandTrend: trendDirection(forecast.salesForecast.history, forecast.salesForecast.es),
-      revenueMomPctChange: advanced.periodComparison.mom?.pctChange ?? null,
-    }),
+    /** Fails on its own, so the figures of the other reports still show. */
+    stock: { actions: stock.actions, error: stock.error, refetch: stock.refetch },
     loading,
     error,
     refetch,

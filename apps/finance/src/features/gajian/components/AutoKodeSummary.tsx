@@ -10,6 +10,7 @@ export function AutoKodeSummary({
   onEdit: () => void;
 }) {
   const tambah = state.rows.reduce((a, r) => a + (Number(r.qtyDitambahkan) || 0), 0);
+  const pcs = state.rows.reduce((a, r) => a + (Number(r.qtyKartu) || 0), 0);
   return (
     <div className="border border-aurum-border">
       <div className="flex items-center justify-between gap-2 px-3 py-2 bg-aurum-surface-raised">
@@ -33,8 +34,9 @@ export function AutoKodeSummary({
           </div>
         ))}
         <p className="text-sm text-aurum-text-muted pt-1">
-          Kartu {state.cardsSum} pcs = Finance {state.jumlahFinance} pcs · tambah Gudang {tambah}{" "}
-          pcs
+          {tambah > 0
+            ? `${pcs} pcs dari finishing ${state.jumlahFinance} pcs · tambah Gudang ${tambah} pcs`
+            : "Tidak ada yang ditambah, semuanya sudah pernah masuk stok atau terjual."}
         </p>
       </div>
     </div>

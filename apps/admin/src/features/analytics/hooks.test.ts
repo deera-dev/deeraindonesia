@@ -16,6 +16,8 @@ vi.mock("./queries", () => ({
   useTagihanJatuhTempoQuery: vi.fn(),
   useAnalyticsBepHarianQuery: vi.fn(),
 }));
+const useStockReport = vi.hoisted(() => vi.fn());
+vi.mock("./useStockReport", () => ({ useStockReport }));
 
 import {
   FORECAST_ALPHA_DEFAULT,
@@ -52,8 +54,9 @@ import {
   useAnalyticsTrendQuery,
   useTagihanJatuhTempoQuery,
 } from "./queries";
+import type { CodeFacts } from "./stockSchema";
 import { useAnalyticsFilterStore } from "./store";
-import { defaultDateRange } from "./utils";
+import { defaultDateRange, fullWeeks } from "./utils";
 
 const wrapper = createWrapper();
 const DEFAULT_RANGE = defaultDateRange();
@@ -76,8 +79,29 @@ const EMPTY_PRODUCTS_SHAPE = {
   },
 };
 
+const fact = (kode: string, over: Partial<CodeFacts> = {}) =>
+  ({ kode, left: 20, sold90: 0, idleDays: 40, state: "idle", ...over }) as CodeFacts;
+const STOCK = {
+  facts: [fact("D-05-ABC"), fact("D-06-DEF", { state: "slow" })],
+  states: { gone: 0, untried: 0, nearlyGone: 0, new: 0, idle: 1, slow: 1, moving: 0 },
+  plan: {
+    toNgorder: [],
+    toMove: [],
+    toDiscount: [],
+    toMarket: [],
+    atLoss: [{ kode: "D-09-XYZ", price: 90_000, cost: 95_000, qty: 2 }],
+    toRemake: [fact("D-01-OSK", { sold90: 120, left: 2, state: "nearlyGone" })],
+  },
+  actions: { tinggi: [], sedang: [], rendah: [] },
+  lists: {},
+  loading: false,
+  error: null,
+  refetch: vi.fn(),
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
+  useStockReport.mockReturnValue(STOCK);
   useAnalyticsFilterStore.setState({
     filter: { ...DEFAULT_RANGE, location: null, kode: null },
     granularity: "day",
@@ -721,21 +745,6 @@ describe("useAnalyticsInventory (Phase 7)", () => {
       inventoryTurnover: 0,
       method: "days_of_inventory_from_current_stock_and_period_cogs",
     });
-    expect(result.current.stockHealth).toEqual({
-      dead: 0,
-      critical: 0,
-      low: 0,
-      healthy: 0,
-      overstock: 0,
-      noMovementPeriod: 0,
-    });
-    expect(result.current.deadStock).toEqual([]);
-    expect(result.current.agingStock).toEqual([]);
-    expect(result.current.overstock).toEqual([]);
-    expect(result.current.understock).toEqual([]);
-    expect(result.current.suggestedRestock).toEqual([]);
-    expect(result.current.restockPriority).toEqual([]);
-    expect(result.current.stockRiskIndicator).toEqual([]);
     expect(result.current.loading).toBe(true);
   });
 
@@ -765,14 +774,6 @@ describe("useAnalyticsInventory (Phase 7)", () => {
     } as never);
     const { result } = renderHook(() => useAnalyticsInventory(), { wrapper });
     expect(result.current.summary).toEqual(data.summary);
-    expect(result.current.stockHealth).toEqual(data.stockHealth);
-    expect(result.current.deadStock).toEqual(data.deadStock);
-    expect(result.current.agingStock).toEqual(data.agingStock);
-    expect(result.current.overstock).toEqual(data.overstock);
-    expect(result.current.understock).toEqual(data.understock);
-    expect(result.current.suggestedRestock).toEqual(data.suggestedRestock);
-    expect(result.current.restockPriority).toEqual(data.restockPriority);
-    expect(result.current.stockRiskIndicator).toEqual(data.stockRiskIndicator);
     expect(result.current.loading).toBe(false);
   });
 
@@ -886,8 +887,7 @@ describe("useAnalyticsForecast (Phase 8)", () => {
     renderHook(() => useAnalyticsForecast(), { wrapper });
     expect(useAnalyticsForecastQuery).toHaveBeenCalledWith(
       expect.objectContaining({
-        fromDate: DEFAULT_RANGE.fromDate,
-        toDate: DEFAULT_RANGE.toDate,
+        ...fullWeeks(DEFAULT_RANGE),
         location: null,
         kode: null,
         granularity: FORECAST_GRANULARITY_DEFAULT,
@@ -1185,7 +1185,7 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     expect(result.current.error).toBe(err);
   });
 
-  it("refetch() memanggil refetch KELIMA hook underlying", () => {
+  it("refetch() memanggil refetch semua sumbernya", () => {
     mockAllQueries();
     const overviewRefetch = vi.fn();
     const advancedRefetch = vi.fn();
@@ -1229,6 +1229,7 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     expect(customersRefetch).toHaveBeenCalledTimes(1);
     expect(inventoryRefetch).toHaveBeenCalledTimes(1);
     expect(forecastRefetch).toHaveBeenCalledTimes(1);
+    expect(STOCK.refetch).toHaveBeenCalledTimes(1);
   });
 
   it("kpi — SELURUH angka pass-through dari useAnalyticsOverview/useAnalyticsAdvanced/useAnalyticsCustomers, TIDAK dihitung ulang", () => {
@@ -1297,27 +1298,35 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     expect(result.current.bestMarket).toEqual({ location: "cideng", value: 700000 });
   });
 
-  it("biggestOpportunity — diurutkan DESC dari restockForecast berdasarkan suggestedOrderQty", () => {
+  it("peluang, risiko, dan rekomendasi diambil dari keadaan barang sekarang", () => {
     mockAllQueries();
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.biggestOpportunity[0].kode).toBe("D-02-SFN");
-    expect(result.current.biggestOpportunity[1].kode).toBe("D-01-OSK");
+    expect(result.current.biggestOpportunity.map((o) => o.kode)).toEqual(["D-01-OSK"]);
+    expect(result.current.biggestRisk.map((r) => [r.kode, r.category])).toEqual([
+      ["D-09-XYZ", "Kejual Rugi"],
+      ["D-05-ABC", "Lama Nggak Laku"],
+    ]);
+    expect(result.current.insights).toContain("Ada 1 kode yang udah 30 hari lebih nggak laku.");
+    expect(result.current.recommendations[0]).toContain("D-01-OSK");
+    expect(result.current.recommendations[1]).toContain("D-05-ABC, D-06-DEF");
   });
 
-  it("biggestRisk — gabungan deadStock (inventory) + negativeMarginProducts (advanced)", () => {
+  it("nggak ada laporan yang nyuruh nambah stok, walau server masih ngirim sarannya", () => {
     mockAllQueries();
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    const categories = result.current.biggestRisk.map((r) => r.category);
-    expect(categories).toContain("Stok Tidak Bergerak");
-    expect(categories).toContain("Margin Negatif");
+    expect(JSON.stringify(result.current)).not.toMatch(/restock|tambah stok|sarankan order/i);
   });
 
-  it("insights & recommendations — array non-kosong, dibangun dari data gabungan", () => {
+  it("kesehatan bisnis menghitung yang lama nggak laku dan yang pelan", () => {
     mockAllQueries();
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.insights.length).toBeGreaterThan(0);
-    expect(result.current.recommendations.length).toBeGreaterThan(0);
-    expect(result.current.recommendations.some((r) => r.includes("D-04-CTN"))).toBe(true);
+    expect(result.current.businessHealth.map((h) => h.label)).toEqual([
+      "Penjualan (Bulan ke Bulan)",
+      "Status Keuntungan",
+      "Tingkat Retur",
+      "Lama Nggak Laku",
+      "Stok Berlebih",
+    ]);
   });
 
   it("forecastSummary — pass-through meta + revenue/profit/sales forecast (ES/MA/WMA), TANPA productDemand/customerForecast", () => {
@@ -1329,131 +1338,24 @@ describe("useAnalyticsExecutive (Phase 9)", () => {
     expect(result.current.forecastSummary.sales.es).toBe(14.8);
   });
 
-  it("inventorySummary — pass-through dari useAnalyticsInventory (stockHealth + summary)", () => {
+  it("inventorySummary — pass-through dari useAnalyticsInventory", () => {
     mockAllQueries();
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
     expect(result.current.inventorySummary).toEqual({
-      deadStockCount: 2,
-      criticalStockCount: 1,
       totalInventoryValue: 20000000,
       daysOfInventory: 45,
     });
   });
 
-  it("quickActions — COUNT dari array yang sudah ada (suggestedRestock/negativeMarginProducts/deadStock), BUKAN hitungan baru", () => {
+  it("Tindakan Prioritas nggak ikut saringan, dan gagalnya nggak ngilangin angka lain", () => {
     mockAllQueries();
+    const error = new Error("gagal baca stok");
+    useStockReport.mockReturnValue({ ...STOCK, error });
     const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.quickActions).toEqual({
-      restockCount: 1,
-      negativeMarginCount: 1,
-      deadStockCount: 2,
-    });
-  });
-
-  it("quickActionsPrioritized — mengelompokkan sinyal yang SUDAH ada ke Tinggi/Sedang/Rendah", () => {
-    mockAllQueries();
-    const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    const p = result.current.quickActionsPrioritized;
-    expect(p.tinggi).toEqual([
-      {
-        label: "1 produk perlu segera ditambah stoknya.",
-        detail: "Termasuk: D-04-CTN.",
-        to: { section: "inventory", focus: "saran-restock" },
-      },
-      {
-        label: "1 produk stoknya kritis, hampir habis.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-kurang" },
-      },
-      {
-        label: "1 produk terjual di bawah harga modal (rugi).",
-        detail: null,
-        to: { section: "advanced", focus: "risiko-keuntungan" },
-      },
-    ]);
-    expect(p.sedang).toEqual([
-      {
-        label: "3 produk stoknya mulai menipis.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-kurang" },
-      },
-      {
-        label: "2 produk sudah lama tidak terjual sama sekali.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-tidak-bergerak" },
-      },
-    ]);
-    expect(p.rendah).toEqual([
-      {
-        label: "Penjualan naik 25% dibanding bulan sebelumnya.",
-        detail: null,
-        to: { section: "trends" },
-      },
-    ]);
-  });
-
-  it("quickActionsPrioritized — ketiga keranjang kosong kalau seluruh sinyal underlying kosong", () => {
-    mockAllQueries({
-      inventory: {
-        summary: {
-          totalInventoryValue: 0,
-          totalSkuWithStock: 0,
-          avgDailyCogs: 0,
-          daysOfInventory: 0,
-          inventoryTurnover: 0,
-          method: "days_of_inventory_from_current_stock_and_period_cogs",
-        },
-        stockHealth: {
-          dead: 0,
-          critical: 0,
-          low: 0,
-          healthy: 0,
-          overstock: 0,
-          noMovementPeriod: 0,
-        },
-        deadStock: [],
-        suggestedRestock: [],
-      },
-      advanced: {
-        kpi: {
-          returnRate: 0,
-          returnRevenueImpact: 0,
-          overallMarginPct: 0.2,
-          avgBasketSize: 1,
-          avgItemPerTransaksi: 1,
-        },
-        periodComparison: { mom: null, yoy: null, wow: null },
-        marginRisk: {
-          lowMarginThresholdPct: 10,
-          negativeMarginProducts: [],
-          lowMarginProducts: [],
-        },
-        marketConcentration: [],
-        revenueConcentration: { top5Pct: 0, top10Pct: 0 },
-        newVsReturning: {
-          newRevenue: 0,
-          returningRevenue: 0,
-          anonymousRevenue: 0,
-          newCustomerCount: 0,
-          returningCustomerCount: 0,
-        },
-      },
-      forecast: {
-        meta: {
-          granularity: "week",
-          historyBucketCount: 0,
-          alpha: 0.3,
-          lookbackPeriods: 8,
-          nextPeriodeLabel: null,
-        },
-        revenueForecast: { history: [], ma: null, wma: null, es: null },
-        profitForecast: { history: [], ma: null, wma: null, es: null },
-        salesForecast: { history: [], ma: null, wma: null, es: null },
-        restockForecast: [],
-      },
-    });
-    const { result } = renderHook(() => useAnalyticsExecutive(), { wrapper });
-    expect(result.current.quickActionsPrioritized).toEqual({ tinggi: [], sedang: [], rendah: [] });
+    expect(useStockReport).toHaveBeenCalledWith();
+    expect(result.current.stock.error).toBe(error);
+    expect(result.current.error).toBeNull();
+    expect(result.current.kpi.revenue).toBe(5000000);
   });
 });
 

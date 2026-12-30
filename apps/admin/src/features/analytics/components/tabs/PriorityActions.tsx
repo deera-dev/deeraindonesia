@@ -22,9 +22,9 @@ export default function PriorityActions({
   if (groups.length === 0) {
     return (
       <div className="rounded-[22px] bg-aurum-success-soft px-4 py-5 text-center font-body">
-        <p className="text-base font-bold text-aurum-success">Kondisi bisnis Anda sedang baik.</p>
+        <p className="text-base font-bold text-aurum-success">Barangnya lagi lancar semua.</p>
         <p className="text-sm text-aurum-text">
-          Tidak ada tindakan mendesak yang perlu dilakukan saat ini.
+          Nggak ada yang perlu dipindahin, didiskon, atau dicek harganya sekarang.
         </p>
       </div>
     );
@@ -60,14 +60,12 @@ export default function PriorityActions({
                     <span className="block text-base font-semibold leading-snug text-aurum-text break-words">
                       {it.label}
                     </span>
-                    {it.detail && (
-                      <span className="block text-sm text-aurum-text-muted break-words">
-                        {it.detail}
-                      </span>
-                    )}
+                    <span className="block text-sm text-aurum-text-muted break-words">
+                      {it.detail}
+                    </span>
                   </span>
-                  <span className="shrink-0 text-sm font-bold text-aurum-accent underline underline-offset-4">
-                    Lihat
+                  <span className="shrink-0 max-w-[88px] text-right text-sm font-bold text-aurum-accent underline underline-offset-4">
+                    {it.action}
                   </span>
                 </button>
               </li>

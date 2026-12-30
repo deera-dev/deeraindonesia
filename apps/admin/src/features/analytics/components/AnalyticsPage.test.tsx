@@ -48,9 +48,17 @@ vi.mock("./tabs/ExecutiveTab", () => ({
       <button type="button" onClick={() => onOpen({ section: "inventory", focus: "stok-kurang" })}>
         Stok menipis
       </button>
+      <button type="button" onClick={() => onOpen({ page: "/stok/pasar", tab: "ngorder" })}>
+        Bawa ngorder
+      </button>
     </div>
   ),
 }));
+
+const navigate = vi.hoisted(() => vi.fn());
+const setTarget = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@deera/shared/features/search/hooks", () => ({ useSearchDialog: () => ({ setTarget }) }));
 
 import AnalyticsPage from "./AnalyticsPage";
 
@@ -222,5 +230,14 @@ describe("AnalyticsPage", () => {
     await switchTo(user, "Pasar");
     await switchTo(user, "Persediaan");
     expect(screen.getByTestId("inventory-tab")).toHaveTextContent("tanpa fokus");
+  });
+
+  it("tindakan yang dikerjain di halaman lain membuka halaman itu di daftarnya", async () => {
+    const user = userEvent.setup();
+    render(<AnalyticsPage />);
+    await user.click(screen.getByRole("button", { name: "Bawa ngorder" }));
+    expect(setTarget).toHaveBeenCalledWith({ page: "/stok/pasar", tab: "ngorder" });
+    expect(navigate).toHaveBeenCalledWith({ to: "/stok/pasar" });
+    expect(screen.getByTestId("executive-tab")).toBeInTheDocument();
   });
 });

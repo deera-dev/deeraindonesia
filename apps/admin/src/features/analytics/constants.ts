@@ -69,7 +69,7 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
       {
         key: "inventory",
         label: "Persediaan",
-        description: "Kesehatan stok gudang: mana yang aman, menipis, atau tidak bergerak.",
+        description: "Kesehatan stok: mana yang lancar, mau habis, atau lama nggak laku.",
       },
       {
         key: "production",
@@ -99,9 +99,8 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
 export const DEFAULT_ANALYTICS_SECTION = "executive";
 
 export const FOCUS = {
-  restock: "saran-restock",
-  stockShort: "stok-kurang",
   deadStock: "stok-tidak-bergerak",
+  atLoss: "kejual-rugi",
   marginRisk: "risiko-keuntungan",
 };
 
@@ -160,5 +159,7 @@ export const EXECUTIVE_OPPORTUNITY_LIMIT = 5;
 export const EXECUTIVE_RISK_LIMIT = 5;
 
 export const EXECUTIVE_INSIGHT_MAX = 10;
+
+export const FORECAST_MIN_WEEKS = 4;
 
 export const PRODUCTION_LOW_SELL_THROUGH_PCT = 20;

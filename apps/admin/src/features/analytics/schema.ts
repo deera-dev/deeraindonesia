@@ -1,3 +1,5 @@
+import type { SearchTarget } from "@deera/shared/features/search/schema";
+
 export interface AnalyticsFilter {
   fromDate: string;
   toDate: string;
@@ -384,16 +386,21 @@ export interface RiskItem {
   detail: string;
 }
 
-export interface QuickActionTarget {
+export interface SectionTarget {
   /** Key of the Dasbor section to open. */
   section: string;
   /** Element id inside that section to unfold and scroll to. */
   focus?: string;
 }
 
+/** A section of Dasbor, or another page of Admin where the work is done. */
+export type QuickActionTarget = SectionTarget | SearchTarget;
+
 export interface QuickActionItem {
   label: string;
-  detail: string | null;
+  detail: string;
+  /** What the tap leads to, e.g. "Bikin transfer". */
+  action: string;
   to: QuickActionTarget;
 }
 

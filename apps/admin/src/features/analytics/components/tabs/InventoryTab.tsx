@@ -1,7 +1,8 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 import { FOCUS } from "../../constants";
-import { useAnalyticsInventory } from "../../hooks";
+import { useAnalyticsFilter, useAnalyticsInventory, useStockReport } from "../../hooks";
+import type { QuickActionTarget } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtRpShort } from "../../utils";
 import {
   boards2,
@@ -13,16 +14,11 @@ import {
 } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
-import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
+import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
 
-function fmtDays(v: MetricValue) {
-  return v == null ? "Belum pernah terjual" : `${fmtNumber(v)} hari`;
-}
-
-function fmtCoverDays(v: MetricValue) {
-  return `${fmtDecimal(v)} hari cover`;
-}
+const LIST_LIMIT = 10;
+const DEAD_LIST_LIMIT = 20;
 
 function DetailsHeader({ children }: { children: ReactNode }) {
   return (
@@ -35,28 +31,32 @@ function DetailsHeader({ children }: { children: ReactNode }) {
   );
 }
 
-export default function InventoryTab({ focus }: { focus?: string } = {}) {
-  const {
-    summary,
-    stockHealth,
-    deadStock,
-    agingStock,
-    overstock,
-    understock,
-    suggestedRestock,
-    restockPriority,
-    stockRiskIndicator,
-    loading,
-    error,
-    refetch,
-  } = useAnalyticsInventory();
+export default function InventoryTab({
+  focus,
+  onOpen,
+}: {
+  focus?: string;
+  onOpen: (target: QuickActionTarget) => void;
+}) {
+  const { filter } = useAnalyticsFilter();
+  const { summary, loading, error, refetch } = useAnalyticsInventory();
+  const stock = useStockReport(filter);
   const isWide = useWideScreen(TABLE_WIDTH);
+  const openProduct = (kode: string) => onOpen({ page: "/stok/produk", open: kode });
 
-  if (error) {
-    return <ErrorState message="Gagal memuat Persediaan." onRetry={refetch} />;
+  if (error || stock.error) {
+    return (
+      <ErrorState
+        message="Gagal memuat Persediaan."
+        onRetry={() => {
+          refetch();
+          stock.refetch();
+        }}
+      />
+    );
   }
 
-  if (loading) {
+  if (loading || stock.loading) {
     return (
       <div className="space-y-7 sm:space-y-8">
         <section>
@@ -68,20 +68,22 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
           <LoadingState variant="list" rows={3} />
         </section>
         <section>
-          <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
+          <h2 className={sectionTitleCls}>Yang Bisa Dilakukan</h2>
           <LoadingState variant="list" rows={4} />
         </section>
       </div>
     );
   }
 
-  const riskItems = stockRiskIndicator.map((r) => ({
-    kode: r.kode,
-    value:
-      r.category === "dead"
-        ? "Tidak bergerak (belum pernah terjual)"
-        : `Kritis · ${fmtDecimal(r.value)} hari cover`,
-  }));
+  const { lists, states } = stock;
+  const health = [
+    { label: "Lancar", value: states.moving },
+    { label: "Barang Baru", value: states.new },
+    { label: "Hampir Habis", value: states.nearlyGone },
+    { label: "Lakunya Pelan", value: states.slow },
+    { label: "Lama Nggak Laku", value: states.idle },
+    { label: "Belum ke Pasar", value: states.untried },
+  ];
 
   return (
     <div className="space-y-7 sm:space-y-8">
@@ -104,59 +106,42 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
             label="Perputaran Stok"
             value={`${fmtDecimal(summary.inventoryTurnover)}x`}
             sub="periode filter"
-            hint="Seberapa sering stok terjual habis dan diisi ulang pada periode ini."
+            hint="Berapa kali nilai stok yang ada sekarang udah kejual pada periode ini."
           />
         </div>
       </section>
 
       <section>
         <h2 className={sectionTitleCls}>Kesehatan Stok</h2>
+        <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
+          Jumlah kode, dari stok sekarang dan penjualan 90 hari terakhir.
+        </p>
         <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 text-center lg:rounded-[22px] lg:bg-aurum-surface lg:p-4">
-          <div className="min-w-0">
-            <p className={statLabelCls}>Tidak Bergerak</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.dead)}</p>
-          </div>
-          <div className="min-w-0">
-            <p className={statLabelCls}>Kritis</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.critical)}</p>
-          </div>
-          <div className="min-w-0">
-            <p className={statLabelCls}>Menipis</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.low)}</p>
-          </div>
-          <div className="min-w-0">
-            <p className={statLabelCls}>Sehat</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.healthy)}</p>
-          </div>
-          <div className="min-w-0">
-            <p className={statLabelCls}>Stok Berlebih</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.overstock)}</p>
-          </div>
-          <div className="min-w-0">
-            <p className={statLabelCls}>Tidak Laku</p>
-            <p className={statValueCls}>{fmtNumber(stockHealth.noMovementPeriod)}</p>
-          </div>
+          {health.map(({ label, value }) => (
+            <div key={label} className="min-w-0">
+              <p className={statLabelCls}>{label}</p>
+              <p className={statValueCls}>{fmtNumber(value)}</p>
+            </div>
+          ))}
         </div>
       </section>
 
       <div className={sectionPair}>
-        <section id={FOCUS.restock} className="scroll-mt-32">
-          <h2 className={sectionTitleCls}>Saran Tambah Stok</h2>
+        <section>
+          <h2 className={sectionTitleCls}>Yang Bisa Dilakukan</h2>
           <div className={boards2}>
             <div>
-              <h3 className={subTitleCls}>Saran Restock</h3>
+              <h3 className={subTitleCls}>Bawa ke Pasar</h3>
               <Leaderboard
-                items={suggestedRestock}
-                valueFormatter={(v) => `${fmtNumber(v)} pcs`}
-                emptyMessage="Tidak ada saran restock saat ini."
+                items={lists.toMarket.slice(0, LIST_LIMIT)}
+                emptyMessage="Nggak ada yang numpuk di Gudang."
               />
             </div>
             <div>
-              <h3 className={subTitleCls}>Prioritas Restock</h3>
+              <h3 className={subTitleCls}>Model Bisa Dibikin Lagi</h3>
               <Leaderboard
-                items={restockPriority}
-                valueFormatter={(v) => `${fmtRpShort(v)} /hari`}
-                emptyMessage="Tidak ada produk prioritas restock saat ini."
+                items={lists.toRemake.slice(0, LIST_LIMIT)}
+                emptyMessage="Belum ada model laris yang mau habis."
               />
             </div>
           </div>
@@ -167,61 +152,59 @@ export default function InventoryTab({ focus }: { focus?: string } = {}) {
           open={isWide || focus === FOCUS.deadStock}
           className="group scroll-mt-32"
         >
-          <DetailsHeader>Stok Tidak Bergerak</DetailsHeader>
+          <DetailsHeader>Lama Nggak Laku</DetailsHeader>
           <div className={boards2}>
             <div>
-              <h3 className={subTitleCls}>Belum Pernah Terjual</h3>
+              <h3 className={subTitleCls}>30 Hari Lebih Nggak Laku</h3>
               <Leaderboard
-                items={deadStock}
-                valueFormatter={fmtDays}
-                emptyMessage="Tidak ada produk yang belum pernah terjual."
+                items={lists.longAgo.slice(0, DEAD_LIST_LIMIT)}
+                onPick={openProduct}
+                emptyMessage="Nggak ada yang lama nggak laku."
               />
             </div>
             <div>
-              <h3 className={subTitleCls}>Sudah Lama Tidak Terjual</h3>
+              <h3 className={subTitleCls}>Belum Pernah Laku</h3>
               <Leaderboard
-                items={agingStock}
-                valueFormatter={fmtDays}
-                emptyMessage="Belum ada data usia stok."
+                items={lists.neverSold.slice(0, DEAD_LIST_LIMIT)}
+                onPick={openProduct}
+                emptyMessage="Semua barang lama pernah laku."
               />
             </div>
           </div>
         </details>
 
-        <details open={isWide || focus === FOCUS.stockShort} className="group">
-          <DetailsHeader>Stok Berlebih &amp; Kurang</DetailsHeader>
+        <details open={isWide} className="group">
+          <DetailsHeader>Lakunya Pelan &amp; Hampir Habis</DetailsHeader>
           <div className={boards2}>
             <div>
-              <h3 className={subTitleCls}>Stok Berlebih</h3>
+              <h3 className={subTitleCls}>Sisa Banyak, Lakunya Pelan</h3>
               <Leaderboard
-                items={overstock}
-                valueFormatter={fmtCoverDays}
-                emptyMessage="Tidak ada produk dengan stok berlebih."
+                items={lists.slow.slice(0, LIST_LIMIT)}
+                onPick={openProduct}
+                emptyMessage="Nggak ada yang numpuk."
               />
             </div>
-            <div id={FOCUS.stockShort} className="scroll-mt-32">
-              <h3 className={subTitleCls}>Stok Kurang</h3>
+            <div>
+              <h3 className={subTitleCls}>Hampir Habis</h3>
               <Leaderboard
-                items={understock}
-                valueFormatter={fmtCoverDays}
-                valueClassName={() => "text-amber-500"}
-                emptyMessage="Tidak ada produk dengan stok kurang."
+                items={lists.nearlyGone.slice(0, LIST_LIMIT)}
+                emptyMessage="Nggak ada yang hampir habis."
               />
             </div>
           </div>
         </details>
 
-        <details className="group" open={isWide}>
-          <DetailsHeader>Indikator Risiko Stok</DetailsHeader>
+        <details
+          id={FOCUS.atLoss}
+          open={isWide || focus === FOCUS.atLoss}
+          className="group scroll-mt-32"
+        >
+          <DetailsHeader>Kejual di Bawah Modal</DetailsHeader>
           <Leaderboard
-            items={riskItems}
-            valueFormatter={(v) => v}
-            valueClassName={(v) =>
-              typeof v === "string" && v.startsWith("Tidak bergerak")
-                ? "text-red-600 dark:text-red-400"
-                : "text-amber-500"
-            }
-            emptyMessage="Tidak ada produk berisiko saat ini."
+            items={lists.atLoss}
+            onPick={openProduct}
+            valueClassName={() => "text-aurum-danger"}
+            emptyMessage="Nggak ada yang kejual rugi 30 hari terakhir."
           />
         </details>
       </div>

@@ -4,13 +4,13 @@ import {
   EXECUTIVE_OPPORTUNITY_LIMIT,
   EXECUTIVE_RISK_LIMIT,
 } from "./constants";
+import type { CodeFacts } from "./stockSchema";
 import {
   buildBepHarian,
   buildBiggestOpportunity,
   buildBiggestRisk,
   buildBusinessHealth,
   buildExecutiveInsights,
-  buildPrioritizedQuickActions,
   buildRecommendations,
   classifyMarginHealth,
   classifyReturnRateHealth,
@@ -26,9 +26,26 @@ import {
   fmtPeriode,
   fmtRp,
   fmtRpShort,
+  fullWeeks,
   localDateStr,
   trendDirection,
 } from "./utils";
+
+const fact = (kode: string, over: Partial<CodeFacts> = {}): CodeFacts => ({
+  kode,
+  left: 20,
+  at: { gudang: 20, cideng: 0, tegalgubug: 0 },
+  onTrip: 0,
+  age: 100,
+  sold90: 0,
+  sold30: 0,
+  soldAt: { cideng: 0, tegalgubug: 0 },
+  perDay: 0,
+  idleDays: 40,
+  notYetAt: [],
+  state: "idle",
+  ...over,
+});
 
 describe("fmtRp", () => {
   it("formats integer", () => {
@@ -246,8 +263,8 @@ describe("buildBusinessHealth", () => {
       momPctChange: null,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 0,
+      idleCount: 0,
+      slowCount: 0,
     });
     expect(items[0]).toEqual({
       status: "yellow",
@@ -260,8 +277,8 @@ describe("buildBusinessHealth", () => {
       momPctChange: 10,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 0,
+      idleCount: 0,
+      slowCount: 0,
     });
     expect(items[0]).toEqual({
       status: "green",
@@ -274,8 +291,8 @@ describe("buildBusinessHealth", () => {
       momPctChange: -7,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 0,
+      idleCount: 0,
+      slowCount: 0,
     });
     expect(items[0]).toEqual({
       status: "red",
@@ -288,8 +305,8 @@ describe("buildBusinessHealth", () => {
       momPctChange: 5,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 0,
+      idleCount: 0,
+      slowCount: 0,
     });
     expect(items).toHaveLength(3);
     expect(items.map((i) => i.label)).toEqual([
@@ -298,121 +315,103 @@ describe("buildBusinessHealth", () => {
       "Tingkat Retur",
     ]);
   });
-  it("deadStockCount > 0 -> tambah item Stok Tidak Bergerak (kuning)", () => {
+  it("idleCount > 0 -> tambah item Lama Nggak Laku (kuning)", () => {
     const items = buildBusinessHealth({
       momPctChange: 5,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 3,
-      overstockCount: 0,
+      idleCount: 3,
+      slowCount: 0,
     });
     expect(items).toHaveLength(4);
     expect(items[3]).toEqual({
       status: "yellow",
-      label: "Stok Tidak Bergerak",
-      detail: "3 produk belum pernah terjual",
+      label: "Lama Nggak Laku",
+      detail: "3 kode, 30 hari lebih nggak ada yang beli",
     });
   });
-  it("overstockCount > 0 -> tambah item Stok Berlebih (kuning)", () => {
+  it("slowCount > 0 -> tambah item Stok Berlebih (kuning)", () => {
     const items = buildBusinessHealth({
       momPctChange: 5,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 2,
+      idleCount: 0,
+      slowCount: 2,
     });
     expect(items).toHaveLength(4);
     expect(items[3]).toEqual({
       status: "yellow",
       label: "Stok Berlebih",
-      detail: "2 produk kelebihan stok",
+      detail: "2 kode lakunya pelan, sisanya cukup buat setengah tahun lebih",
     });
   });
-  it("deadStockCount=0 DAN overstockCount=0 -> TIDAK ada item tambahan (tetap 3)", () => {
+  it("idleCount=0 DAN slowCount=0 -> TIDAK ada item tambahan (tetap 3)", () => {
     const items = buildBusinessHealth({
       momPctChange: 5,
       overallMarginPct: 0.2,
       returnRate: 0.01,
-      deadStockCount: 0,
-      overstockCount: 0,
+      idleCount: 0,
+      slowCount: 0,
     });
     expect(items).toHaveLength(3);
   });
 });
 
 describe("buildBiggestOpportunity", () => {
-  const restockForecast = [
-    { kode: "D-01-OSK", forecastedDemandNextPeriod: 10, currentStock: 5, suggestedOrderQty: 15 },
-    { kode: "D-02-SFN", forecastedDemandNextPeriod: 20, currentStock: 2, suggestedOrderQty: 25 },
-    { kode: "D-03-MKN", forecastedDemandNextPeriod: 5, currentStock: 8, suggestedOrderQty: 3 },
-  ];
-
-  it("diurutkan DESC berdasarkan suggestedOrderQty (TIDAK mengurutkan input asli — immutable)", () => {
-    const original = [...restockForecast];
-    const result = buildBiggestOpportunity(restockForecast);
-    expect(result.map((r) => r.kode)).toEqual(["D-02-SFN", "D-01-OSK", "D-03-MKN"]);
-    expect(restockForecast).toEqual(original);
+  it("nawarin bikin ulang modelnya, bukan nambah stok kodenya", () => {
+    expect(
+      buildBiggestOpportunity([
+        fact("D-01-OSK", { sold90: 120, left: 3 }),
+        fact("D-02-SFN", { sold90: 80, left: 0 }),
+      ]),
+    ).toEqual([
+      {
+        kode: "D-01-OSK",
+        detail: "Laku 120 pcs dalam 90 hari, sisa 3. Modelnya bisa dibikin lagi pakai bahan lain.",
+      },
+      {
+        kode: "D-02-SFN",
+        detail:
+          "Laku 80 pcs dalam 90 hari, udah habis. Modelnya bisa dibikin lagi pakai bahan lain.",
+      },
+    ]);
   });
 
-  it("detail berisi demand/stok/suggested order APA ADANYA (tanpa kalkulasi baru)", () => {
-    const result = buildBiggestOpportunity(restockForecast);
-    expect(result[0]).toEqual({
-      kode: "D-02-SFN",
-      detail: "Perkiraan permintaan 20 pcs, stok 2 pcs — sarankan order 25 pcs",
-    });
-  });
-
-  it("default limit = EXECUTIVE_OPPORTUNITY_LIMIT", () => {
-    const many = Array.from({ length: 8 }, (_, i) => ({
-      kode: `D-${i}`,
-      forecastedDemandNextPeriod: i,
-      currentStock: 1,
-      suggestedOrderQty: i,
-    }));
-    const result = buildBiggestOpportunity(many);
-    expect(result).toHaveLength(EXECUTIVE_OPPORTUNITY_LIMIT);
-  });
-
-  it("limit custom dihormati", () => {
-    const result = buildBiggestOpportunity(restockForecast, 1);
-    expect(result).toHaveLength(1);
-    expect(result[0].kode).toBe("D-02-SFN");
-  });
-
-  it("array kosong -> hasil kosong", () => {
+  it("dibatasi EXECUTIVE_OPPORTUNITY_LIMIT, kosong tetap kosong", () => {
+    const many = Array.from({ length: 8 }, (_, i) => fact(`D-${i}`));
+    expect(buildBiggestOpportunity(many)).toHaveLength(EXECUTIVE_OPPORTUNITY_LIMIT);
     expect(buildBiggestOpportunity([])).toEqual([]);
   });
 });
 
 describe("buildBiggestRisk", () => {
-  const deadStock = [
-    { kode: "D-05-ABC", value: 30 },
-    { kode: "D-06-DEF", value: 45 },
-  ];
-  const negativeMarginProducts = [{ kode: "D-09-XYZ", revenue: 200000, marginPct: -5.2 }];
+  const atLoss = [{ kode: "D-09-XYZ", price: 90_000, cost: 95_000, qty: 3 }];
+  const idle = [fact("D-05-ABC", { left: 8 }), fact("D-06-DEF", { idleDays: null, left: 30 })];
 
-  it("menggabungkan deadStock + negativeMarginProducts dengan category & detail sesuai sumber", () => {
-    const result = buildBiggestRisk({ deadStock, negativeMarginProducts });
-    expect(result).toEqual([
-      { kode: "D-05-ABC", category: "Stok Tidak Bergerak", detail: "Belum pernah terjual" },
-      { kode: "D-06-DEF", category: "Stok Tidak Bergerak", detail: "Belum pernah terjual" },
-      { kode: "D-09-XYZ", category: "Margin Negatif", detail: "-5,2% (jual rugi)" },
+  it("kejual rugi dulu, lalu yang lama nggak laku dari sisa terbanyak", () => {
+    expect(buildBiggestRisk({ idle, atLoss })).toEqual([
+      {
+        kode: "D-09-XYZ",
+        category: "Kejual Rugi",
+        detail: "Jual rata-rata Rp 90.000, modal Rp 95.000",
+      },
+      {
+        kode: "D-06-DEF",
+        category: "Lama Nggak Laku",
+        detail: "Belum pernah laku, sisa 30 pcs",
+      },
+      {
+        kode: "D-05-ABC",
+        category: "Lama Nggak Laku",
+        detail: "40 hari nggak laku, sisa 8 pcs",
+      },
     ]);
   });
 
-  it("default limit = EXECUTIVE_RISK_LIMIT", () => {
-    const manyDead = Array.from({ length: 8 }, (_, i) => ({ kode: `D-${i}`, value: i }));
-    const result = buildBiggestRisk({ deadStock: manyDead, negativeMarginProducts: [] });
-    expect(result).toHaveLength(EXECUTIVE_RISK_LIMIT);
-  });
-
-  it("limit custom dihormati", () => {
-    const result = buildBiggestRisk({ deadStock, negativeMarginProducts }, 2);
-    expect(result).toHaveLength(2);
-  });
-
-  it("kedua sumber kosong -> hasil kosong", () => {
-    expect(buildBiggestRisk({ deadStock: [], negativeMarginProducts: [] })).toEqual([]);
+  it("dibatasi EXECUTIVE_RISK_LIMIT, kosong tetap kosong", () => {
+    const many = Array.from({ length: 8 }, (_, i) => fact(`D-${i}`));
+    expect(buildBiggestRisk({ idle: many, atLoss: [] })).toHaveLength(EXECUTIVE_RISK_LIMIT);
+    expect(buildBiggestRisk({ idle: [], atLoss: [] })).toEqual([]);
   });
 });
 
@@ -429,13 +428,10 @@ describe("buildExecutiveInsights", () => {
         mom: { currentRevenue: 5000000, previousRevenue: 4000000, pctChange: 25 },
       },
       kpi: { overallMarginPct: 0.24, returnRate: 0.06, returnRevenueImpact: 150000 },
-      marginRisk: {
-        negativeMarginProducts: [{ kode: "D-09-XYZ", revenue: 200000, marginPct: -5.2 }],
-      },
       revenueConcentration: { top5Pct: 62.1 },
       newVsReturning: { newRevenue: 1000000, returningRevenue: 2000000 },
     },
-    inventory: { stockHealth: { dead: 2 } },
+    idleCount: 2,
     forecast: { revenueForecast: { history: [{ periode: "2024-03-25", value: 100 }], es: 120 } },
   };
 
@@ -481,15 +477,15 @@ describe("buildExecutiveInsights", () => {
     expect(mom).not.toContain("stabil");
   });
 
-  it("insight Stok Tidak Bergerak HANYA muncul kalau count > 0", () => {
+  it("insight Lama Nggak Laku HANYA muncul kalau count > 0", () => {
     const withDead = buildExecutiveInsights(fullContext);
-    expect(withDead.some((i) => i.includes("stok tidak bergerak"))).toBe(true);
+    expect(withDead.some((i) => i.includes("30 hari lebih nggak laku"))).toBe(true);
 
     const withoutDead = buildExecutiveInsights({
       ...fullContext,
-      inventory: { stockHealth: { dead: 0 } },
+      idleCount: 0,
     });
-    expect(withoutDead.some((i) => i.includes("stok tidak bergerak"))).toBe(false);
+    expect(withoutDead.some((i) => i.includes("30 hari lebih nggak laku"))).toBe(false);
   });
 
   it("insight Tingkat Retur HANYA muncul kalau >= EXECUTIVE_RETURN_RATE_WARNING", () => {
@@ -505,7 +501,7 @@ describe("buildExecutiveInsights", () => {
 
   it("insight Forecast Trend HANYA muncul kalau es & histori tersedia (bukan mengarang)", () => {
     const withForecast = buildExecutiveInsights(fullContext);
-    expect(withForecast.some((i) => i.includes("Perkiraan penjualan periode berikutnya"))).toBe(
+    expect(withForecast.some((i) => i.includes("Perkiraan penjualan minggu berikutnya"))).toBe(
       true,
     );
 
@@ -513,7 +509,7 @@ describe("buildExecutiveInsights", () => {
       ...fullContext,
       forecast: { revenueForecast: { history: [], es: null } },
     });
-    expect(withoutForecast.some((i) => i.includes("Perkiraan penjualan periode berikutnya"))).toBe(
+    expect(withoutForecast.some((i) => i.includes("Perkiraan penjualan minggu berikutnya"))).toBe(
       false,
     );
   });
@@ -535,11 +531,10 @@ describe("buildExecutiveInsights", () => {
       advanced: {
         periodComparison: { mom: null },
         kpi: { overallMarginPct: 0, returnRate: 0, returnRevenueImpact: 0 },
-        marginRisk: { negativeMarginProducts: [] },
         revenueConcentration: { top5Pct: 0 },
         newVsReturning: { newRevenue: 0, returningRevenue: 0 },
       },
-      inventory: { stockHealth: { dead: 0 } },
+      idleCount: 0,
       forecast: { revenueForecast: { history: [], es: null } },
     });
     expect(minimal).toHaveLength(2);
@@ -547,77 +542,41 @@ describe("buildExecutiveInsights", () => {
 });
 
 describe("buildRecommendations", () => {
-  it("restock -> template dengan sampai 3 kode, tambah 'dan lainnya' kalau > 3", () => {
-    const recs = buildRecommendations({
-      advanced: { marginRisk: { negativeMarginProducts: [] }, marketConcentration: [] },
-      inventory: {
-        suggestedRestock: [{ kode: "A" }, { kode: "B" }, { kode: "C" }, { kode: "D" }],
-        stockHealth: { overstock: 0 },
-        overstock: [],
-      },
-      forecast: { restockForecast: [] },
-    });
-    expect(recs).toEqual(["Restock produk: A, B, C, dan lainnya."]);
+  const EMPTY = { marketConcentration: [], atLoss: [], piledUp: [], toRemake: [] };
+
+  it("model laris dibikin lagi pakai bahan lain, sampai 3 kode", () => {
+    const toRemake = ["A", "B", "C", "D"].map((k) => fact(k));
+    expect(buildRecommendations({ ...EMPTY, toRemake })).toEqual([
+      "Model laris yang mau habis, bisa dibikin lagi pakai bahan lain: A, B, C, dan lainnya.",
+    ]);
   });
 
-  it("margin negatif -> template evaluasi harga/modal", () => {
-    const recs = buildRecommendations({
-      advanced: {
-        marginRisk: { negativeMarginProducts: [{ kode: "D-09-XYZ" } as never] },
-        marketConcentration: [],
-      },
-      inventory: { suggestedRestock: [], stockHealth: { overstock: 0 }, overstock: [] },
-      forecast: { restockForecast: [] },
-    });
-    expect(recs).toEqual(["Evaluasi harga/modal produk yang terjual rugi: D-09-XYZ."]);
+  it("model yang numpuk jangan dibikin ulang dulu, sisa terbanyak duluan", () => {
+    const piledUp = [fact("A", { left: 10 }), fact("B", { left: 90 })];
+    expect(buildRecommendations({ ...EMPTY, piledUp })).toEqual([
+      "Model ini jangan dibikin ulang dulu, lakunya pelan: B, A.",
+    ]);
   });
 
-  it("overstock -> template kurangi/tunda produksi, pakai kode kalau ada", () => {
-    const recs = buildRecommendations({
-      advanced: { marginRisk: { negativeMarginProducts: [] }, marketConcentration: [] },
-      inventory: {
-        suggestedRestock: [],
-        stockHealth: { overstock: 2 },
-        overstock: [{ kode: "D-03-MKN" }],
-      },
-      forecast: { restockForecast: [] },
-    });
-    expect(recs).toEqual(["Kurangi/tunda produksi produk stok berlebih: D-03-MKN."]);
+  it("kejual rugi disuruh cek harga", () => {
+    const atLoss = [{ kode: "D-09-XYZ", price: 1, cost: 2, qty: 1 }];
+    expect(buildRecommendations({ ...EMPTY, atLoss })).toEqual([
+      "Cek lagi harga jual atau HPP kode yang kejual rugi: D-09-XYZ.",
+    ]);
   });
 
-  it("market concentration -> fokus promosi ke cabang kontribusi tertinggi (pakai LOCATION_LABELS)", () => {
-    const recs = buildRecommendations({
-      advanced: {
-        marginRisk: { negativeMarginProducts: [] },
-        marketConcentration: [
-          { location: "gudang", value: 1000000, pct: 40 },
-          { location: "cideng", value: 3000000, pct: 60 },
-        ],
-      },
-      inventory: { suggestedRestock: [], stockHealth: { overstock: 0 }, overstock: [] },
-      forecast: { restockForecast: [] },
-    });
-    expect(recs).toEqual([
+  it("fokus promosi ke cabang kontribusi tertinggi (pakai LOCATION_LABELS)", () => {
+    const marketConcentration = [
+      { location: "gudang", value: 1000000, pct: 40 },
+      { location: "cideng", value: 3000000, pct: 60 },
+    ];
+    expect(buildRecommendations({ ...EMPTY, marketConcentration })).toEqual([
       "Fokuskan promosi di cabang Cideng (kontribusi penjualan tertinggi, 60%).",
     ]);
   });
 
-  it("restockForecast -> siapkan stok perkiraan permintaan", () => {
-    const recs = buildRecommendations({
-      advanced: { marginRisk: { negativeMarginProducts: [] }, marketConcentration: [] },
-      inventory: { suggestedRestock: [], stockHealth: { overstock: 0 }, overstock: [] },
-      forecast: { restockForecast: [{ kode: "D-01-OSK" }] },
-    });
-    expect(recs).toEqual(["Siapkan stok untuk perkiraan permintaan periode berikutnya: D-01-OSK."]);
-  });
-
-  it("semua kondisi kosong -> hasil kosong", () => {
-    const recs = buildRecommendations({
-      advanced: { marginRisk: { negativeMarginProducts: [] }, marketConcentration: [] },
-      inventory: { suggestedRestock: [], stockHealth: { overstock: 0 }, overstock: [] },
-      forecast: { restockForecast: [] },
-    });
-    expect(recs).toEqual([]);
+  it("semua kosong -> hasil kosong", () => {
+    expect(buildRecommendations(EMPTY)).toEqual([]);
   });
 });
 
@@ -637,124 +596,36 @@ describe("trendDirection (diekspor sejak redesign 2026-07)", () => {
   });
 });
 
-describe("buildPrioritizedQuickActions", () => {
-  const EMPTY = {
-    restockCount: 0,
-    restockKodes: [],
-    criticalStockCount: 0,
-    negativeMarginCount: 0,
-    lowStockCount: 0,
-    deadStockCount: 0,
-    demandTrend: null,
-    revenueMomPctChange: null,
-  };
+describe("fullWeeks", () => {
+  // Wednesday, Dec 30, 2026
+  const today = new Date(2026, 11, 30, 12);
 
-  it("seluruh input kosong -> ketiga keranjang kosong (TIDAK mengarang tindakan)", () => {
-    const result = buildPrioritizedQuickActions(EMPTY);
-    expect(result).toEqual({ tinggi: [], sedang: [], rendah: [] });
-  });
-
-  it("Prioritas Tinggi: restock, stok kritis, margin negatif", () => {
-    const result = buildPrioritizedQuickActions({
-      ...EMPTY,
-      restockCount: 3,
-      restockKodes: ["D-01", "D-02"],
-      criticalStockCount: 2,
-      negativeMarginCount: 1,
-    });
-    expect(result.tinggi).toEqual([
-      {
-        label: "3 produk perlu segera ditambah stoknya.",
-        detail: "Termasuk: D-01, D-02.",
-        to: { section: "inventory", focus: "saran-restock" },
-      },
-      {
-        label: "2 produk stoknya kritis, hampir habis.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-kurang" },
-      },
-      {
-        label: "1 produk terjual di bawah harga modal (rugi).",
-        detail: null,
-        to: { section: "advanced", focus: "risiko-keuntungan" },
-      },
-    ]);
-    expect(result.sedang).toEqual([]);
-    expect(result.rendah).toEqual([]);
-  });
-
-  it("restock tanpa restockKodes -> detail null (bukan string kosong)", () => {
-    const result = buildPrioritizedQuickActions({ ...EMPTY, restockCount: 2 });
-    expect(result.tinggi[0]).toEqual({
-      label: "2 produk perlu segera ditambah stoknya.",
-      detail: null,
-      to: { section: "inventory", focus: "saran-restock" },
+  it("minggu yang masih jalan nggak dihitung, awalnya mundur ke Senin", () => {
+    expect(fullWeeks({ fromDate: "2026-11-11", toDate: "2026-12-30" }, today)).toEqual({
+      fromDate: "2026-11-09",
+      toDate: "2026-12-27",
     });
   });
 
-  it("Prioritas Sedang: stok menipis, dead stock", () => {
-    const result = buildPrioritizedQuickActions({ ...EMPTY, lowStockCount: 4, deadStockCount: 5 });
-    expect(result.sedang).toEqual([
-      {
-        label: "4 produk stoknya mulai menipis.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-kurang" },
-      },
-      {
-        label: "5 produk sudah lama tidak terjual sama sekali.",
-        detail: null,
-        to: { section: "inventory", focus: "stok-tidak-bergerak" },
-      },
-    ]);
-    expect(result.tinggi).toEqual([]);
-  });
-
-  it("Prioritas Rendah: demand naik, revenue MoM naik", () => {
-    const result = buildPrioritizedQuickActions({
-      ...EMPTY,
-      demandTrend: "naik",
-      revenueMomPctChange: 12,
+  it("periode pendek tetap dapat 4 minggu penuh", () => {
+    expect(fullWeeks({ fromDate: "2026-12-24", toDate: "2026-12-30" }, today)).toEqual({
+      fromDate: "2026-11-30",
+      toDate: "2026-12-27",
     });
-    expect(result.rendah).toEqual([
-      {
-        label: "Perkiraan permintaan produk meningkat pada periode berikutnya.",
-        detail: null,
-        to: { section: "forecast" },
-      },
-      {
-        label: "Penjualan naik 12% dibanding bulan sebelumnya.",
-        detail: null,
-        to: { section: "trends" },
-      },
-    ]);
   });
 
-  it("demandTrend 'turun'/'stabil' TIDAK memicu insight 'meningkat' (jangan mengarang arah sebaliknya)", () => {
-    expect(buildPrioritizedQuickActions({ ...EMPTY, demandTrend: "turun" }).rendah).toEqual([]);
-    expect(buildPrioritizedQuickActions({ ...EMPTY, demandTrend: "stabil" }).rendah).toEqual([]);
-  });
-
-  it("revenueMomPctChange negatif atau null TIDAK memicu insight 'naik'", () => {
-    expect(buildPrioritizedQuickActions({ ...EMPTY, revenueMomPctChange: -5 }).rendah).toEqual([]);
-    expect(buildPrioritizedQuickActions({ ...EMPTY, revenueMomPctChange: null }).rendah).toEqual(
-      [],
+  it("hari Minggu yang belum selesai belum menutup minggunya", () => {
+    const sunday = new Date(2026, 11, 27, 9);
+    expect(fullWeeks({ fromDate: "2026-11-02", toDate: "2026-12-27" }, sunday).toDate).toBe(
+      "2026-12-20",
     );
   });
 
-  it("ketiga keranjang bisa terisi BERSAMAAN sesuai kondisi masing-masing", () => {
-    const result = buildPrioritizedQuickActions({
-      restockCount: 1,
-      restockKodes: ["D-09"],
-      criticalStockCount: 0,
-      negativeMarginCount: 0,
-      lowStockCount: 2,
-      deadStockCount: 0,
-      demandTrend: "naik",
-      revenueMomPctChange: 0,
+  it("periode lama berhenti di Minggu terakhirnya", () => {
+    expect(fullWeeks({ fromDate: "2026-06-01", toDate: "2026-07-31" }, today)).toEqual({
+      fromDate: "2026-06-01",
+      toDate: "2026-07-26",
     });
-    expect(result.tinggi).toHaveLength(1);
-    expect(result.sedang).toHaveLength(1);
-    expect(result.rendah).toHaveLength(1);
   });
 });
 

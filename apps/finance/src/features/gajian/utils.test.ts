@@ -27,6 +27,7 @@ import {
   calcUpahJahit,
   calcUpahKreatif,
   calcUpahPotong,
+  checkIntake,
   cleanTambahan,
   cmtRates,
   deriveKancingPerPcs,
@@ -1281,5 +1282,80 @@ describe("tambahKartu", () => {
   it("mengenali kartu lama dari entri yang disimpan", () => {
     const lama = { kode: "", jumlah: "", _o: { kode: "D-01", jahit_card_id: "a" } };
     expect(tambahKartu([lama], [a])).toEqual([lama]);
+  });
+});
+
+describe("buildPendingUnits with partly finished batches", () => {
+  const card = (id, qty, status) => ({ id, batch_id: "b1", size: "Midi", warna: id, qty, status });
+  const cmt = (id, qty) => ({ id, kirim_no: "K1", size: "Midi", warna: id, qty, qty_setor: qty });
+
+  it("takes only the cards that were handed in when those are what was finished", () => {
+    const cards = [
+      card("a", 10, "ready_finishing"),
+      card("b", 9, "belum_assign"),
+      card("c", 8, "done"),
+    ];
+    expect(buildPendingUnits(cards, [], 18).map((u) => u.id)).toEqual(["a", "c"]);
+    expect(buildPendingUnits(cards, [], 20).map((u) => u.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("adds the vendor's pieces when both together are what was finished", () => {
+    const cards = [card("a", 10, "done")];
+    expect(buildPendingUnits(cards, [cmt("v", 7)], 17).map((u) => u.id)).toEqual(["a", "v"]);
+    expect(buildPendingUnits(cards, [cmt("v", 7)], 16).map((u) => u.id)).toEqual(["a"]);
+  });
+});
+
+describe("checkIntake", () => {
+  const produk = { kode: "D-01", variants: [{ size: "Midi" }], warna: ["PINK", "ABU"] };
+  const row = (warna, qtyKartu, qtyDitambahkan = qtyKartu, cardId = `c-${warna}`) => ({
+    kode: "D-01",
+    size: "Midi",
+    warna,
+    qtyKartu,
+    qtyDitambahkan,
+    cardId,
+  });
+  const check = (rows, extra = {}) =>
+    checkIntake(
+      { kode: "D-01", jumlahFinance: 20, rows, soldRows: [], stokRows: [], ...extra } as never,
+      produk,
+    );
+
+  it("accepts rows that are exactly what was finished", () => {
+    expect(check([row("PINK", 12), row("ABU", 8)])).toMatchObject({ status: "ok", tambah: 20 });
+  });
+
+  it("refuses more than was finished, counting what went in earlier that week", () => {
+    expect(check([row("PINK", 12), row("ABU", 9)]).alasan).toContain("kurangi 1 pcs");
+    expect(check([row("PINK", 12)], { loggedHere: 10 })).toMatchObject({ status: "blocked" });
+    expect(check([row("PINK", 10)], { loggedHere: 10 })).toMatchObject({ status: "ok" });
+  });
+
+  it("asks about missing pieces", () => {
+    expect(check([row("PINK", 13)])).toMatchObject({ status: "short", kurang: 7 });
+  });
+
+  it("adds nothing for a sold-out code, even with doubled cards", () => {
+    expect(check([row("PINK", 20, 0), row("ABU", 20, 0)])).toMatchObject({ status: "none" });
+  });
+
+  it("asks for rows when there is no card", () => {
+    expect(check([])).toMatchObject({ status: "empty" });
+    expect(check([], { loggedHere: 20 })).toMatchObject({ status: "none" });
+  });
+
+  it("refuses when stock under another color already holds the pieces", () => {
+    const stokRows = [{ size: "Midi", warna: "_", gudang: 15, cideng: 0, tegalgubug: 0 }];
+    const soldRows = [{ size: "Midi", warna: "PINK", qty: 2 }];
+    const rows = [row("PINK", 12, 10), row("ABU", 8)];
+    const result = check(rows, { stokRows, soldRows, limit: 20 });
+    expect(result.status).toBe("blocked");
+    expect(result.alasan).toContain("lebih 15 pcs");
+    expect(check(rows, { stokRows, soldRows, limit: null }).status).toBe("ok");
+  });
+
+  it("refuses a color the product no longer has", () => {
+    expect(check([row("BIRU", 20)]).alasan).toContain("sudah tidak ada di produk");
   });
 });

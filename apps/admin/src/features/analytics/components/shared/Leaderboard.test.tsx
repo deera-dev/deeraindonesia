@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Leaderboard from "./Leaderboard";
 
 const ITEMS = [
@@ -92,5 +92,14 @@ describe("Leaderboard", () => {
     ];
     render(<Leaderboard items={customerItems} labelKey="nama" mono={false} />);
     expect(screen.getAllByText(/BUDI|SITI/)).toHaveLength(2);
+  });
+
+  it("onPick bikin tiap baris bisa ditap, tanpa onPick tetap teks biasa", () => {
+    const onPick = vi.fn();
+    const { rerender } = render(<Leaderboard items={ITEMS} />);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    rerender(<Leaderboard items={ITEMS} onPick={onPick} />);
+    fireEvent.click(screen.getByRole("button", { name: /D-01-OSK/ }));
+    expect(onPick).toHaveBeenCalledWith("D-01-OSK");
   });
 });

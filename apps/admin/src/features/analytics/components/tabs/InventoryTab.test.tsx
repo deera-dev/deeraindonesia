@@ -1,15 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../hooks", () => ({
+  useAnalyticsFilter: vi.fn(),
   useAnalyticsInventory: vi.fn(),
+  useStockReport: vi.fn(),
 }));
 
-import { useAnalyticsInventory } from "../../hooks";
+import { useAnalyticsFilter, useAnalyticsInventory, useStockReport } from "../../hooks";
 import InventoryTab from "./InventoryTab";
 
-const BASE = {
+const INVENTORY = {
   summary: {
     totalInventoryValue: 50000000,
     totalSkuWithStock: 42,
@@ -18,127 +19,115 @@ const BASE = {
     inventoryTurnover: 0.3,
     method: "days_of_inventory_from_current_stock_and_period_cogs",
   },
-  stockHealth: { dead: 3, critical: 2, low: 5, healthy: 30, overstock: 2, noMovementPeriod: 1 },
-  deadStock: [
-    { kode: "D-01-OSK", value: 45 },
-    { kode: "D-05-XYZ", value: null },
-  ],
-  agingStock: [{ kode: "D-02-SFN", value: 20 }],
-  overstock: [{ kode: "D-03-MKN", value: 90.5 }],
-  understock: [{ kode: "D-04-CTN", value: 2.1 }],
-  suggestedRestock: [{ kode: "D-04-CTN", value: 15 }],
-  restockPriority: [{ kode: "D-04-CTN", value: 250000 }],
-  stockRiskIndicator: [
-    { kode: "D-01-OSK", value: null, category: "dead" },
-    { kode: "D-04-CTN", value: 2.1, category: "critical" },
-  ],
   loading: false,
+  error: null,
+  refetch: vi.fn(),
 };
+const STOCK = {
+  states: { gone: 9, untried: 1, nearlyGone: 5, new: 4, idle: 3, slow: 2, moving: 30 },
+  lists: {
+    longAgo: [{ kode: "D-01-OSK", value: "45 hari, sisa 20" }],
+    neverSold: [{ kode: "D-05-XYZ", value: "sisa 11" }],
+    slow: [{ kode: "D-03-MKN", value: "laku 4, sisa 80" }],
+    nearlyGone: [{ kode: "D-04-CTN", value: "laku 60, sisa 3" }],
+    toMarket: [{ kode: "D-08-ABC", value: "30 pcs ke Cideng" }],
+    toRemake: [{ kode: "D-10-ABC", value: "laku 120, habis" }],
+    atLoss: [{ kode: "D-09-XYZ", value: "jual Rp 90.000, modal Rp 95.000" }],
+  },
+  loading: false,
+  error: null,
+  refetch: vi.fn(),
+};
+const FILTER = { fromDate: "2026-12-01", toDate: "2026-12-30", location: "cideng", kode: null };
+const onOpen = vi.fn();
+const renderTab = (focus?: string) => render(<InventoryTab focus={focus} onOpen={onOpen} />);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useAnalyticsInventory).mockReturnValue(BASE as never);
+  vi.mocked(useAnalyticsFilter).mockReturnValue({ filter: FILTER } as never);
+  vi.mocked(useAnalyticsInventory).mockReturnValue(INVENTORY as never);
+  vi.mocked(useStockReport).mockReturnValue(STOCK as never);
 });
 
 describe("InventoryTab", () => {
-  it("shows skeleton loading state", () => {
-    vi.mocked(useAnalyticsInventory).mockReturnValue({ ...BASE, loading: true } as never);
-    const { container } = render(<InventoryTab />);
+  it("shows skeleton loading state sampai angka dan daftar barangnya siap", () => {
+    vi.mocked(useStockReport).mockReturnValue({ ...STOCK, loading: true } as never);
+    const { container } = renderTab();
     expect(container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0);
   });
 
-  it("shows ErrorState with retry when error present", () => {
-    const refetch = vi.fn();
-    vi.mocked(useAnalyticsInventory).mockReturnValue({
-      ...BASE,
-      error: new Error("gagal"),
-      refetch,
-    });
-    render(<InventoryTab />);
+  it("gagal di salah satu sumber: bisa diulang dua-duanya", () => {
+    vi.mocked(useStockReport).mockReturnValue({ ...STOCK, error: new Error("gagal") } as never);
+    renderTab();
     expect(screen.getByText("Gagal memuat Persediaan.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Coba Lagi"));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(INVENTORY.refetch).toHaveBeenCalledTimes(1);
+    expect(STOCK.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("renders 4 Ringkasan Persediaan KPI cards with simplified Indonesian labels", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("Nilai Persediaan")).toBeInTheDocument();
-    expect(screen.getByText("Jenis Produk Berstok")).toBeInTheDocument();
-    expect(screen.getByText("Kecukupan Stok")).toBeInTheDocument();
-    expect(screen.getByText("Perputaran Stok")).toBeInTheDocument();
+  it("daftarnya ikut saringan pasar dan produk", () => {
+    renderTab();
+    expect(useStockReport).toHaveBeenCalledWith(FILTER);
   });
 
-  it("renders hint text explaining Kecukupan Stok and Kecepatan Perputaran Stok", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText(/Perkiraan berapa hari stok masih cukup/)).toBeInTheDocument();
-    expect(screen.getByText(/Seberapa sering stok terjual habis/)).toBeInTheDocument();
+  it("renders 4 Ringkasan Persediaan KPI cards", () => {
+    renderTab();
+    for (const label of [
+      "Nilai Persediaan",
+      "Jenis Produk Berstok",
+      "Kecukupan Stok",
+      "Perputaran Stok",
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
   });
 
-  it("renders Kesehatan Stok distribution (6 kategori) with Indonesian labels", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("Tidak Bergerak")).toBeInTheDocument();
-    expect(screen.getByText("Kritis")).toBeInTheDocument();
-    expect(screen.getByText("Menipis")).toBeInTheDocument();
-    expect(screen.getByText("Sehat")).toBeInTheDocument();
-    expect(screen.getAllByText("Stok Berlebih").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Tidak Laku")).toBeInTheDocument();
+  it("Kesehatan Stok: tiap kode ada di satu kelompok, dengan jumlahnya", () => {
+    renderTab();
+    const count = (label: string) =>
+      screen.getAllByText(label, { selector: "p" })[0]!.nextElementSibling?.textContent;
+    expect(count("Lancar")).toBe("30");
+    expect(count("Barang Baru")).toBe("4");
+    expect(count("Hampir Habis")).toBe("5");
+    expect(count("Lakunya Pelan")).toBe("2");
+    expect(count("Lama Nggak Laku")).toBe("3");
+    expect(count("Belum ke Pasar")).toBe("1");
   });
 
-  it("Stok Tidak Bergerak, Stok Berlebih & Kurang, dan Indikator Risiko Stok are collapsed <details>", () => {
-    const { container } = render(<InventoryTab />);
-    const detailsEls = container.querySelectorAll("details");
-    expect(detailsEls.length).toBe(3);
-    detailsEls.forEach((d) => expect(d.open).toBe(false));
+  it("yang ditawarin: bawa ke pasar dan bikin lagi modelnya, bukan nambah stok", () => {
+    const { container } = renderTab();
+    expect(screen.getByText("30 pcs ke Cideng")).toBeInTheDocument();
+    expect(screen.getByText("laku 120, habis")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/restock|tambah stok|diisi ulang/i);
   });
 
-  it("renders Stok Tidak Bergerak dengan 'Belum pernah terjual' untuk value null", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("45 hari")).toBeInTheDocument();
-    expect(screen.getByText("Belum pernah terjual")).toBeInTheDocument();
+  it("kode yang nggak laku atau kejual rugi bisa ditap buat buka produknya", () => {
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: /D-09-XYZ/ }));
+    expect(onOpen).toHaveBeenLastCalledWith({ page: "/stok/produk", open: "D-09-XYZ" });
+    fireEvent.click(screen.getByRole("button", { name: /D-01-OSK/ }));
+    expect(onOpen).toHaveBeenLastCalledWith({ page: "/stok/produk", open: "D-01-OSK" });
   });
 
-  it("renders Stok Berlebih & Kurang sections dengan format hari cover", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("Stok Berlebih", { selector: "h3" })).toBeInTheDocument();
-    expect(screen.getByText("Stok Kurang")).toBeInTheDocument();
-    expect(screen.getByText("90,5 hari cover")).toBeInTheDocument();
-    expect(screen.getByText("2,1 hari cover")).toBeInTheDocument();
-  });
-
-  it("renders Saran Restock & Prioritas Restock sections", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("Saran Restock")).toBeInTheDocument();
-    expect(screen.getByText("Prioritas Restock")).toBeInTheDocument();
-    expect(screen.getByText("15 pcs")).toBeInTheDocument();
-  });
-
-  it("renders Indikator Risiko Stok dengan label kategori digabung ke value", () => {
-    render(<InventoryTab />);
-    expect(screen.getByText("Indikator Risiko Stok")).toBeInTheDocument();
-    expect(screen.getByText("Tidak bergerak (belum pernah terjual)")).toBeInTheDocument();
-    expect(screen.getByText(/Kritis · 2,1 hari cover/)).toBeInTheDocument();
-  });
-
-  it("tanpa paragraf penjelasan di bawah judul bagian", () => {
-    render(<InventoryTab />);
-    expect(screen.queryByText(/Nilai dan kecepatan perputaran seluruh stok/)).toBeNull();
+  it("tiga daftar terlipat di HP, fokus membuka yang dituju saja", () => {
+    const { container, unmount } = renderTab();
+    const folds = [...container.querySelectorAll("details")];
+    expect(folds).toHaveLength(3);
+    expect(folds.some((d) => d.open)).toBe(false);
+    unmount();
+    const { container: focused } = renderTab("kejual-rugi");
+    const open = [...focused.querySelectorAll("details[open]")];
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveTextContent("Kejual di Bawah Modal");
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {
-    const { container } = render(<InventoryTab />);
+    const { container } = renderTab();
     const offenders = Array.from(container.querySelectorAll("*")).filter((el) =>
       ["truncate", "whitespace-nowrap", "overflow-hidden"].some((cls) =>
         el.className?.toString().includes(cls),
       ),
     );
     expect(offenders).toHaveLength(0);
-  });
-
-  it("fokus dari Tindakan Prioritas membuka lipatan yang dituju saja", () => {
-    const { container } = render(<InventoryTab focus="stok-kurang" />);
-    const open = [...container.querySelectorAll("details[open]")];
-    expect(open).toHaveLength(1);
-    expect(open[0]).toHaveTextContent("Stok Berlebih & Kurang");
-    expect(container.querySelector("#stok-kurang")).not.toBeNull();
   });
 });
