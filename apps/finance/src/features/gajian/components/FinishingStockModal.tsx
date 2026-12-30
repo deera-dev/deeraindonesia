@@ -19,6 +19,7 @@ import type {
 } from "../schema";
 import {
   autoSelectIfSingle,
+  checkIntake,
   isReconciliationRowValid,
   newManualReconciliationRow,
   recalcReconciliationRow,
@@ -34,7 +35,7 @@ interface RowEditorProps {
   editable: boolean;
   invalid: boolean;
   onChange: (row: ReconciliationRow) => void;
-  onRemove: (() => void) | null;
+  onRemove: () => void;
 }
 
 function RowEditor({
@@ -46,7 +47,9 @@ function RowEditor({
   onChange,
   onRemove,
 }: RowEditorProps) {
-  const [qtyDraft, setQtyDraft] = useState(row.cardId ? String(row.qtyKartu) : "");
+  const [qtyDraft, setQtyDraft] = useState(
+    row.cardId || row.cmtKirimId ? String(row.qtyKartu) : "",
+  );
 
   function handleQtyChange(raw: string) {
     setQtyDraft(raw);
@@ -124,21 +127,19 @@ function RowEditor({
           Stok saat ini: <b className="text-aurum-text">{row.stokSaatIni}</b>
         </span>
         <span>
-          Sudah terjual: <b className="text-aurum-text">{row.terjualSaatIni}</b>
+          Terjual/dikirim: <b className="text-aurum-text">{row.terjualSaatIni}</b>
         </span>
         <span>
           → Tambah Gudang: <b className="text-aurum-accent">{row.qtyDitambahkan}</b>
         </span>
       </div>
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="text-sm font-body text-aurum-danger hover:text-aurum-danger transition"
-        >
-          − Hapus baris
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="text-sm font-body text-aurum-danger hover:text-aurum-danger transition"
+      >
+        − Hapus baris
+      </button>
     </div>
   );
 }
@@ -162,12 +163,13 @@ export default function FinishingStockModal({
   const [loading, setLoading] = useState(true);
   const [kodeStates, setKodeStates] = useState<Record<string, KodeReconciliation>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [rusak, setRusak] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const result = await loadReconciliation(items);
+        const result = await loadReconciliation(items, gajianFinishingId);
         if (!cancelled) setKodeStates(result);
       } catch (err) {
         if (!cancelled) toast.error(errorText("Data stok finishing belum bisa dimuat.", err));
@@ -181,7 +183,12 @@ export default function FinishingStockModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function keepOpen(kode: string) {
+    setExpanded((prev) => ({ ...prev, [kode]: true }));
+  }
+
   function updateRow(kode: string, index: number, nextRow: ReconciliationRow) {
+    keepOpen(kode);
     setKodeStates((prev) => {
       const state = prev[kode]!;
       const recalced = recalcReconciliationRow(nextRow, state.soldRows, state.stokRows);
@@ -191,6 +198,7 @@ export default function FinishingStockModal({
   }
 
   function addManualRow(kode: string) {
+    keepOpen(kode);
     const produk = produkList.find((p) => p.kode === kode);
     const sizeOptions = resolveSizeOptions(produk);
     const warnaOptions = resolveWarnaOptions(produk);
@@ -209,6 +217,7 @@ export default function FinishingStockModal({
   }
 
   function removeRow(kode: string, index: number) {
+    keepOpen(kode);
     setKodeStates((prev) => {
       const state = prev[kode]!;
       return { ...prev, [kode]: { ...state, rows: state.rows.filter((_, i) => i !== index) } };
@@ -216,21 +225,7 @@ export default function FinishingStockModal({
   }
 
   async function handleConfirm() {
-    if (produkList.length > 0) {
-      const kodeBermasalah = Object.values(kodeStates)
-        .filter((s) => {
-          const produk = produkList.find((p) => p.kode === s.kode);
-          return s.rows.some((r) => r.size && r.warna && !isReconciliationRowValid(r, produk));
-        })
-        .map((s) => s.kode);
-      if (kodeBermasalah.length > 0) {
-        toast.error(
-          `Perbaiki dulu ukuran/warna yang sudah tidak ada di produk: ${kodeBermasalah.join(", ")}`,
-        );
-        return;
-      }
-    }
-    const rows = Object.values(kodeStates).flatMap((s) => s.rows.filter((r) => r.size && r.warna));
+    const rows = siap.flatMap((c) => c.state.rows.filter((r) => r.size && r.warna));
     try {
       const hasil = await apply({
         rows: rows as StockIntakeRow[],
@@ -250,22 +245,20 @@ export default function FinishingStockModal({
     }
   }
 
-  const totalTambah = Object.values(kodeStates).reduce(
-    (s, state) => s + state.rows.reduce((a, r) => a + (Number(r.qtyDitambahkan) || 0), 0),
-    0,
-  );
-
-  function hasInvalidRow(state: KodeReconciliation) {
-    if (produkList.length === 0) return false;
-    const produk = produkList.find((p) => p.kode === state.kode);
-    return state.rows.some((r) => r.size && r.warna && !isReconciliationRowValid(r, produk));
-  }
-
-  const sortedStates = Object.values(kodeStates).sort(
-    (a, b) => Number(b.mismatch) - Number(a.mismatch),
-  );
-  const perluCekCount = sortedStates.filter((st) => st.mismatch || hasInvalidRow(st)).length;
-  const cocokCount = sortedStates.length - perluCekCount;
+  const checks = Object.values(kodeStates)
+    .map((state) => {
+      const produk = produkList.find((p) => p.kode === state.kode);
+      const check = checkIntake(state, produk, produkList.length > 0);
+      const oke =
+        check.status === "ok" ||
+        check.status === "none" ||
+        (check.status === "short" && rusak[state.kode as string] === check.kurang);
+      return { state, produk, check, oke };
+    })
+    .sort((a, b) => Number(b.state.mismatch) - Number(a.state.mismatch));
+  const siap = checks.filter((c) => c.oke);
+  const perluCekCount = checks.length - siap.length;
+  const totalTambah = siap.reduce((s, c) => s + c.check.tambah, 0);
 
   return (
     <Modal
@@ -282,16 +275,21 @@ export default function FinishingStockModal({
             className="flex-1"
             onClick={handleConfirm}
             loading={applying}
-            disabled={applying || loading}
+            disabled={applying || loading || siap.length === 0}
           >
-            {applying ? "Menyimpan..." : "Masukkan Sekarang"}
+            {applying
+              ? "Menyimpan..."
+              : perluCekCount > 0 && siap.length > 0
+                ? `Masukkan ${siap.length} kode`
+                : "Masukkan Sekarang"}
           </Button>
         </>
       }
     >
       <div className="space-y-5">
         <InfoTip title="Ukuran & warna diambil dari kartu Jahit.">
-          Kode yang totalnya cocok langsung siap. Cukup cek kode yang ditandai.
+          Kode yang totalnya cocok dengan finishing langsung siap. Kode yang ditandai tidak ikut
+          masuk sampai jumlahnya pas.
         </InfoTip>
 
         {loading ? (
@@ -304,7 +302,7 @@ export default function FinishingStockModal({
                   className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
                   aria-hidden="true"
                 />
-                {cocokCount} kode cocok otomatis
+                {siap.length} kode siap
               </span>
               {perluCekCount > 0 && (
                 <span className="px-2 py-1 bg-aurum-warning/10 text-aurum-warning border border-aurum-warning/30">
@@ -316,74 +314,76 @@ export default function FinishingStockModal({
                 </span>
               )}
             </div>
-            {sortedStates.map((state) => {
-              const produk = produkList.find((p) => p.kode === state.kode);
+            {checks.map(({ state, produk, check, oke }) => {
+              const kode = state.kode as string;
               const sizeOptions = resolveSizeOptions(produk);
               const warnaOptions = resolveWarnaOptions(produk);
               const invalidRow = (r: ReconciliationRow) =>
                 produkList.length > 0 && !isReconciliationRowValid(r, produk);
-              const kodeInvalid = hasInvalidRow(state);
-              if (!state.mismatch && !kodeInvalid && !expanded[state.kode as string]) {
-                return (
-                  <AutoKodeSummary
-                    key={state.kode}
-                    state={state}
-                    onEdit={() =>
-                      setExpanded((prev) => ({ ...prev, [state.kode as string]: true }))
-                    }
-                  />
-                );
+              if (oke && check.status !== "short" && !expanded[kode]) {
+                return <AutoKodeSummary key={kode} state={state} onEdit={() => keepOpen(kode)} />;
               }
               return (
-                <div key={state.kode} className="space-y-2">
+                <div key={kode} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-sm text-aurum-text">{state.kode}</p>
+                    <p className="font-semibold text-sm text-aurum-text">{kode}</p>
                     <p className="text-sm text-aurum-text-muted">
-                      Finance: {state.jumlahFinance} pcs
+                      Finishing: {state.jumlahFinance} pcs
                     </p>
                   </div>
-                  {state.mismatch && (
-                    <div className="bg-aurum-warning/10 border border-aurum-warning/30 px-2.5 py-2">
-                      <p className="text-sm text-aurum-warning leading-snug">
-                        <TriangleAlert
-                          className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
-                          aria-hidden="true"
-                        />
-                        {state.cardsSum > 0
-                          ? `Kartu Jahit ${state.cardsSum} pcs, Finance ${state.jumlahFinance} pcs. Cek baris di bawah.`
-                          : `Tidak ada kartu Jahit. Isi ${state.jumlahFinance} pcs di bawah.`}
-                      </p>
-                    </div>
+                  {(check.status === "blocked" || check.status === "empty") && (
+                    <p
+                      className={`px-2.5 py-2 text-sm leading-snug border ${
+                        check.status === "blocked"
+                          ? "bg-aurum-danger/10 border-aurum-danger/30 text-aurum-danger"
+                          : "bg-aurum-warning/10 border-aurum-warning/30 text-aurum-warning"
+                      }`}
+                    >
+                      <TriangleAlert
+                        className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
+                        aria-hidden="true"
+                      />
+                      {check.status === "blocked"
+                        ? check.alasan
+                        : `Tidak ada kartu Jahit. Isi ${state.jumlahFinance - (state.loggedHere ?? 0)} pcs di bawah.`}
+                    </p>
                   )}
-                  {kodeInvalid && (
-                    <div className="bg-aurum-danger/10 border border-aurum-danger/30 px-2.5 py-2">
-                      <p className="text-sm text-aurum-danger leading-snug">
-                        <TriangleAlert
-                          className="inline w-3.5 h-3.5 mr-1 -mt-0.5 align-middle"
-                          aria-hidden="true"
-                        />
-                        Ada ukuran/warna yang sudah tidak ada di produk. Perbaiki baris yang
-                        ditandai.
-                      </p>
-                    </div>
+                  {check.status === "short" && (
+                    <label className="flex items-start gap-2.5 px-2.5 py-2 min-h-11 text-sm leading-snug bg-aurum-warning/10 border border-aurum-warning/30 text-aurum-text">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 w-5 h-5 shrink-0"
+                        checked={oke}
+                        onChange={(e) =>
+                          setRusak((prev) => ({
+                            ...prev,
+                            [kode]: e.target.checked ? check.kurang : 0,
+                          }))
+                        }
+                      />
+                      <span>
+                        Kurang {check.kurang} pcs dari finishing. Centang kalau {check.kurang} pcs
+                        itu rusak atau hilang, jadi tidak masuk stok.
+                      </span>
+                    </label>
                   )}
                   <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start">
                     {state.rows.map((row, i) => (
                       <RowEditor
-                        key={i}
+                        key={row.cardId ?? row.cmtKirimId ?? `manual-${i}`}
                         row={row}
                         sizeOptions={sizeOptions}
                         warnaOptions={warnaOptions}
-                        editable={!row.cardId || invalidRow(row)}
+                        editable={!(row.cardId || row.cmtKirimId) || invalidRow(row)}
                         invalid={invalidRow(row)}
-                        onChange={(next) => updateRow(state.kode as string, i, next)}
-                        onRemove={!row.cardId ? () => removeRow(state.kode as string, i) : null}
+                        onChange={(next) => updateRow(kode, i, next)}
+                        onRemove={() => removeRow(kode, i)}
                       />
                     ))}
                   </div>
                   <button
                     type="button"
-                    onClick={() => addManualRow(state.kode as string)}
+                    onClick={() => addManualRow(kode)}
                     className="font-body text-sm text-aurum-accent hover:text-aurum-accent transition"
                   >
                     + Tambah baris manual

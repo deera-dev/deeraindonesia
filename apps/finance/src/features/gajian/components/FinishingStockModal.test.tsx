@@ -112,30 +112,83 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
   it("calls useLoadFinishingReconciliation with the provided items once on mount", () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     expect(mockLoadReconciliation).toHaveBeenCalledTimes(1);
-    expect(mockLoadReconciliation).toHaveBeenCalledWith(items);
+    expect(mockLoadReconciliation).toHaveBeenCalledWith(items, "gf-1");
   });
 
   it("renders per-kode section with rows after loading", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
-    expect(screen.getByText("1 kode cocok otomatis")).toBeInTheDocument();
-    expect(screen.getByText(/Kartu 20 pcs = Finance 20 pcs/)).toBeInTheDocument();
+    expect(screen.getByText("1 kode siap")).toBeInTheDocument();
+    expect(screen.getByText(/20 pcs dari finishing 20 pcs/)).toBeInTheDocument();
     expect(screen.getByText("Midi · MERAH")).toBeInTheDocument();
     expect(document.querySelectorAll("select")).toHaveLength(0);
     expect(screen.getByText(/Total tambah ke Gudang/)).toBeInTheDocument();
     expect(screen.getByText("17 pcs")).toBeInTheDocument();
   });
 
-  it("shows mismatch warning banner when state.mismatch is true", async () => {
+  it("leaves out a code with more pieces than were finished, and says why", async () => {
     mockLoadReconciliation.mockResolvedValue({
-      "D-07-OSK": { ...structuredClone(baseState["D-07-OSK"]), mismatch: true, cardsSum: 15 },
+      "D-07-OSK": { ...structuredClone(baseState["D-07-OSK"]), mismatch: true, jumlahFinance: 15 },
     });
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
-    await waitFor(() =>
-      expect(screen.getByText(/Kartu Jahit 15 pcs, Finance 20 pcs/)).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByText(/Baris di bawah 20 pcs, padahal yang difinishing 15 pcs/),
+    ).toBeInTheDocument();
     expect(screen.getByText("1 kode perlu dicek")).toBeInTheDocument();
-    expect(screen.getByText("Finance: 20 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Finishing: 15 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Masukkan Sekarang").closest("button")).toBeDisabled();
+
+    const qty = document.querySelectorAll("input[data-number-field]")[1]!;
+    fireEvent.change(qty, { target: { value: "5" } });
+    expect(screen.queryByText(/padahal yang difinishing/)).not.toBeInTheDocument();
+    expect(document.querySelectorAll("input[data-number-field]")).toHaveLength(2);
+    expect(screen.getByText("Masukkan Sekarang").closest("button")).toBeEnabled();
+  });
+
+  it("takes fewer pieces than were finished only once the rest is marked as broken or lost", async () => {
+    mockLoadReconciliation.mockResolvedValue({
+      "D-07-OSK": { ...structuredClone(baseState["D-07-OSK"]), mismatch: true, jumlahFinance: 22 },
+    });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    const tick = await screen.findByRole("checkbox", { name: /2 pcs itu rusak atau hilang/ });
+    expect(screen.getByText("Masukkan Sekarang").closest("button")).toBeDisabled();
+    fireEvent.click(tick);
+    fireEvent.change(document.querySelectorAll("input[data-number-field]")[0]!, {
+      target: { value: "9" },
+    });
+    expect(screen.getByRole("checkbox", { name: /3 pcs itu rusak/ })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("Masukkan Sekarang"));
+    await waitFor(() => expect(mockApply).toHaveBeenCalledTimes(1));
+    expect(mockApply.mock.calls[0]![0].rows.map((r) => r.qtyKartu)).toEqual([9, 10]);
+  });
+
+  it("puts in the codes that fit and leaves the others out", async () => {
+    const other = structuredClone(baseState["D-07-OSK"]);
+    mockLoadReconciliation.mockResolvedValue({
+      ...clone(baseState),
+      "D-99-SGL": {
+        ...other,
+        kode: "D-99-SGL",
+        jumlahFinance: 8,
+        mismatch: true,
+        rows: [{ ...other.rows[1], kode: "D-99-SGL", cardId: "c9" }],
+      },
+    });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByText("Masukkan 1 kode"));
+    await waitFor(() => expect(mockApply).toHaveBeenCalledTimes(1));
+    expect(mockApply.mock.calls[0]![0].rows.map((r) => r.cardId)).toEqual(["c1", "c2"]);
+    expect(screen.getByText("17 pcs")).toBeInTheDocument();
+  });
+
+  it("adds nothing for a code that is all in stock or sold", async () => {
+    const state = structuredClone(baseState["D-07-OSK"]);
+    state.rows = state.rows.map((r) => ({ ...r, qtyDitambahkan: 0 }));
+    mockLoadReconciliation.mockResolvedValue({ "D-07-OSK": { ...state, jumlahFinance: 9 } });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    expect(await screen.findByText(/Tidak ada yang ditambah/)).toBeInTheDocument();
+    expect(screen.getByText("0 pcs")).toBeInTheDocument();
   });
 
   it("does not show mismatch banner when state.mismatch is false", async () => {
@@ -154,15 +207,16 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     expect(selectsAfter.length).toBe(selectsBefore.length + 2);
   });
 
-  it("removes a manual row when '− Hapus baris' clicked, but existing card rows have no remove button", async () => {
+  it("removes any row, card rows too", async () => {
     render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
     await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Ubah"));
-    expect(screen.queryByText("− Hapus baris")).not.toBeInTheDocument();
+    expect(screen.getAllByText("− Hapus baris")).toHaveLength(2);
     fireEvent.click(screen.getByText("+ Tambah baris manual"));
-    expect(screen.getByText("− Hapus baris")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("− Hapus baris"));
-    expect(screen.queryByText("− Hapus baris")).not.toBeInTheDocument();
+    expect(screen.getAllByText("− Hapus baris")).toHaveLength(3);
+    fireEvent.click(screen.getAllByText("− Hapus baris")[0]!);
+    expect(screen.getAllByText("− Hapus baris")).toHaveLength(2);
+    expect(screen.queryByText("MERAH", { selector: "p" })).not.toBeInTheDocument();
   });
 
   it("recalculates qtyDitambahkan when editing qtyKartu of an existing row", async () => {
@@ -171,6 +225,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     fireEvent.click(screen.getByText("Ubah"));
     const qtyInputs = document.querySelectorAll("input[data-number-field]");
     fireEvent.change(qtyInputs[0], { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     await waitFor(() => expect(screen.getByText("12 pcs")).toBeInTheDocument());
   });
 
@@ -272,7 +327,8 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       const qtyInputs = document.querySelectorAll("input[data-number-field]");
       const manualQtyInput = qtyInputs[qtyInputs.length - 1];
       fireEvent.change(manualQtyInput, { target: { value: "6" } });
-      await waitFor(() => expect(screen.getByText("23 pcs")).toBeInTheDocument());
+      const rowsText = document.querySelectorAll("b.text-aurum-accent");
+      expect(rowsText[rowsText.length - 1]).toHaveTextContent("6");
     });
 
     it("baris manual yg diseed dari riwayat (qtyKartuPlaceholder) tampil kosong dgn placeholder = qty riwayat", async () => {
@@ -345,7 +401,7 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
         screen.getByText((_, node) => node?.textContent === "Stok saat ini: 2"),
       ).toBeInTheDocument();
       expect(
-        screen.getByText((_, node) => node?.textContent === "Sudah terjual: 1"),
+        screen.getByText((_, node) => node?.textContent === "Terjual/dikirim: 1"),
       ).toBeInTheDocument();
     });
 
@@ -394,17 +450,11 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
       expect(warnaSelects.length).toBeGreaterThan(0);
     });
 
-    it("Konfirmasi diblokir (toast error, apply tidak dipanggil) selama baris warna basi belum dikoreksi", async () => {
+    it("a code with a stale color can't go in until it is corrected", async () => {
       mockLoadReconciliation.mockResolvedValue(clone(staleState));
       render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText("D-07-OSK")).toBeInTheDocument());
-      fireEvent.click(screen.getByText("Masukkan Sekarang"));
-      await waitFor(() =>
-        expect(mockToast.error).toHaveBeenCalledWith(
-          "Perbaiki dulu ukuran/warna yang sudah tidak ada di produk: D-07-OSK",
-        ),
-      );
-      expect(mockApply).not.toHaveBeenCalled();
+      expect(screen.getByText("Masukkan Sekarang").closest("button")).toBeDisabled();
     });
 
     it("setelah warna basi dikoreksi ke warna yang valid, Konfirmasi bisa jalan normal", async () => {

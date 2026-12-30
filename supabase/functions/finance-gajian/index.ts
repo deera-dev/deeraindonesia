@@ -1,7 +1,13 @@
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { createActionHandler } from "../_shared/actions.ts";
 import {
+  addCounts,
+  currentCards,
+  cutTotal,
   dbError,
+  finishedTotal,
+  type IntakeBatch,
+  type IntakeCard,
   type IntakeCheck,
   listQueryFor,
   parseGajianId,
@@ -206,37 +212,63 @@ async function jahitSetoran(supabase: SupabaseClient, raw: unknown) {
 }
 
 async function soldSummary(supabase: SupabaseClient) {
-  const { data, error } = await supabase.rpc("get_sold_summary_by_variant");
+  const [sold, sent] = await Promise.all([
+    supabase.rpc("get_sold_summary_by_variant"),
+    supabase.rpc("get_keep_terkirim_summary_by_variant"),
+  ]);
+  const error = sold.error ?? sent.error;
   if (error) throw dbError(error);
-  return data ?? {};
+  return addCounts(sold.data, sent.data);
 }
 
 async function reconciliationData(supabase: SupabaseClient, raw: unknown) {
   await requireUser(supabase);
   const kodes = parseKodes(raw);
   if (kodes.length === 0) return { soldMap: {}, byKode: {} };
-  const soldMap = await soldSummary(supabase);
-  const byKode: Record<string, { cards: unknown[]; cmt: unknown[]; stok: unknown[] }> = {};
+  const rawId = (raw as { gajianFinishingId?: unknown } | null)?.gajianFinishingId;
+  const finishingId = rawId ? parseId(rawId) : null;
+  const [soldMap, finishing] = await Promise.all([
+    soldSummary(supabase),
+    supabase.from("gaji_finishing").select("items").then(rowsOrThrow),
+  ]);
+  const byKode: Record<string, Record<string, unknown>> = {};
   for (const kode of kodes) {
-    const [cardsRes, cmtRes, stokRes] = await Promise.all([
+    const [cardsRes, cmtRes, stokRes, batchRes, loggedRes] = await Promise.all([
       supabase
         .from("jahit_cards")
         .select("*, stok_masuk_log(id)")
         .eq("kode_produk", kode)
-        .is("cmt_jahit_kirim_id", null)
         .order("created_at"),
       supabase
         .from("cmt_jahit_kirim")
-        .select("*")
+        .select("*, stok_masuk_log(id)")
         .eq("kode_produk", kode)
         .eq("status", "setor")
         .order("created_at"),
       supabase.from("stok_warna").select("*").eq("kode", kode),
+      supabase.from("produksi_batch").select("id, sizes").eq("kode_produk", kode),
+      finishingId
+        ? supabase
+            .from("stok_masuk_log")
+            .select("qty_kartu")
+            .eq("gajian_finishing_id", finishingId)
+            .eq("kode", kode)
+        : { data: [], error: null },
     ]);
+    const batches = rowsOrThrow(batchRes) as IntakeBatch[];
+    const cmt = rowsOrThrow(cmtRes) as { stok_masuk_log?: unknown[] | null }[];
     byKode[kode] = {
-      cards: rowsOrThrow(cardsRes),
-      cmt: rowsOrThrow(cmtRes),
+      cards: currentCards(rowsOrThrow(cardsRes) as IntakeCard[], batches).filter(
+        (c) => !c.cmt_jahit_kirim_id,
+      ),
+      cmt: cmt.filter((r) => !r.stok_masuk_log?.length),
       stok: rowsOrThrow(stokRes),
+      finished: finishedTotal(finishing, kode),
+      cut: cutTotal(batches),
+      loggedHere: (rowsOrThrow(loggedRes) as { qty_kartu?: number | null }[]).reduce(
+        (sum, r) => sum + (Number(r.qty_kartu) || 0),
+        0,
+      ),
     };
   }
   return { soldMap, byKode };

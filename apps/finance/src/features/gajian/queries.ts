@@ -56,6 +56,7 @@ import {
 } from "./api";
 import type {
   FinalizeGajianPayload,
+  FinishingItem,
   FinishingPayload,
   GajianRequestPayload,
   JahitPayload,
@@ -368,7 +369,15 @@ export function useDeleteFinishingMutation() {
 }
 
 export function useLoadFinishingReconciliationMutation() {
-  return useMutation({ mutationFn: loadFinishingReconciliation });
+  return useMutation({
+    mutationFn: ({
+      items,
+      gajianFinishingId,
+    }: {
+      items: FinishingItem[] | null | undefined;
+      gajianFinishingId?: string | null;
+    }) => loadFinishingReconciliation(items, gajianFinishingId),
+  });
 }
 export function useApplyFinishingStockIntakeMutation() {
   return useMutation({ mutationFn: applyFinishingStockIntake });

@@ -278,7 +278,8 @@ export function useDeleteFinishing() {
 
 export function useLoadFinishingReconciliation() {
   const { mutateAsync } = useLoadFinishingReconciliationMutation();
-  return (items: FinishingItem[] | null | undefined) => mutateAsync(items);
+  return (items: FinishingItem[] | null | undefined, gajianFinishingId?: string | null) =>
+    mutateAsync({ items, gajianFinishingId });
 }
 export function useApplyFinishingStockIntake() {
   const { mutateAsync, isPending } = useApplyFinishingStockIntakeMutation();

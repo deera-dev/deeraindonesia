@@ -296,6 +296,17 @@ export interface KodeReconciliation {
   rows: ReconciliationRow[];
   soldRows: SoldRow[];
   stokRows: StokRow[];
+  loggedHere?: number;
+  limit?: number | null;
+}
+
+export type IntakeStatus = "ok" | "none" | "empty" | "short" | "blocked";
+
+export interface IntakeCheckResult {
+  status: IntakeStatus;
+  tambah: number;
+  kurang: number;
+  alasan: string;
 }
 
 export interface StockIntakeRow {

@@ -14,6 +14,8 @@ import type {
   GajiKreatif,
   GajiPotong,
   GajiQC,
+  IntakeCheckResult,
+  IntakeStatus,
   JahitCard,
   KartuItem,
   KasbonDeduction,
@@ -846,7 +848,13 @@ export function pickPendingCards(cards: JahitCard[] = [], jumlah: NumLike = 0): 
     if (sum === target) return picked;
     if (sum > target) break;
   }
-  return batches[0]?.cards ?? [];
+  const newest = batches[0]?.cards ?? [];
+  const handedIn = newest.filter((c) => c.status === "ready_finishing" || c.status === "done");
+  return handedIn.length > 0 && sumQty(handedIn) === target ? handedIn : newest;
+}
+
+function sumQty(list: { qty?: NumLike }[]): number {
+  return list.reduce((s, x) => s + (Number(x.qty) || 0), 0);
 }
 
 // Setoran CMT Jahit-saja (cmt_jahit_kirim, status='setor') — paralel ke
@@ -916,11 +924,17 @@ export function buildPendingUnits(
   cmtRows: CmtJahitKirim[] | null | undefined,
   jumlah: NumLike,
 ): PendingUnit[] {
-  const jahitPicked = pickPendingCards(jahitCardRows ?? [], jumlah);
-  if (jahitPicked.length > 0) {
-    return jahitPicked.map(normalizeJahitUnit);
+  const target = Number(jumlah) || 0;
+  const jahit = pickPendingCards(jahitCardRows ?? [], target).map(normalizeJahitUnit);
+  if (jahit.length === 0) {
+    return pickPendingCmtKirim(cmtRows ?? [], target).map(normalizeCmtUnit);
   }
-  return pickPendingCmtKirim(cmtRows ?? [], jumlah).map(normalizeCmtUnit);
+  const rest = target - sumQty(jahit);
+  if (rest > 0) {
+    const cmt = pickPendingCmtKirim(cmtRows ?? [], rest).map(normalizeCmtUnit);
+    if (cmt.length > 0 && sumQty(cmt) === rest) return [...jahit, ...cmt];
+  }
+  return jahit;
 }
 
 // Seksi "Setoran CMT belum tergaji" di TabCmt — group per vendor+harga
@@ -993,15 +1007,19 @@ export function buildKodeReconciliation({
   soldRows,
   stokRows,
   logRows = [],
+  loggedHere = 0,
+  limit = null,
 }: {
   item: FinishingItem;
   cards: (PendingUnit | JahitCard)[] | null | undefined;
   soldRows: SoldRow[] | null | undefined;
   stokRows: StokRow[] | null | undefined;
   logRows?: StokMasukLog[];
+  loggedHere?: number;
+  limit?: number | null;
 }): KodeReconciliation {
   const cardsSum = (cards ?? []).reduce((s, c) => s + (Number(c.qty) || 0), 0);
-  const mismatch = (cards ?? []).length === 0 || cardsSum !== Number(item.jumlah);
+  const mismatch = (cards ?? []).length === 0 || cardsSum !== Number(item.jumlah) - loggedHere;
   const cardList = cards ?? [];
   const rows =
     cardList.length > 0
@@ -1026,5 +1044,62 @@ export function buildKodeReconciliation({
     rows,
     soldRows: soldRows ?? [],
     stokRows: stokRows ?? [],
+    loggedHere,
+    limit,
   };
+}
+
+/**
+ * Whether a code's rows fit its finishing. The server refuses the same things when it saves; it
+ * can't know that missing pieces are broken, so only the screen asks about those.
+ */
+export function checkIntake(
+  state: KodeReconciliation,
+  produk: ProdukOption | null | undefined,
+  produkLoaded = true,
+): IntakeCheckResult {
+  const rows = state.rows.filter((r) => r.size && r.warna);
+  const pcs = rows.reduce((s, r) => s + (Number(r.qtyKartu) || 0), 0);
+  const tambah = rows.reduce((s, r) => s + (Number(r.qtyDitambahkan) || 0), 0);
+  const perlu = Math.max(0, state.jumlahFinance - (state.loggedHere ?? 0));
+  const result = (status: IntakeStatus, alasan = "", kurang = 0): IntakeCheckResult => ({
+    status,
+    tambah,
+    kurang,
+    alasan,
+  });
+
+  if (produkLoaded && rows.some((r) => !isReconciliationRowValid(r, produk))) {
+    return result(
+      "blocked",
+      "Ada ukuran/warna yang sudah tidak ada di produk. Perbaiki baris yang ditandai.",
+    );
+  }
+  if (tambah === 0) {
+    return result(perlu > 0 && !rows.some((r) => r.cardId || r.cmtKirimId) ? "empty" : "none");
+  }
+  if (pcs > perlu) {
+    return result(
+      "blocked",
+      `Baris di bawah ${pcs} pcs, padahal yang difinishing ${perlu} pcs. Hapus atau kurangi ${pcs - perlu} pcs yang belum difinishing.`,
+    );
+  }
+  const keluar = state.soldRows.reduce((s, r) => s + Math.max(0, Number(r.qty) || 0), 0);
+  const stok = state.stokRows.reduce(
+    (s, r) =>
+      s +
+      (Number(r.gudang) || 0) +
+      (Number(r.cideng) || 0) +
+      (Number(r.tegalgubug) || 0) +
+      (Number(r.ngorder) || 0),
+    0,
+  );
+  const lebih = state.limit == null ? 0 : stok + keluar + tambah - state.limit;
+  if (lebih > 0) {
+    return result(
+      "blocked",
+      `Kode ini sudah punya ${stok} pcs di stok dan ${keluar} pcs terjual atau dikirim. Kalau ditambah ${tambah} pcs, jadinya lebih ${lebih} pcs dari yang difinishing. Cek stoknya, mungkin ada yang tercatat di ukuran atau warna lain.`,
+    );
+  }
+  return pcs < perlu ? result("short", "", perlu - pcs) : result("ok");
 }

@@ -264,33 +264,57 @@ export async function deleteFinishing(id: string): Promise<void> {
   await removeTeam("finishing", id, "Data gaji finishing belum terhapus.");
 }
 
+// The last three are missing until the matching finance-gajian version is installed.
+interface KodeStockData {
+  cards: JahitCard[];
+  cmt: CmtJahitKirim[];
+  stok: StokRow[];
+  finished?: number;
+  cut?: number;
+  loggedHere?: number;
+}
+
 export async function loadFinishingReconciliation(
   items: FinishingItem[] | null | undefined,
+  gajianFinishingId: string | null = null,
 ): Promise<Record<string, KodeReconciliation>> {
   const results: Record<string, KodeReconciliation> = {};
-  if (!(items ?? []).length) return results;
-  const kodes = [
-    ...new Set((items ?? []).map((it) => it.kode_produk).filter((k): k is string => Boolean(k))),
-  ];
+  const jumlahByKode = new Map<string, number>();
+  for (const it of items ?? []) {
+    if (!it.kode_produk) continue;
+    const jumlah = (jumlahByKode.get(it.kode_produk) ?? 0) + (Number(it.jumlah) || 0);
+    jumlahByKode.set(it.kode_produk, jumlah);
+  }
+  const kodes = [...jumlahByKode.keys()];
+  if (kodes.length === 0) return results;
   const { soldMap, byKode } = await invokeAction<{
     soldMap: SoldSummaryMap;
-    byKode: Record<string, { cards: JahitCard[]; cmt: CmtJahitKirim[]; stok: StokRow[] }>;
-  }>(FN, "reconciliation-data", { kodes }, "Data rekonsiliasi finishing belum bisa dimuat.");
-  for (const item of items ?? []) {
-    const kode = item.kode_produk;
-    const src = (kode && byKode[kode]) || { cards: [], cmt: [], stok: [] };
-    const cards = buildPendingUnits(src.cards, src.cmt, item.jumlah);
+    byKode: Record<string, KodeStockData>;
+  }>(
+    FN,
+    "reconciliation-data",
+    { kodes, gajianFinishingId },
+    "Data rekonsiliasi finishing belum bisa dimuat.",
+  );
+  for (const [kode, jumlah] of jumlahByKode) {
+    const src: KodeStockData = byKode[kode] ?? { cards: [], cmt: [], stok: [] };
+    const loggedHere = src.loggedHere ?? 0;
+    const sisa = jumlah - loggedHere;
+    const cards = sisa > 0 ? buildPendingUnits(src.cards, src.cmt, sisa) : [];
     let logRows: StokMasukLog[] = [];
-    if (cards.length === 0) {
+    if (sisa > 0 && cards.length === 0) {
       logRows = await fetchStokMasukLogByKode(kode);
     }
+    const limits = [src.finished, src.cut || undefined].filter((n): n is number => n != null);
 
-    results[kode as string] = buildKodeReconciliation({
-      item,
+    results[kode] = buildKodeReconciliation({
+      item: { kode_produk: kode, jumlah },
       cards,
       soldRows: soldRowsForKode(soldMap, kode),
       stokRows: src.stok,
       logRows,
+      loggedHere,
+      limit: limits.length > 0 ? Math.min(...limits) : null,
     });
   }
   return results;
@@ -338,7 +362,8 @@ export async function applyFinishingStockIntake({
       soldRows: soldRowsForKode(soldMap, raw.kode),
       stokRows: stokByKode[raw.kode] ?? [],
     }) as StockIntakeRow;
-    if (row.qtyDitambahkan > 0) candidates.push(row);
+    const fromCard = Boolean(row.cardId || row.cmtKirimId) && Number(row.qtyKartu) > 0;
+    if (row.qtyDitambahkan > 0 || fromCard) candidates.push(row);
   }
   if (candidates.length === 0) return hasil;
 
@@ -361,7 +386,7 @@ export async function applyFinishingStockIntake({
   const pRows: StockIntakeRow[] = [];
   candidates.forEach((row, i) => {
     if (logged[i]) {
-      hasil.dilewati += 1;
+      if (row.qtyDitambahkan > 0) hasil.dilewati += 1;
       return;
     }
     pRows.push({ ...row, qtyKartu: Number(row.qtyKartu) || 0 });

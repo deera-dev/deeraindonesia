@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  addCounts,
+  currentCards,
+  cutTotal,
   dbError,
+  finishedTotal,
   listQueryFor,
   parseGajianId,
   parseIntakeChecks,
@@ -296,5 +300,103 @@ describe("read queries", () => {
         null,
       ]),
     ).toEqual(["k1"]);
+  });
+});
+
+describe("currentCards", () => {
+  const batch = (id: string, sizes: Record<string, Record<string, number>>) => ({
+    id,
+    sizes: Object.entries(sizes).map(([size, colors]) => ({
+      size,
+      warna: Object.entries(colors).map(([warna, qty]) => ({ warna, qty })),
+    })),
+  });
+  const card = (id: string, size: string, warna: string, qty: number, more = {}) => ({
+    id,
+    batch_id: "b1",
+    size,
+    warna,
+    qty,
+    ...more,
+  });
+  const inStock = { stok_masuk_log: [{ id: "l" }] };
+  const names = (cards: { id: string; size: string; warna: string }[]) =>
+    cards.map((c) => `${c.id} ${c.size} ${c.warna}`);
+
+  it("leaves out a second card for a size the batch no longer has", () => {
+    const cards = [card("old", "Midi", "PINK", 8), card("new", "Midi Jumbo", "PINK", 8)];
+    expect(names(currentCards(cards, [batch("b1", { "Midi Jumbo": { PINK: 8 } })]))).toEqual([
+      "new Midi Jumbo PINK",
+    ]);
+  });
+
+  it("counts pieces once when the old card already went into stock", () => {
+    const cards = [card("old", "Midi Jumbo", "PINK", 10, inStock), card("new", "Midi", "PINK", 10)];
+    expect(currentCards(cards, [batch("b1", { Midi: { PINK: 10 } })])).toEqual([]);
+  });
+
+  it("lets a finished card stand for its pieces under the batch's new size or color", () => {
+    const cards = [card("a", "Midi Jumbo", "PINK", 10), card("b", "Midi", "KREM", 9)];
+    expect(names(currentCards(cards, [batch("b1", { Midi: { PINK: 10, HIJAU: 9 } })]))).toEqual([
+      "a Midi PINK",
+      "b Midi HIJAU",
+    ]);
+  });
+
+  it("does not let an old card stand for pieces that are at a vendor", () => {
+    const cards = [
+      card("old", "Gamis", "PINK", 10),
+      card("vendor", "Midi", "PINK", 10, { cmt_jahit_kirim_id: "k" }),
+    ];
+    expect(names(currentCards(cards, [batch("b1", { Midi: { PINK: 10 } })]))).toEqual([
+      "vendor Midi PINK",
+    ]);
+  });
+
+  it("keeps the cards of a batch without sizes and of an unknown batch, and never mixes batches", () => {
+    const cards = [
+      card("a", "Midi", "PINK", 1),
+      card("b", "Midi", "PINK", 1, { batch_id: "b2" }),
+      card("c", "Gamis", "PINK", 1, { batch_id: "b3" }),
+    ];
+    const batches = [{ id: "b1", sizes: null }, batch("b3", { Midi: { ABU: 4 } })];
+    expect(currentCards(cards, batches).map((c) => c.id)).toEqual(["a", "b"]);
+  });
+
+  it("adds up what was cut", () => {
+    const batches = [
+      batch("b1", { Midi: { PINK: 10, ABU: 0 } }),
+      batch("b2", { Gamis: { ABU: 4 } }),
+    ];
+    expect(cutTotal(batches)).toBe(14);
+    expect(cutTotal([{ id: "b1", sizes: null }])).toBe(0);
+  });
+});
+
+describe("addCounts", () => {
+  it("adds sent pieces to the sold ones per color, and ignores negative totals", () => {
+    expect(
+      addCounts(
+        { A: { Midi: { PINK: 3, ABU: -1 } } },
+        { A: { Midi: { PINK: 2 } }, B: { Gamis: { _: 1 } } },
+      ),
+    ).toEqual({ A: { Midi: { PINK: 5, ABU: 0 } }, B: { Gamis: { _: 1 } } });
+    expect(addCounts(null, undefined)).toEqual({});
+  });
+});
+
+describe("finishedTotal", () => {
+  it("adds up one code over all weeks", () => {
+    const rows = [
+      {
+        items: [
+          { kode_produk: "A", jumlah: "10" },
+          { kode_produk: "B", jumlah: 4 },
+        ],
+      },
+      { items: null },
+      { items: [{ kode_produk: "A", jumlah: 5 }] },
+    ];
+    expect(finishedTotal(rows, "A")).toBe(15);
   });
 });

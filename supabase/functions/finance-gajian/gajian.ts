@@ -340,3 +340,101 @@ export function uniqueKaryawanIds(
   const ids = lists.flatMap((rows) => (rows ?? []).map((r) => r.karyawan_id));
   return [...new Set(ids.filter((id): id is string => Boolean(id)))];
 }
+
+export interface IntakeBatch {
+  id: string;
+  sizes?: { size?: string; warna?: { warna?: string; qty?: number | string }[] | null }[] | null;
+}
+
+export interface IntakeCard {
+  id: string;
+  batch_id?: string | null;
+  size: string;
+  warna: string;
+  qty: number;
+  cmt_jahit_kirim_id?: string | null;
+  stok_masuk_log?: { id: string }[] | null;
+}
+
+type Counts = Record<string, Record<string, Record<string, number>>>;
+
+function batchPairs(batch: IntakeBatch) {
+  return (batch.sizes ?? []).flatMap((s) =>
+    (s.warna ?? [])
+      .map((w) => ({ size: s.size ?? "", warna: w.warna ?? "", qty: Number(w.qty) || 0 }))
+      .filter((p) => p.qty > 0),
+  );
+}
+
+export function cutTotal(batches: IntakeBatch[]): number {
+  return batches.flatMap(batchPairs).reduce((sum, p) => sum + p.qty, 0);
+}
+
+/**
+ * The cards that stand for pieces of their batch as it is now. After a size or color change a
+ * finished card keeps its old name: it then counts as the new one, and a second card for the same
+ * pieces doesn't count once the old one went into stock.
+ */
+export function currentCards<T extends IntakeCard>(cards: T[], batches: IntakeBatch[]): T[] {
+  const kept = new Map<string, T>();
+  for (const batch of batches) {
+    const pairs = batchPairs(batch);
+    const own = cards.filter((c) => c.batch_id === batch.id);
+    if (pairs.length === 0) {
+      for (const c of own) kept.set(c.id, c);
+      continue;
+    }
+    const fits = (c: T, p: { size: string; warna: string }) =>
+      c.size === p.size && c.warna === p.warna;
+    const old = own.filter((c) => !pairs.some((p) => fits(c, p)));
+    const take = (match: (c: T) => boolean) => {
+      const i = old.findIndex(match);
+      return i < 0 ? undefined : old.splice(i, 1)[0];
+    };
+    for (const p of pairs) {
+      const card = own.find((c) => fits(c, p));
+      if (!card) continue;
+      const covered =
+        !card.stok_masuk_log?.length &&
+        take((c) => c.warna === p.warna && c.qty === p.qty && !!c.stok_masuk_log?.length);
+      if (!covered) kept.set(card.id, card);
+    }
+    for (const p of pairs) {
+      if (own.some((c) => fits(c, p))) continue;
+      const card =
+        take((c) => c.warna === p.warna && c.qty === p.qty) ??
+        take((c) => c.warna === p.warna) ??
+        take((c) => c.size === p.size && c.qty === p.qty);
+      if (card) kept.set(card.id, { ...card, size: p.size, warna: p.warna });
+    }
+  }
+  const known = new Set(batches.map((b) => b.id));
+  return cards.flatMap((c) => (c.batch_id && known.has(c.batch_id) ? (kept.get(c.id) ?? []) : c));
+}
+
+/** Sold pieces plus the ones sent to a customer but not paid yet: both have left the stock. */
+export function addCounts(a: Counts | null | undefined, b: Counts | null | undefined): Counts {
+  const out: Counts = {};
+  for (const map of [a, b]) {
+    for (const [kode, sizes] of Object.entries(map ?? {})) {
+      for (const [size, colors] of Object.entries(sizes ?? {})) {
+        for (const [warna, qty] of Object.entries(colors ?? {})) {
+          out[kode] ??= {};
+          out[kode][size] ??= {};
+          out[kode][size][warna] = (out[kode][size][warna] ?? 0) + Math.max(0, Number(qty) || 0);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+export function finishedTotal(
+  rows: { items?: { kode_produk?: string; jumlah?: number | string | null }[] | null }[],
+  kode: string,
+): number {
+  return rows
+    .flatMap((r) => r.items ?? [])
+    .filter((it) => it.kode_produk === kode)
+    .reduce((sum, it) => sum + (Number(it.jumlah) || 0), 0);
+}

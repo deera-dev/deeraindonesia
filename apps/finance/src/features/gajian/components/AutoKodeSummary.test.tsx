@@ -21,7 +21,7 @@ describe("AutoKodeSummary", () => {
     expect(screen.getByText("Midi · ABU")).toBeInTheDocument();
     expect(screen.getByText("Midi · (tanpa warna)")).toBeInTheDocument();
     expect(
-      screen.getByText(/Kartu 20 pcs = Finance 20 pcs · tambah Gudang 18 pcs/),
+      screen.getByText(/20 pcs dari finishing 20 pcs · tambah Gudang 18 pcs/),
     ).toBeInTheDocument();
     expect(document.querySelector("input")).toBeNull();
   });
