@@ -112,8 +112,14 @@ export async function applyStokLocal(adjustments: StokAdjustment[]) {
 
 const _inFlightInserts = new Map<number | undefined, Promise<void>>();
 
-export function waitForPendingInsert(localSaleId: number | undefined) {
-  return _inFlightInserts.get(localSaleId) ?? Promise.resolve();
+const _inFlightRefs = new Map<string, Promise<unknown>>();
+
+/** Resolves once no request is sending this sale, whoever started it. */
+export async function waitForPendingInsert(localSaleId: number | undefined) {
+  await _inFlightInserts.get(localSaleId);
+  if (localSaleId === undefined || _inFlightRefs.size === 0) return;
+  const ref = (await db.sales.get(localSaleId))?.client_ref;
+  if (ref) await _inFlightRefs.get(ref)?.catch(() => {});
 }
 
 const SALE_COLUMNS: (keyof LocalSale & string)[] = [
@@ -185,11 +191,10 @@ function isMissingBuyer(error: unknown, payload: SalePayload) {
   return !!payload.pelanggan_id && (error as SupabaseErrorLike)?.code === "23503";
 }
 
-export async function saveSaleWithStok(
-  sale: SalePayload,
-  { applyStok = true }: { applyStok?: boolean } = {},
+async function sendSaleWithBuyer(
+  payload: SalePayload,
+  applyStok: boolean,
 ): Promise<{ id: string | null; isNew: boolean }> {
-  const payload = toSalePayload(sale);
   if (payload.pelanggan_id && (await isUnsentPelanggan(payload.pelanggan_id))) {
     payload.pelanggan_id = await buyerIdOnServer(payload);
   }
@@ -205,6 +210,34 @@ export async function saveSaleWithStok(
     if (!isMissingBuyer(err, payload)) throw err;
   }
   return sendSale({ ...payload, pelanggan_id: null }, applyStok);
+}
+
+export async function saveSaleWithStok(
+  sale: SalePayload,
+  { applyStok = true }: { applyStok?: boolean } = {},
+): Promise<{ id: string | null; isNew: boolean }> {
+  const payload = toSalePayload(sale);
+  const { client_ref: ref, date } = payload;
+  if (!ref || !date) return sendSaleWithBuyer(payload, applyStok);
+
+  const work = (async () => {
+    const result = await sendSaleWithBuyer(payload, applyStok);
+    // Marked here, before an edit that waits for this request reads the sale again.
+    if (result.isNew) {
+      await db.sales
+        .where("date")
+        .equals(date)
+        .and((s) => s.client_ref === ref)
+        .modify({ status: "synced", supabase_id: result.id, error_msg: null });
+    }
+    return result;
+  })();
+  _inFlightRefs.set(ref, work);
+  try {
+    return await work;
+  } finally {
+    if (_inFlightRefs.get(ref) === work) _inFlightRefs.delete(ref);
+  }
 }
 
 export async function updateSaleWithStok(
@@ -238,6 +271,20 @@ const wasRefusedForBuyer = (s: LocalSale) => !!s.error_msg?.includes("sales_pela
 
 // "error" hanya diretry kalau punya client_ref (aman dari dobel) atau ditolak
 // karena pembelinya. Baris lama lain tanpa client_ref tidak diretry otomatis.
+// Edited here after its first answer got lost: the server still has the old contents.
+async function sendMissedEdits(supabaseId: string, sale: LocalSale) {
+  const { items, discount, total, buyer_name, buyer_hp, edit_history, stok_adjustments } = sale;
+  await updateSaleWithStok(supabaseId, {
+    items,
+    discount,
+    total,
+    buyer_name,
+    buyer_hp,
+    edit_history,
+    stok_adjustments,
+  });
+}
+
 export async function flushPendingSales({ olderThanMs = 0 }: { olderThanMs?: number } = {}) {
   const candidates = await db.sales.where("status").anyOf(["pending", "error"]).toArray();
   const newest = Date.now() - olderThanMs;
@@ -253,16 +300,22 @@ export async function flushPendingSales({ olderThanMs = 0 }: { olderThanMs?: num
   for (const { id } of pending) {
     const insertPromise = (async () => {
       // Read again: the sale may have been edited, deleted or sent since the list was made.
+      // One atomic step, so two syncs at once agree on the client_ref.
+      await db.sales
+        .where("id")
+        .equals(id as number)
+        .modify((s) => {
+          s.client_ref ??= crypto.randomUUID();
+        });
       const sale = await db.sales.get(id as number);
       if (!sale || sale.status === "synced") return;
-      if (!sale.client_ref && wasRefusedForBuyer(sale)) {
-        sale.client_ref = crypto.randomUUID();
-        await db.sales.update(id as number, { client_ref: sale.client_ref });
-      }
       try {
-        const { id: supabaseId } = await saveSaleWithStok(sale, {
+        const { id: supabaseId, isNew } = await saveSaleWithStok(sale, {
           applyStok: !sale.skip_stok_remote,
         });
+        if (!isNew && supabaseId && sale.edit_history?.length) {
+          await sendMissedEdits(supabaseId, sale);
+        }
 
         await db.sales.update(id as number, {
           status: "synced",
@@ -319,6 +372,12 @@ export async function syncSalesForRange(
 ) {
   if (!navigator.onLine) return;
   try {
+    // Read before asking the server: a sale sent meanwhile is not in its answer.
+    const sentIds = new Set(
+      (await db.sales.where("date").between(from, to, true, true).toArray()).flatMap((s) =>
+        s.supabase_id ? [String(s.supabase_id)] : [],
+      ),
+    );
     let query = supabase.from("sales").select("*");
     if (from === to) {
       query = query.eq("date", from);
@@ -337,7 +396,11 @@ export async function syncSalesForRange(
       localForRange = await db.sales.where("date").between(from, to, true, true).toArray();
     }
     for (const local of localForRange) {
-      if (local.supabase_id && !remoteIds.has(String(local.supabase_id))) {
+      if (
+        local.supabase_id &&
+        sentIds.has(String(local.supabase_id)) &&
+        !remoteIds.has(String(local.supabase_id))
+      ) {
         await db.sales.delete(local.id as number);
         markSaleDeleted(local.supabase_id);
       }
@@ -347,8 +410,10 @@ export async function syncSalesForRange(
       if (_deletedIds.has(String(remoteSale.id))) continue;
 
       await db.transaction("rw", db.sales, async () => {
-        const existing = await db.sales.where("supabase_id").equals(remoteSale.id).first();
-        if (existing) return;
+        const copies = await db.sales.where("supabase_id").equals(remoteSale.id).primaryKeys();
+        // An older version could keep the same sale twice on the phone.
+        if (copies.length > 1) await db.sales.bulkDelete(copies.slice(1));
+        if (copies.length > 0) return;
 
         const { id: supabaseId, ...saleData } = remoteSale;
         // Its answer got lost: the server has the sale, this phone still calls it unsent.
@@ -359,6 +424,7 @@ export async function syncSalesForRange(
               .and((s) => s.client_ref === remoteSale.client_ref)
               .first()
           : undefined;
+        if (unconfirmed?.edit_history?.length) return;
         if (unconfirmed) {
           await db.sales.update(unconfirmed.id as number, {
             status: "synced",

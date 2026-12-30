@@ -32,6 +32,13 @@ export function memoryStore() {
       }
       return { id: row.id, is_new: true };
     },
+    async updateSale(id, patch) {
+      const row = sales.find((s) => s.id === id);
+      for (const a of row.stok_adjustments ?? []) stock[stockKey(a)] -= a.delta;
+      for (const a of patch.stok_adjustments ?? []) stock[stockKey(a)] += a.delta;
+      Object.assign(row, patch);
+      return { id };
+    },
     async insertPelanggan(row) {
       const id = row.id ?? crypto.randomUUID();
       if (pelanggan.some((p) => p.id === id)) return null;
@@ -82,6 +89,9 @@ export function createPosServer(store = memoryStore()) {
       } catch (err) {
         return json(err, 409);
       }
+    }
+    if (path.endsWith("/rpc/update_sale_with_stok")) {
+      return json(await store.updateSale(body.p_id, body.p_patch));
     }
     if (path.endsWith("/rpc/log_history")) {
       await store.logHistory(body);

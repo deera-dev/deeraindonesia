@@ -12,7 +12,7 @@ vi.mock("@deera/shared/features/toast/hooks", () => ({
 import { createPosServer } from "../../../../test/helpers/posServer";
 import { useCheckout } from "../features/kasir/hooks";
 import { addPelanggan, deletePelanggan, updatePelanggan } from "../features/pelanggan/api";
-import { useCreateRetur } from "../features/penjualan/hooks";
+import { useCreateRetur, useCreateSale, useUpdateSale } from "../features/penjualan/hooks";
 import { db } from "./db";
 import { flushPendingSales, syncPelanggan, syncSalesForRange } from "./sync";
 
@@ -86,6 +86,24 @@ function loseAnswerOnce(matches) {
     return true;
   };
 }
+/** Lets a matching request reach the server but keeps its answer until released. */
+function holdAnswer(matches) {
+  let release;
+  let arrive;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  vi.stubGlobal("fetch", async (input, init) => {
+    const response = await server.fetch(input, init);
+    if (matches({ path: new URL(String(input.url ?? input)).pathname, method: init?.method })) {
+      arrive();
+      await gate;
+    }
+    return response;
+  });
+  return { arrived, release };
+}
+const hook = (use) => renderHook(() => use()).result.current;
+const ITEM3 = { ...ITEM, warna: [{ nama: "HITAM", qty: 3 }] };
 async function clearPhone() {
   await Promise.all([db.sales.clear(), db.pelanggan.clear()]);
 }
@@ -218,6 +236,16 @@ describe("sales the old version could not send", () => {
     expect(await server.store.stockOf(STOCK)).toBe(49);
   });
 
+  it("go out once when two syncs find them at the same time", async () => {
+    await db.sales.bulkAdd([
+      stuckSale({ buyer_name: "BU SARI", client_ref: undefined }),
+      stuckSale({ buyer_name: "PAK BUDI", client_ref: undefined }),
+    ] as never);
+    await Promise.all([goOnline(), goOnline(), flushPendingSales()]);
+    expect(await server.store.listSales()).toHaveLength(2);
+    expect(await server.store.stockOf(STOCK)).toBe(48);
+  });
+
   it("go out without a customer when the sale has no name", async () => {
     await db.sales.add(stuckSale({ buyer_name: null }) as never);
     expect((await goOnline()).synced).toBe(1);
@@ -324,6 +352,89 @@ describe("a buyer never blocks or loses a sale", () => {
     );
   });
 
+  it("waits for a server that stumbles on the buyer, but not for ever", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    goOffline();
+    await sell("BU SARI");
+    setOnline(true);
+    server.state.reachable = true;
+    const down = { status: 500, body: { code: "57014", message: "statement timeout" } };
+    server.state.refuse = (r) => (r.path.endsWith("/rest/v1/pelanggan") ? down : null);
+    expect((await flushPendingSales()).errors).toBe(1);
+    server.state.refuse = () => null;
+    expect((await flushPendingSales()).synced).toBe(1);
+    expect((await server.store.listSales())[0].pelanggan_id).toBeTruthy();
+
+    goOffline();
+    await sell("PAK BUDI");
+    setOnline(true);
+    server.state.reachable = true;
+    server.state.refuse = (r) => (r.path.endsWith("/rest/v1/pelanggan") ? down : null);
+    await flushPendingSales();
+    await flushPendingSales();
+    expect((await flushPendingSales()).synced).toBe(1);
+    expect((await server.store.listSales())[1]).toMatchObject({
+      buyer_name: "PAK BUDI",
+      pelanggan_id: null,
+    });
+  });
+
+  it("keeps a sale on the phone when it is sent while a report is being read", async () => {
+    goOffline();
+    await sell("BU SARI");
+    setOnline(true);
+    server.state.reachable = true;
+    const [{ date }] = await db.sales.toArray();
+    const { arrived, release } = holdAnswer((r) => r.path.endsWith("/rest/v1/sales"));
+    const report = syncSalesForRange(date, date);
+    await arrived;
+    expect((await flushPendingSales()).synced).toBe(1);
+    release();
+    await report;
+    expect(await db.sales.toArray()).toMatchObject([{ status: "synced" }]);
+  });
+
+  it("clears a second copy an older version kept of one sale", async () => {
+    goOffline();
+    await sell("BU SARI");
+    await goOnline();
+    const [{ id: _id, ...copy }] = await db.sales.toArray();
+    await db.sales.add(copy as never);
+    await syncSalesForRange(copy.date, copy.date);
+    expect(await db.sales.count()).toBe(1);
+    expect(await server.store.listSales()).toHaveLength(1);
+  });
+
+  it("sends an edit made while the sale is still being sent", async () => {
+    const { arrived, release } = holdAnswer(isSale);
+    const sale = hook(useCreateSale)({
+      items: [ITEM] as never,
+      total: 100000,
+      location: "cideng",
+    });
+    await arrived;
+    const [row] = await db.sales.toArray();
+    const edit = hook(useUpdateSale)({ ...row, items: [ITEM3] as never });
+    release();
+    await Promise.all([sale, edit]);
+    expect(await server.store.listSales()).toMatchObject([{ total: 300000 }]);
+    expect(await server.store.stockOf(STOCK)).toBe(47);
+  });
+
+  it("sends an edit made after the answer got lost", async () => {
+    goOffline();
+    await sell("BU SARI");
+    loseAnswerOnce(isSale);
+    await goOnline();
+    const [row] = await db.sales.toArray();
+    await hook(useUpdateSale)({ ...row, items: [ITEM3] as never });
+    await syncSalesForRange(row.date, row.date);
+    await goOnline();
+    expect(await db.sales.toArray()).toMatchObject([{ status: "synced", total: 300000 }]);
+    expect(await server.store.listSales()).toMatchObject([{ total: 300000 }]);
+    expect(await server.store.stockOf(STOCK)).toBe(47);
+  });
+
   it("sends an online sale for a new buyer straight away", async () => {
     await sell("BU SARI", "0812");
     expect(await db.sales.toArray()).toMatchObject([{ status: "synced" }]);
@@ -366,6 +477,23 @@ describe("customers changed offline on the customers page", () => {
     await goOnline();
     expect(await server.store.listPelanggan()).toMatchObject([{ id, no_hp: "0812" }]);
     expect((await db.pelanggan.get(id))!.sync_state).toBeUndefined();
+  });
+
+  it("keeps a change made while the customer is being sent", async () => {
+    goOffline();
+    const { id } = await addPelanggan({ nama: "SARI" });
+    setOnline(true);
+    server.state.reachable = true;
+    const { arrived, release } = holdAnswer(isNewBuyer);
+    const sync = syncPelanggan();
+    await arrived;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await updatePelanggan(id, { nama: "SARI", no_hp: "0812" });
+    release();
+    await sync;
+    await goOnline();
+    expect(await server.store.listPelanggan()).toMatchObject([{ id, no_hp: "0812" }]);
+    expect(await db.pelanggan.toArray()).toMatchObject([{ id, no_hp: "0812" }]);
   });
 
   it("keeps what is not sent yet when only the list can be read", async () => {

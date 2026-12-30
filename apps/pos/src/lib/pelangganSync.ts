@@ -2,7 +2,9 @@ import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { supabase } from "@deera/shared/lib/supabase";
 import { db, type LocalPelanggan } from "./db";
 
-type Buyer = Pick<LocalPelanggan, "id" | "nama" | "no_hp" | "alamat"> & { created_at?: unknown };
+type Buyer = Pick<LocalPelanggan, "id" | "nama" | "no_hp" | "alamat" | "updated_at"> & {
+  created_at?: unknown;
+};
 type SaleBuyer = {
   pelanggan_id?: string | null;
   buyer_name?: string | null;
@@ -13,7 +15,12 @@ type SaleBuyer = {
 export function isConnectionError(err: unknown): boolean {
   const e = (err ?? {}) as { name?: string; code?: string; message?: string };
   if (e.name === "FunctionsFetchError") return true;
-  return !e.code && /failed to fetch|load failed|networkerror|fetch failed/i.test(e.message ?? "");
+  return (
+    !e.code &&
+    /failed to fetch|load failed|network ?error|fetch failed|connection|timed out|abort/i.test(
+      e.message ?? "",
+    )
+  );
 }
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -67,8 +74,12 @@ async function insertOnServer(buyer: Buyer): Promise<LocalPelanggan> {
   const saved = (data as LocalPelanggan[] | null)?.[0];
   if (!saved) {
     // An earlier answer got lost; what the phone has now may have been edited since.
-    await updateOnServer(row);
-    return row;
+    try {
+      await updateOnServer(row);
+      return row;
+    } catch {
+      return { ...row, sync_state: "edited" };
+    }
   }
   supabase
     .rpc("log_history", {
@@ -105,14 +116,18 @@ async function addMissingDetails(saved: LocalPelanggan, buyer: Buyer): Promise<L
   }
 }
 
-async function keepOnPhone(oldId: string, saved: LocalPelanggan) {
-  const { sync_state: _sent, ...row } = saved;
+async function keepOnPhone(sent: Buyer, saved: LocalPelanggan) {
   await db.transaction("rw", db.pelanggan, db.sales, async () => {
-    if (oldId !== row.id) {
-      await db.pelanggan.delete(oldId);
-      await db.sales.filter((s) => s.pelanggan_id === oldId).modify({ pelanggan_id: row.id });
+    const current = await db.pelanggan.get(sent.id);
+    if (sent.id !== saved.id) {
+      await db.pelanggan.delete(sent.id);
+      await db.sales.filter((s) => s.pelanggan_id === sent.id).modify({ pelanggan_id: saved.id });
     }
-    await db.pelanggan.put(row as LocalPelanggan);
+    // Edited while it was being sent: the edit goes out with the next sync.
+    const editedMeanwhile = current && current.updated_at !== sent.updated_at;
+    await db.pelanggan.put(
+      editedMeanwhile ? { ...saved, ...current, id: saved.id, sync_state: "edited" } : saved,
+    );
   });
 }
 
@@ -120,7 +135,7 @@ async function keepOnPhone(oldId: string, saved: LocalPelanggan) {
 export async function sendPelanggan(buyer: Buyer): Promise<LocalPelanggan> {
   const known = await findOnServer(buyer);
   const saved = known ? await addMissingDetails(known, buyer) : await insertOnServer(buyer);
-  await keepOnPhone(buyer.id, saved);
+  await keepOnPhone(buyer, saved);
   return saved;
 }
 
@@ -130,7 +145,7 @@ export async function sendUnsentPelanggan() {
     try {
       if (row.sync_state === "edited") {
         await updateOnServer(row);
-        await keepOnPhone(row.id, row);
+        await keepOnPhone(row, { ...row, sync_state: undefined });
       } else {
         await sendPelanggan(row);
       }
@@ -144,20 +159,35 @@ export async function isUnsentPelanggan(id: string) {
   return (await db.pelanggan.get(id))?.sync_state === "new";
 }
 
+const MAX_BUYER_TRIES = 3;
+const _buyerFailures = new Map<string, number>();
+
+// Permission, bad data or a broken rule: trying again gives the same answer.
+const isRefusal = (err: unknown) =>
+  /^(42501|22|23)/.test((err as { code?: string } | null)?.code ?? "");
+
 /**
- * The server id for a sale's buyer. null when the server refuses the buyer: the
- * sale then goes out with only the buyer's name, because a buyer never blocks a sale.
+ * The server id for a sale's buyer. null when the server refuses the buyer or keeps
+ * failing on them: the sale then goes out with only the buyer's name, because a buyer
+ * never blocks a sale.
  */
 export async function buyerIdOnServer(sale: SaleBuyer): Promise<string | null> {
-  if (!sale.pelanggan_id) return null;
+  const id = sale.pelanggan_id;
+  if (!id) return null;
   try {
     const nama = sale.buyer_name?.trim().toUpperCase();
     const buyer =
-      (await db.pelanggan.get(sale.pelanggan_id)) ??
-      (nama ? { id: sale.pelanggan_id, nama, no_hp: sale.buyer_hp, alamat: null } : null);
-    return buyer ? (await sendPelanggan(buyer)).id : null;
+      (await db.pelanggan.get(id)) ??
+      (nama ? { id, nama, no_hp: sale.buyer_hp, alamat: null } : null);
+    if (!buyer) return null;
+    const saved = await sendPelanggan(buyer);
+    _buyerFailures.delete(id);
+    return saved.id;
   } catch (err) {
     if (isConnectionError(err)) throw err;
+    const failures = (_buyerFailures.get(id) ?? 0) + 1;
+    _buyerFailures.set(id, failures);
+    if (!isRefusal(err) && failures < MAX_BUYER_TRIES) throw err;
     console.warn("[sync] buyerIdOnServer failed:", (err as Error).message);
     return null;
   }
