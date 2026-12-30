@@ -82,8 +82,35 @@ describe("loadSaleForEdit", () => {
 
   it("opens a sale that is not sent yet without the server", async () => {
     const waiting = { ...fromList, id: 4, status: "pending" };
-    expect(await loadSaleForEdit(waiting)).toBe(waiting);
+    await db.sales.add(waiting);
+    expect(await loadSaleForEdit(waiting)).toEqual(waiting);
     expect(supabase.from).not.toHaveBeenCalled();
+  });
+
+  it("notices that the last sync has sent the sale since the list was made", async () => {
+    serverHas(remote);
+    const listedAsWaiting = { ...fromList, id: 4, status: "pending" };
+    await db.sales.add({ ...listedAsWaiting, supabase_id: "sup-1", status: "synced" });
+    expect(await loadSaleForEdit(listedAsWaiting)).toMatchObject({
+      id: 4,
+      supabase_id: "sup-1",
+      edit_history: [oldEdit],
+    });
+  });
+
+  it("keeps an edit made here that the server has not received", async () => {
+    serverHas({ ...remote, edit_history: [] });
+    const edited = {
+      ...fromList,
+      id: 4,
+      status: "pending",
+      total: 170000,
+      discount: 10000,
+      edit_history: [oldEdit],
+    };
+    await db.sales.add(edited);
+    expect(await loadSaleForEdit(fromList)).toEqual(edited);
+    expect(await db.sales.get(4)).toEqual(edited);
   });
 
   it("says when the sale is gone, and passes a failure on", async () => {
