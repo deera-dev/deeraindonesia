@@ -415,6 +415,14 @@ function isTerminal(status: string): boolean {
   return status === "completed" || status === "failed";
 }
 
+export function isOverdue(gen: Pick<GenState, "created_at">, now: number = Date.now()): boolean {
+  return now - new Date(gen.created_at).getTime() > GENERATION_TIMEOUT_MS;
+}
+
+/**
+ * A photo that was sent to fal is always asked about first, however old it is: it may be finished
+ * and paid for. Only one that was never sent expires on its age alone.
+ */
 export function planPoll(gens: GenState[], now: number = Date.now()): PollPlan {
   const plan: PollPlan = { check: [], submit: [], expire: [] };
   const utama = gens.find((g) => g.image_role === "utama");
@@ -423,12 +431,10 @@ export function planPoll(gens: GenState[], now: number = Date.now()): PollPlan {
   for (const gen of gens) {
     if (isTerminal(gen.status)) continue;
     const age = now - new Date(gen.created_at).getTime();
-    if (age > GENERATION_TIMEOUT_MS) {
-      plan.expire.push({ gen, reason: EXPIRED_WAIT });
-      continue;
-    }
     if (gen.status === "processing" && gen.fal_request_id) {
       plan.check.push(gen);
+    } else if (isOverdue(gen, now)) {
+      plan.expire.push({ gen, reason: EXPIRED_WAIT });
     } else if (gen.status === "processing") {
       if (age > STUCK_SUBMIT_MS) plan.expire.push({ gen, reason: EXPIRED_SUBMIT });
     } else if (gen.status === "queued" && utamaDone && gen.image_role !== "utama") {

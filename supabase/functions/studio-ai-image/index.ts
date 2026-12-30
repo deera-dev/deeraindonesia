@@ -10,14 +10,17 @@ import {
   uploadBrandPin,
 } from "./brand-pin.ts";
 import { setUsesPin } from "./brand-pin-clauses.ts";
+import { acceptsHandOff, keepGoing, parseContinueRequest } from "./keep-going.ts";
 import {
   applyCorrection,
   type BackgroundOverride,
   buildPassInput,
   buildSampelNomor,
   type Correction,
+  EXPIRED_WAIT,
   type GenState,
   IDENTITY_REFERENCE_COUNT,
+  isOverdue,
   isPassRole,
   type PassContext,
   type PassGeneration,
@@ -67,10 +70,28 @@ interface SetRow {
   total_cost: number | null;
 }
 
-function getClient(req: Request): SupabaseClient {
+declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void } | undefined;
+
+const workerStartedAt = Date.now();
+const workerAge = () => Date.now() - workerStartedAt;
+
+function authorizationOf(req: Request): string {
+  return req.headers.get("Authorization") ?? "";
+}
+
+function clientWith(authorization: string): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    global: { headers: { Authorization: authorization } },
   });
+}
+
+function getClient(req: Request): SupabaseClient {
+  return clientWith(authorizationOf(req));
+}
+
+function serviceAuthorization(): string | null {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return key ? `Bearer ${key}` : null;
 }
 
 function getAdminClient(): CostLogClient {
@@ -325,23 +346,35 @@ async function loadGens(supabase: SupabaseClient, setId: string): Promise<GenRow
   return (data ?? []) as GenRow[];
 }
 
+/** Tied to the fal request, so a late answer can't end a photo that is being made again. */
+async function failPhoto(
+  supabase: SupabaseClient,
+  genId: string,
+  requestId: string,
+  message: string,
+): Promise<void> {
+  await supabase
+    .from("ai_generations")
+    .update({ status: "failed", error_message: message })
+    .eq("id", genId)
+    .eq("status", "processing")
+    .eq("fal_request_id", requestId);
+}
+
 async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow): Promise<void> {
-  const state = await checkFalQueue(
-    NANO_BANANA_ENDPOINT,
-    gen.fal_request_id!,
-    Deno.env.get("FAL_KEY"),
-  );
-  if (state.state === "pending") return;
+  const requestId = gen.fal_request_id!;
+  const state = await checkFalQueue(NANO_BANANA_ENDPOINT, requestId, Deno.env.get("FAL_KEY"));
+  if (state.state === "pending") {
+    if (state.unreachable || !isOverdue(gen)) return;
+    await failPhoto(supabase, gen.id, requestId, EXPIRED_WAIT);
+    return;
+  }
 
   const falUrl = state.state === "completed" ? firstImageUrl(state.data) : null;
   if (!falUrl) {
     const message =
       state.state === "failed" ? state.error : "fal.ai selesai tapi tidak mengirim gambar.";
-    await supabase
-      .from("ai_generations")
-      .update({ status: "failed", error_message: message })
-      .eq("id", gen.id)
-      .eq("status", "processing");
+    await failPhoto(supabase, gen.id, requestId, message);
     return;
   }
 
@@ -356,6 +389,7 @@ async function settleCheck(supabase: SupabaseClient, setId: string, gen: GenRow)
     })
     .eq("id", gen.id)
     .eq("status", "processing")
+    .eq("fal_request_id", requestId)
     .select("id");
   if (!claimed?.length) return;
 
@@ -549,9 +583,12 @@ async function regenerate(supabase: SupabaseClient, raw: unknown) {
   return { generationSetId: setId };
 }
 
-async function poll(supabase: SupabaseClient, raw: unknown) {
-  await requireUser(supabase);
-  const setId = parseSetId(raw);
+/**
+ * One step: saves what fal finished and sends the photos that waited for the main one. Pages and
+ * background runs may do this at the same time. Every photo is claimed with a conditional update
+ * first, so only one of them sends it, pays for it or logs its cost.
+ */
+async function advanceSet(supabase: SupabaseClient, setId: string) {
   const set = await loadSet(supabase, setId);
 
   let gens = await loadGens(supabase, setId);
@@ -621,6 +658,87 @@ async function poll(supabase: SupabaseClient, raw: unknown) {
   };
 }
 
+async function poll(supabase: SupabaseClient, raw: unknown) {
+  await requireUser(supabase);
+  return advanceSet(supabase, parseSetId(raw));
+}
+
+/** A user's login can run out halfway through a set, so the server's own access goes first. */
+async function backgroundAuthorization(setId: string, fallback: string): Promise<string> {
+  const service = serviceAuthorization();
+  if (!service || service === fallback) return fallback;
+  try {
+    await loadSet(clientWith(service), setId);
+    return service;
+  } catch {
+    return fallback;
+  }
+}
+
+async function handOffTo(authorization: string, setId: string, handOffs: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/studio-ai-image`, {
+      method: "POST",
+      headers: {
+        Authorization: authorization,
+        apikey: Deno.env.get("SUPABASE_ANON_KEY")!,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ action: "continue", input: { setId, handOffs } }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = res.ok ? ((await res.json()) as { data?: { accepted?: boolean } }) : null;
+    return body?.data?.accepted === true;
+  } catch {
+    return false;
+  }
+}
+
+async function runSet(setId: string, userAuthorization: string, handOffs: number): Promise<void> {
+  const authorization = await backgroundAuthorization(setId, userAuthorization);
+  const supabase = clientWith(authorization);
+  const end = await keepGoing({
+    advance: async () => (await advanceSet(supabase, setId)).status !== "processing",
+    handOff: async () =>
+      (await handOffTo(authorization, setId, handOffs + 1)) ||
+      (authorization !== userAuthorization &&
+        (await handOffTo(userAuthorization, setId, handOffs + 1))),
+    workerAge,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  });
+  if (end === "stopped" || end === "failing") {
+    console.error(`[studio-ai-image] set ${setId} needs an open page to go on: ${end}`);
+  }
+}
+
+function runInBackground(req: Request, setId: string, handOffs = 0): void {
+  if (typeof EdgeRuntime === "undefined") return;
+  EdgeRuntime.waitUntil(
+    runSet(setId, authorizationOf(req), handOffs).catch((err) =>
+      console.error("[studio-ai-image] background run failed:", (err as Error).message),
+    ),
+  );
+}
+
+/** Starts the work, then lets the server finish it whether or not a page is watching. */
+async function startAndKeepGoing(
+  start: Promise<{ generationSetId: string }>,
+  req: Request,
+): Promise<{ generationSetId: string }> {
+  const started = await start;
+  runInBackground(req, started.generationSetId);
+  return started;
+}
+
+async function continueSet(supabase: SupabaseClient, req: Request, raw: unknown) {
+  if (authorizationOf(req) !== serviceAuthorization()) await requireUser(supabase);
+  const request = parseContinueRequest(raw);
+  const setId = parseSetId(request);
+  const accepted = acceptsHandOff(workerAge(), request.handOffs);
+  if (accepted) runInBackground(req, setId, request.handOffs);
+  return { accepted };
+}
+
 async function brandPin(supabase: SupabaseClient) {
   await requireUser(supabase);
   resetBrandPinCache();
@@ -636,10 +754,12 @@ async function setBrandPin(supabase: SupabaseClient, raw: unknown) {
 Deno.serve(
   createActionHandler(
     {
-      generateSet: (input, { supabase }) => generateSet(supabase, input),
+      generateSet: (input, { supabase, req }) =>
+        startAndKeepGoing(generateSet(supabase, input), req),
       poll: (input, { supabase }) => poll(supabase, input),
-      addSeri: (input, { supabase }) => addSeri(supabase, input),
-      regenerate: (input, { supabase }) => regenerate(supabase, input),
+      continue: (input, { supabase, req }) => continueSet(supabase, req, input),
+      addSeri: (input, { supabase, req }) => startAndKeepGoing(addSeri(supabase, input), req),
+      regenerate: (input, { supabase, req }) => startAndKeepGoing(regenerate(supabase, input), req),
       brandPin: (_input, { supabase }) => brandPin(supabase),
       setBrandPin: (input, { supabase }) => setBrandPin(supabase, input),
     },

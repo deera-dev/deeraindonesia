@@ -6,6 +6,7 @@ import {
   EXPIRED_SUBMIT,
   EXPIRED_WAIT,
   type GenState,
+  isOverdue,
   isPassRole,
   type PassContext,
   parseAddSeriRequest,
@@ -369,11 +370,23 @@ describe("planPoll", () => {
     ]);
   });
 
-  it("expires a photo that waited more than an hour", () => {
+  it("still asks fal about a sent photo after an hour, because it may be paid for", () => {
     const old = new Date(NOW - 61 * 60_000).toISOString();
-    const plan = planPoll([gen("u", "utama", "processing", "r1", old)], NOW);
+    const sent = gen("u", "utama", "processing", "r1", old);
+    const plan = planPoll([sent], NOW);
+    expect(plan.check).toEqual([sent]);
+    expect(plan.expire).toEqual([]);
+    expect(isOverdue(sent, NOW)).toBe(true);
+  });
+
+  it("expires a photo that was never sent for more than an hour", () => {
+    const old = new Date(NOW - 61 * 60_000).toISOString();
+    const plan = planPoll(
+      [gen("u", "utama", "completed"), gen("a", "angle", "queued", null, old)],
+      NOW,
+    );
     expect(plan.expire[0].reason).toBe(EXPIRED_WAIT);
-    expect(plan.check).toEqual([]);
+    expect(plan.submit).toEqual([]);
   });
 });
 

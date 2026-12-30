@@ -1,7 +1,8 @@
 const QUEUE_BASE = "https://queue.fal.run";
 
 export type FalQueueState =
-  | { state: "pending"; queuePosition?: number }
+  /** `unreachable`: fal didn't answer, so whether the photo is done isn't known. */
+  | { state: "pending"; queuePosition?: number; unreachable?: true }
   | { state: "completed"; data: unknown }
   | { state: "failed"; error: string };
 
@@ -59,7 +60,7 @@ export async function checkFalQueue(
   const headers = authHeaders(falKey);
   const statusRes = await fetchFn(`${base}/status`, { headers });
   if (!statusRes.ok) {
-    if (isTransient(statusRes.status)) return { state: "pending" };
+    if (isTransient(statusRes.status)) return { state: "pending", unreachable: true };
     return {
       state: "failed",
       error: `Status fal.ai gagal dibaca (${statusRes.status}): ${await readError(statusRes)}`,
@@ -71,7 +72,7 @@ export async function checkFalQueue(
 
   const resultRes = await fetchFn(base, { headers });
   if (!resultRes.ok) {
-    if (isTransient(resultRes.status)) return { state: "pending" };
+    if (isTransient(resultRes.status)) return { state: "pending", unreachable: true };
     return { state: "failed", error: `fal.ai gagal membuat gambar: ${await readError(resultRes)}` };
   }
   return { state: "completed", data: await resultRes.json() };

@@ -104,6 +104,7 @@ describe("checkFalQueue", () => {
     const fetchFn = vi.fn(async () => json({}, 503));
     expect(await checkFalQueue("a/b", "r", "k", fetchFn as typeof fetch)).toEqual({
       state: "pending",
+      unreachable: true,
     });
   });
 

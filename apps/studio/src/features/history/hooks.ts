@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useGenerateProgress } from "../generate/hooks";
 import {
   useAddSeriMutation,
   useCreateCollageMutation,
@@ -17,7 +18,7 @@ import {
   useUngeneratedProductsQuery,
 } from "./queries";
 import type { LineupStartInput } from "./schema";
-import { LINEUP_POLL_MS } from "./utils";
+import { isRunning, LINEUP_POLL_MS } from "./utils";
 
 export function useGenerationSets(search: string, page: number) {
   const { data, isLoading, isFetching, error } = useGenerationSetsQuery(search, page);
@@ -32,6 +33,8 @@ export function useGenerationSets(search: string, page: number) {
 
 export function useGenerationSet(id: string) {
   const { data, isLoading, error } = useGenerationSetQuery(id);
+  // Reading the set doesn't move it. This does, like the progress page.
+  useGenerateProgress(data && isRunning(data.status) ? id : null);
   return { set: data ?? null, loading: isLoading, error };
 }
 
