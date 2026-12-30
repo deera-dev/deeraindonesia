@@ -503,9 +503,11 @@ describe("around the keyboard", () => {
     show(<Offered picks={["JNE"]} />);
     await userEvent.click(field());
     word("ab");
+    fireEvent.pointerDown(pick("JNE"));
+    await pause();
     fireEvent.click(pick("JNE"));
     expect(field()).toHaveValue("Ab");
-    await pause();
+    fireEvent.pointerDown(pick("JNE"));
     fireEvent.click(pick("JNE"));
     expect(field()).toHaveValue("JNE");
   });
@@ -520,8 +522,10 @@ describe("around the keyboard", () => {
     const { rerender } = render(ui([]));
     await userEvent.click(field());
     expect(within(keyboard()).queryByRole("button", { name: "NAVY" })).toBeNull();
+    expect(pick("Isian berikutnya")).toBeInTheDocument();
     rerender(ui(["NAVY"]));
     expect(pick("NAVY")).toBeInTheDocument();
+    expect(within(keyboard()).queryByRole("button", { name: "Isian berikutnya" })).toBeNull();
   });
 
   it("sits inside an open dialog and its taps don't reach the page", async () => {

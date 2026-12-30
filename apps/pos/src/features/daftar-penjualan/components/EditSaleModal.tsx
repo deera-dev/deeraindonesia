@@ -183,6 +183,7 @@ export default function EditSaleModal({
                       ? hargaQuick(item, {
                           sales: recentSales.filter((s) => s.id !== sale.id),
                           buyerName,
+                          pelangganId,
                           hargaDaftar: allProducts
                             .find((p) => p.kode === item.kode)
                             ?.variants?.find((v) => v.size === item.size)?.harga,

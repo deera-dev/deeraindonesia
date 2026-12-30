@@ -37,20 +37,18 @@ export function saleWords(sales: SaleLike[]): string[] {
   ];
 }
 
-/** Buyers who came most, with the customers known under that name. */
-export function regularBuyers(sales: LocalSale[], max = 12) {
-  return byUse(sales.map((s) => s.buyer_name?.toUpperCase()))
-    .slice(0, max)
-    .map((nama) => ({
-      nama,
-      pelangganIds: [
-        ...new Set(
-          sales.flatMap((s) =>
-            s.pelanggan_id && sameName(s.buyer_name, nama) ? [s.pelanggan_id] : [],
-          ),
-        ),
-      ],
-    }));
+/** Names of the buyers who came most. */
+export function regularBuyers(sales: LocalSale[], max = 12): string[] {
+  return byUse(sales.map((s) => s.buyer_name?.toUpperCase())).slice(0, max);
+}
+
+/** Earlier sales of this buyer; none when two customers share the name and neither is chosen. */
+function salesOf(sales: LocalSale[], buyerName?: string | null, pelangganId?: string | null) {
+  if (!buyerName?.trim()) return [];
+  const named = sales.filter((s) => sameName(s.buyer_name, buyerName));
+  if (pelangganId) return named.filter((s) => s.pelanggan_id === pelangganId);
+  const customers = new Set(named.flatMap((s) => (s.pelanggan_id ? [s.pelanggan_id] : [])));
+  return customers.size > 1 ? [] : named;
 }
 
 /** Prices for one line: the list price, what this buyer paid last, then other prices used. */
@@ -59,8 +57,14 @@ export function hargaQuick(
   {
     sales,
     buyerName,
+    pelangganId,
     hargaDaftar,
-  }: { sales: LocalSale[]; buyerName?: string | null; hargaDaftar?: number },
+  }: {
+    sales: LocalSale[];
+    buyerName?: string | null;
+    pelangganId?: string | null;
+    hargaDaftar?: number;
+  },
 ): QuickHarga[] {
   const pricesIn = (list: LocalSale[]) =>
     list
@@ -74,7 +78,7 @@ export function hargaQuick(
       quick.push({ label: `${label}${rupiah(value)}`, value });
     }
   };
-  const bought = buyerName?.trim() ? sales.filter((s) => sameName(s.buyer_name, buyerName)) : [];
+  const bought = salesOf(sales, buyerName, pelangganId);
   add("Harga daftar ", hargaDaftar);
   add("Terakhir ", pricesIn(bought)[0]);
   for (const harga of byUse(pricesIn(sales).map(String)).slice(0, 3)) add("", Number(harga));

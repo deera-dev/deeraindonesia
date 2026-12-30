@@ -38,8 +38,9 @@ export function usePelanggan() {
   return { pelanggan, loading, reload: load };
 }
 
-export async function findPelanggan(id: string): Promise<LocalPelanggan | undefined> {
-  return db.pelanggan.get(id);
+export async function findPelangganByNama(nama: string): Promise<LocalPelanggan[]> {
+  const wanted = nama.trim().toLowerCase();
+  return db.pelanggan.filter((p) => p.nama.trim().toLowerCase() === wanted).toArray();
 }
 
 export async function searchPelanggan(query: string): Promise<LocalPelanggan[]> {

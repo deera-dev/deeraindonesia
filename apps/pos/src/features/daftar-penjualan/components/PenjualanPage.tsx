@@ -44,6 +44,7 @@ export default function PenjualanPage() {
   const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
   const viewOf = returView.viewOf;
   const [search, setSearch] = useState("");
+  const words = useMemo(() => saleWords(sales), [sales]);
   const shownSales = useMemo(() => searchSales(sales, search), [sales, search]);
   const wider = widerPeriod(period);
 
@@ -148,7 +149,7 @@ export default function PenjualanPage() {
               search={search}
               onSearch={setSearch}
               placeholder="Cari pembeli atau kode"
-              words={saleWords(sales)}
+              words={words}
             />
           </div>
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">

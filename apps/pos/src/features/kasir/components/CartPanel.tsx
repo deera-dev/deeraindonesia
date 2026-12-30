@@ -17,6 +17,7 @@ export default function CartPanel({
   totalItems,
   editingPrice,
   buyerName,
+  pelangganId,
   onBuyerNameChange,
   onBuyerSelect,
   showDiskon,
@@ -170,6 +171,7 @@ export default function CartPanel({
                   ? hargaQuick(item, {
                       sales: recentSales,
                       buyerName,
+                      pelangganId,
                       hargaDaftar: hargaDaftarOf?.(item),
                     })
                   : undefined

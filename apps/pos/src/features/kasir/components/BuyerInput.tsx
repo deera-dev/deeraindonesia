@@ -1,17 +1,19 @@
 import { fieldInputClass } from "@deera/shared/components/aurum";
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { personPicks } from "@deera/shared/lib/fieldPicks";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LocalPelanggan, LocalSale } from "../../../lib/db";
-import { addPelanggan, findPelanggan, searchPelanggan } from "../../pelanggan";
+import { addPelanggan, findPelangganByNama, searchPelanggan } from "../../pelanggan";
 import { regularBuyers } from "../suggest";
+
+const NO_SALES: LocalSale[] = [];
 
 export default function BuyerInput({
   value,
   onChange,
   onSelect,
   disabled,
-  recentSales = [],
+  recentSales = NO_SALES,
   menuBelow = false,
 }: {
   value: string;
@@ -27,13 +29,11 @@ export default function BuyerInput({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const picked = useRef<string | null>(null);
+  const regulars = useMemo(() => regularBuyers(recentSales), [recentSales]);
   const inputRef = useFieldPicks(
     value.trim()
       ? personPicks(suggestions, (p) => pickAndClose(() => onSelect(p), p.nama))
-      : regularBuyers(recentSales).map(({ nama, pelangganIds }) => ({
-          label: nama,
-          onPick: () => pickRegular(nama, pelangganIds),
-        })),
+      : regulars.map((nama) => ({ label: nama, onPick: () => pickRegular(nama) })),
   );
 
   function pickAndClose(fill: () => void, nama: string) {
@@ -42,14 +42,11 @@ export default function BuyerInput({
     setOpen(false);
     inputRef.current?.blur();
   }
-  async function pickRegular(nama: string, ids: string[]) {
-    // Two customers share this name, so the keyboard stays open to choose one.
-    if (ids.length > 1) {
-      onChange(nama);
-      return;
-    }
-    const pelanggan = ids[0] ? await findPelanggan(ids[0]) : undefined;
-    pickAndClose(() => (pelanggan ? onSelect(pelanggan) : onChange(nama)), pelanggan?.nama ?? nama);
+  async function pickRegular(nama: string) {
+    const known = await findPelangganByNama(nama);
+    // Customers who share a name: the keyboard stays open to choose one.
+    if (known.length > 1) onChange(nama);
+    else pickAndClose(() => (known[0] ? onSelect(known[0]) : onChange(nama)), nama);
   }
 
   useEffect(() => {

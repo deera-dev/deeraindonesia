@@ -39,10 +39,7 @@ describe("saleWords and regularBuyers", () => {
     expect(saleWords(sales)).toEqual(["Budi", "SARI", "sari", "D-2"]);
   });
   it("counts a buyer once, however the name was typed", () => {
-    expect(regularBuyers(sales)).toEqual([
-      { nama: "SARI", pelangganIds: ["p7"] },
-      { nama: "BUDI", pelangganIds: [] },
-    ]);
+    expect(regularBuyers(sales)).toEqual(["SARI", "BUDI"]);
   });
 });
 
@@ -60,6 +57,18 @@ describe("hargaQuick", () => {
       { label: "Terakhir 95.000", value: 95000 },
       { label: "98.000", value: 98000 },
     ]);
+  });
+  it("keeps the last price of two customers with one name apart", () => {
+    const twins = [
+      sale({ buyer_name: "YANTI", pelanggan_id: "p1", items: [line("D-1", 90000)] }),
+      sale({ buyer_name: "YANTI", pelanggan_id: "p2", items: [line("D-1", 80000)] }),
+    ];
+    const last = (pelangganId?: string) =>
+      hargaQuick({ kode: "D-1", size: "M" }, { sales: twins, buyerName: "YANTI", pelangganId })
+        .map((q) => q.label)
+        .filter((label) => label.startsWith("Terakhir"));
+    expect(last("p2")).toEqual(["Terakhir 80.000"]);
+    expect(last()).toEqual([]);
   });
   it("offers a price once and nothing without data", () => {
     expect(hargaQuick({ kode: "D-1", size: "XL" }, { sales, hargaDaftar: 120000 })).toHaveLength(1);

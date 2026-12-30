@@ -578,4 +578,31 @@ describe("PengirimanForm", () => {
     expect(screen.getByDisplayValue("BARAKA")).toBeInTheDocument();
     expect(createPengirimanMock).not.toHaveBeenCalled();
   });
+
+  it("penerima lama yang terdaftar pakai alamat dan ekspedisinya yang sekarang", async () => {
+    const previous = [
+      {
+        tanggal: "2026-12-20",
+        nama_penerima: "SARI",
+        pelanggan_id: "p7",
+        alamat: "LAMA",
+        nama_ekspedisi: "BARAKA",
+      },
+      { tanggal: "2026-12-19", nama_penerima: "BUDI", pelanggan_id: null, nama_ekspedisi: "JNE" },
+    ] as Pengiriman[];
+    searchPelangganMock.mockResolvedValue([
+      { id: "p7", nama: "SARI", no_hp: "0812", alamat: "BARU", ekspedisi_biasa: "INDAH" },
+    ]);
+    const user = userEvent.setup();
+    render(<PengirimanForm previous={previous} onClose={() => {}} onSaved={() => {}} />);
+    const penerima = getInputByPlaceholder("Nama penerima barang");
+    const ekspedisi = getInputByPlaceholder("mis. JNE, J&T");
+    act(() => fieldPicks(penerima)?.[0]?.onPick?.());
+    await waitFor(() => expect(ekspedisi).toHaveValue("INDAH"));
+    expect(screen.queryByText(/LAMA/)).not.toBeInTheDocument();
+    expect(screen.getByText(/BARU/)).toBeInTheDocument();
+    await user.clear(penerima);
+    act(() => fieldPicks(penerima)?.[1]?.onPick?.());
+    expect(ekspedisi).toHaveValue("JNE");
+  });
 });

@@ -31,7 +31,7 @@ function NamaBahanInput({
   value: string;
   options: BahanOption[];
   onChange: (nama: string) => void;
-  onPick: (option: BahanOption) => void;
+  onPick: (updates: Partial<BahanKirimItem>) => void;
 }) {
   const names = matchWords(
     options.map((o) => o.nama_bahan),
@@ -39,11 +39,15 @@ function NamaBahanInput({
   );
   const ref = useFieldPicks(
     names.map((name) => {
-      const found = options.filter((o) => o.nama_bahan.trim() === name);
+      const key = name.toLowerCase();
+      const found = options.filter((o) => o.nama_bahan.trim().toLowerCase() === key);
       // Several codes share the name, so the code stays open.
       return {
         label: name,
-        onPick: () => (found.length === 1 ? onPick(found[0]!) : onChange(name)),
+        onPick: () =>
+          found.length === 1
+            ? onPick(fromOption(found[0]!))
+            : onPick({ nama_bahan: name, kode_bahan: "" }),
       };
     }),
   );
@@ -139,7 +143,7 @@ export default function KirimBahanForm({ onClose }: { onClose: () => void }) {
                 value={b.nama_bahan}
                 options={options}
                 onChange={(nama_bahan) => patch(i, { nama_bahan })}
-                onPick={(o) => patch(i, fromOption(o))}
+                onPick={(updates) => patch(i, updates)}
               />
               <input
                 placeholder="Kode bahan (opsional)"

@@ -89,6 +89,7 @@ export function NumberPad({
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   const typedAt = useRef(Number.NEGATIVE_INFINITY);
+  const slipped = useRef(false);
   const deleteRef = useRef(onDelete);
   deleteRef.current = onDelete;
   const hasQuick = quick.length > 0;
@@ -104,6 +105,7 @@ export function NumberPad({
   useEffect(() => () => clearTimeout(hold.current), []);
 
   function startDelete() {
+    typedAt.current = performance.now();
     clearTimeout(hold.current);
     deleteRef.current();
     const repeat = () => {
@@ -153,7 +155,12 @@ export function NumberPad({
       onContextMenu={keepFocus}
     >
       {hasQuick && (
-        <div className="aurum-number-pad__quick aurum-quick">
+        <div
+          className="aurum-number-pad__quick aurum-quick"
+          onPointerDown={() => {
+            slipped.current = performance.now() - typedAt.current < SLIP;
+          }}
+        >
           {quick.map((q) => (
             <button
               key={q.label}
@@ -161,7 +168,8 @@ export function NumberPad({
               tabIndex={-1}
               className="aurum-quick__pick"
               onClick={() => {
-                if (performance.now() - typedAt.current > SLIP) onQuick?.(q.value);
+                if (!slipped.current) onQuick?.(q.value);
+                slipped.current = false;
               }}
             >
               {q.label}
@@ -193,7 +201,15 @@ export function NumberPad({
         </svg>
       </button>
       {["4", "5", "6"].map(digit)}
-      <button type="button" tabIndex={-1} className={sideKey} onClick={onSign ?? onClear}>
+      <button
+        type="button"
+        tabIndex={-1}
+        className={sideKey}
+        onPointerDown={() => {
+          typedAt.current = performance.now();
+        }}
+        onClick={onSign ?? onClear}
+      >
         {onSign ? "Minus" : "Kosongkan"}
       </button>
       {["7", "8", "9"].map(digit)}

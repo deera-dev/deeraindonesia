@@ -1,16 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../pelanggan", () => ({
   searchPelanggan: vi.fn().mockResolvedValue([]),
   addPelanggan: vi.fn().mockResolvedValue({ id: "np1", nama: "BUDI" }),
-  findPelanggan: vi.fn(),
+  findPelangganByNama: vi.fn().mockResolvedValue([]),
 }));
 
 import { fieldPicks } from "@deera/shared/lib/fieldPicks";
 import type { LocalSale } from "../../../lib/db";
-import { addPelanggan, findPelanggan, searchPelanggan } from "../../pelanggan";
+import { addPelanggan, findPelangganByNama, searchPelanggan } from "../../pelanggan";
 import BuyerInput from "./BuyerInput";
 
 beforeEach(() => {
@@ -105,7 +104,7 @@ describe("BuyerInput", () => {
 
     it("offers the regular buyers while empty and links the customer they belong to", async () => {
       const sari = { id: "p7", nama: "SARI", no_hp: "0812" };
-      vi.mocked(findPelanggan).mockResolvedValue(sari);
+      vi.mocked(findPelangganByNama).mockImplementation(async (n) => (n === "SARI" ? [sari] : []));
       const fns = { onChange: vi.fn(), onSelect: vi.fn() };
       render(<BuyerInput value="" recentSales={recentSales} {...fns} />);
       expect(choices().map((c) => c.label)).toEqual(["SARI", "BUDI"]);
@@ -117,12 +116,14 @@ describe("BuyerInput", () => {
     });
 
     it("doesn't guess which customer it is when two share the name", async () => {
+      vi.mocked(findPelangganByNama).mockResolvedValue([
+        { id: "p1", nama: "YANTI" },
+        { id: "p2", nama: "YANTI" },
+      ]);
       const fns = { onChange: vi.fn(), onSelect: vi.fn() };
-      const twins = [sale("YANTI", "p1"), sale("YANTI", "p2")];
-      render(<BuyerInput value="" recentSales={twins} {...fns} />);
+      render(<BuyerInput value="" recentSales={[sale("YANTI", "p1")]} {...fns} />);
       choose("YANTI");
-      expect(fns.onChange).toHaveBeenCalledWith("YANTI");
-      expect(findPelanggan).not.toHaveBeenCalled();
+      await waitFor(() => expect(fns.onChange).toHaveBeenCalledWith("YANTI"));
       expect(fns.onSelect).not.toHaveBeenCalled();
     });
 

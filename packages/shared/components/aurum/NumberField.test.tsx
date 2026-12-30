@@ -289,7 +289,9 @@ describe("quick values on the pad", () => {
     expect(onDone).not.toHaveBeenCalled();
     await press("4");
     expect(field()).toHaveValue("4");
-    fireEvent.click(within(pad()).getByRole("button", { name: "Jadi 1.250.000" }));
+    const choice = within(pad()).getByRole("button", { name: "Jadi 1.250.000" });
+    fireEvent.pointerDown(choice);
+    fireEvent.click(choice);
     expect(field()).toHaveValue("4");
   });
 

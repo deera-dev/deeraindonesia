@@ -65,8 +65,22 @@ export default function PenerimaField({
   }, []);
 
   const inputRef = useFieldPicks(
-    personPicks<Receiver>(value.trim() ? suggestions : previousReceivers(previous), pick),
+    value.trim()
+      ? personPicks(suggestions, pick)
+      : personPicks(previousReceivers(previous), pickPrevious),
   );
+
+  /** A customer may have moved since that shipment, so take the details they have now. */
+  function pickPrevious(p: Receiver) {
+    if (!p.id) {
+      pick(p);
+      return;
+    }
+    searchPelanggan(p.nama)
+      .then((found) => found.find((c) => c.id === p.id))
+      .catch(() => undefined)
+      .then((current) => (current ? pick(current) : onType(p.nama)));
+  }
 
   function pick(p: Receiver) {
     skipSearchRef.current = true;

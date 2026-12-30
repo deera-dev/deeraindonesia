@@ -38,6 +38,7 @@ export function usePengirimanForm({
   const [namaEkspedisi, setNamaEkspedisi] = useState(
     initialData?.nama_ekspedisi ?? upper(prefillPelanggan?.ekspedisi_biasa),
   );
+  const [filledEkspedisi, setFilledEkspedisi] = useState(upper(prefillPelanggan?.ekspedisi_biasa));
   const [pengirimMode, setPengirimMode] = useState<PengirimMode>(() =>
     initialData ? resolvePengirimMode(initialData.nama_pengirim ?? "") : "DEERA",
   );
@@ -58,7 +59,11 @@ export function usePengirimanForm({
     setNamaPenerima(upper(p.nama));
     setNoTelpPenerima(upper(p.no_hp));
     setAlamat(upper(p.alamat));
-    if (p.ekspedisi_biasa && !namaEkspedisi.trim()) setNamaEkspedisi(upper(p.ekspedisi_biasa));
+    // Someone else's courier goes away with them; a typed one stays.
+    if (!namaEkspedisi.trim() || namaEkspedisi === filledEkspedisi) {
+      setNamaEkspedisi(upper(p.ekspedisi_biasa));
+      setFilledEkspedisi(upper(p.ekspedisi_biasa));
+    }
     setPelangganId(p.id);
   }
 

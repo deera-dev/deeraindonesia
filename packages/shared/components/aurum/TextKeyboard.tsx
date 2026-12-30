@@ -98,10 +98,12 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const shiftedAt = useRef(0);
   const typedAt = useRef(Number.NEGATIVE_INFINITY);
+  const slipped = useRef(false);
   const settledAt = useRef("");
   const [, setLength] = useState(field.value.length);
 
   const enter = enterAction(field);
+  const hasPicks = !!picks?.length;
   const hasPrevious = neighbourField(field, -1) !== null;
   const hasNext = neighbourField(field, 1) !== null;
   const upper = capitals || shift !== "off";
@@ -144,7 +146,9 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
   }, [field]);
 
   function choose(shown: FieldPick, at: number) {
-    if (performance.now() - typedAt.current < SLIP) return;
+    const isSlip = slipped.current;
+    slipped.current = false;
+    if (isSlip) return;
     const pick = readPicks(field)?.[at];
     // The list may have changed under the finger.
     if (pick?.label !== shown.label || pick.note !== shown.note) return;
@@ -170,7 +174,10 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
       else if (key === "space") insertText(field, " ");
       else insertText(field, upper ? key.toUpperCase() : key);
     },
-    onDelete: (wholeWord) => deleteBack(field, wholeWord),
+    onDelete: (wholeWord) => {
+      typedAt.current = performance.now();
+      deleteBack(field, wholeWord);
+    },
     onSlide: (by) => moveCaret(field, by),
     onPreview: (key) => {
       const bubble = previewRef.current;
@@ -217,12 +224,15 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
           onClick={onPhoneKeyboard}
         >
           <Keyboard size={20} aria-hidden="true" />
-          {!picks && "Keyboard HP"}
+          {!hasPicks && "Keyboard HP"}
         </button>
         {/* A new list starts at its first choice again. */}
         <div
           key={picks?.map((p) => p.label).join("|")}
           className="aurum-text-keyboard__picks aurum-quick"
+          onPointerDown={() => {
+            slipped.current = performance.now() - typedAt.current < SLIP;
+          }}
         >
           {picks?.map((pick, i) => (
             <button
@@ -236,29 +246,30 @@ function TextKeyboard({ field, capitals, onPhoneKeyboard }: TextKeyboardProps) {
             </button>
           ))}
         </div>
-        {!picks && (
-          <>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Isian sebelumnya"
-              className="aurum-text-keyboard__tool"
-              disabled={!hasPrevious}
-              onClick={() => neighbourField(field, -1)?.focus()}
-            >
-              <ChevronLeft size={22} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Isian berikutnya"
-              className="aurum-text-keyboard__tool"
-              disabled={!hasNext}
-              onClick={() => neighbourField(field, 1)?.focus()}
-            >
-              <ChevronRight size={22} aria-hidden="true" />
-            </button>
-          </>
+        {!hasPicks && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Isian sebelumnya"
+            className="aurum-text-keyboard__tool"
+            disabled={!hasPrevious}
+            onClick={() => neighbourField(field, -1)?.focus()}
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+        )}
+        {/* Enter makes a new line in a textarea, so it always gets the arrow. */}
+        {(!hasPicks || enter === "newline") && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Isian berikutnya"
+            className="aurum-text-keyboard__tool"
+            disabled={!hasNext}
+            onClick={() => neighbourField(field, 1)?.focus()}
+          >
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
         )}
         <button
           type="button"
