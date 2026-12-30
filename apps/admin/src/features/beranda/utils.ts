@@ -58,6 +58,7 @@ export function buildPerluTindakan(c: {
       label: `${c.sampelMenunggu} sampel menunggu ditinjau`,
       to: "/produksi/rencana",
       status: "info",
+      target: { page: "/produksi/rencana", tab: "perlu" },
     });
   if (c.hitungStokGudang > 0)
     items.push({
