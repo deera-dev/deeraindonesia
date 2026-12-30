@@ -56,6 +56,7 @@ export function TransferPanel({ set, onClose }: { set: GenerationSet; onClose: (
         search={input}
         onSearch={setInput}
         placeholder="Cari kode atau bahan produk tujuan"
+        words={targets.map((t) => t.kode)}
       />
       <div className="min-h-40 pt-3">
         {error ? (

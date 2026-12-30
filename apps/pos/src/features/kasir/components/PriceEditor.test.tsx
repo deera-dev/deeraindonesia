@@ -54,4 +54,21 @@ describe("PriceEditor", () => {
     fireEvent.click(screen.getByLabelText("Simpan harga"));
     expect(onSave).toHaveBeenCalledWith(80000);
   });
+
+  it("fills a quick price on the phone's pad without saving it", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const onSave = vi.fn();
+    const quick = [{ label: "Terakhir 95.000", value: 95000 }];
+    render(<PriceEditor harga={100000} quick={quick} onSave={onSave} onCancel={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Terakhir 95.000" }));
+    expect(screen.getByRole("textbox")).toHaveValue("95.000");
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Selesai" }));
+    expect(onSave).toHaveBeenCalledWith(95000);
+    vi.unstubAllGlobals();
+  });
 });

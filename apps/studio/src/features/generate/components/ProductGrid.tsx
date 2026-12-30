@@ -35,7 +35,12 @@ export function ProductGrid({
 
   return (
     <div className="flex flex-col gap-1">
-      <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode atau bahan" />
+      <FilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Cari kode atau bahan"
+        words={[...waiting.map((p) => p.kode), ...products.map((p) => p.kode)]}
+      />
       <div className="flex flex-wrap items-center gap-x-1">
         <Button variant="ghost" size="sm" onClick={onSample}>
           Sampel, belum ada kode

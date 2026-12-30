@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils";
@@ -23,6 +23,7 @@ vi.mock("../../produksi-hpp", async () => ({
   BahanPickerModal: (await import("../../produksi-hpp/components/BahanPickerModal")).default,
 }));
 
+import { fieldPicks } from "@deera/shared/lib/fieldPicks";
 import KirimBahanForm from "./KirimBahanForm";
 
 const user = userEvent.setup();
@@ -42,6 +43,15 @@ beforeEach(() => {
 });
 
 describe("KirimBahanForm", () => {
+  it("offers known fabrics on the keyboard and takes their unit along", async () => {
+    open();
+    const nama = screen.getByPlaceholderText("Nama bahan (cth: Wolfis)");
+    await user.type(nama, "sif");
+    act(() => fieldPicks(nama)?.[0]?.onPick?.());
+    expect(nama).toHaveValue("Sifon");
+    expect(screen.getByRole("button", { name: "meter" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("saves the fabric that was typed and nothing about codes or sizes", async () => {
     const { onClose } = open();
     await press("Vendor C");

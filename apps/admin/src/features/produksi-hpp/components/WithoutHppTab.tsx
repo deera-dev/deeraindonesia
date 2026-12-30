@@ -66,7 +66,12 @@ export default function WithoutHppTab({
   return (
     <div className="space-y-3">
       {cut.length + notCut.length > 5 && (
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode" />
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode"
+          words={[...cut, ...notCut].map((k) => k.kode)}
+        />
       )}
       {cut.length === 0 ? (
         <EmptyState message="Semua yang udah dipotong udah ada HPPnya." />

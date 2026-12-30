@@ -40,7 +40,12 @@ export default function SampelProductPicker({
   return (
     <div>
       <div className="sticky -top-5 z-10 -mx-5 px-5 py-2 mb-2 bg-aurum-surface">
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari kode atau bahan" />
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari kode atau bahan"
+          words={[...(products ?? []).map((p) => p.kode), ...(products ?? []).map((p) => p.bahan)]}
+        />
       </div>
       <PhotoGrid>
         {filtered.map((p) => {

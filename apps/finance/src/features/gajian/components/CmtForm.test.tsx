@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -36,6 +36,21 @@ describe("CmtForm — pilihan vendor dari Admin", () => {
     );
     fireEvent.change(input, { target: { value: "VENDOR BARU" } });
     expect(input).toHaveValue("VENDOR BARU");
+  });
+
+  it("offers the sent count for the received one on the phone's pad", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(<CmtForm gajianId="g1" onSave={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Jumlah kirim"), { target: { value: "120" } });
+    act(() => screen.getByLabelText("Jumlah terima").focus());
+    fireEvent.click(screen.getByRole("button", { name: "Sama kayak kirim, 120" }));
+    expect(screen.getByLabelText("Jumlah terima")).toHaveValue("120");
+    expect(mockSaveCmt).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("offers the wage this vendor already has, one tap instead of typing", async () => {

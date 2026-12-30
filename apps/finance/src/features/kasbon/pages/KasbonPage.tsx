@@ -133,6 +133,7 @@ export default function KasbonPage() {
       {cicilanTarget && (
         <CicilanModal
           kasbon={cicilanTarget}
+          rows={rows}
           onClose={() => setCicilanTarget(null)}
           onSave={() => setCicilanTarget(null)}
         />

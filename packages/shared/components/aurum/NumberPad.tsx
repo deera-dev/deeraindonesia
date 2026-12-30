@@ -3,6 +3,11 @@ import { createPortal } from "react-dom";
 import { holdPadInset, revealField } from "../../lib/keyboardInset";
 import { neighbourField } from "../../lib/textField";
 
+export interface QuickNumber {
+  label: string;
+  value: number;
+}
+
 export interface NumberPadProps {
   field: HTMLInputElement;
   /** Key left of 0: "000" for money, "," for decimals. */
@@ -13,12 +18,17 @@ export interface NumberPadProps {
   /** Replaces the clear key; holding delete still empties the field. */
   onSign?: () => void;
   onDone?: () => void;
+  /** Whole values in a row above the digits. */
+  quick?: QuickNumber[];
+  onQuick?: (value: number) => void;
 }
 
 const HOLD_DELAY = 400;
 const HOLD_REPEAT = 80;
 /** A click this soon after a touch belongs to that touch. */
 const CLICK_AFTER_TOUCH = 700;
+/** A choice touched this soon after a key is a slip while typing. */
+export const SLIP = 200;
 
 const key = "h-12 rounded-2xl font-body font-bold touch-manipulation select-none active:opacity-60";
 const digitKey = `${key} bg-aurum-surface text-[22px] text-aurum-text`;
@@ -71,25 +81,31 @@ export function NumberPad({
   onClear,
   onSign,
   onDone,
+  quick = [],
+  onQuick,
 }: NumberPadProps) {
   const [home] = useState(() => padHome(field));
   const [next] = useState(() => nextNumberField(field));
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
+  const typedAt = useRef(Number.NEGATIVE_INFINITY);
+  const slipped = useRef(false);
   const deleteRef = useRef(onDelete);
   deleteRef.current = onDelete;
+  const hasQuick = quick.length > 0;
 
   useLayoutEffect(() => {
-    const release = holdPadInset();
+    const release = holdPadInset(hasQuick ? "pad-quick" : "pad");
     revealField(field);
     return release;
-  }, [field]);
+  }, [field, hasQuick]);
 
   useBackCloses(field);
 
   useEffect(() => () => clearTimeout(hold.current), []);
 
   function startDelete() {
+    typedAt.current = performance.now();
     clearTimeout(hold.current);
     deleteRef.current();
     const repeat = () => {
@@ -113,7 +129,10 @@ export function NumberPad({
       type="button"
       tabIndex={-1}
       className={digitKey}
-      onPointerDown={() => onKey(d)}
+      onPointerDown={() => {
+        typedAt.current = performance.now();
+        onKey(d);
+      }}
       onClick={onScreenReaderClick(() => onKey(d))}
     >
       {d}
@@ -135,6 +154,29 @@ export function NumberPad({
       onClick={stop}
       onContextMenu={keepFocus}
     >
+      {hasQuick && (
+        <div
+          className="aurum-number-pad__quick aurum-quick"
+          onPointerDown={() => {
+            slipped.current = performance.now() - typedAt.current < SLIP;
+          }}
+        >
+          {quick.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              tabIndex={-1}
+              className="aurum-quick__pick"
+              onClick={() => {
+                if (!slipped.current) onQuick?.(q.value);
+                slipped.current = false;
+              }}
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      )}
       {["1", "2", "3"].map(digit)}
       <button
         type="button"
@@ -159,7 +201,15 @@ export function NumberPad({
         </svg>
       </button>
       {["4", "5", "6"].map(digit)}
-      <button type="button" tabIndex={-1} className={sideKey} onClick={onSign ?? onClear}>
+      <button
+        type="button"
+        tabIndex={-1}
+        className={sideKey}
+        onPointerDown={() => {
+          typedAt.current = performance.now();
+        }}
+        onClick={onSign ?? onClear}
+      >
         {onSign ? "Minus" : "Kosongkan"}
       </button>
       {["7", "8", "9"].map(digit)}

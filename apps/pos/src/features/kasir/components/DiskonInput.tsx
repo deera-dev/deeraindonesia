@@ -1,6 +1,7 @@
 import { fieldInputClass, NumberField } from "@deera/shared/components/aurum";
 import { X } from "lucide-react";
 import type { DiskonMode } from "../schema";
+import { diskonQuick } from "../suggest";
 
 const MODES: { value: DiskonMode; label: string; name: string }[] = [
   { value: "rp", label: "Rp", name: "Diskon rupiah" },
@@ -10,12 +11,15 @@ const MODES: { value: DiskonMode; label: string; name: string }[] = [
 export default function DiskonInput({
   diskonInput,
   diskonMode,
+  total,
   onInputChange,
   onModeChange,
   onRemove,
 }: {
   diskonInput: string;
   diskonMode: DiskonMode;
+  /** What the buyer pays without a discount. */
+  total: number;
   onInputChange: (value: string) => void;
   onModeChange: (mode: DiskonMode) => void;
   onRemove: () => void;
@@ -45,6 +49,7 @@ export default function DiskonInput({
         aria-label={diskonMode === "rp" ? "Jumlah diskon" : "Persentase diskon"}
         value={diskonInput}
         onChange={onInputChange}
+        quick={diskonMode === "rp" ? diskonQuick(total) : undefined}
         placeholder={diskonMode === "rp" ? "Jumlah diskon" : "Persentase"}
         className={`${fieldInputClass} !bg-aurum-surface flex-1 min-w-0 text-right font-bold tabular-nums`}
       />

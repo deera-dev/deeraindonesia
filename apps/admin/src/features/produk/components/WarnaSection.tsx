@@ -1,6 +1,9 @@
 import { Button, fieldInputClass, fieldLabelClass } from "@deera/shared/components/aurum";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
+import { useKnownWarna } from "../../../shared/hooks/useKnownWarna";
 import { warnaName } from "../../../shared/warna";
 
 const iconBtn =
@@ -27,6 +30,17 @@ export default function WarnaSection({
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
   const [editError, setEditError] = useState("");
+
+  const known = useKnownWarna().filter((w) => !warna.includes(w));
+  const inputRef = useFieldPicks(
+    matchWords(known, warnaInput).map((w) => ({
+      label: w,
+      onPick: () => {
+        onAdd(w);
+        setWarnaInput("");
+      },
+    })),
+  );
 
   function doAdd() {
     const v = warnaInput.trim().toUpperCase();
@@ -156,6 +170,7 @@ export default function WarnaSection({
 
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           type="text"
           aria-label="Warna baru"
           value={warnaInput}

@@ -94,7 +94,12 @@ export default function Pelanggan() {
       />
 
       <div className="px-4 pb-2">
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
+        <FilterBar
+          search={search}
+          onSearch={setSearch}
+          placeholder="Cari nama atau no HP"
+          words={pelanggan.map((p) => p.nama)}
+        />
       </div>
 
       <div className="px-4 pb-8">

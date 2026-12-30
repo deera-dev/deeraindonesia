@@ -6,6 +6,7 @@ export {
   useCreateRetur,
   useCreateSale,
   useDeleteSale,
+  useRecentSales,
   useReverseStokAdjustments,
   useSalesReport,
   useUpdateSale,

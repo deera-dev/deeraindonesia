@@ -1,5 +1,7 @@
 import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
+import { matchWords } from "@deera/shared/lib/suggest";
 import { type FormEvent, useState } from "react";
 import TanggalField from "../../../shared/components/TanggalField";
 import { errorText } from "../../../shared/lib/errors";
@@ -7,7 +9,7 @@ import { fmtRp, inputCls, labelCls, linkCls, localDateStr } from "../../../share
 import type { Karyawan } from "../../karyawan/schema";
 import { useCreateOrAccumulateKasbon, useUpdateKasbonJumlah } from "../hooks";
 import type { Kasbon } from "../schema";
-import { urutKaryawan } from "../utils";
+import { catatanPendek, urutKaryawan } from "../utils";
 import JumlahCepat from "./JumlahCepat";
 
 const JUMLAH_CEPAT = [100_000, 200_000, 300_000, 500_000, 1_000_000];
@@ -36,6 +38,9 @@ export default function KasbonForm({
   const [keterangan, setKeterangan] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const noteRef = useFieldPicks(
+    matchWords(catatanPendek((existingRows ?? []).map((r) => r.keterangan)), keterangan),
+  );
   const [choosing, setChoosing] = useState(!initial?.karyawan_id);
   const nama =
     karyawanList.find((k) => k.id === karyawanId)?.nama ?? initial?.karyawan?.nama ?? "—";
@@ -186,6 +191,7 @@ export default function KasbonForm({
             Keterangan, boleh kosong
           </label>
           <input
+            ref={noteRef}
             id="kasbon-keterangan"
             type="text"
             value={keterangan}

@@ -1,4 +1,5 @@
 import type { Product } from "@deera/shared/features/products/schema";
+import { byUse } from "@deera/shared/lib/suggest";
 import { useMemo, useState } from "react";
 import { quickPatch } from "./filterOptions";
 import {
@@ -47,8 +48,14 @@ export function useProductList(
     badges,
   ]);
 
+  const words = useMemo(
+    () => [...products.map((p) => p.kode), ...byUse(products.map((p) => p.bahan))],
+    [products],
+  );
+
   return {
     ...list,
+    words,
     filter,
     search,
     setSearch,

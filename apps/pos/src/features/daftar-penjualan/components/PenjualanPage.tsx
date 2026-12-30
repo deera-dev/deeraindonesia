@@ -17,6 +17,7 @@ import Struk from "../../../shared/components/Struk";
 import { buildReturView } from "../../../shared/lib/returUtils";
 import type { SaleItem } from "../../../shared/types";
 import { FotoCantikModal } from "../../foto-cantik";
+import { saleWords } from "../../kasir/suggest";
 import { KeepList } from "../../keep";
 import { PelangganRiwayatModal } from "../../pelanggan";
 import { useCreateRetur, useDeleteSale, useSalesReport, useUpdateSale } from "../../penjualan";
@@ -43,6 +44,7 @@ export default function PenjualanPage() {
   const returView = useMemo(() => buildReturView(sales, returs), [sales, returs]);
   const viewOf = returView.viewOf;
   const [search, setSearch] = useState("");
+  const words = useMemo(() => saleWords(sales), [sales]);
   const shownSales = useMemo(() => searchSales(sales, search), [sales, search]);
   const wider = widerPeriod(period);
 
@@ -143,7 +145,12 @@ export default function PenjualanPage() {
       ) : (
         <>
           <div className="px-4 pb-2 shrink-0">
-            <FilterBar search={search} onSearch={setSearch} placeholder="Cari pembeli atau kode" />
+            <FilterBar
+              search={search}
+              onSearch={setSearch}
+              placeholder="Cari pembeli atau kode"
+              words={words}
+            />
           </div>
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-6">
             <PeriodPicker value={period} onChange={setPeriod} />

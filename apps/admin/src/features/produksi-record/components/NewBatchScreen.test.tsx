@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils";
@@ -30,6 +30,7 @@ vi.mock("../../produksi-sampel/hooks", async () => ({
   useSampels: () => ({ sampels: h.sampels, loading: false }),
 }));
 
+import { fieldPicks } from "@deera/shared/lib/fieldPicks";
 import { PartialBatchError } from "../utils";
 import NewBatchScreen from "./NewBatchScreen";
 
@@ -418,5 +419,19 @@ describe("NewBatchScreen, from a plan", () => {
     open({ prefill: { sampelId: "s2", kodeBahan: "rny", sizes: ["Midi"] } });
     expect(field("Nomor kode 1")).toHaveValue("");
     expect(field("Huruf bahan 1")).toHaveValue("RNY");
+  });
+});
+
+describe("color choices on the keyboard", () => {
+  it("adds the color tapped together with the ones typed before it", async () => {
+    open();
+    const warna = field(/^Warna, pisah/);
+    await user.type(warna, "krem, na");
+    const offered = fieldPicks(warna) ?? [];
+    expect(offered.map((p) => p.label)).toEqual(["NAVY"]);
+    act(() => offered[0]?.onPick?.());
+    expect(warna).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Hapus warna KREM" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hapus warna NAVY" })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 /**
  * Tells the page how much of its bottom edge a keyboard covers.
- * `data-keyboard` on <html> is "pad" (our number pad), "letters" (our text keyboard)
+ * `data-keyboard` on <html> is "pad" (our number pad, "pad-quick" with
+ * a row of choices on top), "letters" (our text keyboard)
  * or "text" (the phone's own),
  * and `--aurum-kb-h` holds the covered height. Styles live in aurum-components.css.
  */
@@ -20,7 +21,7 @@ export function revealField(el: Element | null, beside?: Element | null) {
 }
 
 /** Call when one of our keyboards appears; run the result when it goes away. */
-export function holdPadInset(kind: "pad" | "letters" = "pad"): () => void {
+export function holdPadInset(kind: "pad" | "pad-quick" | "letters" = "pad"): () => void {
   padUsers += 1;
   root().dataset.keyboard = kind;
   root().style.removeProperty(VAR);

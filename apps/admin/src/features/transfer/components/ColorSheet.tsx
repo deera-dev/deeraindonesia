@@ -34,6 +34,7 @@ function StepperLine({
         label={label}
         value={line.qty > 0 ? line.qty : null}
         max={line.available}
+        offersAll
         onChange={(n) => onChange(n ?? 0)}
       />
     </div>

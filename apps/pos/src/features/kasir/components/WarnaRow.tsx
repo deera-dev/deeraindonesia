@@ -78,6 +78,7 @@ export default function WarnaRow({
             label={warna}
             value={stepperValue(qty)}
             max={Math.max(stok, qty)}
+            offersAll
             onChange={(n) => onSetWarna(warna, n ?? 0)}
           />
         )}
@@ -96,6 +97,7 @@ export default function WarnaRow({
                 label={`${warna} ${getMarketLabel(loc)}`}
                 value={stepperValue(locQty)}
                 max={Math.max(locStok, locQty)}
+                offersAll
                 onChange={(n) => onSetWarnaLoc(warna, loc, n ?? 0)}
               />
             </div>

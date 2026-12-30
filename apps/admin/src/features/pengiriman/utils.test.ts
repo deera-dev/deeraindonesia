@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fmtDate, fmtDateTime, isPenerimaLengkap, mmToPx, PAPER_WIDTHS_MM } from "./utils";
+import type { Pengiriman } from "./schema";
+import {
+  fmtDate,
+  fmtDateTime,
+  isPenerimaLengkap,
+  mmToPx,
+  PAPER_WIDTHS_MM,
+  previousReceivers,
+} from "./utils";
 
 describe("fmtDate", () => {
   it("format tanggal Indonesia lengkap", () => {
@@ -77,5 +85,22 @@ describe("isPenerimaLengkap", () => {
   it("false utk null/undefined", () => {
     expect(isPenerimaLengkap(null)).toBe(false);
     expect(isPenerimaLengkap(undefined)).toBe(false);
+  });
+});
+
+describe("previousReceivers", () => {
+  const kirim = (over: Partial<Pengiriman>) =>
+    ({ pelanggan_id: null, nama_ekspedisi: "JNE", ...over }) as Pengiriman;
+
+  it("lists each receiver once with the details used last, newest first", () => {
+    const list = [
+      kirim({ tanggal: "2026-12-01", nama_penerima: "BUDI", alamat: "LAMA" }),
+      kirim({ tanggal: "2026-12-20", nama_penerima: "budi ", alamat: "BARU" }),
+      kirim({ tanggal: "2026-12-25", nama_penerima: "SARI", pelanggan_id: "p7" }),
+    ];
+    expect(previousReceivers(list)).toMatchObject([
+      { id: "p7", nama: "SARI", ekspedisi_biasa: "JNE" },
+      { id: null, nama: "budi", alamat: "BARU" },
+    ]);
   });
 });
