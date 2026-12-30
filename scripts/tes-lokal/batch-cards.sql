@@ -130,6 +130,19 @@ begin
   v_out := pg_temp.edit('{"Midi": {"BIRU": 2}}');
   perform pg_temp.same('a target stays for another batch, and one with a stock count drops to 0',
     pg_temp.targets(), 'Gamis/HITAM/0 Gamis/KREM/7 Midi/BIRU/2');
+  delete from public.jahit_cards where batch_id = v_id;
+  update public.produksi_batch set created_at = '2026-09-11 23:59+07' where id = v_id;
+  v_out := pg_temp.edit('{"Midi": {"BIRU": 2, "HITAM": 3}}');
+  perform pg_temp.same('a batch from before the cards gets none', pg_temp.cards(), '');
+  perform pg_temp.same('and reports none', v_out ->> 'inserted', '[]');
+  insert into public.jahit_cards (batch_id, kode_produk, size, warna, qty) values (v_id, 'TES-B1', 'Midi', 'BIRU', 2);
+  v_out := pg_temp.edit('{"Midi": {"BIRU": 2, "HITAM": 3}}');
+  perform pg_temp.same('an old batch that has cards still gets the missing one', pg_temp.cards(),
+    'Midi/BIRU/2/belum_assign Midi/HITAM/3/belum_assign');
+  delete from public.jahit_cards where batch_id = v_id;
+  update public.produksi_batch set created_at = '2026-09-12 00:00+07', tanggal_produksi = '2026-08-01' where id = v_id;
+  v_out := pg_temp.edit('{"Midi": {"BIRU": 2}}');
+  perform pg_temp.same('a batch made since then gets cards, whatever its cutting date', pg_temp.cards(), 'Midi/BIRU/2/belum_assign');
   perform pg_temp.same('nothing happens without sizes',
     public.sync_batch_jahit_cards(v_id, 'TES-B1', '[]') ->> 'removed', '0');
 end $$;
