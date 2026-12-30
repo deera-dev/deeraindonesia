@@ -13,12 +13,12 @@ import {
   mainWarnaWarning,
   missingItems,
   optionsSummary,
+  otherWarna,
   progressCount,
   readySeri,
   roleLabel,
   sanitizeSearch,
   saveLastPick,
-  seriWarnaOptions,
   withMainWarna,
   withProduct,
   withSeriImage,
@@ -211,19 +211,18 @@ describe("format helpers", () => {
   });
 });
 
-describe("seriWarnaOptions", () => {
-  it("offers every other product colour once, then the typed ones", () => {
+describe("otherWarna", () => {
+  it("offers every product colour once that is not the main one or chosen yet", () => {
     const f = formWith({
       productWarna: "HITAM",
       seriEntries: [
-        { warna: "NAVY", image: "n" },
+        { warna: "Navy", image: null },
         { warna: "KHAKI", image: null },
       ],
     });
-    expect(seriWarnaOptions(f, ["HITAM", "MAROON", "NAVY", "navy", " "])).toEqual([
-      { warna: "MAROON", image: null, typed: false },
-      { warna: "NAVY", image: "n", typed: false },
-      { warna: "KHAKI", image: null, typed: true },
+    expect(otherWarna(f, ["HITAM", "MAROON", "NAVY", "maroon", " ", "MOCCA"])).toEqual([
+      "MAROON",
+      "MOCCA",
     ]);
   });
 });
@@ -231,30 +230,24 @@ describe("seriWarnaOptions", () => {
 const colors = ["HITAM", "NAVY", "MAROON"];
 
 describe("withSeriImage", () => {
-  it("adds a product colour on its first photo and sends only filled colours", () => {
-    const f = withSeriImage(formWith({}), "NAVY", "n", colors);
-    expect(f.seriEntries).toEqual([{ warna: "NAVY", image: "n" }]);
-    expect(withSeriImage(f, "MAROON", null, colors)).toBe(f);
-    expect(withSeriImage(f, "NAVY", "n2", colors).seriEntries).toEqual([
-      { warna: "NAVY", image: "n2" },
-    ]);
-    expect(readySeri(f)).toEqual([{ warna: "NAVY", image: "n" }]);
-  });
-
-  it("stops at the maximum", () => {
-    const seriEntries = Array.from({ length: MAX_SERI }, (_, i) => ({
-      warna: `W${i}`,
-      image: "x",
-    }));
-    const f = formWith({ seriEntries });
-    expect(withSeriImage(f, "NAVY", "n", colors)).toBe(f);
+  it("fills and clears the photo of a chosen colour", () => {
+    const f = formWith({
+      productWarna: "HITAM",
+      seriEntries: [
+        { warna: "NAVY", image: null },
+        { warna: "MAROON", image: null },
+      ],
+    });
+    const filled = withSeriImage(f, "navy", "n");
+    expect(readySeri(filled)).toEqual([{ warna: "NAVY", image: "n" }]);
+    expect(readySeri(withSeriImage(filled, "NAVY", null))).toEqual([]);
   });
 
   it("drops an upload that ends after its colour became the main one or was removed", () => {
-    const main = formWith({ productWarna: "NAVY" });
-    expect(withSeriImage(main, "NAVY", "late", colors)).toBe(main);
+    const main = formWith({ productWarna: "NAVY", seriEntries: [{ warna: "Navy", image: null }] });
+    expect(withSeriImage(main, "NAVY", "late")).toBe(main);
     const f = formWith({ productWarna: "HITAM" });
-    expect(withSeriImage(f, "KHAKI", "late", colors)).toBe(f);
+    expect(withSeriImage(f, "KHAKI", "late")).toBe(f);
   });
 });
 

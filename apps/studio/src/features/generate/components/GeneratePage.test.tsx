@@ -64,6 +64,10 @@ describe("GeneratePage", () => {
     render(<GeneratePage setId={null} onSetIdChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "D-118-RTW" }));
     expect(screen.getByText("2 warna")).toBeInTheDocument();
+    expect(screen.getByLabelText("Foto Depan")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Foto Depan NAVY")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah warna" }));
+    fireEvent.click(screen.getByRole("button", { name: "NAVY" }));
     expect(screen.getByLabelText("Foto Depan NAVY")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Ganti produk" }));

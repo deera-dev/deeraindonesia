@@ -4,7 +4,6 @@ import {
   type GarmentReference,
   type NanoBananaGenerateInput,
   type ProductImagesShape,
-  prioritizeReference,
 } from "./prompt.ts";
 
 export type PassRole = "utama" | "angle" | "seri" | "seri_angle";
@@ -359,10 +358,6 @@ export function colorTargetReference(warna: string, image: string): GarmentRefer
   };
 }
 
-function backFirst(refs: GarmentReference[], images: ProductImagesShape): GarmentReference[] {
-  return prioritizeReference(prioritizeReference(refs, images.detailBack), images.back);
-}
-
 export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBananaGenerateInput {
   const role = gen.image_role as PassRole;
   const isBackView = role === "angle" || role === "seri_angle";
@@ -372,14 +367,13 @@ export function buildPassInput(gen: PassGeneration, ctx: PassContext): NanoBanan
     role === "seri" || role === "utama" ? ctx.utamaPoseUrl : ctx.posesById.get(gen.pose_id ?? "");
   if (!poseImageUrl) throw new Error("Foto pose untuk foto ini tidak ditemukan.");
 
-  const primary = collectGarmentReferences(ctx.productImages);
-  let garmentReferences = primary;
+  let target: GarmentReference | undefined;
   if (isSeriRole) {
     const image = gen.variant_product_images?.image;
     if (!image || !gen.variant_warna) throw new Error("Foto warna seri tidak ditemukan.");
-    garmentReferences = [...primary, colorTargetReference(gen.variant_warna, image)];
+    target = colorTargetReference(gen.variant_warna, image);
   }
-  if (isBackView) garmentReferences = backFirst(garmentReferences, ctx.productImages);
+  const garmentReferences = collectGarmentReferences(ctx.productImages, { isBackView, target });
 
   return {
     poseImageUrl,

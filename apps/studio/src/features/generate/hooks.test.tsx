@@ -70,6 +70,9 @@ describe("useGenerateForm", () => {
     const product = { kode: "D-01", warna: ["HITAM", "MERAH"], image: "p.jpg" };
     act(() => result.current.selectProduct(product));
     expect(result.current.product).toEqual(product);
+    act(() => result.current.setSeriImage("MERAH", "late"));
+    expect(result.current.form.seriEntries).toEqual([]);
+    act(() => result.current.addSeri("MERAH"));
     act(() => result.current.setSeriImage("MERAH", "m"));
     expect(result.current.form.seriEntries).toEqual([{ warna: "MERAH", image: "m" }]);
     act(() => result.current.pickMainWarna("MERAH"));

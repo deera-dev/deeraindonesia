@@ -23,15 +23,28 @@ beforeEach(() => {
 });
 
 describe("PhotoBoard", () => {
-  it("gives every product colour its own box, without typing names", async () => {
+  it("starts with the main colour only and adds another one when it is picked", async () => {
     const api = fakeApi(main, product as never);
-    render(<PhotoBoard api={api as never} />);
+    const { rerender } = render(<PhotoBoard api={api as never} />);
     expect(screen.getByText("HITAM")).toBeInTheDocument();
+    expect(screen.queryByText("NAVY")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tambah warna" }));
+    fireEvent.click(screen.getByRole("button", { name: "NAVY" }));
+    expect(api.addSeri).toHaveBeenCalledWith("NAVY");
+
+    const chosen = fakeApi(
+      { ...main, seriEntries: [{ warna: "NAVY", image: null }] },
+      product as never,
+    );
+    rerender(<PhotoBoard api={chosen as never} />);
+    expect(screen.queryByRole("button", { name: "NAVY" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "MAROON" })).toBeInTheDocument();
+    expect(screen.getByText("Belum ada foto, dilewatin.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Foto Depan NAVY"), {
       target: { files: [image("navy.jpg")] },
     });
     await waitFor(() =>
-      expect(api.setSeriImage).toHaveBeenCalledWith("NAVY", "https://img/navy.jpg"),
+      expect(chosen.setSeriImage).toHaveBeenCalledWith("NAVY", "https://img/navy.jpg"),
     );
     expect(screen.queryByLabelText("Foto Belakang NAVY")).not.toBeInTheDocument();
   });
@@ -46,13 +59,15 @@ describe("PhotoBoard", () => {
     expect(api.setImage).toHaveBeenCalledWith("back", "https://img/b.jpg");
   });
 
-  it("clears a filled colour", () => {
+  it("clears a colour's photo or takes the colour out", () => {
     const api = fakeApi(
       { ...main, seriEntries: [{ warna: "NAVY", image: "n" }] },
       product as never,
     );
     render(<PhotoBoard api={api as never} />);
     fireEvent.click(screen.getByRole("button", { name: "Hapus foto Depan NAVY" }));
+    expect(api.setSeriImage).toHaveBeenCalledWith("NAVY", null);
+    fireEvent.click(screen.getByRole("button", { name: "Hapus warna NAVY" }));
     expect(api.removeSeri).toHaveBeenCalledWith("NAVY");
   });
 
@@ -77,6 +92,7 @@ describe("PhotoBoard", () => {
       product as never,
     );
     render(<PhotoBoard api={api as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah warna" }));
     fireEvent.click(screen.getByRole("button", { name: "Warna lain" }));
     const input = screen.getByLabelText("Nama warna seri");
     for (const taken of ["khaki", "maroon", "Hitam"]) {
@@ -96,7 +112,7 @@ describe("PhotoBoard", () => {
     expect(api.removeSeri).toHaveBeenCalledWith("KHAKI");
   });
 
-  it("locks the empty boxes once six colours are filled", () => {
+  it("adds no more colours once six are chosen", () => {
     const warna = ["HITAM", ...Array.from({ length: 7 }, (_, i) => `W${i}`)];
     const seriEntries = Array.from({ length: 6 }, (_, i) => ({ warna: `W${i}`, image: "x" }));
     render(
@@ -104,8 +120,17 @@ describe("PhotoBoard", () => {
         api={fakeApi({ ...main, seriEntries }, { ...product, warna } as never) as never}
       />,
     );
-    expect(screen.getByLabelText("Foto Depan W6")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Tambah warna" })).toBeDisabled();
     expect(screen.getByText(/Udah penuh, maksimal 6/)).toBeInTheDocument();
+  });
+
+  it("lets a sample without a colour list type its other colours", () => {
+    const api = fakeApi({}, null);
+    render(<PhotoBoard api={api as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Warna lain" }));
+    fireEvent.change(screen.getByLabelText("Nama warna seri"), { target: { value: "Olive" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tambah" }));
+    expect(api.addSeri).toHaveBeenCalledWith("Olive");
   });
 
   it("says which name the catalog gives the main photo, before and after choosing", () => {
@@ -146,18 +171,23 @@ describe("PhotoBoard", () => {
     expect(screen.getByText(/Foto belakangnya disimpan/)).toBeInTheDocument();
   });
 
-  it("folds the detail photos, counts them and uploads into the matching slot", async () => {
+  it("shows the detail boxes right away, above the other colours and without the neck", async () => {
     const api = fakeApi({ ...main, productImages: { detailHem: "h" } }, product as never);
     render(<PhotoBoard api={api as never} />);
+    const detail = screen.getByRole("region", { name: "Foto detail" });
+    const others = screen.getByRole("region", { name: "Warna lain" });
+    expect(detail.compareDocumentPosition(others)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(detail).toHaveTextContent("1 dari 5 terisi");
+    expect(screen.getByText("Bawah")).toBeInTheDocument();
     expect(screen.queryByLabelText("Foto Detail Leher")).not.toBeInTheDocument();
-    expect(screen.getByText("1 terisi")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Foto detail/ }));
-    fireEvent.change(screen.getByLabelText("Foto Detail Leher"), {
-      target: { files: [image("neck.jpg")] },
+    fireEvent.change(screen.getByLabelText("Foto Detail Lengan"), {
+      target: { files: [image("sleeve.jpg")] },
     });
     await waitFor(() =>
-      expect(api.setImage).toHaveBeenCalledWith("detailNeck", "https://img/neck.jpg"),
+      expect(api.setImage).toHaveBeenCalledWith("detailSleeve", "https://img/sleeve.jpg"),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Hapus foto Detail Bawah" }));
+    expect(api.setImage).toHaveBeenCalledWith("detailHem", null);
   });
 
   it("shows the upload error and keeps the box empty", async () => {
