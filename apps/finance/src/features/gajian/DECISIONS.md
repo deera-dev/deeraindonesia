@@ -70,6 +70,17 @@ kartu gagal, finalisasi juga batal (dulu finalisasi tetap tersimpan dan error
 baru muncul sesudahnya). Poin "Trigger & urutan" di bawah adalah catatan
 versi lama.
 
+**Sejak 2026-12-30** (`20261231_lock_keeps_other_sewers_cards.sql`): sync cuma
+untuk jahitan yang **diketik tangan** (tanpa `jahit_card_id`). Kartu hasil scan
+sudah ditandai `save_gaji_jahit`; dulu ikut dihitung lagi, sehingga kartu
+penjahit lain dengan kode yang sama ikut `done`, namanya ketimpa, dan
+setorannya tidak ditawarkan lagi untuk digaji. Sekarang yang boleh diambil cuma
+kartu milik penjahit itu sendiri, lalu kartu yang belum dipegang siapa pun.
+Kartu penjahit lain, kartu di vendor CMT, dan kartu yang qty-nya lebih besar
+dari sisa yang digaji tidak disentuh. Aturan matching di bawah yang
+bertentangan dengan ini sudah tidak berlaku. Tes:
+`scripts/tes-lokal/lock-sewing-cards.sql`.
+
 **Latar:** admin sering kekurangan tangan untuk jalanin papan Jahit manual
 (assign penjahit → geser On Progress → Ready Finishing → tandai Selesai),
 kartu suka kelewat/menumpuk. Begitu Finance sudah mencatat gaji Jahit
@@ -318,8 +329,7 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Kartu tanpa upah di batch tetap dihitung Rp 20.000 seperti sebelumnya, tapi
   sekarang ditandai dan orangnya tidak ikut tercentang sampai upahnya dipilih.
 - Gajian final tidak menawarkan setoran, supaya setoran minggu ini tidak masuk
-  ke minggu yang sudah dikunci. Entri di dalamnya masih bisa diubah seperti
-  sebelumnya.
+  ke minggu yang sudah dikunci. Entri di dalamnya cuma bisa dibaca (§15).
 - Sebelum menyimpan, entri minggu ini dan setoran diambil ulang
   (`jahitTeamFresh.ts`). Kartu yang sudah digaji dari HP lain dilewati dan
   disebut di pesan, sisanya digabung ke entri terbaru. Dua HP yang menekan di
@@ -329,3 +339,52 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   digaji dibuang dari situ.
 - `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
   ulang sampai tombol Selesai ditekan.
+
+## 15. Gajian yang sudah dikunci tidak bisa diubah (2026-12-30)
+
+**File:** `lock.tsx` · `EntryCard.tsx` · keenam `Tab*.tsx` ·
+`GajianDetailPage.tsx` · `api.ts` (`changeWeek`, `isLockedError`) ·
+`queries.ts` (`refreshIfLocked`) ·
+`supabase/migrations/20261231_lock_final_gajian.sql`
+
+- Sebelumnya `status = 'final'` cuma menahan kunci kedua. Entri keenam tim,
+  tambahan, dan potongan kasbon masih bisa ditambah, diubah, dan dihapus, jadi
+  "Dibayar ke" dan teks WA bisa beda dengan total yang dikunci.
+- **Server:** trigger `lock_final_gajian` di enam tabel `gaji_*` dan
+  `gajian_minggu` menolak perubahan dari aplikasi, lewat jalan mana pun (edge
+  function, RPC, atau tabel langsung). Dua HP: simpanan yang datang saat gajian
+  sedang dikunci menunggu, lalu ditolak. SQL Editor dan service role tetap bisa,
+  buat perbaikan data.
+- **Aplikasi:** tombol tambah, Ubah, dan Hapus hilang. Kalau server menolak
+  karena dikunci dari HP lain, minggu itu dimuat ulang dan ikut terkunci di layar.
+- **Tetap boleh:** lihat, Bagikan, "Masukkan ke Stok Gudang" (cuma menyentuh stok
+  dan kartu, bukan upah), dan bayar kasbon di halaman Kasbon. Untuk memperbaiki
+  isinya, buka kuncinya dulu (§16).
+- Tes database: `scripts/tes-lokal/locked-gajian.sql`.
+
+## 16. Buka kunci mengembalikan kasbon dan kas (2026-12-30)
+
+**File:** `components/BukaKunciModal.tsx` · `CekKunci.tsx` ·
+`GajianListPage.tsx` · `supabase/migrations/20261231_unlock_final_gajian.sql`
+
+- `unlock_gajian` membatalkan yang dilakukan kunci: tiap potongan kasbon dan
+  catatan isi kas, semuanya atau tidak sama sekali. Tanpa `p_apply` fungsi yang
+  sama cuma melaporkan apa yang akan balik; itu isi jendela konfirmasinya.
+- `finalize_gajian` sekarang mencatat potongan dan id catatan kas di
+  `gajian_minggu.lock_effects`. Minggu yang dikunci sebelum ini dicari dari
+  keterangannya ("Potongan gajian <tanggal>"), jadi bisa dibuka juga selama
+  catatannya masih utuh.
+- **Ditolak, bukan ditebak:** potongan kasbon atau isi kas yang diubah setelah
+  dikunci. Pesannya menyebut apa yang harus disamakan dulu.
+- **Tetap boleh:** kasbon dibayar lagi setelah dikunci (cuma potongan minggu itu
+  yang balik), kasbon atau catatan kas yang sudah dihapus (dilewati, disebut di
+  jendelanya).
+- **Tidak ikut balik:** stok yang sudah masuk gudang, dan kartu jahit yang
+  ditandai selesai waktu dikunci. Kunci kedua tidak menandai kartu lagi.
+- Siapa dan kapan dicatat di `unlock_log` di minggunya, bukan di riwayat Admin,
+  karena staf Admin tidak perlu lihat angka gaji. Kolom itu juga tanda bahwa
+  server sudah bisa; sebelum SQL dijalankan tombolnya diganti keterangan.
+- "Hapus periode" untuk minggu yang dikunci ditolak di layar dan di server: buka
+  kuncinya dulu, supaya potongan kasbonnya balik. Kartu jahit di minggu yang
+  dihapus sekarang ikut dilepas.
+- Tes database: `scripts/tes-lokal/unlocked-gajian.sql`.

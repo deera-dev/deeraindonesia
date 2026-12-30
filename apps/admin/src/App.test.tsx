@@ -62,6 +62,7 @@ vi.mock("./shared/components/AdminBottomNav", async () => {
     },
   };
 });
+vi.mock("./shared/components/TransferNotice", () => ({ default: () => <div>TransferNotice</div> }));
 
 import App from "./App";
 import { router } from "./router";
@@ -128,6 +129,15 @@ describe("App routing", () => {
     expect(await screen.findByText("AdminPage")).toBeInTheDocument();
     expect(screen.getAllByRole("navigation", { name: "Menu bawah" })).toHaveLength(1);
     expect(navMounts.count).toBe(1);
+  });
+
+  it("one transfer notice serves the first page and the product list", async () => {
+    await renderAtPath("/");
+    expect(await screen.findByText("BerandaPage")).toBeInTheDocument();
+    const notice = screen.getByText("TransferNotice");
+    await router.navigate({ to: "/stok/produk" });
+    expect(await screen.findByText("AdminPage")).toBeInTheDocument();
+    expect(screen.getByText("TransferNotice")).toBe(notice);
   });
 
   it.each(PAGES)("%s menampilkan %s", async (path, page) => {

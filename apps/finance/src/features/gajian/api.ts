@@ -27,6 +27,7 @@ import type {
   StockIntakeRow,
   StokMasukLog,
   StokRow,
+  UnlockPreview,
 } from "./schema";
 import {
   buildKodeReconciliation,
@@ -51,6 +52,25 @@ export async function fetchGajianDetail(id: string): Promise<GajianMinggu> {
 
 const FN = "finance-gajian";
 
+const LOCKED = "Gajian ini sudah dikunci, jadi isinya tidak bisa diubah.";
+
+/** True when the server refused a change because the week is locked. */
+export function isLockedError(err: unknown): boolean {
+  return (
+    err instanceof Error && /^Gajian (ini sudah dikunci|periode ini sudah final)/.test(err.message)
+  );
+}
+
+/** Like invokeAction, and takes the lock message out of the general text around it. */
+async function changeWeek<T>(action: string, input: unknown, fallbackError: string): Promise<T> {
+  try {
+    return await invokeAction<T>(FN, action, input, fallbackError);
+  } catch (err) {
+    if (err instanceof Error && err.message.includes(LOCKED)) throw new Error(LOCKED);
+    throw err;
+  }
+}
+
 type Team = "potong" | "qc" | "kreatif" | "cmt" | "finishing";
 
 async function saveTeam(
@@ -59,8 +79,7 @@ async function saveTeam(
   editingId: string | null | undefined,
   fallbackError: string,
 ): Promise<string | null> {
-  const { id } = await invokeAction<{ id: string | null }>(
-    FN,
+  const { id } = await changeWeek<{ id: string | null }>(
     "save-team",
     { team, id: editingId ?? null, payload },
     fallbackError,
@@ -69,7 +88,7 @@ async function saveTeam(
 }
 
 async function removeTeam(team: Team, id: string, fallbackError: string): Promise<void> {
-  await invokeAction(FN, "remove-team", { team, id }, fallbackError);
+  await changeWeek("remove-team", { team, id }, fallbackError);
 }
 
 async function fetchTeamRows<T>(team: string, gajianId: string): Promise<T[]> {
@@ -108,8 +127,7 @@ export async function saveGajianRequest(
   gajianId: string,
   { pettycash, tambahan, kasbonDeductions, totalRequest }: GajianRequestPayload,
 ): Promise<void> {
-  await invokeAction(
-    FN,
+  await changeWeek(
     "save-request",
     { gajianId, pettycash, tambahan, kasbonDeductions, totalRequest },
     "Tambahan dan kas belum tersimpan.",
@@ -128,6 +146,14 @@ export async function finalizeGajian(
     p_total_request: Number(totalRequest) || 0,
     p_tanggal: localDateStr(),
   });
+}
+
+export async function fetchUnlockPreview(gajianId: string): Promise<UnlockPreview> {
+  return callRpc<UnlockPreview>("unlock_gajian", { p_gajian_id: gajianId, p_apply: false });
+}
+
+export async function unlockGajian(gajianId: string): Promise<void> {
+  await callRpc("unlock_gajian", { p_gajian_id: gajianId, p_apply: true });
 }
 
 export async function fetchGajianTotals(gajianId: string): Promise<GajianTotals> {

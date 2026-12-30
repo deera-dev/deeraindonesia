@@ -16,7 +16,6 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../shared/components/ProfileMenu", () => ({ default: () => null }));
-vi.mock("./TransferNotice", () => ({ default: () => null }));
 vi.mock("./ProductForm", () => ({ default: () => null }));
 vi.mock("./ProductDetailModal", () => ({
   default: ({ product }: any) => <div data-testid="detail">{product.kode}</div>,

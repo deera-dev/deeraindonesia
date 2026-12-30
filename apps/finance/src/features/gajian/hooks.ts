@@ -51,6 +51,8 @@ import {
   useSaveQCMutation,
   useSyncKancingHppFromFinishingMutation,
   useSyncPendingCmtIntoGajianMutation,
+  useUnlockGajianMutation,
+  useUnlockPreviewQuery,
   useUpahJahitHistoryMapQuery,
   useUpahJahitMapQuery,
 } from "./queries";
@@ -142,6 +144,16 @@ export function useKasbonForGajian(gajianId: GajianId) {
     /** An empty list then means "not known", never "no kasbon". */
     failed: (!ids && isError) || failed,
   };
+}
+
+export function useUnlockPreview(gajianId: string) {
+  const { data, error, isFetching, refetch } = useUnlockPreviewQuery(gajianId);
+  return { preview: data ?? null, error, loading: isFetching, reload: refetch };
+}
+
+export function useUnlockGajian() {
+  const { mutateAsync } = useUnlockGajianMutation();
+  return (gajianId: string) => mutateAsync(gajianId);
 }
 
 export function useFinalizeGajian() {

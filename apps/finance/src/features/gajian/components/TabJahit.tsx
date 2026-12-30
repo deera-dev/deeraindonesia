@@ -6,7 +6,8 @@ import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteJahit, useJahitTeam, useUpahJahitHistoryMap } from "../hooks";
 import { draftWithCards } from "../jahitDraft";
-import type { GajianMinggu, GajiJahit } from "../schema";
+import { useGajianLocked } from "../lock";
+import type { GajiJahit } from "../schema";
 import EntryList, { TEAM_TABLE_WIDTH } from "./EntryList";
 import JahitForm from "./JahitForm";
 import KartuSheet from "./KartuSheet";
@@ -30,12 +31,11 @@ function permakText(r: GajiJahit) {
 interface TabJahitProps {
   gajianId: string;
   karyawanList: Karyawan[];
-  gajian?: Pick<GajianMinggu, "status">;
 }
 
-export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitProps) {
-  const isFinal = gajian?.status === "final";
-  const team = useJahitTeam(gajianId, karyawanList, !isFinal);
+export default function TabJahit({ gajianId, karyawanList }: TabJahitProps) {
+  const locked = useGajianLocked();
+  const team = useJahitTeam(gajianId, karyawanList, !locked);
   const { upahHistoryByKode } = useUpahJahitHistoryMap();
   const handleDelete = useDeleteEntry(useDeleteJahit());
   const [form, setForm] = useState<GajiJahit | "new" | null>(null);
@@ -78,7 +78,7 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
       }
       total={groups.length + rows.length > 0 ? fmtRp(sum) : undefined}
       bar={
-        groups.length > 0 ? (
+        groups.length > 0 && (
           <Button
             variant="highlight"
             className="max-w-[55%] leading-tight"
@@ -88,16 +88,10 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
           >
             Masukkan {ticked.length} orang
           </Button>
-        ) : (
-          isFinal && (
-            <Button variant="highlight" onClick={() => setForm("new")}>
-              + Tambah
-            </Button>
-          )
         )
       }
     >
-      {!isFinal && (
+      {!locked && (
         <div className="flex gap-2">
           <Button
             className="flex-1 lg:flex-none lg:min-w-[200px]"
@@ -173,12 +167,18 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
       ) : (
         groups.length + rows.length === 0 && (
           <div className="pt-4">
-            <EmptyState message="Belum ada setoran jahit. Scan kartunya, nanti masuk sendiri ke nama penjahitnya." />
+            <EmptyState
+              message={
+                locked
+                  ? "Belum ada entri."
+                  : "Belum ada setoran jahit. Scan kartunya, nanti masuk sendiri ke nama penjahitnya."
+              }
+            />
           </div>
         )
       )}
 
-      {form && (
+      {form && !locked && (
         <JahitForm
           key={formKey}
           gajianId={gajianId}
@@ -235,7 +235,7 @@ export default function TabJahit({ gajianId, karyawanList, gajian }: TabJahitPro
           onClose={() => setCardAt(null)}
         />
       )}
-      {scanning && <TeamScanner team={team} onClose={() => setScanning(false)} />}
+      {scanning && !locked && <TeamScanner team={team} onClose={() => setScanning(false)} />}
     </BarPage>
   );
 }

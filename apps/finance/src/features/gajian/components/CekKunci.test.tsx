@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "../../../../../../test/utils.jsx";
 
@@ -47,6 +47,8 @@ const api = vi.hoisted(() => ({
   fetchFinishingForRincian: vi.fn(async () => []),
   saveGajianRequest: vi.fn(),
   finalizeGajian: vi.fn(),
+  fetchUnlockPreview: vi.fn(),
+  unlockGajian: vi.fn(),
 }));
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
@@ -361,6 +363,114 @@ describe("CekKunci: kunci dan bagikan", () => {
     fireEvent.click(screen.getByText("Hitungan"));
     expect(screen.getByText("Total Gaji")).toBeInTheDocument();
     expect(screen.getByText("+ Kas")).toBeInTheDocument();
+  });
+});
+
+describe("CekKunci: unlocking", () => {
+  const FINAL = { ...draft, status: "final", total_gaji: 5000000, total_request: 4800000 };
+  const PREVIEW = {
+    kasbon: [
+      { nama: "ANI", jumlah: 200000, sisa: 500000, sisa_baru: 700000 },
+      { nama: "BUDI", jumlah: 50000, dihapus: true },
+    ],
+    kas: { jumlah: 320000 },
+    problems: [],
+  };
+  beforeEach(() => {
+    api.fetchUnlockPreview.mockResolvedValue(PREVIEW);
+    api.unlockGajian.mockResolvedValue(undefined);
+  });
+  const openModal = async (gajian: unknown = { ...FINAL, unlock_log: [] }) => {
+    open(gajian);
+    fireEvent.click(button("Buka kunci"));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("is offered only on a locked week, once the server can do it", () => {
+    open({ ...draft, unlock_log: [] });
+    expect(screen.queryByRole("button", { name: "Buka kunci" })).toBeNull();
+    cleanup();
+    expect(screen.queryByText(/belum dipasang di server/)).toBeNull();
+    open(FINAL);
+    expect(screen.queryByRole("button", { name: "Buka kunci" })).toBeNull();
+    expect(screen.getByText(/belum dipasang di server/)).toBeInTheDocument();
+    cleanup();
+    open({ ...FINAL, unlock_log: [] });
+    expect(button("Buka kunci")).toBeInTheDocument();
+  });
+
+  it("shows what goes back, and changes nothing until it is confirmed", async () => {
+    const modal = await openModal();
+    expect(await modal.findByText("Kasbon ANI")).toBeInTheDocument();
+    expect(modal.getByText("+ Rp 200.000")).toBeInTheDocument();
+    expect(modal.getByText("Sisa Rp 500.000 jadi Rp 700.000")).toBeInTheDocument();
+    expect(modal.getByText(/50.000, tapi kasbonnya sudah dihapus/)).toBeInTheDocument();
+    expect(modal.getByText("- Rp 320.000")).toBeInTheDocument();
+    fireEvent.click(modal.getByRole("button", { name: "Batal" }));
+    expect(api.unlockGajian).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("unlocks once, also when pressed twice", async () => {
+    let done: () => void = () => {};
+    api.unlockGajian.mockImplementation(() => new Promise<void>((r) => (done = r)));
+    const modal = await openModal();
+    await modal.findByText("Kasbon ANI");
+    const confirm = modal.getByRole("button", { name: "Buka kunci" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(api.unlockGajian).toHaveBeenCalledTimes(1));
+    expect(api.unlockGajian.mock.calls[0][0]).toBe("g1");
+    await act(async () => done());
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith("Kunci gajian dibuka."));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not offer to unlock when a kasbon was changed after the lock", async () => {
+    api.fetchUnlockPreview.mockResolvedValue({
+      ...PREVIEW,
+      problems: ["Potongan kasbon ANI tidak cocok lagi."],
+    });
+    const modal = await openModal();
+    expect(await modal.findByText("Potongan kasbon ANI tidak cocok lagi.")).toBeInTheDocument();
+    expect(modal.queryByRole("button", { name: "Buka kunci" })).toBeNull();
+  });
+
+  it("says why it could not unlock and checks again", async () => {
+    api.unlockGajian.mockRejectedValue(new Error("Gajian ini sudah tidak dikunci."));
+    const modal = await openModal();
+    await modal.findByText("Kasbon ANI");
+    fireEvent.click(modal.getByRole("button", { name: "Buka kunci" }));
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        expect.stringContaining("Gajian ini sudah tidak dikunci."),
+      ),
+    );
+    await waitFor(() => expect(api.fetchUnlockPreview).toHaveBeenCalledTimes(2));
+  });
+
+  it("lets the user try again when the check fails", async () => {
+    api.fetchUnlockPreview.mockRejectedValueOnce(new Error("koneksi putus"));
+    const modal = await openModal();
+    fireEvent.click(await modal.findByRole("button", { name: "Coba lagi" }));
+    expect(await modal.findByText("Kasbon ANI")).toBeInTheDocument();
+  });
+
+  it("says who unlocked it last", () => {
+    open({
+      ...draft,
+      unlock_log: [
+        { at: "2026-12-30T03:00:00Z", by: "Dika" },
+        { at: "2026-12-30T05:00:00Z", by: "Denny" },
+      ],
+    });
+    expect(screen.getByText(/Kunci terakhir dibuka 30 Des 2026.*oleh Denny/)).toBeInTheDocument();
+  });
+
+  it("drops typing left on this phone from before the lock", async () => {
+    useRingkasanDraftStore.setState({ drafts: { g1: { atkInput: "5000" } } });
+    open({ ...FINAL, unlock_log: [] });
+    await waitFor(() => expect(useRingkasanDraftStore.getState().drafts.g1).toBeUndefined());
   });
 });
 

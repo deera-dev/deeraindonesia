@@ -52,6 +52,7 @@ vi.mock("../hooks", () => ({
 }));
 
 import { useCmt, usePendingCmtSetoran } from "../hooks";
+import { GajianLockProvider } from "../lock";
 import TabCmt from "./TabCmt";
 
 beforeEach(() => {
@@ -159,10 +160,14 @@ describe("TabCmt", () => {
         ] as never,
         loading: false,
       });
-      const { unmount } = render(<TabCmt gajianId="g1" gajian={{ status: "draft" }} />);
+      const { unmount } = render(<TabCmt gajianId="g1" />);
       expect(screen.getByText("Tambahkan")).toBeInTheDocument();
       unmount();
-      render(<TabCmt gajianId="g1" gajian={{ status: "final" }} />);
+      render(
+        <GajianLockProvider status="final">
+          <TabCmt gajianId="g1" />
+        </GajianLockProvider>,
+      );
       expect(screen.queryByText("Tambahkan")).not.toBeInTheDocument();
       vi.mocked(usePendingCmtSetoran).mockReturnValue({ groups: [], loading: false });
     });

@@ -32,10 +32,24 @@ export default function GajianListPage() {
   const askConfirm = useConfirm();
 
   async function handleDelete(g: GajianMinggu) {
-    const isFinal = g.status === "final";
+    if (g.status === "final" && !g.unlock_log) {
+      toast.error(
+        "Gajian ini sudah dikunci. Baru bisa dihapus setelah Buka kunci dipasang di server.",
+      );
+      return;
+    }
+    if (g.status === "final") {
+      const open = await askConfirm({
+        title: "Gajian ini masih dikunci",
+        message: "Buka kuncinya dulu supaya potongan kasbon dan isi kasnya balik, baru hapus.",
+        confirmLabel: "Lihat gajian",
+      });
+      if (open) navigate({ to: "/gajian/$id", params: { id: g.id }, search: { bagian: "Cek" } });
+      return;
+    }
     const ok = await askConfirm({
       title: `Hapus periode Sabtu ${fmtTanggalPendek(g.tanggal_sabtu)}?`,
-      message: `${isFinal ? "Sudah final. " : ""}Semua data gaji periode ini ikut terhapus.`,
+      message: `Semua data gaji periode ini ikut terhapus.`,
       confirmLabel: "Ya, Hapus",
       danger: true,
     });
