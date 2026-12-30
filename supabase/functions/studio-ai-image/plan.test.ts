@@ -280,9 +280,10 @@ describe("buildPassInput", () => {
     expect(input.poseImageUrl).toBe("https://x/pose-utama.jpg");
     expect(input.isColorVariant).toBe(true);
     expect(input.productWarna).toBe("MAROON");
-    const last = input.garmentReferences.at(-1);
-    expect(last?.url).toBe("https://x/maroon.jpg");
-    expect(last?.label).toContain('TARGET COLOR FULL-BODY FLAT-LAY ("MAROON")');
+    const [front, target] = input.garmentReferences;
+    expect(front.url).toBe("https://x/front.jpg");
+    expect(target.url).toBe("https://x/maroon.jpg");
+    expect(target.label).toContain('TARGET COLOR FULL-BODY FLAT-LAY ("MAROON")');
   });
 
   it("fails when the pose photo is missing", () => {

@@ -7,7 +7,6 @@ export const imageSlotKeys = [
   "front",
   "back",
   "detailBack",
-  "detailNeck",
   "detailSleeve",
   "detailHand",
   "detailHem",

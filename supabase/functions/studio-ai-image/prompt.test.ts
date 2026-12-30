@@ -7,7 +7,6 @@ import {
   fitImageBudget,
   MAX_IMAGE_URLS,
   type NanoBananaGenerateInput,
-  prioritizeReference,
 } from "./prompt.ts";
 
 const base: NanoBananaGenerateInput = {
@@ -20,38 +19,82 @@ const base: NanoBananaGenerateInput = {
   backgroundDescription: "lounge butik mewah",
 };
 
+const photo = (name: string) => `https://x/${name}.jpg`;
+/** What the Generate page can send when every box is filled. */
+const allPhotos = {
+  front: photo("front"),
+  back: photo("back"),
+  detailBack: photo("detailBack"),
+  detailSleeve: photo("detailSleeve"),
+  detailHand: photo("detailHand"),
+  detailHem: photo("detailHem"),
+  fullBody: photo("fullBody"),
+};
+const target = { url: photo("target"), label: 'TARGET COLOR FULL-BODY FLAT-LAY ("NAVY")' };
+const names = (refs: { url: string }[]) => refs.map((r) => r.url.slice(10, -4));
+
 describe("collectGarmentReferences", () => {
-  it("keeps the fixed order and labels each photo", () => {
+  it("labels each photo and marks the close-ups", () => {
     const refs = collectGarmentReferences({
-      front: "https://x/front.jpg",
-      back: "https://x/back.jpg",
-      detailBack: "https://x/db.jpg",
-      detailNeck: "https://x/neck.jpg",
+      front: photo("front"),
+      back: photo("back"),
+      detailBack: photo("db"),
+      detailNeck: photo("neck"),
     });
-    expect(refs.map((r) => r.url)).toEqual([
-      "https://x/front.jpg",
-      "https://x/neck.jpg",
-      "https://x/back.jpg",
-      "https://x/db.jpg",
-    ]);
+    expect(names(refs)).toEqual(["front", "neck", "back", "db"]);
     expect(refs[0].label).toContain("FRONT FLAT-LAY");
     expect(refs[2].label).toContain("BACK FLAT-LAY");
+    expect(refs.map((r) => Boolean(r.closeUp))).toEqual([false, true, false, true]);
   });
-});
 
-describe("prioritizeReference", () => {
-  const refs = collectGarmentReferences({ front: "https://x/f.jpg", back: "https://x/b.jpg" });
-
-  it("moves the matching photo to the front", () => {
-    expect(prioritizeReference(refs, "https://x/b.jpg").map((r) => r.url)).toEqual([
-      "https://x/b.jpg",
-      "https://x/f.jpg",
+  it("sends at most 6 photos, the ones the shot shows first", () => {
+    expect(names(collectGarmentReferences(allPhotos))).toEqual([
+      "front",
+      "detailSleeve",
+      "detailHand",
+      "detailHem",
+      "fullBody",
+      "back",
+    ]);
+    expect(names(collectGarmentReferences(allPhotos, { isBackView: true }))).toEqual([
+      "back",
+      "detailBack",
+      "detailSleeve",
+      "detailHand",
+      "detailHem",
+      "front",
     ]);
   });
 
-  it("leaves the list alone when nothing matches", () => {
-    expect(prioritizeReference(refs, undefined)).toBe(refs);
-    expect(prioritizeReference(refs, "https://x/none.jpg")).toBe(refs);
+  it("always keeps the target colour and every close-up the shot shows", () => {
+    expect(names(collectGarmentReferences(allPhotos, { target }))).toEqual([
+      "front",
+      "target",
+      "detailSleeve",
+      "detailHand",
+      "detailHem",
+      "fullBody",
+    ]);
+    expect(names(collectGarmentReferences(allPhotos, { isBackView: true, target }))).toEqual([
+      "back",
+      "target",
+      "detailBack",
+      "detailSleeve",
+      "detailHand",
+      "detailHem",
+    ]);
+  });
+
+  it("starts a back view with the front photo when there is no back photo", () => {
+    const { back: _back, ...noBack } = allPhotos;
+    expect(names(collectGarmentReferences(noBack, { isBackView: true }))).toEqual([
+      "front",
+      "detailBack",
+      "detailSleeve",
+      "detailHand",
+      "detailHem",
+      "fullBody",
+    ]);
   });
 });
 
@@ -66,6 +109,27 @@ describe("buildPrompt", () => {
     expect(prompt).not.toContain("2b. MIXED COLOR");
     expect(prompt).not.toContain("2c. BACK VIEW");
     expect(prompt.endsWith("Produce ONE final photorealistic image.")).toBe(true);
+  });
+
+  it("makes each close-up the authority for its own part and checks them one by one", () => {
+    const garmentReferences = collectGarmentReferences(allPhotos);
+    const prompt = buildPrompt({ ...base, garmentReferences });
+    const closeUps = "PRODUCT REFERENCE 2, PRODUCT REFERENCE 3, PRODUCT REFERENCE 4";
+    expect(prompt).toContain("PRODUCT REFERENCE 2 = SLEEVE DETAIL (close-up)");
+    expect(prompt).toContain(`2e. DETAIL CLOSE-UPS (critical): ${closeUps} show`);
+    expect(prompt).toContain(`Also go through ${closeUps} one by one`);
+    expect(prompt).not.toContain("may show another colorway");
+    expect(buildPrompt(base)).not.toContain("DETAIL CLOSE-UPS");
+  });
+
+  it("takes only the construction from close-ups in another colour", () => {
+    const prompt = buildPrompt({
+      ...base,
+      garmentReferences: collectGarmentReferences(allPhotos, { target }),
+      isColorVariant: true,
+      productWarna: "NAVY",
+    });
+    expect(prompt).toContain("The close-ups may show another colorway");
   });
 
   it("adds the back-view and short-hijab rules for back photos", () => {
@@ -205,6 +269,20 @@ describe("fitImageBudget", () => {
     expect(fitted.identityReferenceUrls).toHaveLength(1);
     expect(fitted.garmentReferences).toHaveLength(MAX_IMAGE_URLS - 3 - 1);
     expect(buildNanoBananaRequest(input, 1).image_urls).toHaveLength(MAX_IMAGE_URLS);
+  });
+
+  it("keeps the target colour in the fullest request", () => {
+    const fitted = fitImageBudget({
+      ...base,
+      garmentReferences: collectGarmentReferences(allPhotos, { isBackView: true, target }),
+      previousResultUrl: photo("previous"),
+      correctionReferenceUrls: [photo("c1"), photo("c2"), photo("c3")],
+      sceneReferenceImageUrl: photo("scene"),
+      backgroundReferenceImageUrl: photo("logo"),
+      brandPinReferenceUrl: photo("pin"),
+    });
+    expect(names(fitted.garmentReferences)).toContain("target");
+    expect(fitted.identityReferenceUrls).toHaveLength(1);
   });
 
   it("keeps everything when it fits", () => {

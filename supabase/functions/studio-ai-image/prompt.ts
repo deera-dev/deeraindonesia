@@ -10,6 +10,8 @@ import {
 export const NANO_BANANA_ENDPOINT = "fal-ai/nano-banana-pro/edit";
 export const NANO_BANANA_COST_USD = 0.15;
 export const MAX_IMAGE_URLS = 14;
+/** Google documents high fidelity for up to 6 object photos in one Gemini 3 Pro Image request. */
+export const MAX_GARMENT_REFERENCES = 6;
 
 export type ProductImagesShape = {
   front: string;
@@ -26,50 +28,76 @@ export type ProductImagesShape = {
 export interface GarmentReference {
   url: string;
   label: string;
+  /** Shows one part of the garment from nearby. */
+  closeUp?: boolean;
 }
 
 const GARMENT_LABELS: Record<keyof ProductImagesShape, string> = {
   front:
     "FRONT FLAT-LAY — overall front construction, silhouette, print placement, and proportions",
   detailChest:
-    "CHEST DETAIL — use ONLY to inspect embroidery, print, texture, buttons, and construction around the chest",
+    "CHEST DETAIL (close-up) — exact embroidery, print, texture, buttons, and construction of the chest",
   detailBack:
-    "BACK DETAIL — close-up of the REAR of the garment; use ONLY to inspect back-panel embroidery, print, texture, seams, zipper/closure, and construction. Priority source for fine back detail in any back-view photograph",
-  detailNeck: "NECK DETAIL — use ONLY to inspect neckline, collar, and surrounding construction",
-  detailSleeve: "SLEEVE DETAIL — use ONLY to inspect sleeve construction and fabric detail",
-  detailHand: "CUFF/WRIST DETAIL — use ONLY to inspect cuff, wrist, and button detail",
-  detailHem: "HEM DETAIL — use ONLY to inspect the lower garment, hem, and border",
+    "BACK DETAIL (close-up) — exact back-panel embroidery, print, texture, seams, zipper/closure, and construction of the REAR of the garment",
+  detailNeck: "NECK DETAIL (close-up) — exact neckline, collar, and surrounding construction",
+  detailSleeve: "SLEEVE DETAIL (close-up) — exact sleeve construction, motif, and fabric detail",
+  detailHand: "CUFF/WRIST DETAIL (close-up) — exact cuff, wrist, and button detail",
+  detailHem: "HEM DETAIL (close-up) — exact lower garment, hem, and border",
   back: "BACK FLAT-LAY — rear construction; this is the PRIORITY source for any back-view photograph",
   fullBody: "FULL-BODY FLAT-LAY — use to verify overall garment proportions and silhouette",
 };
 
-const GARMENT_ORDER: (keyof ProductImagesShape)[] = [
+const CLOSE_UPS: readonly (keyof ProductImagesShape)[] = [
+  "detailChest",
+  "detailNeck",
+  "detailSleeve",
+  "detailHand",
+  "detailHem",
+  "detailBack",
+];
+
+const FRONT_VIEW_ORDER: (keyof ProductImagesShape)[] = [
   "front",
   "detailChest",
   "detailNeck",
   "detailSleeve",
   "detailHand",
   "detailHem",
+  "fullBody",
   "back",
   "detailBack",
-  "fullBody",
 ];
 
-export function collectGarmentReferences(images: ProductImagesShape): GarmentReference[] {
-  return GARMENT_ORDER.map((key) => {
-    const url = images[key];
-    return url ? { url, label: GARMENT_LABELS[key] } : null;
-  }).filter((r): r is GarmentReference => r !== null);
-}
+const BACK_VIEW_ORDER: (keyof ProductImagesShape)[] = [
+  "back",
+  "detailBack",
+  "detailSleeve",
+  "detailHand",
+  "detailHem",
+  "front",
+  "fullBody",
+  "detailNeck",
+  "detailChest",
+];
 
-export function prioritizeReference(
-  refs: GarmentReference[],
-  priorityUrl: string | undefined | null,
+/**
+ * The garment photos for one shot, the most useful first: a photo of the whole garment from that
+ * side, the target colour, the close-ups that this side shows, then the rest while there is room.
+ */
+export function collectGarmentReferences(
+  images: ProductImagesShape,
+  { isBackView = false, target }: { isBackView?: boolean; target?: GarmentReference } = {},
 ): GarmentReference[] {
-  if (!priorityUrl) return refs;
-  const idx = refs.findIndex((r) => r.url === priorityUrl);
-  if (idx === -1) return refs;
-  return [refs[idx], ...refs.filter((_, i) => i !== idx)];
+  const lead: keyof ProductImagesShape = isBackView && images.back ? "back" : "front";
+  const order = isBackView ? BACK_VIEW_ORDER : FRONT_VIEW_ORDER;
+  const refs = [lead, ...order.filter((key) => key !== lead)].flatMap((key): GarmentReference[] => {
+    const url = images[key];
+    if (!url) return [];
+    const label = GARMENT_LABELS[key];
+    return [CLOSE_UPS.includes(key) ? { url, label, closeUp: true } : { url, label }];
+  });
+  if (target) refs.splice(1, 0, target);
+  return refs.slice(0, MAX_GARMENT_REFERENCES);
 }
 
 export interface NanoBananaGenerateInput {
@@ -89,7 +117,23 @@ export interface NanoBananaGenerateInput {
   brandPinReferenceUrl?: string;
 }
 
+function closeUpNames(refs: GarmentReference[]): string {
+  return refs.flatMap((r, i) => (r.closeUp ? [`PRODUCT REFERENCE ${i + 1}`] : [])).join(", ");
+}
+
+function closeUpClause(names: string, isColorVariant: boolean): string {
+  return [
+    `2e. DETAIL CLOSE-UPS (critical): ${names} show single parts of this same physical garment from nearby. For its own part, a close-up is the HIGHEST authority: where a photo of the whole garment is too small to read or seems to differ, follow the close-up.`,
+    " For EACH close-up, find that part on the garment the model wears and reproduce exactly what the close-up shows there: the same motif and embroidery shapes, the same number and spacing of buttons, pleats, stitching rows, and trims, the same edge finish, and the same position relative to the seams. Do not average, simplify, or replace any of it with a similar-looking generic detail.",
+    " A close-up is magnified: copy its shapes and counts, and take the real size of each detail from the photos of the whole garment. Ignore any hand, hanger, table, or backdrop in it. If the part is not visible from this camera angle, leave it out and never move it to another part of the garment.",
+    isColorVariant
+      ? " The close-ups may show another colorway: take only construction, motif, and trims from them, and take every color from the photo marked TARGET COLOR FULL-BODY FLAT-LAY (see clause 2b)."
+      : "",
+  ].join("");
+}
+
 export function buildPrompt(input: NanoBananaGenerateInput): string {
+  const closeUps = closeUpNames(input.garmentReferences);
   const accessoryClause = input.accessoryPromptFragments?.length
     ? input.accessoryPromptFragments.join(", ")
     : "";
@@ -154,6 +198,8 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     "",
     input.brandPinReferenceUrl ? PIN_CLAUSE : "",
     "",
+    closeUps ? closeUpClause(closeUps, Boolean(input.isColorVariant)) : "",
+    "",
     "3. GARMENT CONSTRUCTION: the clothing must behave like a real physical garment on her body — realistic fabric weight, natural draping, folds, wrinkles, and tension appropriate to the fabric shown in the PRODUCT REFERENCE images. Do not paint the garment onto her body. Do not make it tighter than the actual product's cut.",
     "",
     input.isBackView
@@ -191,6 +237,9 @@ export function buildPrompt(input: NanoBananaGenerateInput): string {
     input.isBackView
       ? "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? Does the hijab end AT THE NECK with ZERO fabric on the shoulders or back, and is the ENTIRE back of the garment (including both shoulders) visible — if the hijab in your draft touches the shoulders or covers any garment detail even slightly, redo it shorter (neck-length only) before finalizing, even though the reference photos show a longer hijab. If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images."
       : "Before finalizing, verify internally: is this clearly the same model? Does the garment match the PRODUCT REFERENCE (flat-lay) images in color, pattern, embroidery, silhouette, and proportions — as if it is the same physical product, not a redesign? Does it look like a real professional photograph? If any product detail conflicts with what the model is wearing in the MODEL REFERENCE images, always prioritize the PRODUCT REFERENCE images.",
+    closeUps
+      ? `Also go through ${closeUps} one by one: for every close-up whose part is visible in this photo, compare motif, count, spacing, and position with the garment on the model, and correct any difference before finalizing.`
+      : "",
     finalLogoCheck(Boolean(input.brandPinReferenceUrl)),
     "",
     "Produce ONE final photorealistic image.",
