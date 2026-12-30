@@ -32,29 +32,34 @@ import TransferForm from "./TransferForm";
 
 type FormTarget = { initialData?: Transfer; duplicateData?: TransferSeed };
 
+type StatusTab = "all" | TransferStatus;
+
+const PAGE = 40;
 const ANY_DATE: Period = { preset: "pilih", from: "", to: "" };
 
 export default function TransferPage() {
   const { user } = useAuth();
   const router = useRouter({ warn: false });
-  const [statusTab, setStatusTab] = useState<TransferStatus>("pending");
+  const routeSearch = (router?.state.location.search ?? {}) as { baru?: unknown; tab?: unknown };
+  const [statusTab, setStatusTab] = useState<StatusTab>(
+    routeSearch.tab === "pending" ? "pending" : "all",
+  );
+  const [limit, setLimit] = useState(PAGE);
   const [period, setPeriod] = useState<Period>(() => periodRange("bulan-ini"));
   const [form, setForm] = useState<FormTarget | null>(() =>
-    (router?.state.location.search as { baru?: unknown } | undefined)?.baru !== undefined
-      ? {}
-      : null,
+    routeSearch.baru !== undefined ? {} : null,
   );
   const [openId, setOpenId] = useState<string | null>(null);
   const [suratJalan, setSuratJalan] = useState<Transfer | null>(null);
   const [confirm, setConfirm] = useState<{ type: ConfirmType; transfer: Transfer } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Waiting transfers are never hidden by a date: the badge counts them all.
   const isWaiting = statusTab === "pending";
+  const hasPeriod = statusTab === "approved" || statusTab === "rejected";
   const { transfers, loading, reload } = useTransfers(
     statusTab,
-    isWaiting ? null : period.from || null,
-    isWaiting ? null : period.to || null,
+    hasPeriod ? period.from || null : null,
+    hasPeriod ? period.to || null : null,
   );
   const pendingCount = usePendingTransferCount();
   const { products } = useProducts();
@@ -62,6 +67,8 @@ export default function TransferPage() {
     () => new Map((products ?? []).map((p) => [p.kode, p.image] as const)),
     [products],
   );
+  // A waiting transfer always shows, however old: the badge counts them all.
+  const shown = transfers.filter((t, i) => i < limit || t.status === "pending");
   const opened = transfers.find((t) => t.id === openId);
 
   const approve = useApproveTransfer();
@@ -71,7 +78,7 @@ export default function TransferPage() {
   useSearchTarget("/stok/transfer", ({ tab, date, open, create }) => {
     if (create) setForm({});
     if (tab) {
-      setStatusTab(tab as TransferStatus);
+      setStatusTab(tab as StatusTab);
       setPeriod(date ? { preset: "pilih", from: date, to: date } : ANY_DATE);
     }
     if (open) {
@@ -154,6 +161,7 @@ export default function TransferPage() {
           value={statusTab}
           onChange={setStatusTab}
           tabs={[
+            { value: "all", label: "Semua" },
             { value: "pending", label: "Menunggu", count: pendingCount },
             { value: "approved", label: "Disetujui" },
             { value: "rejected", label: "Ditolak" },
@@ -162,7 +170,7 @@ export default function TransferPage() {
       </header>
 
       <div className="px-4 pb-4 md:px-8 xl:px-10 2xl:px-12 space-y-3">
-        {!isWaiting && <PeriodPicker value={period} onChange={setPeriod} />}
+        {hasPeriod && <PeriodPicker value={period} onChange={setPeriod} />}
         {loading ? (
           <p className="py-12 text-center font-body text-sm text-aurum-text-muted">
             Memuat data...
@@ -174,7 +182,7 @@ export default function TransferPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-2 items-start md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {transfers.map((transfer) => (
+            {shown.map((transfer) => (
               <TransferCard
                 key={transfer.id}
                 transfer={transfer}
@@ -189,6 +197,11 @@ export default function TransferPage() {
               />
             ))}
           </div>
+        )}
+        {shown.length < transfers.length && (
+          <Button variant="ghost" className="w-full" onClick={() => setLimit((n) => n + PAGE)}>
+            Tampilkan lebih banyak
+          </Button>
         )}
       </div>
 

@@ -178,6 +178,46 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:x");
 });
 
+describe("the list", () => {
+  const opens = () => screen.getAllByRole("button", { name: /^Buka / }).map((b) => b.ariaLabel);
+
+  it("opens on every plan, newest first, without the refused ones", async () => {
+    await open(
+      plan({ id: "a", nama: "Lama", created_at: "2026-12-01" }),
+      plan({ id: "b", nama: "Baru", created_at: "2026-12-20" }),
+      plan({ id: "c", nama: "Ditolak", status: "rejected", created_at: "2026-12-25" }),
+    );
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent(/^Semua$/);
+    expect(tab(/^Semua$/)).toHaveAttribute("aria-selected", "true");
+    expect(opens()).toEqual(["Buka Baru", "Buka Lama"]);
+  });
+
+  it("holds back only old cut plans, never one that still needs work", async () => {
+    const user = await open(
+      ...Array.from({ length: 12 }, (_, i) =>
+        plan({
+          id: `cut${i}`,
+          nama: `Potong ${i}`,
+          status: "approved",
+          wo_selesai_at: `2026-12-${10 + i}`,
+        }),
+      ),
+      plan({ id: "old", nama: "Rencana lama", created_at: "2026-01-01" }),
+    );
+    expect(opens()).toHaveLength(11);
+    expect(opens()).toContain("Buka Rencana lama");
+    await tap(user, "Tampilkan semua, 13");
+    expect(opens()).toHaveLength(13);
+  });
+
+  it("a link to what needs work lands on that tab", async () => {
+    const { result } = renderHook(() => useSearchDialog());
+    act(() => result.current.setTarget({ page: "/produksi/rencana", tab: "perlu" }));
+    await open(plan({}));
+    expect(tab(/^Menunggu/)).toHaveAttribute("aria-selected", "true");
+  });
+});
+
 describe("repeat plan", () => {
   const source = plan({
     id: "old",

@@ -76,6 +76,13 @@ describe("BerandaPage", () => {
     );
   });
 
+  it("Terima jahitan opens the cards still at the tailors", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("link", { name: "Terima jahitan" }));
+    expect(useSearchStore.getState().target).toEqual({ page: "/produksi/jahit", tab: "penjahit" });
+    act(() => useSearchStore.setState({ target: null }));
+  });
+
   it("tindakan membuka daftar yang dimaksud, bukan tampilan awal halaman", () => {
     const target = { page: "/stok/hitung", tab: "jadwal", open: "gudang" };
     (state as any).value = base({
