@@ -77,6 +77,7 @@ describe("laporan BEP dan keuangan", () => {
       hppTotals: [50000, 0],
       utangRows: [{ total_harga: 10 }],
     });
+    expect(opArgs(calls[1], "select")).toEqual([["date, location, type, discount, items"]]);
     expect(opArgs(calls[1], "range")).toEqual([[0, 999]]);
   });
 

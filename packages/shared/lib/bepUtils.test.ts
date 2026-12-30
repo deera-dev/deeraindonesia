@@ -600,3 +600,79 @@ describe("computeProyeksiUtangVsSaldo", () => {
     expect(result.netPerMinggu).toBe(0);
   });
 });
+
+describe("untungnya sama dengan Dasbor", () => {
+  // Every figure here is what sales_flat() in Postgres gives for the same four notas.
+  const salesRows = [
+    {
+      date: "2026-12-07",
+      location: "cideng",
+      type: "sale",
+      discount: 50000,
+      items: [
+        { harga: 200000, hpp: 150000, warna: [{ qty: 2 }, { qty: 1 }] },
+        { harga: 100000, hpp: 80000, qty: 4 },
+      ],
+    },
+    {
+      date: "2026-12-10",
+      location: "cideng",
+      type: "sale",
+      discount: 900000,
+      items: [{ harga: 200000, hpp: 150000, qty: 1 }],
+    },
+    {
+      date: "2026-12-11",
+      location: "tegalgubug",
+      type: "retur",
+      discount: 50000,
+      items: [{ harga: 190000, hpp: 150000, qty: 1 }],
+    },
+    {
+      date: "2026-12-14",
+      location: "cideng",
+      type: "sale",
+      discount: 10000,
+      items: [{ harga: 180000, hpp: null, qty: 2 }],
+    },
+  ];
+  const profitOn = (rows: typeof salesRows | Omit<(typeof salesRows)[number], "discount">[]) =>
+    Object.fromEntries(
+      computeSaldoHarian({
+        salesRows: rows,
+        biayaMap: {},
+        marginPerPcs: 1,
+        startDate: "2026-12-07",
+        endDate: "2026-12-14",
+      })
+        .ledger.filter((d) => d.pcsLakuAktual !== 0)
+        .map((d) => [d.tanggal, d.marginTerkumpul]),
+    );
+
+  it("diskon, diskon lebih besar dari notanya, retur, dan HPP kosong", () => {
+    expect(profitOn(salesRows)).toEqual({
+      "2026-12-07": 180000,
+      "2026-12-10": -150000,
+      "2026-12-11": -40000,
+      "2026-12-14": 350000,
+    });
+  });
+
+  it("untung per pcs dan harga jual rata-rata ikut diskonnya", () => {
+    const { marginPerPcs, hargaJualRataRata, totalPcs } = computeMarginPerPcs(salesRows, {
+      windowDays: 0,
+    });
+    expect(totalPcs).toBe(9);
+    expect(marginPerPcs).toBeCloseTo(340000 / 9, 6);
+    expect(hargaJualRataRata).toBeCloseTo(1110000 / 9, 6);
+  });
+
+  it("server yang belum ngirim diskon: angkanya tetap kayak sebelumnya", () => {
+    expect(profitOn(salesRows.map(({ discount: _, ...row }) => row))).toEqual({
+      "2026-12-07": 230000,
+      "2026-12-10": 50000,
+      "2026-12-11": -40000,
+      "2026-12-14": 360000,
+    });
+  });
+});

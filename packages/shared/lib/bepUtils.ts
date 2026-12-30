@@ -11,6 +11,8 @@ export interface BepSaleRow {
   date?: string | null;
   type?: string | null;
   location?: string | null;
+  /** Rupiah off the whole nota. Missing while the server still runs the older function. */
+  discount?: number | null;
   items?: BepSaleItem[] | null;
 }
 
@@ -45,8 +47,24 @@ function effQty(item: BepSaleItem): number {
   return item.qty ?? 0;
 }
 
-function itemProfit(item: BepSaleItem): number {
-  return ((item.harga ?? 0) - (item.hpp ?? 0)) * effQty(item);
+/**
+ * What one nota adds to the figures. The discount comes off the same way as in the database's
+ * sales_flat(), so BEP and Dasbor show the same profit. A return already stores the price after it.
+ */
+function saleTotals(sale: BepSaleRow): { pcs: number; omzet: number; margin: number } {
+  let pcs = 0,
+    gross = 0,
+    modal = 0;
+  for (const item of sale.items ?? []) {
+    const q = effQty(item);
+    pcs += q;
+    gross += (item.harga ?? 0) * q;
+    modal += (item.hpp ?? 0) * q;
+  }
+  const discount = sale.type === "sale" && gross > 0 ? Math.min(gross, sale.discount ?? 0) : 0;
+  const omzet = gross - discount;
+  const sign = sale.type === "retur" ? -1 : 1;
+  return { pcs: sign * pcs, omzet: sign * omzet, margin: sign * (omzet - modal) };
 }
 
 export function localDateStr(d: Date = new Date()): string {
@@ -106,13 +124,10 @@ export function computeMarginPerPcs(
     totalPcs = 0,
     totalOmzet = 0;
   for (const s of rows) {
-    const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) {
-      const q = effQty(item);
-      totalMargin += sign * itemProfit(item);
-      totalPcs += sign * q;
-      totalOmzet += sign * (item.harga ?? 0) * q;
-    }
+    const { pcs, omzet, margin } = saleTotals(s);
+    totalMargin += margin;
+    totalPcs += pcs;
+    totalOmzet += omzet;
   }
   if (totalPcs <= 0) {
     if (windowDays) return computeMarginPerPcs(salesRows, { windowDays: 0, today });
@@ -188,11 +203,9 @@ export function computeSaldoHarian({
   for (const s of salesRows) {
     if (!s.date) continue;
     const day = (byDate[s.date] ??= { marginTerkumpul: 0, pcsLakuAktual: 0 });
-    const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) {
-      day.marginTerkumpul += sign * itemProfit(item);
-      day.pcsLakuAktual += sign * effQty(item);
-    }
+    const { pcs, margin } = saleTotals(s);
+    day.marginTerkumpul += margin;
+    day.pcsLakuAktual += pcs;
   }
 
   const ledger: {

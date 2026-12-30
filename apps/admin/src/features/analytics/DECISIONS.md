@@ -41,3 +41,10 @@
   Layar bilang berapa pcs, dan kalau semuanya kosong ditulis "Belum ketahuan".
 - Grafiknya HTML biasa (`shared/components/charts`), tanpa library: tombolnya
   jalan buat jempol, keyboard, dan pembaca layar, dan halamannya lebih enteng.
+
+## Untung di BEP ikut diskon nota (2026-12-30, Denny: "Samain sama Dasbor")
+
+- `saleTotals` di `packages/shared/lib/bepUtils.ts` ngikutin `sales_flat()` di
+  database: diskon cuma di nota jual, paling banyak sebesar notanya. Retur udah
+  nyimpan harga setelah diskon. Kalau salah satunya diubah, ubah dua-duanya.
+- Selama fungsi `admin-laporan` belum ngirim diskon, angkanya tetap kayak dulu.
