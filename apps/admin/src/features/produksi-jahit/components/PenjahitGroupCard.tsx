@@ -10,6 +10,7 @@ import {
   groupCardsByKode,
   initials,
   type PenjahitGroup,
+  statusLabel,
 } from "../utils";
 
 type Photos = Map<string, string | null>;
@@ -18,6 +19,7 @@ function KodeBlock({
   group,
   photo,
   now,
+  showStatus,
   onRow,
   onBagikan,
   onPrintAll,
@@ -27,6 +29,7 @@ function KodeBlock({
   photo?: string | null;
   defaultOpen: boolean;
   now?: Date;
+  showStatus?: boolean;
   onRow: (card: JahitCard) => void;
   onBagikan?: (cards: JahitCard[]) => void;
   onPrintAll?: (cards: JahitCard[]) => void;
@@ -84,6 +87,13 @@ function KodeBlock({
                 >
                   <span className="flex-1 min-w-0 font-body text-sm font-bold text-aurum-text">
                     {c.size} · {cardWarnaLabel(c.warna)}
+                    {showStatus && c.karyawan_id && (
+                      <span
+                        className={`block text-xs font-semibold ${c.status === "ready_finishing" ? "text-aurum-success" : "text-aurum-text-muted"}`}
+                      >
+                        {statusLabel(c.status)}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 font-body text-xs text-aurum-text-muted tabular-nums">
                     {c.qty} pcs
@@ -110,6 +120,7 @@ export default function PenjahitGroupCard({
   group,
   photos,
   now,
+  showStatus,
   onRow,
   onBagikan,
   onPrintAll,
@@ -117,6 +128,7 @@ export default function PenjahitGroupCard({
   group: PenjahitGroup;
   photos?: Photos;
   now?: Date;
+  showStatus?: boolean;
   onRow: (card: JahitCard) => void;
   onBagikan?: (cards: JahitCard[]) => void;
   onPrintAll?: (cards: JahitCard[]) => void;
@@ -149,6 +161,7 @@ export default function PenjahitGroupCard({
             photo={photos?.get(k.kode)}
             defaultOpen={!belum}
             now={now}
+            showStatus={showStatus}
             onRow={onRow}
             onBagikan={belum ? onBagikan : undefined}
             onPrintAll={onPrintAll}
