@@ -2,7 +2,6 @@ import { Button } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { X } from "lucide-react";
 import { useState } from "react";
-import { Input, Label } from "../../../shared/components/ui/Field";
 import { cn } from "../../../shared/lib/utils";
 import {
   collagePhotos,
@@ -15,6 +14,7 @@ import {
   productPhotoPickKey,
   useCreateCollage,
 } from "../hooks";
+import { CollageInfoFields, useCollageInfo } from "./CollageInfoFields";
 
 const SIDE = ["Kiri", "Kanan"];
 
@@ -42,9 +42,7 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
     thumb: p.thumb,
   }));
   const [picked, setPicked] = useState<string[]>([]);
-  const [showInfo, setShowInfo] = useState(true);
-  const [kode, setKode] = useState(set.product_kode ?? "");
-  const [size, setSize] = useState("");
+  const info = useCollageInfo(set.product_kode);
   const { createCollage, creating } = useCreateCollage();
 
   async function handleSubmit() {
@@ -55,9 +53,9 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
         setId: set.id,
         left: pickFromKey(leftKey),
         right: pickFromKey(rightKey),
-        kode: kode.trim() || undefined,
-        size: size.trim() || undefined,
-        showInfo,
+        kode: info.kode.trim() || undefined,
+        size: info.size.trim() || undefined,
+        showInfo: info.showInfo,
       });
       toast.success("Kolase jadi dan tersimpan di set ini.");
       onClose();
@@ -99,41 +97,11 @@ export function CollagePanel({ set, productPhotos, onClose }: Props) {
           )}
         </div>
         <div>
-          <label className="mb-3 flex items-center gap-2 text-sm text-aurum-text">
-            <input
-              type="checkbox"
-              checked={showInfo}
-              onChange={(e) => setShowInfo(e.target.checked)}
-            />
-            Tampilkan kode dan ukuran di bawah kolase
-          </label>
-          {showInfo && (
-            <div className="mb-3 flex max-w-md flex-wrap gap-3">
-              <div className="min-w-[10rem] flex-1">
-                <Label htmlFor="collage-kode">Kode</Label>
-                <Input
-                  id="collage-kode"
-                  maxLength={30}
-                  value={kode}
-                  onChange={(e) => setKode(e.target.value)}
-                />
-              </div>
-              <div className="min-w-[10rem] flex-1">
-                <Label htmlFor="collage-size">Ukuran</Label>
-                <Input
-                  id="collage-size"
-                  maxLength={40}
-                  placeholder="Contoh: Gamis · Gamis Jumbo"
-                  value={size}
-                  onChange={(e) => setSize(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
+          <CollageInfoFields info={info} />
           <Button
             type="button"
             loading={creating}
-            disabled={picked.length < 2}
+            disabled={picked.length < 2 || !info.ready}
             onClick={handleSubmit}
           >
             Buat Kolase

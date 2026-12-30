@@ -176,6 +176,16 @@ describe("generateCaption", () => {
     });
   });
 
+  it("names the other products of a group photo, and leaves the list out without any", async () => {
+    ai.mockResolvedValue({ data: { data: { caption: "Halo", hashtags: [] } }, error: null });
+    await generateCaption({ ...req, additionalProductKodes: ["D-02"] } as never);
+    await generateCaption({ ...req, additionalProductKodes: [] } as never);
+    const inputs = ai.mock.calls.slice(-2).map((call) => call[1].body.input);
+    expect(inputs[0].additionalProductKodes).toEqual(["D-02"]);
+    expect(inputs[1].additionalProductKodes).toBeUndefined();
+    ai.mockReset();
+  });
+
   it("shows the function's own error message", async () => {
     const context = new Response(JSON.stringify({ error: "Produk tidak ditemukan." }), {
       status: 400,

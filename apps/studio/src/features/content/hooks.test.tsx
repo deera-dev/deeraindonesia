@@ -6,6 +6,8 @@ const mockCheckVideo = vi.fn();
 const mockPublish = vi.fn();
 const mockCheckPublish = vi.fn();
 const mockIgStatus = vi.fn(() => ({ data: { configured: true, accountMasked: "...1234" } }));
+const mockProducts = vi.hoisted(() => vi.fn());
+vi.mock("@deera/shared/features/products/hooks", () => ({ useProducts: () => mockProducts() }));
 const mutation = (over = {}) => ({ mutateAsync: vi.fn(), isPending: false, ...over });
 vi.mock("./queries", () => ({
   useContentPostsQuery: vi.fn(() => ({
@@ -43,12 +45,26 @@ import {
   useGenerateCaption,
   useInstagramPublish,
   useInstagramStatus,
+  usePosterColors,
   useProductSearch,
   useScheduleContentPost,
   useUpdateContentPost,
   useVideoGeneration,
 } from "./hooks";
 import { useContentPostsQuery } from "./queries";
+
+describe("usePosterColors", () => {
+  const product = { kode: "D-01", image: null, detail: [], warna_images: { HITAM: null } };
+
+  it("lists every colour of the product, and the photographed ones until they load", () => {
+    mockProducts.mockReturnValue({ products: null });
+    const { result, rerender } = renderHook(() => usePosterColors(product as never));
+    expect(result.current).toEqual(["HITAM"]);
+    mockProducts.mockReturnValue({ products: [{ kode: "D-01", warna: ["HITAM", "NAVY", " "] }] });
+    rerender();
+    expect(result.current).toEqual(["HITAM", "NAVY"]);
+  });
+});
 
 describe("content hooks", () => {
   it("unwraps the posts", () => {

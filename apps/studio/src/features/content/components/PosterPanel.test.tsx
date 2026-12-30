@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockPoster = vi.fn();
 const mockSuggest = vi.fn();
 const mockSuggestBottom = vi.fn();
+let colors = ["HITAM", "NAVY"];
 const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("@deera/shared/features/toast/hooks", () => ({ toast: mockToast }));
@@ -11,6 +12,7 @@ vi.mock("../hooks", async () => {
   const utils = await vi.importActual<Record<string, unknown>>("../utils");
   return {
     ...utils,
+    usePosterColors: () => colors,
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: mockSuggest, suggesting: false }),
     useSuggestBottomCaption: () => ({ suggestBottom: mockSuggestBottom, suggestingBottom: false }),
@@ -24,8 +26,7 @@ function renderPanel(props = {}) {
   render(
     <PosterPanel
       photoUrl="https://img/a.jpg"
-      productKode="D-01-OSK"
-      colors={["HITAM", "NAVY"]}
+      product={{ kode: "D-01-OSK", image: null, detail: [], warna_images: null }}
       theme="promo"
       notes="Lebaran"
       onUse={onUse}
@@ -36,7 +37,10 @@ function renderPanel(props = {}) {
   return { onUse };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  colors = ["HITAM", "NAVY"];
+});
 
 describe("PosterPanel", () => {
   it("needs a headline before rendering", () => {
@@ -69,7 +73,8 @@ describe("PosterPanel", () => {
   });
 
   it("hides the colour option when the product has none", () => {
-    renderPanel({ colors: [] });
+    colors = [];
+    renderPanel();
     expect(screen.queryByText(/Tampilkan pilihan warna/)).not.toBeInTheDocument();
   });
 

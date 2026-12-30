@@ -234,6 +234,11 @@ export function toggleGroupProduct<T extends { kode: string }>(
   return [...extras, product];
 }
 
+/** The other products shown in the group photos that are still picked. */
+export function groupKodesOf(photos: string[], groups: Record<string, string[]>): string[] {
+  return [...new Set(photos.flatMap((url) => groups[url] ?? []))].slice(0, MAX_GROUP_EXTRAS);
+}
+
 export const INSTAGRAM_POLL_MS = 5000;
 
 export function posterColors(product: ProductOption): string[] {

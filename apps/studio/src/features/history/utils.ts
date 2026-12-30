@@ -103,6 +103,13 @@ export function readyLineupColors(colors: LineupColorDraft[]): { warna: string; 
   return colors.map((c) => ({ warna: c.warna.trim().toUpperCase(), image: c.image as string }));
 }
 
+export const MAX_COLLAGE_SIZE = 40;
+
+/** The sizes of a product as the collage prints them: each one once, in catalog order. */
+export function sizeText(variants: { size: string }[]): string {
+  return [...new Set(variants.map((v) => v.size.trim()).filter(Boolean))].join(" / ");
+}
+
 export function generationLabel(gen: Pick<Generation, "image_role" | "variant_warna">): string {
   const base = roleLabel(gen.image_role);
   const isSeri = gen.image_role === "seri" || gen.image_role === "seri_angle";

@@ -42,6 +42,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useAddSeri: () => ({ addSeri: vi.fn(), adding: false }),
     useRegenerate: () => ({ regenerate: mockRegenerate, regenerating: false }),
     useProductColors: () => ["HITAM", "NAVY"],
+    useProductSizes: () => ({ sizes: "Gamis", loading: false, failed: false }),
     useCreateCollage: () => ({ createCollage: vi.fn(), creating: false }),
     useTransferTargets: () => ({ targets: [], searching: false, error: null }),
     useUngeneratedProducts: () => ({ products: mockUngenerated(), error: null }),

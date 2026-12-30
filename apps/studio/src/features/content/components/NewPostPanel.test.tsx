@@ -46,6 +46,7 @@ vi.mock("../hooks", async (importOriginal) => {
     useProductByKode: (kode) => ({ product: kode === product.kode ? product : null }),
     useGenerateCaption: () => ({ generate: mockGenerate, generating: false }),
     useCreateContentPost: () => ({ create: mockCreate, creating: false }),
+    usePosterColors: () => [],
     useCreatePoster: () => ({ createPoster: mockPoster, creating: false }),
     useSuggestHeadline: () => ({ suggest: vi.fn(), suggesting: false }),
     useSuggestBottomCaption: () => ({ suggestBottom: vi.fn(), suggestingBottom: false }),
@@ -111,6 +112,7 @@ describe("NewPostPanel", () => {
       theme: "promo",
       contentType: "carousel",
       extraNotes: "diskon 10%",
+      additionalProductKodes: [],
     });
     expect(mockCreate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
@@ -218,6 +220,24 @@ describe("NewPostPanel group photo", () => {
     expect(screen.getByText("Pilih minimal 2 produk yang punya foto utama.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tutup foto gabungan" }));
     expect(screen.getByRole("button", { name: "Gabungan" })).toBeInTheDocument();
+  });
+
+  it("tells the caption which other products are in the group photo", async () => {
+    mockGenerate.mockResolvedValue({ caption: "Halo", hashtags: [] });
+    render(<NewPostPanel onClose={vi.fn()} />);
+    pickProduct();
+    fireEvent.click(screen.getByRole("button", { name: "Gabungan" }));
+    fireEvent.click(screen.getByRole("button", { name: /D-02-SFN/ }));
+    fireEvent.change(screen.getByLabelText("Foto gabungan 1"), { target: { value: "garden" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Buat Foto" })[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("button", { name: "Pakai Foto Ini" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutup foto gabungan" }));
+    fireEvent.click(screen.getByRole("button", { name: /Caption/ }));
+    await waitFor(() =>
+      expect(mockGenerate).toHaveBeenCalledWith(
+        expect.objectContaining({ additionalProductKodes: ["D-02-SFN"] }),
+      ),
+    );
   });
 });
 
