@@ -57,7 +57,7 @@ function RowMode({
   onRemoveSeri,
 }: ListProps) {
   return (
-    <div className="grid gap-2 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
+    <div className="grid gap-2 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
       {products.map((product) => {
         const sizes = sizeInfos(product, cart, { location, gabungan });
         const first = sizes.find((s) => s.sellable)?.variant;

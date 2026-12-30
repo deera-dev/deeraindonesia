@@ -1,5 +1,6 @@
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { usePendingTransferCount } from "@deera/shared/features/transfers/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { useMemo } from "react";
 import { useNotifications } from "../notifikasi/hooks";
@@ -23,6 +24,7 @@ export function useBeranda(today: Date = new Date()) {
   const penjualan = usePenjualanTanggalQuery(kemarin);
   const { stokRows, loading: loadingStok } = useStokWarnaAll();
   const { notifications } = useNotifications();
+  const wide = useWideScreen(TABLE_WIDTH);
 
   const tindakan = useMemo(
     () =>
@@ -46,6 +48,6 @@ export function useBeranda(today: Date = new Date()) {
     loadingPenjualan: penjualan.isLoading,
     stok,
     loadingStok,
-    notifTerbaru: notifications.slice(0, 3),
+    notifTerbaru: notifications.slice(0, wide ? 6 : 3),
   };
 }
