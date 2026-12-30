@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>sheet</title>
 <style>body{margin:0;background:#777;display:flex;flex-wrap:wrap;gap:6px;width:1920px;height:992px;overflow:hidden}html{overflow:hidden}div{overflow:hidden;position:relative}iframe{border:0;transform-origin:0 0;display:block}</style>
-<script>
+<body><script>
 /* sheet.html#w=1440&h=750&c=2&p=before/admin!/stok/produk~click=X&p=... */
 const q=new URLSearchParams(location.hash.slice(1));const w=+(q.get("w")||1440),h=+(q.get("h")||750),c=+(q.get("c")||2);
 const s=(1920-6*(c-1))/c/w;
-for(const p of q.getAll("p")){const [app,rest]=p.split("!");const [to,...x]=rest.split("~");
+setTimeout(()=>{for(const p of q.getAll("p")){const [app,rest]=p.split("!");const [to,...x]=rest.split("~");
 const d=document.createElement("div");d.setAttribute("aria-hidden","true");d.style.cssText=`width:${w*s}px;height:${h*s}px`;
-const f=document.createElement("iframe");f.width=w;f.height=h;f.style.transform=`scale(${s})`;f.src=`${app}/index.html#to=${encodeURIComponent(to)}${x.map(y=>"&"+y).join("")}${q.get("dark")?"&dark=1":""}`;d.append(f);document.write(d.outerHTML);}
+const f=document.createElement("iframe");f.width=w;f.height=h;f.style.transform=`scale(${s})`;f.src=`${app}/index.html#to=${encodeURIComponent(to)}${x.map(y=>"&"+y).join("")}${q.get("dark")?"&dark=1":""}`;d.append(f);document.body.append(d);}},+(q.get("d")||1800));
 </script>

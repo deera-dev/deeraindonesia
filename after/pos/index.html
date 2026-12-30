@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+<script id="stub">(() => {
+  const dir = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  const q = new URLSearchParams(location.hash.slice(1));
+  window.__q = q;
+  document.write(`<base href="${dir}">`);
+  history.replaceState(null, "", q.get("to") || "/");
+  const user = { id: "u1", aud: "authenticated", role: "authenticated", email: "contoh@deera.id", user_metadata: { full_name: "Contoh" }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  const b = (o) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + 86400 * 30;
+  const session = { access_token: `${b({ alg: "HS256" })}.${b({ sub: "u1", exp })}.x`, refresh_token: "x", token_type: "bearer", expires_in: 86400 * 30, expires_at: exp, user };
+  localStorage.setItem("sb-demo-auth-token", JSON.stringify(session));
+  localStorage.setItem("deera-theme", q.get("dark") ? "dark" : "light");
+  try { Object.defineProperty(window.Notification, "permission", { get: () => "granted" }); } catch {}
+  window.WebSocket = class { constructor() { this.readyState = 0; } send() {} close() {} addEventListener() {} removeEventListener() {} };
+  // Shared sample data. No real customers, salaries, prices or stock.
+const FX = { fn: {}, rpc: {}, table: {} };
+const DAY = 86400000;
+/** Local date n days ago, "YYYY-MM-DD". */
+const day = (n = 0) => { const d = new Date(Date.now() - n * DAY); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** Timestamp n days ago at hour h. */
+const at = (n = 0, h = 9, m = 0) => `${day(n)}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+07:00`;
+/** Repeatable pseudo random, 0..1 */
+const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const TONES = ["#8c6f8f", "#5f7a8c", "#a8766b", "#6f8a6a", "#b0956a", "#4e5870", "#9c5f6e", "#7b8f8f", "#c2a08e", "#5b4f5f"];
+/** Drawn dress in a plain colour, 3:4, as a data URI. */
+const photo = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#e6e1dc"/><path d="M118 92q32 26 64 0l34 26-14 66-18-8q10 90 34 196H82q24-106 34-196l-18 8-14-66z" fill="${TONES[i % TONES.length]}"/><circle cx="150" cy="64" r="30" fill="${TONES[(i + 3) % TONES.length]}"/></svg>`)}`;
+const BAHAN = ["ZURICH", "OSKAR", "SIFON", "TOYOBO", "CRINKLE", "RAYON TWILL", "JERSEY", "MOSCREPE", "SHAKILA", "LINEN"];
+const WARNA = ["HITAM", "NAVY", "MAROON", "MOCCA", "SAGE", "DUSTY", "ARMY", "CREAM", "TAUPE", "MILO"];
+/** 36 made-up product codes. */
+const KODE = Array.from({ length: 36 }, (_, i) => `D-${201 + i}-${BAHAN[i % 10].replace(/[^A-Z]/g, "").slice(0, 3)}`);
+const NAMA = ["IBU SARI", "TOKO ANUGERAH", "HJ. ROHMAH", "BUTIK MELATI", "IBU WATI", "TOKO BAROKAH", "RINA COLLECTION", "IBU NUR", "GALERI HANA", "TOKO SEJAHTERA", "IBU DEWI", "BUTIK KENANGA", "TOKO AMANAH", "IBU LESTARI", "PONDOK GAMIS", "IBU YANI"];
+const KOTA = ["Tegal", "Cirebon", "Madiun", "Pekalongan", "Bandung", "Garut", "Solo", "Kudus"];
+/** Made-up workers for payroll and production pages. */
+const ORANG = ["Asep", "Budi", "Cici", "Dadang", "Euis", "Fajar", "Gina", "Hendra", "Iis", "Jajang", "Kokom", "Lilis", "Maman", "Neneng", "Oman", "Pipit"];
+const PRODUCTS = KODE.map((kode, i) => ({
+  id: `p${i}`, kode, nama: "", bahan: BAHAN[i % 10], hpp: 90000 + (i % 6) * 5000, image: photo(i), video: null, detail: [photo(i + 1), photo(i + 2)],
+  variants: i % 5 === 4 ? [{ size: "Gamis Jumbo", harga: 215000, ld: 130, pb: 140 }] : [{ size: "Midi", harga: 175000 + (i % 4) * 5000, ld: 110, pb: 125 }, { size: "Gamis", harga: 185000 + (i % 4) * 5000, ld: 110, pb: 140 }],
+  warna: [0, 1, 2, 3].slice(0, 2 + (i % 3)).map((k) => WARNA[(i + k * 3) % 10]), position: i, created_at: at(i * 4 + 1),
+}));
+const STOK = PRODUCTS.flatMap((p, i) => p.variants.flatMap((v) => p.warna.map((warna, k) => ({ id: `${p.kode}-${v.size}-${warna}`, kode: p.kode, size: v.size, warna, gudang: i % 9 === 8 ? 0 : (i * 7 + k * 5) % 31, cideng: (i * 3 + k * 4) % 17, tegalgubug: (i * 5 + k) % 12, updated_at: at(2) }))));
+FX.fn["app-version"] = () => null;
+FX.fn["app-errors"] = () => null;
+FX.fn.products = () => PRODUCTS;
+FX.fn.stok = () => STOK;
+FX.table.products = PRODUCTS;
+FX.table.stok_warna = STOK;
+FX.table.push_subscriptions = [];
+// Sample data for the Admin app: home, notifications, history, reports, dashboard,
+// catalog visits, customers, leads, Ngorder and WA Massal. Everything is made up.
+// Stock and production functions are in admin-stok.js.
+const B_rnd = (() => { let s = 4711; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const B_int = (a, b) => a + Math.floor(B_rnd() * (b - a + 1));
+const B_pick = (list) => list[Math.floor(B_rnd() * list.length)];
+const B_pad = (n, w = 2) => String(n).padStart(w, "0");
+const B_hp = (n) => `0812-0000-${B_pad(n, 4)}`;
+/** Timestamp some minutes before now. */
+const B_ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+/** Weekday of the day n days ago, 0 = Sunday. */
+const B_dow = (n) => new Date(`${day(n)}T12:00:00`).getDay();
+const B_sum = (list, f) => list.reduce((s, x) => s + f(x), 0);
+const B_group = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+const B_top = (list, f, limit = 10, dir = -1) => list.map((x) => ({ ...x, value: f(x) })).sort((a, b) => dir * (a.value - b.value)).slice(0, limit);
+const B_pct = (part, total) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
+const B_TIM = ["Rani", "Dodi", "Sinta", "Bayu"];
+
+/* ---------- Customers and leads ---------- */
+/** Rough city centres, same order as KOTA. */
+const B_TITIK = [[-6.869, 109.14], [-6.732, 108.552], [-7.63, 111.523], [-6.889, 109.675], [-6.917, 107.619], [-7.217, 107.901], [-7.575, 110.824], [-6.805, 110.84]];
+const B_KEC = ["Mejasem", "Sumber", "Taman", "Wiradesa", "Cicadas", "Tarogong", "Laweyan", "Jati"];
+const B_PELANGGAN = Array.from({ length: 64 }, (_, i) => {
+  const k = (i * 3 + Math.floor(i / 16)) % 8;
+  const alamat = i % 6 === 5 ? null : `Jl. Contoh ${B_pick(["Melati", "Anggrek", "Kenanga", "Mawar"])} No. ${B_int(1, 120)}, ${B_KEC[k]}, ${KOTA[k]}`;
+  return {
+    id: `pl${i}`, nama: `${NAMA[i % 16]} ${KOTA[k].toUpperCase()}`, no_hp: i % 9 === 8 ? null : B_hp(i + 1), alamat,
+    ekspedisi_biasa: i % 3 === 0 ? "Ekspedisi Contoh" : null,
+    ...(alamat && i % 4 !== 3 ? { lat: B_TITIK[k][0] + (B_rnd() - 0.5) * 0.08, lng: B_TITIK[k][1] + (B_rnd() - 0.5) * 0.08, geocode_source: "auto", geocoded_at: at(30) } : { lat: null, lng: null, geocode_source: null, geocoded_at: null }),
+    updated_at: at(i % 40, 10),
+  };
+});
+const B_CALON = Array.from({ length: 28 }, (_, i) => ({
+  id: `cc${i}`, nama: `${["BU", "MBAK", "PAK", "TETEH"][i % 4]} ${["RATNA", "INDAH", "SUSI", "ANI", "FITRI", "HERMAN", "LINA"][i % 7]} ${KOTA[(i * 5 + Math.floor(i / 7)) % 8].toUpperCase()}`,
+  no_hp: i % 7 === 6 ? null : B_hp(200 + i),
+  catatan: ["Tanya harga grosir per seri, minta dikabari kalau ada model baru.", "Ketemu di Cideng, mau buka toko bulan depan.", "Minta foto katalog, suka warna kalem.", null, "Nanya ongkir ke luar kota, belum jadi ambil."][i % 5],
+  updated_at: at(i % 30, 11),
+}));
+
+/* ---------- Sales of the last 420 days, read by every report below ---------- */
+const B_PRICE = PRODUCTS.map((p, i) => ({
+  kode: p.kode, bahan: p.bahan, hpp: p.hpp,
+  // Wholesale price. Three codes are cleared at or under cost, so the risk lists have rows.
+  harga: Object.fromEntries(p.variants.map((v) => [v.size, i === 9 ? p.hpp - 6000 : i === 16 ? p.hpp - 3000 : i === 21 ? p.hpp + 7000 : v.harga - 40000])),
+}));
+// The last 18 customers are new: each one starts buying in the last eight weeks.
+const B_buyer = (n) => { const i = Math.floor(B_rnd() ** 1.7 * 64); return B_PELANGGAN[i >= 46 && n > (64 - i) * 3 ? i - 40 : i]; };
+const B_SALES = [];
+for (let n = 419; n >= 0; n--) {
+  const dow = B_dow(n);
+  const location = dow === 1 || dow === 4 ? "cideng" : dow === 5 ? "tegalgubug" : "gudang";
+  const grow = 1 + (420 - n) / 900;
+  const count = Math.round(({ cideng: B_int(5, 9), tegalgubug: B_int(7, 12), gudang: dow === 0 ? B_int(1, 2) : B_int(2, 4) })[location] * grow);
+  for (let t = 0; t < count; t++) {
+    const buyer = B_rnd() < 0.82 ? B_buyer(n) : null;
+    const retur = B_rnd() < 0.03;
+    const items = [];
+    for (let k = retur ? 1 : B_int(1, 3); k > 0; k--) {
+      // Low codes sell most. The last three never sold, five more stopped selling a while ago.
+      const at0 = Math.floor(B_rnd() ** 1.6 * (n > 45 ? 33 : 28));
+      const p = PRODUCTS[at0], v = B_pick(p.variants);
+      if (items.some((x) => x.kode === p.kode && x.size === v.size)) continue;
+      items.push({ kode: p.kode, size: v.size, harga: B_PRICE[at0].harga[v.size], hpp: p.hpp, warna: p.warna.slice(0, retur ? 1 : p.warna.length).map((nama) => ({ nama, qty: retur ? 1 : B_int(1, 3) })) });
+    }
+    const gross = B_sum(items, (x) => x.harga * B_sum(x.warna, (w) => w.qty));
+    const discount = !retur && B_rnd() < 0.2 ? B_int(1, 5) * 10000 : 0;
+    const h = location === "gudang" ? B_int(9, 16) : B_int(8, 13);
+    B_SALES.push({
+      id: `s${n}-${t}`, date: day(n), created_at: at(n, n === 0 ? 8 : h, B_int(0, 59)), type: retur ? "retur" : "sale", location, items, discount, total: gross - discount,
+      pelanggan_id: buyer?.id ?? null, buyer_name: buyer?.nama ?? null, buyer_hp: buyer?.no_hp ?? null, created_by_name: B_pick(B_TIM),
+    });
+  }
+}
+const B_FIRST = {};
+const B_COUNT = {};
+for (const s of B_SALES) if (s.pelanggan_id && s.type === "sale") { B_FIRST[s.pelanggan_id] ??= s.date; B_COUNT[s.pelanggan_id] = (B_COUNT[s.pelanggan_id] ?? 0) + 1; }
+const B_LAST = {};
+for (const s of B_SALES) for (const x of s.items) B_LAST[x.kode] = s.date;
+const B_daysBetween = (a, b) => Math.round((new Date(`${b}T00:00:00`) - new Date(`${a}T00:00:00`)) / DAY);
+const B_shift = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${B_pad(x.getMonth() + 1)}-${B_pad(x.getDate())}`; };
+
+/** One row per sold item, signed for returns. */
+const B_lines = (from, to, location, kode) => {
+  const out = [];
+  for (const s of B_SALES) {
+    if (s.date < from || s.date > to || (location && s.location !== location)) continue;
+    const sign = s.type === "retur" ? -1 : 1;
+    for (const x of s.items) {
+      if (kode && !x.kode.toLowerCase().includes(String(kode).toLowerCase())) continue;
+      const qty = sign * B_sum(x.warna, (w) => w.qty);
+      out.push({ s, sale: s.id, retur: sign < 0, date: s.date, location: s.location, hour: Number(s.created_at.slice(11, 13)), buyer: s.pelanggan_id, nama: s.buyer_name, kode: x.kode, harga: x.harga, hpp: x.hpp, qty, revenue: x.harga * qty, profit: (x.harga - x.hpp) * qty });
+    }
+  }
+  return out;
+};
+const B_total = (list) => ({
+  revenue: B_sum(list, (x) => x.revenue), profit: B_sum(list, (x) => x.profit), qty: B_sum(list, (x) => x.qty),
+  transaksi: new Set(list.filter((x) => !x.retur).map((x) => x.sale)).size, customer: new Set(list.filter((x) => x.buyer).map((x) => x.buyer)).size,
+});
+const B_byProduct = (list) => [...B_group(list, (x) => x.kode)].map(([kode, l]) => ({ kode, ...B_total(l), harga: l[l.length - 1].harga, hpp: l[l.length - 1].hpp }));
+const B_byBuyer = (list) => [...B_group(list.filter((x) => x.buyer), (x) => x.buyer)].map(([pelangganId, l]) => { const { revenue, profit, qty, transaksi } = B_total(l); return { pelangganId, nama: l[0].nama, revenue, profit, qty, jumlahTransaksi: transaksi }; }).filter((c) => c.revenue > 0);
+const B_period = (d, g) => (g === "year" ? `${d.slice(0, 4)}-01-01` : g === "month" ? `${d.slice(0, 7)}-01` : g === "week" ? B_shift(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7)) : d);
+const B_trend = (list, granularity) => ({
+  granularity,
+  buckets: [...B_group(list, (x) => B_period(x.date, granularity))].map(([periode, l]) => ({ periode, ...B_total(l) })).sort((a, b) => (a.periode < b.periode ? -1 : 1)),
+  topProductTrend: B_top(B_byProduct(list), (x) => x.qty, 5).flatMap(({ kode }) => [...B_group(list.filter((x) => x.kode === kode), (x) => B_period(x.date, granularity))].map(([periode, l]) => ({ kode, periode, value: B_total(l).qty }))),
+  marketTrend: [...B_group(list, (x) => `${B_period(x.date, granularity)}|${x.location}`)].map(([key, l]) => ({ periode: key.split("|")[0], location: key.split("|")[1], value: B_total(l).revenue })),
+});
+const B_markets = (list) => [...B_group(list, (x) => x.location)].map(([location, l]) => ({ location, ...B_total(l) })).sort((a, b) => b.revenue - a.revenue);
+/** Stock on hand per product, with sales speed in the period. Cut down for some codes, so the low-stock lists have rows. */
+const B_stock = (from, to, location, kode) => {
+  const days = Math.max(1, B_daysBetween(from, to) + 1);
+  const sold = new Map(B_byProduct(B_lines(from, to, location, kode)).map((x) => [x.kode, x]));
+  return PRODUCTS.filter((p) => !kode || p.kode.toLowerCase().includes(String(kode).toLowerCase())).map((p) => {
+    const i = KODE.indexOf(p.kode);
+    const stock = Math.round([0.08, 0.3, 1, 0.55][i % 4] * B_sum(STOK.filter((r) => r.kode === p.kode), (r) => (location ? r[location] ?? 0 : r.gudang + r.cideng + r.tegalgubug)));
+    const x = sold.get(p.kode);
+    const perDay = Math.max(0, x?.qty ?? 0) / days;
+    return { kode: p.kode, hpp: p.hpp, stock, perDay, profitPerDay: Math.max(0, x?.profit ?? 0) / days, cover: perDay > 0 ? Math.round((stock / perDay) * 10) / 10 : null, idle: B_LAST[p.kode] ? B_daysBetween(B_LAST[p.kode], day(0)) : null };
+  });
+};
+
+/* ---------- Production batches and material bills ---------- */
+const B_BATCH = Array.from({ length: 130 }, (_, i) => {
+  const p = PRODUCTS[(i * 7) % 33], n = 2 + i * 3, totalKain = B_int(8, 20) * 6;
+  const noHpp = i % 13 === 5;
+  const hppPerItem = noHpp ? 0 : p.hpp;
+  const part = { bahan: Math.round(p.hpp * 0.58), jahit: Math.round(p.hpp * 0.24), bordir: i % 3 ? 0 : Math.round(p.hpp * 0.07), studio: Math.round(p.hpp * 0.03) };
+  const sold = Math.min(totalKain, Math.round(totalKain * Math.min(1, n / 60) * (0.55 + B_rnd() * 0.45)));
+  const realized = B_PRICE[(i * 7) % 33].harga[p.variants[0].size];
+  return {
+    id: `pb${i}`, batchNo: `BP-${day(n).slice(2, 7).replace("-", "")}-${B_pad(130 - i, 3)}`, kodeProduk: p.kode, tanggalProduksi: day(n), totalKain,
+    catatan: i % 5 === 0 ? "Bahan datang dua kali, warna kedua menyusul." : null, hppPerItem, modal: hppPerItem * totalKain,
+    costBreakdown: noHpp ? { bahan: 0, jahit: 0, bordir: 0, studio: 0, lainnya: 0 } : { ...part, lainnya: p.hpp - part.bahan - part.jahit - part.bordir - part.studio },
+    hargaJualAvg: Math.round(B_sum(p.variants, (v) => v.harga) / p.variants.length), unitsSoldSinceProduksi: sold, sellThroughPct: B_pct(sold, totalKain),
+    avgHargaJualRealized: sold ? realized : 0, marginRealizedPerItem: sold ? realized - hppPerItem : 0,
+  };
+});
+const B_TAGIHAN = [
+  // [days until due, material, quantity, unit, amount, source, borrowed]
+  [-18, "ZURICH HITAM", 120, "yard", 4200000, "Toko Kain Contoh A", 0], [-9, "RESLETING JEPANG 50 CM", 600, "pcs", 1500000, "Toko Alat Jahit Contoh", 0], [-4, "TOYOBO NAVY", 90, "yard", 3150000, "Toko Kain Contoh B", 0],
+  [-2, "MOSCREPE MOCCA", 60, "yard", 1980000, "Konveksi Contoh Timur", 1], [1, "SIFON DUSTY", 150, "yard", 3300000, "Toko Kain Contoh C", 0], [2, "CRINKLE SAGE", 180, "yard", 5760000, "Toko Kain Contoh A", 0],
+  [4, "KANCING BUNGKUS 15 MM", 2000, "pcs", 900000, "Toko Alat Jahit Contoh", 0], [6, "JERSEY MAROON", 75, "kg", 6375000, "Toko Kain Contoh D", 0], [7, "FURING HERO CREAM", 200, "yard", 2400000, "Konveksi Contoh Barat", 1],
+  [15, "RAYON TWILL ARMY", 1500, "yard", 42000000, "Toko Kain Contoh B", 0], [23, "SHAKILA TAUPE", 1300, "yard", 58500000, "Toko Kain Contoh C", 0], [34, "LINEN MILO", 1000, "yard", 48000000, "Toko Kain Contoh A", 0],
+  [41, "OSKAR HITAM", 1900, "yard", 76000000, "Toko Kain Contoh D", 0], [58, "ZURICH NAVY", 500, "yard", 21500000, "Toko Kain Contoh B", 0], [76, "TOYOBO CREAM", 380, "yard", 14440000, "Toko Kain Contoh C", 0],
+].map(([n, nama_bahan, jumlah, satuan, total_harga, dari, pinjam], i) => ({ id: `tg${i}`, nama_bahan, jatuh_tempo: day(-n), total_harga, status_bayar: "belum", dari_siapa: pinjam ? null : dari, nama_pemberi: pinjam ? dari : null, jumlah, satuan, pinjam: !!pinjam }));
+const B_BIAYA = [
+  { lokasi: "cideng", transport_per_trip: 650000, sewa_lapak_per_tahun: 88400000, updated_at: at(20) },
+  { lokasi: "tegalgubug", transport_per_trip: 2500000, sewa_lapak_per_tahun: 57200000, updated_at: at(20) },
+];
+
+/* ---------- Dashboard, one builder per view ---------- */
+const B_forecast = (weeks, f) => {
+  const history = weeks.map(([periode, l]) => ({ periode, value: Math.round(f(B_total(l))) }));
+  const last = history.slice(-8).map((h) => h.value);
+  if (last.length < 3) return { history, ma: null, wma: null, es: null };
+  const w = (last.length * (last.length + 1)) / 2;
+  return { history, ma: Math.round(B_sum(last, (v) => v) / last.length), wma: Math.round(last.reduce((s, v, i) => s + v * (i + 1), 0) / w), es: Math.round(history.reduce((s, h, i) => (i ? 0.3 * h.value + 0.7 * s : h.value), 0)) };
+};
+const B_compare = (now, before) => {
+  const c = B_total(B_lines(...now)).revenue, p = B_total(B_lines(...before)).revenue;
+  return p > 0 ? { pctChange: Math.round(((c - p) / p) * 1000) / 10, previousRevenue: p, currentRevenue: c } : null;
+};
+const B_month = (back) => { const d = new Date(); const a = new Date(d.getFullYear(), d.getMonth() - back, 1), b = new Date(d.getFullYear(), d.getMonth() - back + 1, 0); const f = (x) => `${x.getFullYear()}-${B_pad(x.getMonth() + 1)}-${B_pad(x.getDate())}`; return [f(a), f(b)]; };
+const B_VIEW = {
+  overview: (a, list) => {
+    const t = B_total(list), products = B_byProduct(list), markets = B_markets(list);
+    const first = (rows, f) => B_top(rows, f, 1)[0] ?? null;
+    return {
+      kpi: { totalRevenue: t.revenue, totalProfit: t.profit, totalQty: t.qty, totalTransaksi: t.transaksi, totalCustomer: t.customer, aov: t.transaksi ? Math.round(t.revenue / t.transaksi) : 0 },
+      quickInsight: { produkTerlaris: first(products, (x) => x.qty), produkProfitTertinggi: first(products, (x) => x.profit), pasarTerbaik: first(markets, (x) => x.profit), customerTerbaik: first(B_byBuyer(list), (x) => x.revenue) },
+      marketSummary: markets, trend: B_trend(list, "day"),
+    };
+  },
+  trend: (a, list) => B_trend(list, a.p_granularity || "day"),
+  products: (a, list) => {
+    const p = B_byProduct(list).filter((x) => x.revenue > 0), stock = B_stock(a.p_from, a.p_to, a.p_location, a.p_kode), days = B_daysBetween(a.p_from, a.p_to) + 1;
+    const margin = (x) => Math.round((x.profit / x.revenue) * 1000) / 1000, speed = (x) => Math.round((x.qty / days) * 100) / 100;
+    return {
+      leaderboard: { terlaris: B_top(p, (x) => x.qty), omsetTertinggi: B_top(p, (x) => x.revenue), profitTertinggi: B_top(p, (x) => x.profit), marginTertinggi: B_top(p, margin), marginTerendah: B_top(p, margin, 10, 1) },
+      harga: { hppTertinggi: B_top(p, (x) => x.hpp), hppTerendah: B_top(p, (x) => x.hpp, 10, 1), hargaJualTertinggi: B_top(p, (x) => x.harga), hargaJualTerendah: B_top(p, (x) => x.harga, 10, 1) },
+      movement: { fastMoving: B_top(p, speed), slowMoving: B_top(p, speed, 10, 1) },
+      inventory: {
+        stokTerbanyak: B_top(stock, (x) => x.stock), stokHampirHabis: B_top(stock.filter((x) => x.cover != null && x.cover <= 14), (x) => x.cover, 10, 1),
+        tidakPernahTerjual: B_top(stock.filter((x) => x.idle == null && x.stock > 0), (x) => x.stock), tidakAdaPenjualanPeriode: B_top(stock.filter((x) => x.perDay === 0 && x.idle != null && x.stock > 0), (x) => x.stock),
+      },
+    };
+  },
+  markets: (a, list) => ({ markets: B_markets(list) }),
+  market_detail: (a) => {
+    const list = B_lines(a.p_from, a.p_to, a.p_market, a.p_kode), t = B_total(list);
+    return { revenue: t.revenue, profit: t.profit, qty: t.qty, customer: t.customer, produkTerlaris: B_top(B_byProduct(list), (x) => x.qty, 5), trend: B_trend(list, "day") };
+  },
+  customers: (a, list) => {
+    const c = B_byBuyer(list), anon = B_total(list.filter((x) => !x.buyer)), named = B_total(list.filter((x) => x.buyer));
+    const all = B_total(B_lines("2000-01-01", day(0)).filter((x) => x.buyer));
+    return {
+      leaderboard: { revenueTertinggi: B_top(c, (x) => x.revenue), profitTertinggi: B_top(c, (x) => x.profit), qtyTerbanyak: B_top(c, (x) => x.qty) },
+      insight: {
+        customerBaru: Object.values(B_FIRST).filter((d) => d >= a.p_from && d <= a.p_to).length, repeatCustomer: Object.values(B_COUNT).filter((n) => n > 1).length,
+        avgOrder: named.transaksi ? Math.round(named.revenue / named.transaksi) : 0, ltv: Math.round(all.revenue / Math.max(1, all.customer)), anonymousTransactionCount: anon.transaksi, anonymousRevenue: anon.revenue,
+      },
+      ranking: [...c].sort((x, y) => y.revenue - x.revenue).slice(0, 50),
+    };
+  },
+  advanced: (a, list) => {
+    const t = B_total(list), sales = list.filter((x) => !x.retur), returns = list.filter((x) => x.retur), days = B_daysBetween(a.p_from, a.p_to) + 1;
+    const p = B_byProduct(list).filter((x) => x.revenue > 0), byRev = B_top(p, (x) => x.revenue, 99), buyers = B_top(B_byBuyer(list), (x) => x.revenue, 99);
+    const before = new Map(B_byProduct(B_lines(B_shift(a.p_from, -days), B_shift(a.p_from, -1), a.p_location, a.p_kode)).map((x) => [x.kode, x.revenue]));
+    const growth = p.filter((x) => before.get(x.kode) > 0).map((x) => ({ kode: x.kode, currentRevenue: x.revenue, previousRevenue: before.get(x.kode), growthPct: B_pct(x.revenue - before.get(x.kode), before.get(x.kode)) })).sort((x, y) => y.growthPct - x.growthPct);
+    let run = 0;
+    const pareto = byRev.map((x) => ({ kode: x.kode, value: x.revenue, cumulativePct: B_pct((run += x.revenue), t.revenue) }));
+    const cls = (lo, hi) => { const l = pareto.filter((x) => x.cumulativePct > lo && x.cumulativePct <= hi); return { count: l.length, revenuePct: B_pct(B_sum(l, (x) => x.value), t.revenue) }; };
+    const fresh = B_total(list.filter((x) => B_FIRST[x.buyer] >= a.p_from)), named = B_total(list.filter((x) => x.buyer)), anon = B_total(list.filter((x) => !x.buyer));
+    const margins = p.map((x) => ({ kode: x.kode, revenue: x.revenue, marginPct: B_pct(x.profit, x.revenue) })).sort((x, y) => x.marginPct - y.marginPct);
+    const label = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], dow = (x) => new Date(`${x.date}T12:00:00`).getDay();
+    const week = B_period(day(0), "week"), [m1, m2] = [B_month(1), B_month(2)], y = B_month(12);
+    return {
+      kpi: { returnRate: t.transaksi ? new Set(returns.map((x) => x.sale)).size / t.transaksi : 0, returnRevenueImpact: -B_sum(returns, (x) => x.revenue), overallMarginPct: t.revenue ? t.profit / t.revenue : 0, avgBasketSize: t.transaksi ? B_sum(sales, (x) => x.qty) / t.transaksi : 0, avgItemPerTransaksi: t.transaksi ? sales.length / t.transaksi : 0 },
+      growth: { topGrowth: growth.filter((g) => g.growthPct > 0).slice(0, 5), topDeclining: growth.filter((g) => g.growthPct < 0).slice(-5).reverse() },
+      contribution: { revenueByProduct: byRev.slice(0, 10), profitByProduct: B_top(p, (x) => x.profit) },
+      productMix: [...B_group(list, (x) => PRODUCTS.find((q) => q.kode === x.kode).bahan)].map(([bahan, l]) => ({ bahan, value: B_total(l).revenue })).sort((x, z) => z.value - x.value),
+      pareto: { items: pareto, productsFor80Pct: pareto.findIndex((x) => x.cumulativePct >= 80) + 1, totalProducts: pareto.length },
+      newVsReturning: { newRevenue: fresh.revenue, returningRevenue: named.revenue - fresh.revenue, anonymousRevenue: anon.revenue, newCustomerCount: fresh.customer, returningCustomerCount: named.customer - fresh.customer },
+      weekdayPerformance: [...B_group(list, dow)].sort((x, z) => ((x[0] + 6) % 7) - ((z[0] + 6) % 7)).map(([d, l]) => ({ dow: d, label: label[d], ...B_total(l) })),
+      hourlyPerformance: [...B_group(list, (x) => x.hour)].sort((x, z) => x[0] - z[0]).map(([hour, l]) => ({ hour, ...B_total(l) })),
+      periodComparison: { wow: B_compare([B_shift(week, -7), B_shift(week, -1)], [B_shift(week, -14), B_shift(week, -8)]), mom: B_compare(m1, m2), yoy: B_compare(m1, [y[0], y[1]]) },
+      abcClassification: { thresholds: { aMaxCumulativePct: 80, bMaxCumulativePct: 95 }, a: cls(0, 80), b: cls(80, 95), c: cls(95, 200) },
+      revenueConcentration: { top5Pct: B_pct(B_sum(byRev.slice(0, 5), (x) => x.revenue), t.revenue), top10Pct: B_pct(B_sum(byRev.slice(0, 10), (x) => x.revenue), t.revenue) },
+      customerConcentration: { top5Pct: B_pct(B_sum(buyers.slice(0, 5), (x) => x.revenue), t.revenue), top5CustomerCount: Math.min(5, buyers.length), totalIdentifiedCustomers: buyers.length },
+      marketConcentration: B_markets(list).map((m) => ({ location: m.location, value: m.revenue, pct: B_pct(m.revenue, t.revenue) })),
+      marginRisk: { lowMarginThresholdPct: 10, negativeMarginProducts: margins.filter((m) => m.marginPct < 0), lowMarginProducts: margins.filter((m) => m.marginPct >= 0 && m.marginPct < 20) },
+      salesDistribution: { weekday: B_total(list.filter((x) => dow(x) >= 1 && dow(x) <= 5)), weekend: B_total(list.filter((x) => dow(x) === 0 || dow(x) === 6)) },
+    };
+  },
+  inventory: (a, list) => {
+    const s = B_stock(a.p_from, a.p_to, a.p_location, a.p_kode), days = B_daysBetween(a.p_from, a.p_to) + 1;
+    const value = B_sum(s, (x) => x.stock * x.hpp), cogs = B_sum(list, (x) => x.hpp * x.qty), daily = cogs / days;
+    const moving = s.filter((x) => x.cover != null), dead = s.filter((x) => x.idle == null && x.stock > 0);
+    const kind = (x) => (x.cover <= 7 ? "critical" : x.cover <= 14 ? "low" : x.cover > 60 ? "overstock" : "healthy");
+    const n = (k) => moving.filter((x) => kind(x) === k).length;
+    const need = moving.filter((x) => x.perDay * 30 > x.stock);
+    return {
+      summary: { totalInventoryValue: value, totalSkuWithStock: s.filter((x) => x.stock > 0).length, avgDailyCogs: Math.round(daily), daysOfInventory: daily > 0 ? Math.round((value / daily) * 10) / 10 : 0, inventoryTurnover: value > 0 ? Math.round((cogs / value) * 100) / 100 : 0, method: "days_of_inventory_from_current_stock_and_period_cogs" },
+      stockHealth: { dead: dead.length, critical: n("critical"), low: n("low"), healthy: n("healthy"), overstock: n("overstock"), noMovementPeriod: s.filter((x) => x.cover == null && x.idle != null).length },
+      deadStock: dead.map((x) => ({ kode: x.kode, value: null })), agingStock: B_top(s.filter((x) => x.idle != null && x.stock > 0), (x) => x.idle),
+      overstock: B_top(moving.filter((x) => x.cover > 60), (x) => x.cover), understock: B_top(moving.filter((x) => x.cover <= 14), (x) => x.cover, 10, 1),
+      suggestedRestock: B_top(need, (x) => Math.ceil(x.perDay * 30 - x.stock)), restockPriority: B_top(need, (x) => Math.round(x.profitPerDay)),
+      stockRiskIndicator: [...dead.map((x) => ({ kode: x.kode, value: null, category: "dead" })), ...B_top(moving.filter((x) => kind(x) === "critical"), (x) => x.cover, 12, 1).map((x) => ({ ...x, category: "critical" }))],
+    };
+  },
+  forecast: (a) => {
+    // Full weeks only, 14 of them, as the server does.
+    const end = B_shift(B_period(day(0), "week"), -1), list = B_lines(B_shift(end, -97), end, a.p_location, a.p_kode);
+    const weeks = [...B_group(list, (x) => B_period(x.date, "week"))].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+    const demand = B_top(B_byProduct(list), (x) => x.qty, 14).map(({ kode }) => ({ kode, ...B_forecast(weeks.map(([w, l]) => [w, l.filter((x) => x.kode === kode)]), (t) => t.qty) }));
+    return {
+      meta: { granularity: "week", historyBucketCount: weeks.length, alpha: 0.3, lookbackPeriods: 8, nextPeriodeLabel: B_shift(end, 1) },
+      revenueForecast: B_forecast(weeks, (t) => t.revenue), profitForecast: B_forecast(weeks, (t) => t.profit), salesForecast: B_forecast(weeks, (t) => t.qty), customerForecast: B_forecast(weeks, (t) => t.customer),
+      productDemandForecast: [...demand.slice(0, 8), { kode: KODE[29], history: [], ma: null, wma: null, es: null }, { kode: KODE[31], history: [], ma: null, wma: null, es: null }],
+      restockForecast: demand.map((d) => { const currentStock = B_sum(STOK.filter((r) => r.kode === d.kode), (r) => r.gudang); const want = d.es * 2; return { kode: d.kode, forecastedDemandNextPeriod: d.es, currentStock, suggestedOrderQty: Math.max(6, Math.ceil((want - currentStock * 0.25) / 6) * 6) }; }).sort((x, y) => y.suggestedOrderQty - x.suggestedOrderQty).slice(0, 10),
+    };
+  },
+  production: (a) => {
+    const total = (l) => ({ totalBatch: l.length, totalBaju: B_sum(l, (b) => b.totalKain), totalModal: B_sum(l, (b) => b.modal) });
+    const l = B_BATCH.filter((b) => b.tanggalProduksi >= a.p_from && b.tanggalProduksi <= a.p_to && (!a.p_kode || b.kodeProduk.toLowerCase().includes(String(a.p_kode).toLowerCase())));
+    const withHpp = l.filter((b) => b.hppPerItem > 0), missing = l.length - withHpp.length, avg = (rows, f) => (rows.length ? Math.round(B_sum(rows, f) / rows.length) : 0);
+    const use = [...B_group(l, (b) => PRODUCTS.find((p) => p.kode === b.kodeProduk).bahan)].map(([bahan, rows]) => ({ nama: `${bahan} ${WARNA[bahan.length]}`, satuan: "yard", jenis: "motif", jumlah: Math.round(B_sum(rows, (b) => b.totalKain) * 2.75 * 10) / 10 }));
+    const baju = B_sum(l, (b) => b.totalKain);
+    const extra = l.length ? [["RESLETING JEPANG 50 CM", "pcs", 1], ["KANCING BUNGKUS 15 MM", "pcs", 4], ["FURING HERO", "yard", 0.8], ["KARET ELASTIS 2 CM", "yard", 0.35], ["BENANG JAHIT", "cone", 0.05]].map(([nama, satuan, per]) => ({ nama, satuan, jenis: "tambahan", jumlah: Math.round(baju * per * 10) / 10 })) : [];
+    const usage = [...use.sort((x, y) => y.jumlah - x.jumlah), ...extra];
+    return {
+      batches: l, ringkasan: { ...total(l), hppAvg: avg(withHpp, (b) => b.hppPerItem), hargaJualAvg: avg(l, (b) => b.hargaJualAvg), avgSellThroughPct: l.length ? Math.round((B_sum(l, (b) => b.sellThroughPct) / l.length) * 10) / 10 : 0, batchesMissingHpp: missing },
+      totalAllTime: total(B_BATCH), bahanUsage: usage, bahanUsageByJenis: [...B_group(usage, (u) => `${u.jenis}|${u.satuan}`)].map(([k, rows]) => ({ jenis: k.split("|")[0], satuan: k.split("|")[1], jumlah: B_sum(rows, (r) => r.jumlah) })),
+      dataQuality: { batchesMissingHpp: missing, batchesTotal: l.length },
+    };
+  },
+  bep_harian: (a, list) => ({ days: [...B_group(list, (x) => `${x.date}|${x.location}`)].map(([k, l]) => ({ tanggal: k.split("|")[0], location: k.split("|")[1], revenue: B_total(l).revenue, profit: B_total(l).profit })), biaya: B_BIAYA }),
+};
+
+/* ---------- Catalog visits ---------- */
+const B_CHANNEL = [["google", 0.27, 88], ["instagram", 0.19, 71], ["whatsapp", 0.14, 47], ["direct", 0.12, 52], ["qr_produk", 0.08, 24], ["ngorder", 0.06, 17], ["tiktok", 0.05, 21], ["facebook", 0.04, 15], ["ai", 0.03, 11], ["qr_struk", 0.02, 7]];
+const B_VISIT = Array.from({ length: 92 }, (_, n) => { const sessions = B_int(26, 48) + (B_dow(n) === 1 || B_dow(n) >= 4 ? B_int(12, 26) : 0); return { date: day(n), sessions, views: Math.round(sessions * (2.6 + B_rnd())) }; }).reverse();
+const B_visits = ({ start, end }) => {
+  const daily = B_VISIT.filter((d) => d.date >= start && d.date <= end), sessions = B_sum(daily, (d) => d.sessions), views = B_sum(daily, (d) => d.views);
+  const share = (x) => Math.max(1, Math.round(sessions * x));
+  return {
+    start, end, views, sessions, visitors: share(0.71), internal: { views: share(0.5), visitors: 6, sessions: share(0.16) },
+    by_channel: B_CHANNEL.map(([channel, x]) => ({ channel, sessions: share(x), visitors: share(x * 0.72) })),
+    by_source: [["google.com", "google", 0.27], ["instagram.com", "instagram", 0.15], ["wa.me", "whatsapp", 0.14], ["(langsung)", "direct", 0.12], ["qr", "qr_produk", 0.08], ["ngorder", "ngorder", 0.06], ["tiktok.com", "tiktok", 0.05], ["l.instagram.com", "instagram", 0.04], ["m.facebook.com", "facebook", 0.03], ["chatgpt.com", "ai", 0.02], ["qr", "qr_struk", 0.02], ["gemini.google.com", "ai", 0.01]].map(([source, channel, x]) => ({ source, channel, sessions: share(x) })),
+    by_location: [["Jakarta", "DKI Jakarta", "ID", 0.21], ["Bandung", "Jawa Barat", "ID", 0.12], ["Cirebon", "Jawa Barat", "ID", 0.11], ["Tegal", "Jawa Tengah", "ID", 0.09], ["Surabaya", "Jawa Timur", "ID", 0.08], ["Madiun", "Jawa Timur", "ID", 0.06], ["Pekalongan", "Jawa Tengah", "ID", 0.06], ["Solo", "Jawa Tengah", "ID", 0.05], ["Garut", "Jawa Barat", "ID", 0.04], ["Medan", "Sumatera Utara", "ID", 0.03], ["Kuala Lumpur", "", "MY", 0.02], ["", "", "", 0.04]].map(([city, region, country, x]) => ({ city, region, country, sessions: share(x) })),
+    daily, top_products: PRODUCTS.slice(0, 20).map((p, i) => { const v = Math.max(1, Math.round((views * 0.09) / (1 + i * 0.35))); return { kode: p.kode, views: v, qr: Math.round(v * 0.14), google: Math.round(v * 0.22), ai: i % 3 ? 0 : Math.round(v * 0.05) }; }),
+  };
+};
+
+/* ---------- Notifications ---------- */
+const B_NOTIF_KIND = [
+  (i) => ["transfer", "Produk & Stok › Transfer Stok", "Transfer stok baru", `Gudang ke ${i % 2 ? "Cideng" : "Tegalgubug"}, ${B_int(2, 9)} kode, ${B_int(24, 120)} pcs. Menunggu disetujui.`, "/stok/transfer"],
+  (i) => ["sale", "Laporan › Dasbor", "Transaksi baru", `${B_PELANGGAN[i % 40].nama}, ${B_int(6, 40)} pcs, Rp ${(B_int(9, 58) * 100000).toLocaleString("id-ID")}.`, "/laporan/dasbor"],
+  (i) => ["sampel", "Produksi › Rencana & Sampel", i % 2 ? "Rencana disetujui" : "Sampel baru menunggu ditinjau", `${KODE[(i * 5) % 36]} bahan ${BAHAN[i % 10].toLowerCase()}, dibuat ${B_pick(B_TIM)}.`, "/produksi/rencana"],
+  (i) => ["laporan-pasar", "Laporan › Dasbor", `Laporan ${i % 2 ? "Cideng" : "Tegalgubug"}`, `${B_int(6, 12)} transaksi, ${B_int(60, 160)} pcs terjual.\nPaling laku: ${KODE[i % 8]}, ${KODE[(i + 3) % 8]}.`, "/laporan/dasbor"],
+  (i) => ["stok-opname", "Produk & Stok › Hitung Stok", "Waktunya hitung stok", `${B_int(4, 12)} produk di Gudang sudah lebih dari 14 hari belum dihitung.`, "/stok/hitung"],
+  (i) => ["diskusi", "Produksi › Rencana & Sampel", `Komentar baru di ${KODE[(i * 3) % 36]}`, `${B_pick(B_TIM)}: ${B_pick(["warna moccanya diganti sage ya", "bahan sudah datang, besok mulai potong", "lengannya kepanjangan 2 cm", "foto detailnya tolong ditambah"])}`, "/produksi/rencana"],
+];
+const B_NOTIF = Array.from({ length: 48 }, (_, i) => {
+  const [type, section, title, body, url] = B_NOTIF_KIND[(i * 5 + (i >> 3)) % 6](i);
+  return { id: `n${i}`, created_at: B_ago(9 + i * 37 + i * i * 6), type, section, title, body, url, is_unread: i < 7 };
+});
+
+/* ---------- Change history ---------- */
+const B_produkSnap = (i) => { const p = PRODUCTS[i % 36]; return { kode: p.kode, bahan: p.bahan, hpp: p.hpp, variants: p.variants.map(({ size, harga }) => ({ size, harga })), warna: p.warna }; };
+const B_items = (i) => Array.from({ length: B_int(2, 6) }, (_, k) => { const p = PRODUCTS[(i + k * 3) % 36]; return { kode: p.kode, size: p.variants[0].size, warna: p.warna[k % p.warna.length], qty: B_int(2, 12) }; });
+const B_stokRows = (i, by) => { const p = PRODUCTS[i % 36]; return p.warna.map((warna, k) => ({ size: p.variants[0].size, warna, gudang: 6 + ((i + k) % 9) + (k === 0 ? by : 0), cideng: (i + k) % 7, tegalgubug: k === 1 ? 3 + by : 3 })); };
+const B_HIST_KIND = [
+  (i) => { const a = B_produkSnap(i); return ["edit", "produk", a.kode, a, { ...a, hpp: a.hpp - 4000, variants: a.variants.map((v, k) => (k ? v : { ...v, harga: v.harga - 10000 })) }]; },
+  (i) => { const items = B_items(i); return ["transfer-buat", "transfer", `TRF-${B_pad(410 - i, 4)}`, { transfer_no: `TRF-${B_pad(410 - i, 4)}`, from_location: "gudang", to_location: i % 2 ? "cideng" : "tegalgubug", items, status: "pending", notes: i % 3 ? "" : "Buat pasar besok" }, null]; },
+  (i) => ["stok-opname", "stok", KODE[i % 36], { rows: B_stokRows(i, B_int(-3, 4) || 2) }, { rows: B_stokRows(i, 0) }],
+  (i) => ["batch-produksi", "produksi", KODE[(i * 7) % 36], { batch_no: `BP-${B_pad(130 - (i % 40), 3)}`, tanggal: day(i % 14), total_kain: B_int(8, 20) * 6, catatan: i % 2 ? "Potong dua kali gelar" : "", sizes: [{ size: "Midi", warna: [{ warna: "HITAM", qty: 24 }, { warna: "SAGE", qty: 18 }] }, { size: "Gamis", warna: [{ warna: "HITAM", qty: 30 }, { warna: "MOCCA", qty: 24 }] }] }, null],
+  (i) => { const items = B_items(i + 5), kode = `TRF-${B_pad(405 - i, 4)}`, s = { transfer_no: kode, from_location: "gudang", to_location: i % 2 ? "tegalgubug" : "cideng", items }; return ["transfer-approve", "transfer", kode, { ...s, status: "approved", approved_by: B_pick(B_TIM) }, { ...s, status: "pending" }]; },
+  (i) => { const p = B_PELANGGAN[(i * 5) % 64], s = { nama: p.nama, no_hp: p.no_hp ?? B_hp(90), alamat: p.alamat ?? "Jl. Contoh No. 7, Tegal" }; return i % 2 ? ["pelanggan-tambah", "pelanggan", null, s, null, p.nama] : ["pelanggan-edit", "pelanggan", null, s, { ...s, no_hp: B_hp(900 + i), alamat: "" }, p.nama]; },
+  (i) => { const p = PRODUCTS[(i * 3) % 36]; return ["hpp-simpan", "produksi", p.kode, { total_hpp: p.hpp, bahan_items: [{ nama_bahan: p.bahan, qty_per_baju: 2.75, satuan: "yard" }, { nama_bahan: "FURING HERO", qty_per_baju: 0.8, satuan: "yard" }, { nama_bahan: "RESLETING JEPANG", qty_per_baju: 1, satuan: "pcs" }] }, { total_hpp: p.hpp - 6000 }]; },
+  (i) => ["stok-masuk-finishing", "stok", KODE[(i * 5) % 36], { rows: B_stokRows(i, 12) }, { rows: B_stokRows(i, 0) }],
+  (i) => { const q = B_int(6, 30) * 10; return ["bahan-beli", "produksi", `BHN-${B_pad(220 - i, 3)}`, { nama_bahan: `${BAHAN[i % 10]} ${WARNA[i % 10]}`, kode_bahan: `BHN-${B_pad(220 - i, 3)}`, qty: q, satuan: "yard", total_harga: q * 34000, nama_supplier: "Toko Kain Contoh A", tanggal: day(i % 14) }, null]; },
+  (i) => { const a = B_produkSnap(i * 2); return ["tambah", "produk", a.kode, a, null]; },
+  (i) => ["sampel-approve", "produksi", KODE[(i * 11) % 36], { nomor: `SMP-${B_pad(90 - (i % 60), 3)}`, tanggal: day(i % 14), status: "approved", perubahan: i % 2 ? "Kerah diganti model shanghai, panjang lengan dikurangi 2 cm." : "" }, null],
+  (i) => ["jahit-terima-setoran", "produksi", KODE[(i * 13) % 36], { penjahit: ORANG[i % 16], size: "Gamis", warna: WARNA[i % 10], qty: B_int(6, 18), status: "ready_finishing" }, null],
+  (i) => ["koreksi-stok", "stok", KODE[(i * 9) % 36], { rows: B_stokRows(i, -2) }, { rows: B_stokRows(i, 0) }],
+];
+const B_HISTORY = Array.from({ length: 150 }, (_, i) => {
+  const [action, category, kode, snapshot, before_snapshot, nama] = B_HIST_KIND[(i * 4 + Math.floor(i / 13)) % 13](i);
+  const n = Math.floor(i / 7), user = B_TIM[(i * 3) % 4];
+  return { id: `h${i}`, action, category, kode, nama: nama ?? null, snapshot, before_snapshot, user_email: `${user.toLowerCase()}@example.com`, user_name: user, changed_at: at(n, n === 0 ? 9 : 17 - (i % 7), n === 0 ? 56 - (i % 7) * 8 : (i * 17) % 60) };
+});
+
+FX.fn["admin-laporan"] = {
+  ...FX.fn["admin-laporan"],
+  "history-list": ({ dateFrom, dateTo, category }) => B_HISTORY.filter((h) => (!category || category === "all" || h.category === category) && (!dateFrom || h.changed_at.slice(0, 10) >= dateFrom) && (!dateTo || h.changed_at.slice(0, 10) <= dateTo)),
+  "history-by-kode": ({ kode }) => B_HISTORY.filter((h) => h.kode === kode).reverse(),
+  "history-delete": ({ id }) => { const i = B_HISTORY.findIndex((h) => h.id === id); if (i >= 0) B_HISTORY.splice(i, 1); return { ok: true }; },
+  "notif-list": ({ limit = 100 }) => B_NOTIF.slice(0, limit),
+  "notif-seen": () => { for (const n of B_NOTIF) n.is_unread = false; return { ok: true }; },
+  "notif-read": ({ id }) => { for (const n of B_NOTIF) if (n.id === id) n.is_unread = false; return { ok: true }; },
+  "visit-stats": B_visits,
+  "bep-sources": () => ({
+    biayaRows: B_BIAYA, salesRows: B_SALES.filter((s) => s.date >= day(45)).map(({ date, location, type, items }) => ({ date, location, type, items })),
+    hppTotals: PRODUCTS.map((p) => p.hpp), utangRows: B_TAGIHAN.map(({ total_harga, jatuh_tempo }) => ({ total_harga, jatuh_tempo })),
+  }),
+  "bep-save-biaya": ({ payloads }) => { for (const p of payloads ?? []) Object.assign(B_BIAYA.find((b) => b.lokasi === p.lokasi) ?? {}, p); return { ok: true }; },
+  "keuangan-sales": ({ from, to }) => B_SALES.filter((s) => s.date >= from && s.date <= to).map(({ id, date, created_at, type, total, discount, items }) => ({ id, date, created_at, type, total, discount, items })).reverse(),
+  "tagihan-jatuh-tempo": ({ fromDate, toDate }) => { const l = B_TAGIHAN.filter((t) => t.jatuh_tempo >= fromDate && t.jatuh_tempo <= toDate); return { beli: l.filter((t) => !t.pinjam), pinjam: l.filter((t) => t.pinjam) }; },
+  analytics: ({ view, args }) => B_VIEW[view]?.(args, B_lines(args.p_from, args.p_to, args.p_location, args.p_kode)),
+};
+
+/* ---------- Ngorder: shops, visits, samples, trips ---------- */
+const B_TOKO_NAMA = ["BUTIK SEKAR", "RUMAH GAMIS KIRANA", "TOKO MUTIARA", "GALERI AISHA", "TOKO SINAR", "BUTIK CEMPAKA", "GAMIS LARASATI", "TOKO BERKAH"];
+const B_JALAN = ["Pasar Contoh Blok A", "Jl. Contoh Raya", "Jl. Contoh Pahlawan", "Ruko Contoh Indah"];
+const B_TOKO = Array.from({ length: 64 }, (_, i) => {
+  const k = i % 8, sudah = i % 5 < 2, skor = 97 - ((i * 11) % 48), lokasi = i % 11 !== 10;
+  return {
+    id: `tk${i}`, nama: `${B_TOKO_NAMA[(i * 3 + Math.floor(i / 8)) % 8]} ${KOTA[k].toUpperCase()}`, alamat: i % 13 === 12 ? null : `${B_JALAN[i % 4]} No. ${B_int(1, 90)}, ${B_KEC[k]}, ${KOTA[k]}`,
+    kontak_nama: i % 3 ? `${["Bu", "Pak"][i % 2]} ${B_pick(["Ratna", "Herman", "Indah", "Lina", "Agus"])}` : null, no_hp: i % 7 === 6 ? null : B_hp(400 + i),
+    catatan: i % 4 === 0 ? "Buka jam 9, ramai hari Minggu. Suka model polos dan warna kalem." : null, daerah: KOTA[k], media_sosial: i % 3 === 2 ? null : `IG @contoh.toko${i + 1}${i % 4 === 0 ? `, TikTok @contoh.toko${i + 1}` : ""}`,
+    status_approach: sudah ? "sudah" : "belum", kesan: sudah ? (i % 5 ? "belum_tertarik" : "tertarik") : null, lat: lokasi ? B_TITIK[k][0] + (B_rnd() - 0.5) * 0.06 : null, lng: lokasi ? B_TITIK[k][1] + (B_rnd() - 0.5) * 0.06 : null,
+    geocode_source: lokasi ? "auto" : "gagal", geocoded_at: at(30), skor, prioritas: skor >= 82 ? "A" : skor >= 66 ? "B" : "C", created_at: at(60 + i), updated_at: at(i % 20),
+  };
+});
+const B_HASIL = ["Ambil 2 seri buat coba, minta model yang busui.", "Pemilik lagi keluar, disambut pegawai. Katalog sudah dikasih.", "Stoknya masih banyak, minta dihubungi bulan depan.", "Suka bahannya, tapi minta warna lebih kalem.", "Mau ambil kalau ada ukuran jumbo."];
+const B_MINTA = ["Kirim foto model baru tiap minggu.", null, "Minta sampel warna sage sama mocca.", null, "Daftar harga per seri."];
+const B_visit = (id, toko, status, aktif, n, i) => ({
+  id, toko_id: toko, status, aktif, hasil: status === "selesai" ? B_HASIL[i % 5] : status === "batal" ? "Tokonya sudah pindah." : null, request: status === "selesai" ? B_MINTA[i % 5] : null,
+  kesan: status === "selesai" ? (i % 3 === 2 ? "belum_tertarik" : "tertarik") : null, dipilih_oleh_email: "rani@example.com", dipilih_oleh_nama: B_TIM[i % 4], diubah_oleh_email: "dodi@example.com", diubah_oleh_nama: status === "rencana" ? null : B_TIM[(i + 1) % 4],
+  mulai_at: status === "rencana" ? null : at(n, 10, 15), selesai_at: status === "selesai" ? at(n, 10, 50) : null, created_at: at(n + 1, 9, i % 60), updated_at: at(n, 11),
+});
+const B_KUNJUNGAN = [
+  ...B_TOKO.filter((_, i) => i % 8 === 1 || i % 8 === 0).map((t, i) => { const status = i === 4 ? "berlangsung" : i === 2 || i === 6 || i === 9 ? "selesai" : i === 12 ? "batal" : "rencana"; const r = B_visit(`kj${i}`, t.id, status, true, 0, i); return i === 7 ? { ...r, hasil: "Tutup, balik lagi. Buka lagi hari Kamis." } : r; }),
+  ...B_TOKO.flatMap((t, i) => Array.from({ length: 1 + (i % 3) }, (_, k) => B_visit(`kjl${i}-${k}`, t.id, "selesai", false, 12 + k * 26 + (i % 9), i + k))),
+];
+const B_KIRIMAN = B_TOKO.flatMap((t, i) => (i % 5 === 3 ? [] : Array.from({ length: 5 + (i % 5) }, (_, k) => {
+  const tanggal = day(8 + k * 4 + (i % 6));
+  return { id: `sk${i}-${k}`, toko_id: t.id, kode: KODE[(i * 5 + k * 3) % 36], status: ["dipilih", "pending", "tidak_dipilih", "dipilih"][(i + k) % 4], created_at: `${tanggal}T10:00:00+07:00`, updated_at: at(3), sampel_kiriman: { tanggal, catatan: k % 3 ? null : "Dititip sekalian katalog" } };
+})));
+const B_trip = (i, nama, start, end, status, kota, modal, spent) => {
+  const shops = B_TOKO.filter((t) => kota.includes(t.daerah)).slice(0, 14), len = start - end + 1;
+  const visited = status === "selesai" ? shops.length - 1 : status === "berjalan" ? Math.ceil(shops.length * 0.45) : 0;
+  const kategori = ["bensin", "tol", "makan", "penginapan", "parkir", "makan", "lainnya"];
+  return {
+    id: `tr${i}`, nama, tanggal_mulai: day(start), tanggal_selesai: day(end), daerah: kota, peserta: B_TIM.slice(0, 2 + (i % 3)), modal_awal: modal, status,
+    sampel: Array.from({ length: 6 + (i % 4) }, (_, k) => { const qty = B_int(2, 6); return { kode: KODE[(i * 4 + k * 2) % 36], qty, terbagi: status === "rencana" || status === "batal" ? 0 : status === "selesai" ? qty : Math.floor(qty / 2) }; }),
+    toko: shops.map((t, k) => ({ toko_id: t.id, nama: t.nama, daerah: t.daerah, dikunjungi: k < visited, link: `ct${B_pad(i)}${B_pad(k)}` })),
+    biaya: Array.from({ length: spent }, (_, k) => ({ id: `tb${i}-${k}`, tanggal: day(start - (k % len)), kategori: kategori[k % 7], jumlah: [250000, 180000, 145000, 420000, 20000, 95000, 60000][k % 7], catatan: ["", "Pulang pergi", "Makan siang berempat", "Semalam", "", "Makan malam", "Air minum dan plastik"][k % 7] })),
+    catatan: i % 2 ? "Berangkat jam 5 pagi. Bawa katalog 40 lembar." : null, created_by_email: "rani@example.com", created_at: at(start + 8 > 0 ? start + 8 : 0), updated_at: at(Math.max(0, start)),
+  };
+};
+const B_TRIP = [
+  B_trip(1, "Ngorder Tegal dan Pekalongan", 1, -1, "berjalan", ["Tegal", "Pekalongan"], 2500000, 6),
+  B_trip(2, "Ngorder Cirebon", 5, 5, "selesai", ["Cirebon"], 900000, 4), B_trip(3, "Keliling Solo dan Madiun", 11, 9, "selesai", ["Solo", "Madiun"], 3500000, 9),
+  B_trip(4, "Ngorder Bandung", 16, 15, "selesai", ["Bandung"], 1200000, 8), B_trip(5, "Garut sehari", 20, 20, "batal", ["Garut"], 800000, 0),
+  B_trip(6, "Kudus dan Pekalongan", 25, 23, "selesai", ["Kudus", "Pekalongan"], 2800000, 7), B_trip(7, "Tegal lanjutan", 28, 27, "selesai", ["Tegal"], 1000000, 5),
+  B_trip(8, "Ngorder Garut dan Bandung", -5, -7, "rencana", ["Garut", "Bandung"], 2400000, 0), B_trip(9, "Ngorder Madiun", -12, -13, "rencana", ["Madiun"], 2000000, 0), B_trip(10, "Keliling Cirebon dan Tegal", -19, -21, "rencana", ["Cirebon", "Tegal"], 2600000, 0),
+  B_trip(11, "Ngorder Solo", 44, 42, "selesai", ["Solo"], 2200000, 7), B_trip(12, "Ngorder Kudus", 58, 57, "selesai", ["Kudus"], 1500000, 6),
+];
+
+/* ---------- WA Massal ---------- */
+const B_PESAN = [
+  ["Perkenalan toko baru", "Assalamualaikum {{nama}}, kami dari Deera, gamis grosir per seri. Boleh kami kirim katalog model terbaru?"],
+  ["Model baru minggu ini", "Halo {{nama}}, minggu ini ada model baru yang sudah siap kirim. Fotonya kami lampirkan ya. Kalau ada yang cocok, tinggal balas kodenya."],
+  ["Stok menipis", "Halo {{nama}}, model yang kemarin ditanyakan tinggal sedikit. Mau kami simpankan dulu?"],
+  ["Ajakan ke Cideng", "Halo {{nama}}, kami buka di Cideng hari Senin dan Kamis. Ditunggu mampirnya ya."],
+  ["Ajakan ke Tegalgubug", "Halo {{nama}}, hari Jumat kami ada di Tegalgubug. Barang baru sudah siap dilihat langsung."],
+  ["Tanya kabar sampel", "Halo {{nama}}, sampel yang kami kirim sudah sampai? Ada model yang cocok buat tokonya?"],
+];
+const B_CAMPAIGN = Array.from({ length: 16 }, (_, i) => ({
+  id: `bc${i}`, nama: `${B_PESAN[i % 6][0]} ${new Date(`${day(1 + i * 6)}T12:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}`, product_kodes: i % 3 === 2 ? [] : KODE.slice(i, i + 2 + (i % 4)),
+  message: B_PESAN[i % 6][1], status: i === 0 || i === 2 ? "berjalan" : i === 1 ? "draft" : "selesai", created_at: at(1 + i * 6, 10, i),
+}));
+const B_TARGET = B_CAMPAIGN.flatMap((c, i) => Array.from({ length: 18 + ((i * 7) % 17) }, (_, k) => {
+  const toko = i % 2 === 0, who = toko ? B_TOKO[(i * 3 + k) % 64] : B_PELANGGAN[(i * 5 + k) % 64];
+  const status = c.status === "draft" || (c.status === "berjalan" && k > 10) ? "pending" : k % 9 === 7 ? "dilewati" : "terkirim";
+  return { id: `bt${i}-${k}`, campaign_id: c.id, nama: who.nama, no_hp: who.no_hp ?? "", status, sent_at: status === "terkirim" ? at(1 + i * 6, 11, k) : null, source: toko ? "toko" : "pelanggan", contact_id: who.id };
+}));
+
+Object.assign(FX.table, {
+  pelanggan: B_PELANGGAN, sales: B_SALES, calon_customer: B_CALON,
+  toko: B_TOKO, toko_kunjungan: B_KUNJUNGAN, sampel_kiriman_item: B_KIRIMAN, ngorder_trip: B_TRIP,
+  blast_campaign: B_CAMPAIGN, blast_target: B_TARGET, blast_message_template: B_PESAN.map(([nama, pesan], i) => ({ id: `bm${i}`, nama, pesan, created_at: at(90 - i), updated_at: at(20) })),
+});
+Object.assign(FX.rpc, {
+  get_ngorder_trip_opens: ({ p_trip_id }) => (B_TRIP.find((t) => t.id === p_trip_id)?.toko ?? []).filter((_, k) => k % 5 < 3).map((t, k) => ({ toko_id: t.toko_id, first_opened_at: at(k % 3, 13), opens: 1 + (k % 4), produk: KODE.slice(k, k + 1 + (k % 5)) })),
+  log_history: null,
+});
+
+// Sample data for the stock and production pages of Admin. Everything is made up.
+// Shares one script with the other files, so every name of its own starts with A_.
+
+/** Adds actions to a function another file may also fill; what is there already wins. */
+const A_extend = (name, actions) => {
+  const prev = FX.fn[name];
+  if (typeof prev === "function") {
+    FX.fn[name] = (action, input, body) => {
+      const h = action in actions ? actions[action] : prev(action, input, body);
+      return typeof h === "function" ? h(input) : h;
+    };
+  } else FX.fn[name] = { ...actions, ...prev };
+};
+const A_sum = (list, f = (x) => x) => list.reduce((s, x) => s + f(x), 0);
+const A_ids = (prefix) => (n) => `${prefix}0000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const A_ymd = (n) => day(n).replace(/-/g, "");
+/** Days ago for row i of n, mostly inside this month because the lists open on "Bulan ini". */
+const A_spread = (i, n) => Math.floor((i / n) * Math.max(new Date().getDate() - 1, 0));
+const A_USER = "contoh@deera.id";
+const A_TEAM = ["ASEP", "GINA", "HENDRA", "LILIS", "OMAN"];
+const A_mail = (nama) => `${nama.toLowerCase()}@deera.id`;
+const A_ok = () => ({ ok: true });
+
+/* ---------- Products and stock ---------- */
+
+// The product and stock schemas need these fields.
+PRODUCTS.forEach((p, i) => {
+  p.seri_warna ??= i % 4 === 0 ? photo(i + 4) : null;
+  p.warna_images ??= null;
+  p.discontinued ??= i === 34;
+});
+STOK.forEach((r, n) => {
+  const i = KODE.indexOf(r.kode);
+  r.ngorder ??= i % 6 === 1 ? (n % 3) + 1 : 0;
+  // Enough gaps at the markets to fill Persiapan Pasar.
+  const k = PRODUCTS[i].warna.indexOf(r.warna);
+  if (i % 8 !== 5 && k === 0) r.cideng = n % 2;
+  if (i % 8 !== 3 && k === 1) r.tegalgubug = n % 3;
+});
+const A_STOK = [
+  ...STOK,
+  // Counted, but not divided over the colours yet.
+  ...PRODUCTS.filter((_, i) => i % 11 === 3).map((p, k) => ({ id: `${p.kode}-tanpa`, kode: p.kode, size: p.variants[0].size, warna: "_", gudang: 6 + k * 4, cideng: 0, tegalgubug: 0, ngorder: 0, updated_at: at(1, 16) })),
+];
+const A_total = (r) => r.gudang + r.cideng + r.tegalgubug + (r.ngorder ?? 0);
+const A_UNCUT = [31, 35];
+
+/** One row per code, size and colour: made = stock + sold + sent, apart from the planted mistakes. */
+const A_CELLS = A_STOK.map((r) => {
+  const i = KODE.indexOf(r.kode);
+  const p = PRODUCTS[i];
+  const k = Math.max(p.warna.indexOf(r.warna), 0);
+  const first = r.size === p.variants[0].size;
+  const stok = A_total(r);
+  let sold = r.warna === "_" ? 0 : 8 + ((i * 5 + k * 7) % 26);
+  const sent = r.warna !== "_" && (i + k) % 7 === 0 ? 3 : 0;
+  sold += r.warna === "_" ? 0 : (5 - ((stok + sold + sent) % 5)) % 5;
+  let made = stok + sold + sent;
+  if (first && k < 2 && r.warna !== "_" && (i % 5 === 2 || i % 4 === 1) && ![8, 9, 26].includes(i)) made = Math.max(made - (3 + ((i + k) % 4) * 3), 5);
+  return { ...r, i, k, first, stok, sold, sent, made };
+});
+// Sold more than was made: these have to be checked by hand.
+for (const i of [8, 9, 26]) {
+  const list = A_CELLS.filter((c) => c.i === i && c.first);
+  list[0].sold += A_sum(list, (c) => c.made - c.sold - c.sent) + 4 + (i % 5);
+}
+const A_retur = (c) => (c.i % 9 === 4 && c.first && c.k === 0 && c.warna !== "_" ? 2 : 0);
+/** What the cutting book says; a few codes don't match the stock. */
+const A_expected = (c) => (c.i % 4 === 3 && c.k === 1 ? c.made + 2 : c.made);
+const A_byKode = {};
+for (const c of A_CELLS) (A_byKode[c.kode] ??= []).push(c);
+const A_nest = (value) => {
+  const out = {};
+  for (const c of A_CELLS) if (value(c)) ((out[c.kode] ??= {})[c.size] ??= {})[c.warna] = value(c);
+  return out;
+};
+const A_SOLD = A_nest((c) => c.sold);
+const A_SENT = A_nest((c) => c.sent);
+const A_EXPECTED = A_CELLS.filter((c) => !A_UNCUT.includes(c.i)).map((c) => ({ kode: c.kode, size: c.size, warna: c.warna, expected_qty: A_expected(c) }));
+
+/** Pieces per size, split over the places. */
+const A_perSize = (kode, value) => {
+  const out = {};
+  for (const c of A_byKode[kode] ?? []) {
+    const o = (out[c.size] ??= { gudang: 0, cideng: 0, tegalgubug: 0, total: 0 });
+    o.total += value(c);
+  }
+  for (const o of Object.values(out)) {
+    o.gudang = Math.round(o.total * 0.2);
+    o.cideng = Math.round(o.total * 0.45);
+    o.tegalgubug = o.total - o.gudang - o.cideng;
+  }
+  return out;
+};
+const A_places = (rows) => ({ gudang: A_sum(rows, (r) => r.gudang), cideng: A_sum(rows, (r) => r.cideng), tegalgubug: A_sum(rows, (r) => r.tegalgubug), ngorder: A_sum(rows, (r) => r.ngorder ?? 0) });
+const A_group = (rows, key) => { const m = {}; for (const r of rows) (m[r[key]] ??= []).push(r); return m; };
+const A_RETUR = A_CELLS.filter((c) => A_retur(c)).map((c) => ({ id: `retur-${c.kode}`, items: [{ kode: c.kode, size: c.size, harga: 185000, hpp: 95000, warna: [{ nama: c.warna, qty: A_retur(c) }] }] }));
+
+const A_BADGE = { 0: "terbaru", 1: "terbaru", 3: "terlaris", 6: "terlaris", 8: "cepat_habis", 10: "paling_untung", 13: "margin_tinggi", 15: "hampir_habis", 17: "cepat_habis", 19: "paling_untung", 22: "margin_tinggi", 26: "hampir_habis", 28: "kurang_jalan", 32: "kurang_jalan" };
+const A_BADGES = Object.fromEntries(Object.entries(A_BADGE).map(([i, b]) => [KODE[i], b]));
+const A_REASON = {
+  terlaris: "Terjual 214 pcs dalam 30 hari, nomor 1 dari 36 produk", cepat_habis: "Habis dalam 9 hari sejak dipotong", paling_untung: "Margin terkumpul Rp 14.850.000 dalam 30 hari",
+  margin_tinggi: "Margin 48 persen dari harga jual", terbaru: "Baru dipotong minggu ini", hampir_habis: "Laku 41 pcs, sisa 6 pcs", kurang_jalan: "Cuma 3 pcs terjual dalam 30 hari",
+};
+const A_opname = (action, id, kode, n, h, who, snapshot, before = null, category = "stok") => ({ id, action, category, kode, nama: kode, snapshot, before_snapshot: before, user_email: A_mail(who), user_name: who, changed_at: at(n, h, 12) });
+const A_history = ({ kode }) => {
+  if (String(kode).startsWith("SPL-")) {
+    return [
+      A_opname("sampel-planning-buat", `${kode}-1`, kode, 21, 9, "GINA", { nomor: kode }, null, "produksi"),
+      A_opname("sampel-tandai-dibuat", `${kode}-2`, kode, 16, 13, "HENDRA", { nomor: kode }, null, "produksi"),
+      A_opname("sampel-edit", `${kode}-3`, kode, 12, 10, "GINA", { perubahan: "Lengan dilonggarin 2 cm" }, null, "produksi"),
+      A_opname("sampel-approve", `${kode}-4`, kode, 9, 15, "LILIS", { nomor: kode }, null, "produksi"),
+      A_opname("sampel-wo-buat", `${kode}-5`, kode, 8, 11, "LILIS", { nomor: kode }, null, "produksi"),
+    ];
+  }
+  const size = (A_byKode[kode] ?? [])[0]?.size ?? "Gamis";
+  return [
+    A_opname("batch-produksi", `${kode}-h1`, kode, 38, 9, "ASEP", { batch_no: `PROD-${A_ymd(38)}-114`, total_kain: 240 }, null, "produksi"),
+    A_opname("hpp-simpan", `${kode}-h2`, kode, 36, 14, "GINA", { total_hpp: 98000 }, { total_hpp: 94500 }, "produksi"),
+    A_opname("stok-masuk-finishing", `${kode}-h3`, kode, 24, 16, "HENDRA", { rows: [{ size, warna: "HITAM", gudang: 45 }] }),
+    A_opname("transfer-approve", `${kode}-h4`, kode, 12, 8, "OMAN", { from_location: "gudang", to_location: "cideng", items: [{ kode, size, warna: "NAVY", qty: 12 }] }, null, "transfer"),
+    A_opname("stok-opname", `${kode}-h5`, kode, 9, 17, "LILIS", { rows: [{ size, warna: "HITAM", gudang: 18, cideng: 6, tegalgubug: 4 }] }, { rows: [{ size, warna: "HITAM", gudang: 20, cideng: 6, tegalgubug: 4 }] }),
+    A_opname("edit", `${kode}-h6`, kode, 5, 10, "GINA", { hpp: 98000, variants: [{ size, harga: 185000 }] }, { hpp: 94500, variants: [{ size, harga: 180000 }] }, "produk"),
+    A_opname("koreksi-stok", `${kode}-h7`, kode, 2, 11, "ASEP", { size, changes: [{ warna: "NAVY", location: "gudang", to: 9 }] }, { size, changes: [{ warna: "NAVY", location: "gudang", from: 11 }] }),
+  ];
+};
+
+FX.fn["produk-crud"] = {
+  "stock-summary": () => Object.fromEntries(Object.entries(A_byKode).map(([kode, rows]) => [kode, { ...A_places(rows), sizes: Object.fromEntries(Object.entries(A_group(rows, "size")).map(([s, l]) => [s, A_places(l)])) }])),
+  "sold-qty": () => Object.fromEntries(Object.entries(A_byKode).map(([kode, rows]) => [kode, A_sum(rows, (c) => c.sold)])),
+  "belum-ke-pasar": () => Object.fromEntries(PRODUCTS.map((p) => [p.kode, ["cideng", "tegalgubug"].filter((l) => !A_places(A_byKode[p.kode])[l])]).filter(([, l]) => l.length)),
+  badges: () => A_BADGES,
+  kolase: () => Object.fromEntries(PRODUCTS.filter((_, i) => i % 3 !== 1).map((p, i) => [p.kode, { image: photo(i + 5), thumb: photo(i + 5) }])),
+  "price-history": ({ kode }) => {
+    const p = PRODUCTS.find((x) => x.kode === kode) ?? PRODUCTS[0];
+    const harga = p.variants[0].harga;
+    return [
+      { changed_at: at(5, 10), user_name: "GINA", changes: [{ label: `Harga ${p.variants[0].size}`, from: harga - 5000, to: harga }, { label: "HPP", from: p.hpp - 3500, to: p.hpp }] },
+      { changed_at: at(31, 15), user_name: "LILIS", changes: [{ label: `Harga ${p.variants[0].size}`, from: harga - 15000, to: harga - 5000 }] },
+      { changed_at: at(58, 9), user_name: "GINA", changes: [{ label: "HPP", from: null, to: p.hpp - 3500 }] },
+    ];
+  },
+  achievements: ({ kode }) => (KODE.indexOf(kode) % 3 === 0 ? [{ badge: "terlaris", month: day(35).slice(0, 7), label: "Bulan lalu", detail: "312 pcs terjual" }, { badge: "paling_untung", month: day(70).slice(0, 7), label: "Dua bulan lalu", detail: "Margin Rp 21.400.000" }] : []),
+  "badge-reason": ({ kode }) => (A_BADGES[kode] ? { reason: A_REASON[A_BADGES[kode]] } : null),
+  "badge-history": ({ kode }) => {
+    const now = A_BADGES[kode];
+    return [...(now ? [{ badge: now, first_seen: day(6), last_seen: day(0), days: 7, reason: A_REASON[now] }] : []), { badge: "margin_tinggi", first_seen: day(44), last_seen: day(33), days: 12, reason: A_REASON.margin_tinggi }];
+  },
+  "stok-warna-by-kode": ({ kode }) => {
+    const out = {};
+    for (const c of A_byKode[kode] ?? []) (out[c.size] ??= {})[c.warna] = { gudang: c.gudang, cideng: c.cideng, tegalgubug: c.tegalgubug, ngorder: c.ngorder };
+    return out;
+  },
+  "stok-warna-rows": ({ kode, size }) => (A_byKode[kode] ?? []).filter((c) => c.size === size).map(({ warna, gudang, cideng, tegalgubug, ngorder, updated_at }) => ({ warna, gudang, cideng, tegalgubug, ngorder, updated_at })),
+  "sales-by-kode": ({ kode }) => A_perSize(kode, (c) => c.sold + A_retur(c)),
+  "dikirim-by-kode": ({ kode }) => A_perSize(kode, (c) => c.sent),
+  "retur-rows": ({ kode }) => A_RETUR.filter((r) => !kode || r.items[0].kode === kode),
+  "sales-detail": ({ kode }) => {
+    const i = KODE.indexOf(kode);
+    return Array.from({ length: 16 }, (_, n) => ({ id: `${kode}-s${n}`, created_at: at(n * 2, 8 + (n % 7), 20), buyer_name: n % 6 === 5 ? null : `${NAMA[(i + n) % NAMA.length]} ${KOTA[(i + n * 3) % KOTA.length].toUpperCase()}`, buyer_hp: null, location: ["cideng", "tegalgubug", "gudang", "cideng"][n % 4], qty: 2 + ((i + n * 3) % 9) }));
+  },
+  "produced-by-kode": ({ kode }) => {
+    if (A_UNCUT.includes(KODE.indexOf(kode))) return {};
+    const out = {};
+    for (const c of A_byKode[kode] ?? []) out[c.size] = (out[c.size] ?? 0) + c.made;
+    return out;
+  },
+  "pola-buku-potongan": ({ kode }) => ({ expectedRows: A_EXPECTED.filter((r) => !kode || r.kode === kode), soldMap: A_SOLD, dikirimMap: A_SENT }),
+  save: A_ok, delete: A_ok, "toggle-discontinued": A_ok, "koreksi-stok": A_ok,
+};
+
+A_extend("admin-laporan", {
+  "history-by-kode": A_history,
+  "notif-list": [["transfer", "stok", "Transfer baru menunggu", "Gudang ke Cideng, 48 pcs", "/stok/transfer"], ["sampel", "produksi", "Sampel sudah jadi", `${BAHAN[1]}, tinggal dinilai`, "/produksi/rencana"], ["stok", "stok", "Stok tinggal sedikit", `${KODE[8]} sisa 6 pcs`, "/stok/produk"], ["transfer", "stok", "Transfer disetujui", "Gudang ke Tegalgubug, 36 pcs", "/stok/transfer"]].map(([type, section, title, body, url], n) => ({ id: `ntf${n}`, created_at: at(n, 10), type, section, title, body, url, is_unread: n < 2 })),
+  "notif-seen": A_ok, "notif-read": A_ok,
+});
+A_extend("keep", { "active-items": PRODUCTS.filter((_, i) => i % 5 === 1).map((p, n) => ({ kode: p.kode, size: p.variants[0].size, qty: 2 + n, warna: [{ nama: p.warna[0], qty: 2 + n }] })) });
+A_extend("profiles", { list: A_TEAM.map((n, k) => ({ id: `u${k + 2}`, email: A_mail(n), full_name: n })), upsert: A_ok });
+
+/* ---------- Counting ---------- */
+
+// Opens Hitung Stok on Gudang instead of the empty "Hitung di mana?" list.
+try { localStorage.setItem("stok_opname_session_v1", JSON.stringify({ state: { loc: "gudang", guideDismissed: true }, version: 0 })); } catch {}
+
+const A_bookEntry = (cells) => {
+  const expected = A_sum(cells, A_expected);
+  const sold = A_sum(cells, (c) => c.sold);
+  const dikirim = A_sum(cells, (c) => c.sent);
+  const seharusnya = expected - sold - dikirim;
+  const s = A_places(cells);
+  return { expected, sold, dikirim, seharusnya, byLocation: { gudang: { seharusnya: seharusnya - s.cideng - s.tegalgubug - s.ngorder }, cideng: { seharusnya: s.cideng }, tegalgubug: { seharusnya: s.tegalgubug }, ngorder: { seharusnya: s.ngorder } } };
+};
+const A_BOOKED = A_CELLS.filter((c) => !A_UNCUT.includes(c.i)).map((c) => ({ ...c, a: `${c.kode}__${c.size}__${c.warna}`, b: `${c.kode}__${c.size}` }));
+const A_book = (key) => Object.fromEntries(Object.entries(A_group(A_BOOKED, key)).map(([k, l]) => [k, A_bookEntry(l)]));
+FX.fn["stok-opname-crud"] = {
+  "stok-warna": () => A_STOK,
+  "jahit-dikerjakan": () => A_CARDS.filter((c) => c.status !== "done").reduce((out, c) => { const r = out.find((x) => x.kode === c.kode_produk && x.size === c.size); if (r) r.total_dikerjakan += c.qty; else out.push({ kode: c.kode_produk, size: c.size, total_dikerjakan: c.qty }); return out; }, []),
+  "cycle-checked": () => PRODUCTS.flatMap((p, i) => ["gudang", "cideng", "tegalgubug", "ngorder"].filter((_, l) => (i + l) % 5 !== 0).map((location, l) => ({ kode: p.kode, location, checked_at: at(2 + ((i * 7 + l * 11) % 60), 16) }))),
+  "cycle-kategori": () => Object.fromEntries(KODE.map((k, i) => [k, "ABC"[i % 5 < 2 ? 0 : i % 5 < 4 ? 1 : 2]])),
+  "buku-potongan": () => ({ rows: A_book("a"), sizes: A_book("b"), kodes: A_book("kode") }),
+  "counted-list": () => [["gudang", 6], ["cideng", 4], ["tegalgubug", 7], ["semua", 9]].flatMap(([location, step]) => PRODUCTS.filter((_, i) => i % step === 2).map((p, n) => ({ location, kode: p.kode, selisih: [0, -2, 0, 1][n % 4], checked_at: at(0, 9, 5 + n * 4) }))),
+  "plan-overflow": () => ({ overflow: false, sizes: [] }),
+  "check-semua": () => ({ over: [] }),
+  save: A_ok, "mark-cycle-checked": A_ok, "counted-mark": A_ok, "counted-reset": A_ok,
+};
+
+/* ---------- Transfers ---------- */
+
+const A_ROUTES = [["gudang", "cideng"], ["gudang", "tegalgubug"], ["gudang", "cideng"], ["cideng", "gudang"], ["tegalgubug", "gudang"], ["gudang", "ngorder"], ["cideng", "tegalgubug"], ["gudang", "tegalgubug"]];
+const A_TNOTE = ["Restock pasar Cideng (Persiapan Pasar)", "Buat Jumat, tolong dicek lagi warna navy sama maroon sebelum naik mobil", null, "Balik dari pasar", null, "Dibawa keliling toko minggu ini", null, "Tambahan, pesanan langganan"];
+const A_TRANSFERS = Array.from({ length: 74 }, (_, n) => {
+  const status = n < 30 ? "pending" : n < 64 ? "approved" : "rejected";
+  const ago = status === "pending" ? Math.floor(n / 7) : status === "approved" ? A_spread(n - 30, 34) : A_spread((n - 64) * 3, 34);
+  const [from_location, to_location] = A_ROUTES[(n * 3) % 8];
+  const who = A_TEAM[n % 5];
+  const mine = n % 5 === 3;
+  const items = Array.from({ length: 1 + ((n * 5) % 7) }, (_, q) => PRODUCTS[(n * 3 + q * 5) % 36]).flatMap((p, q) => p.variants.flatMap((v) => p.warna.map((warna, k) => ({ kode: p.kode, size: v.size, warna, qty: 1 + ((n + q + k) % 5) }))));
+  const other = A_TEAM[(n + 2) % 5];
+  return {
+    id: `tr${n}`, created_at: at(ago, 8 + (n % 9), (n * 13) % 60), transfer_no: `SJ-${A_ymd(ago)}-${101 + n * 7}`, from_location, to_location, items, notes: A_TNOTE[(n * 3) % 8], status,
+    created_by: mine ? A_USER : A_mail(who), created_by_name: mine ? "CONTOH" : who,
+    approved_by: status === "approved" ? A_mail(other) : null, approved_at: status === "approved" ? at(ago, 18, (n * 7) % 60) : null,
+    rejected_by: status === "rejected" ? A_mail(other) : null, rejected_at: status === "rejected" ? at(ago, 18, 5) : null,
+  };
+});
+FX.fn.transfers = {
+  "pending-count": () => A_TRANSFERS.filter((t) => t.status === "pending").length,
+  list: ({ statusFilter, dateFrom, dateTo }) => A_TRANSFERS.filter((t) => (!statusFilter || statusFilter === "all" || t.status === statusFilter) && (!dateFrom || t.created_at.slice(0, 10) >= dateFrom) && (!dateTo || t.created_at.slice(0, 10) <= dateTo)).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+  create: ({ fromLocation, toLocation, items, notes }) => ({ ...A_TRANSFERS[0], id: "tr-baru", transfer_no: `SJ-${A_ymd(0)}-900`, created_at: at(0, 12), from_location: fromLocation, to_location: toLocation, items, notes, created_by: A_USER, created_by_name: "CONTOH" }),
+  approve: A_ok, reject: A_ok, delete: A_ok, update: A_ok,
+};
+
+/* ---------- Shipments to customers, market, stock pages ---------- */
+
+const A_EKSPEDISI = ["DAKOTA CARGO", "INDAH LOGISTIK", "BARAKA SARANA", "SENTRAL CARGO", "WAHANA", "KALOG EXPRESS"];
+const A_CUSTOMERS = NAMA.flatMap((nama, i) => [0, 1].map((k) => ({ i: i * 2 + k, nama: k ? `${nama} ${KOTA[(i + 3) % 8].toUpperCase()}` : nama }))).map(({ i, nama }) => ({
+  id: `plg${i}`, nama, no_hp: i % 7 === 6 ? null : `0812000000${String(i).padStart(2, "0")}`, alamat: i % 9 === 8 ? null : `Jl. Contoh No. ${i + 1}, RT 0${(i % 8) + 1}/RW 0${(i % 5) + 1}, Kel. Sukamaju, ${KOTA[i % 8]}`,
+  ekspedisi_biasa: A_EKSPEDISI[i % 6], lat: null, lng: null, geocode_source: null, geocoded_at: null, updated_at: at(i),
+}));
+FX.table.pelanggan ??= A_CUSTOMERS;
+const A_ISI = ["Gamis 60 pcs, midi 24 pcs", "Gamis jumbo 48 pcs", null, "Campur 5 kode, 120 pcs", "Midi hitam dan navy 36 pcs", "Gamis 2 seri per kode, titip nota di karung pertama"];
+const A_SHIPPED = Array.from({ length: 38 }, (_, n) => {
+  const ago = A_spread(n, 38);
+  const c = A_CUSTOMERS[(n * 5) % A_CUSTOMERS.length];
+  return { id: `kir${n}`, pengiriman_no: `KRM-${A_ymd(ago)}-${201 + n * 3}`, tanggal: day(ago), nama_penerima: c.nama, no_telp_penerima: c.no_hp, alamat: c.alamat, pelanggan_id: c.id, jumlah_karung: 1 + (n % 5), isi_karung: A_ISI[n % 6], nama_ekspedisi: c.ekspedisi_biasa, nama_pengirim: "DEERA", created_by: A_mail(A_TEAM[n % 5]), created_by_name: A_TEAM[n % 5], created_at: at(ago, 15, (n * 11) % 60) };
+});
+const A_shipment = (p) => ({ ...A_SHIPPED[0], id: p.id ?? "kir-baru", tanggal: p.tanggal, nama_penerima: p.namaPenerima, no_telp_penerima: p.noTelpPenerima ?? null, alamat: p.alamat ?? null, jumlah_karung: p.jumlahKarung, isi_karung: p.isiKarung ?? null, nama_ekspedisi: p.namaEkspedisi, nama_pengirim: p.namaPengirim });
+
+/** Same rules as get_pasar_restock on the server. */
+const A_restock = ({ market, target }) => {
+  const other = market === "cideng" ? "tegalgubug" : "cideng";
+  const pending = {};
+  for (const t of A_TRANSFERS) if (t.status === "pending" && t.to_location === market) for (const x of t.items) pending[`${x.kode}|${x.size}|${x.warna}`] = (pending[`${x.kode}|${x.size}|${x.warna}`] ?? 0) + x.qty;
+  const restock = [], tidak_bergerak = [];
+  PRODUCTS.forEach((p, i) => {
+    if (p.discontinued) return;
+    const details = STOK.filter((r) => r.kode === p.kode).map((r) => {
+      const total = r.gudang + r.cideng + r.tegalgubug;
+      const pendingQty = i % 9 === 0 ? pending[`${r.kode}|${r.size}|${r.warna}`] ?? 0 : 0;
+      const butuh = Math.max(Math.min(target, total) - r[market] - pendingQty, 0);
+      return { size: r.size, warna: r.warna, marketQty: r[market], gudangQty: r.gudang, otherQty: r[other], otherMarket: other, total, target, butuh, pendingQty, menipis: butuh > 0, hampirHabis: total < target };
+    }).sort((a, b) => b.butuh - a.butuh);
+    if (details.some((d) => d.butuh > 0)) restock.push({ kode: p.kode, details, tanggal: p.created_at.slice(0, 10), maxButuh: details[0].butuh, anyHampirHabis: details.some((d) => d.hampirHabis && d.butuh > 0) });
+    const idle = details.filter((d) => d.marketQty > 0).map(({ size, warna, marketQty }) => ({ size, warna, marketQty }));
+    if (i % 3 === 2 && idle.length) tidak_bergerak.push({ kode: p.kode, details: idle, totalMarketQty: A_sum(idle, (d) => d.marketQty) });
+  });
+  return { restock, tidak_bergerak };
+};
+FX.fn["admin-stok"] = {
+  "pasar-restock": A_restock,
+  "move-lokasi": () => ({ success: true, total_pcs: 128 }),
+  "buku-potongan": () => ({ stokRows: A_STOK, expectedRows: A_EXPECTED, soldMap: A_SOLD, dikirimMap: A_SENT, tableError: false }),
+  "save-expected": ({ rows }) => rows.map((r) => ({ ...r, updated_at: at(0) })),
+  "benarkan-sumber": () => ({ products: PRODUCTS.map(({ kode, image, variants }) => ({ kode, image, variants })), stokRows: A_STOK, batches: A_BATCHES.map(({ kode_produk, sizes }) => ({ kode_produk, sizes })) }),
+  "pengiriman-list": ({ dateFrom, dateTo }) => A_SHIPPED.filter((p) => (!dateFrom || p.tanggal >= dateFrom) && (!dateTo || p.tanggal <= dateTo)),
+  "pengiriman-create": A_shipment, "pengiriman-update": A_shipment, "pengiriman-delete": A_ok,
+};
+
+/* ---------- Fabric ---------- */
+
+const A_swatch = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="${TONES[i % 10]}"/>${[0, 1, 2, 3, 4, 5].map((k) => `<circle cx="${(k * 47 + i * 13) % 120}" cy="${(k * 29 + i * 7) % 120}" r="${7 + (k % 3) * 3}" fill="${TONES[(i + k + 4) % 10]}" opacity=".6"/>`).join("")}</svg>`)}`;
+/** Fabrics for each product, starting with the short name the product has. */
+const A_KAIN = PRODUCTS.map((p, i) => ({
+  nama: `${p.bahan} ${["MOTIF BUNGA KECIL PREMIUM", "POLOS LEBAR 150 CM", "PRINTING MOTIF DAUN TROPIS", "EMBOSS GARIS HALUS"][(i + Math.floor(i / 10)) % 4]}`,
+  kode: `${p.kode.split("-")[2]}-${String(11 + i * 3).padStart(3, "0")}`,
+  harga: 14500 + ((i * 7) % 12) * 1500,
+}));
+const A_FURING = [{ nama: "FURING ERO HALUS WARNA CAMPUR", kode: "ERO-01", harga: 9500 }, { nama: "WOLFIS PREMIUM UNTUK KOMBINASI KERAH DAN MANSET", kode: "WLF-07", harga: 16500 }, { nama: "KAIN KERAS TRICOT", kode: "TRC-02", harga: 7000 }];
+const A_SUPPLIER = ["TOKO KAIN CAHAYA CONTOH", "SUMBER TEKSTIL REKAAN", "GUDANG KAIN MEKAR", "UD SERAT KARANGAN"];
+const A_bahan = (n, kain, ago, extra) => {
+  const jumlah = 120 + ((n * 37) % 14) * 30;
+  return { id: `bhn${extra.arah_pinjam ? "p" : "b"}${n}`, nama_bahan: kain.nama, kode_bahan: kain.kode, motif: null, satuan: n % 9 === 8 ? "kg" : "yard", jumlah, harga_satuan: kain.harga, total_harga: jumlah * kain.harga, tanggal: day(ago), jatuh_tempo: day(ago - 120), status_bayar: ago > 105 && n % 6 !== 0 ? "lunas" : "belum", catatan: null, foto_url: n % 5 === 4 ? null : A_swatch(n), created_by: A_USER, created_by_name: A_TEAM[n % 5], created_at: at(ago, 10), ...extra };
+};
+const A_BNOTE = ["Bayar dua kali, sisanya setelah barang lengkap", null, null, "Kurang 1 rol, nyusul minggu depan", null];
+const A_BELI = Array.from({ length: 44 }, (_, n) => A_bahan(n, n % 11 === 10 ? A_FURING[Math.floor(n / 11) % 3] : A_KAIN[(n * 5) % 36], 2 + Math.floor(n * 3.6), { catatan: A_BNOTE[n % 5], ...(n % 13 === 12 ? { jatuh_tempo: null, status_bayar: "belum" } : {}) }));
+const A_PINJAM = Array.from({ length: 32 }, (_, n) => {
+  const keluar = n % 4 === 3;
+  return A_bahan(n, A_KAIN[(n * 7 + 2) % 36], 4 + n * 4, { arah_pinjam: keluar ? "keluar" : "masuk", nama_pemberi: keluar ? "DEERA" : A_SUPPLIER[n % 4], nama_peminjam: keluar ? A_SUPPLIER[(n + 1) % 4] : "DEERA", jumlah_warna: 1 + (n % 5), catatan: A_BNOTE[(n + 2) % 5] });
+});
+const A_OPTIONS = [...A_BELI.map((r) => ({ ...r, _type: "beli", _label: `[Beli] ${r.nama_bahan} (${r.kode_bahan})` })), ...A_PINJAM.filter((r) => r.arah_pinjam === "masuk").map((r) => ({ ...r, _type: "pinjam", _label: `[Pinjam] ${r.nama_bahan} (${r.kode_bahan})` }))]
+  .map(({ id, nama_bahan, kode_bahan, satuan, harga_satuan, jumlah, _type, _label }) => ({ id, nama_bahan, kode_bahan, satuan, harga_satuan, jumlah, _type, _label }));
+const A_STOKBAHAN = [...A_KAIN, ...A_FURING].map((k, i) => {
+  const total_masuk = 240 + ((i * 53) % 11) * 45;
+  const total_keluar = i % 9 === 5 ? total_masuk + 12.5 + i : i % 12 === 7 ? total_masuk : Math.round(total_masuk * (0.35 + (i % 6) * 0.1) * 2) / 2;
+  return { nama_bahan: k.nama, satuan: "yard", total_masuk, total_keluar, stok_sisa: total_masuk - total_keluar };
+}).sort((a, b) => a.nama_bahan.localeCompare(b.nama_bahan));
+
+/* ---------- Cost per piece ---------- */
+
+const A_CONFIG = { jahit_midi: 35000, jahit_gamis: 45000, bordir: 10000, plastik: 1800, hangtag: 200, tali_hangtag: 100, merk: 200, pin: 2800, kain_keras: 200, kancing_satuan: 500, studio: 150000, poin_denny: 10000, poin_haikal: 10000 };
+const A_CLABEL = { jahit_midi: "Upah jahit midi", jahit_gamis: "Upah jahit gamis", bordir: "Bordir", plastik: "Plastik", hangtag: "Hangtag", tali_hangtag: "Tali hangtag", merk: "Merk", pin: "Pin", kain_keras: "Kain keras", kancing_satuan: "Kancing per biji", studio: "Studio per sesi", poin_denny: "Poin Denny", poin_haikal: "Poin Haikal" };
+const A_NOHPP = [0, 1, 2, 3, 4, 5, 7, 11, 12, 16, 20, 25, 30];
+const A_made = (i) => A_sum(A_byKode[KODE[i]], (c) => c.made);
+/** Totals add up to the HPP the product has: fabric, wage, buttons, fixed costs, and studio as the rest. */
+const A_HPP = PRODUCTS.map((p, i) => {
+  const kain = A_KAIN[i];
+  const base = { id: `hpp${i}`, kode_produk: p.kode, updated_at: at(1 + i * 3, 13), updated_by: A_TEAM[i % 5], config_snapshot: A_CONFIG, catatan: null };
+  const fabric = (k, n) => ({ bahan_id: `bhnb${(i + n * 7) % 44}`, bahan_type: "beli", nama_bahan: k.nama, kode_bahan: k.kode, satuan: "yard", satuan_ukur: "yard" });
+  if (A_NOHPP.includes(i)) {
+    return { ...base, bahan_items: [{ ...fabric(kain, 0), harga_satuan: kain.harga, jenis: "motif", qty_dipakai: "", untuk_n_baju: "", warna_qtys: [], qty_per_baju: 0, subtotal: 0 }], upah_jahit: 0, bordir: 0, biaya_studio: 0, kancing_qty: 0, kancing_extra: [], total_hpp: 0 };
+  }
+  const lining = p.hpp >= 105000 ? { k: A_FURING[i % 2], qty: 0.4 } : null;
+  const liningCost = lining ? Math.round(lining.qty * lining.k.harga) : 0;
+  const rest = p.hpp - 35000 - 2500 - 25300 - liningCost;
+  const harga = Math.floor((rest - 300) / 2 / 500) * 500;
+  const n = p.warna.length * 5;
+  const items = [{ ...fabric(kain, 0), harga_satuan: harga, jenis: "motif", warna_qtys: p.warna.map((warna) => ({ warna, qty: 10 })), qty_dipakai: String(n * 2), untuk_n_baju: n, qty_per_baju: 2, subtotal: harga * 2 }];
+  if (lining) items.push({ ...fabric(lining.k, 1), harga_satuan: lining.k.harga, jenis: "tambahan", warna_qtys: [], qty_dipakai: 2, untuk_n_baju: 5, qty_per_baju: 0.4, subtotal: liningCost });
+  return { ...base, bahan_items: items, upah_jahit: 35000, bordir: 0, biaya_studio: rest - harga * 2, jumlah_baju_studio: "", kancing_qty: 5, kancing_extra: [], catatan: i % 6 === 1 ? "Harga kain naik, cek lagi kalau beli rol baru" : null, total_hpp: p.hpp };
+});
+
+/* ---------- Cutting ---------- */
+
+const A_POTONG = ORANG.slice(10, 13).map((nama, k) => ({ id: `kp${k}`, nama }));
+const A_PENJAHIT = ORANG.slice(0, 10).map((nama, k) => ({ id: `kj${k}`, nama }));
+const A_batch = (i, ago, part, no) => {
+  const p = PRODUCTS[i];
+  const sizes = p.variants.map((v) => ({ size: v.size, warna: A_byKode[p.kode].filter((c) => c.size === v.size).map((c) => ({ warna: c.warna, qty: part(c.made) })).filter((w) => w.qty > 0) })).filter((s) => s.warna.length);
+  const total_kain = A_sum(sizes, (s) => A_sum(s.warna, (w) => w.qty));
+  const tpl = A_HPP[i];
+  const tukang = A_POTONG[(i + ago) % 3];
+  return {
+    id: `bt${i}-${no}`, batch_no: `PROD-${A_ymd(ago)}-${301 + Math.floor(i / 3) * 11}`, kode_produk: p.kode, tanggal_produksi: day(ago), total_kain, sizes,
+    bahan_dipakai: tpl.bahan_items.map((b) => ({ nama_bahan: b.nama_bahan, kode_bahan: b.kode_bahan, satuan: b.satuan, jumlah: i % 10 === 8 ? 0 : Math.round(b.qty_per_baju * total_kain * 10) / 10 })),
+    hpp_snapshot: tpl.total_hpp ? { total_hpp: tpl.total_hpp } : null, hpp_per_item: tpl.total_hpp, upah_jahit: i % 8 === 0 ? 0 : 22000 + (i % 4) * 1500, tukang_potong_id: i % 9 === 4 ? null : tukang.id, tukang_potong_nama: i % 9 === 4 ? null : tukang.nama,
+    catatan: i % 7 === 2 ? "Kain cacat 3 yard, sisanya aman" : null, created_at: at(ago, 9, i),
+  };
+};
+// Three codes to one spread; every third code was cut twice.
+const A_BATCHES = PRODUCTS.flatMap((_, i) => {
+  if (A_UNCUT.includes(i)) return [];
+  const ago = Math.floor(i / 3) * 9 + 1;
+  if (i % 3 !== 0) return [A_batch(i, ago, (q) => q, 1)];
+  return [A_batch(i, ago, (q) => q - Math.floor(q * 0.4), 2), A_batch(i, ago + 48, (q) => Math.floor(q * 0.4), 1)];
+});
+
+/* ---------- Sewing cards ---------- */
+
+const A_cardId = A_ids("0000ca4d-");
+const A_CARDS = A_BATCHES.filter((b) => b.id.endsWith(KODE.indexOf(b.kode_produk) % 3 === 0 ? "-2" : "-1")).flatMap((b) => {
+  const i = KODE.indexOf(b.kode_produk);
+  return b.sizes.flatMap((s, z) => s.warna.map((w, k) => ({ b, i, s: s.size, w, n: z * 4 + k })));
+}).map(({ b, i, s, w, n }, c) => {
+  const ago = Math.floor(i / 3) * 9 + 1;
+  // Newest codes still lie here, then with a tailor, handed in, and done for the old ones.
+  const state = i < 3 ? 0 : i < 6 ? (n % 3 === 0 ? 0 : 1) : i < 15 ? ((i + n) % 4 === 0 ? 2 : 1) : 3;
+  const who = A_PENJAHIT[(i * 2 + Math.floor(n / 2)) % 10];
+  const got = Math.max(ago - 2 - (n % 3), 1);
+  const back = Math.max(Math.floor(got / 3), 0);
+  return {
+    id: A_cardId(c + 1), batch_id: b.id, kode_produk: b.kode_produk, size: s, warna: w.warna, qty: w.qty, status: state === 3 ? "done" : state === 2 ? "ready_finishing" : "belum_assign",
+    karyawan_id: state ? who.id : null, karyawan_nama: state ? who.nama : null, assigned_at: state ? at(got, 10) : null, moved_to_progress_at: state ? at(got, 10) : null, moved_to_finishing_at: state > 1 ? at(back, 15) : null, done_at: state === 3 ? at(Math.max(i - 14, 1), 16) : null,
+    created_at: b.created_at, updated_at: at(1), produksi_batch: { tanggal_produksi: b.tanggal_produksi, upah_jahit: b.upah_jahit, tukang_potong_id: b.tukang_potong_id, tukang_potong_nama: b.tukang_potong_nama },
+  };
+});
+
+/* ---------- Plans and samples ---------- */
+
+const A_zone = (catatan, crop = null, motif = null) => ({ catatan, crop, motif, aktif: true });
+const A_zones = (i) => ({
+  dada: A_zone("Kancing depan 5 biji, jarak 7 cm", { url: photo(i), x: 0.29, y: 0.2, width: 0.42, height: 0.36 }, "motif"),
+  lengan: A_zone("Lengan balon, karet 1 cm, panjang 56"), bawah: A_zone("Rempel 2 susun, tinggi 28 cm", null, "polos"), ...(i % 2 ? { pundak: A_zone("Jatuh di bahu, jangan dikerut") } : {}),
+});
+const A_PNOTE = "Lengan dilonggarin 2 cm\nKerah diganti shanghai\nPanjang tambah 3 cm buat ukuran gamis";
+const A_plan = (n, status, extra) => {
+  const repeat = n % 4 === 3;
+  const cut = KODE.indexOf(extra.kode_produk);
+  const kain = A_KAIN[cut < 0 ? (n * 5 + 3) % 36 : cut];
+  const src = extra.kode_produk ?? KODE[(n * 3 + 8) % 36];
+  const made = extra.ago ?? 3 + n;
+  delete extra.ago;
+  return {
+    id: `spl${n}`, nomor: `SPL-${A_ymd(made)}-${(1300 + n * 37).toString(36).toUpperCase()}`, nama: repeat ? `Ulang ${src}` : kain.nama, kode_produk: null, tanggal: day(made), foto: [], status, wo_sampel_at: null, wo_selesai_at: null, wo_sizes: [], wo_catatan: null,
+    rejection_note: null, ditahan_note: null, wo_catatan_zona: n % 3 ? A_zones(n) : null, bahan_foto: null, bahan_items: [{ nama_bahan: kain.nama, kode_bahan: kain.kode, satuan: "yard", foto: A_swatch(n) }, ...(n % 3 === 1 ? [{ nama_bahan: A_FURING[1].nama, kode_bahan: A_FURING[1].kode, satuan: "yard", foto: null }] : [])],
+    model_foto: [photo(n), photo(n + 3)], urutan: n, created_at: at(made, 9), created_by: A_mail(A_TEAM[n % 5]), approved_by: null, approved_at: null, perubahan: null, sesuai_sampel: null, pinned: n === 2 || n === 13, is_repeat: repeat, repeat_dari_id: null, repeat_dari_kode: repeat ? src : null, ...extra,
+  };
+};
+const A_PLANS = Array.from({ length: 50 }, (_, n) => {
+  if (n < 11) return A_plan(n, "planning", { ago: 1 + Math.floor(n * 1.4) });
+  if (n < 16) return A_plan(n, "planning", { ago: n, wo_sampel_at: at((n - 11) * 3 + 1, 11) });
+  if (n < 23) return A_plan(n, n < 20 ? "draft" : "ditahan", { ago: n, wo_sampel_at: at(n - 12, 11), foto: [photo(n + 1), photo(n + 2)], ditahan_note: n < 20 ? null : "Tunggu kain datang dari toko, warnanya belum lengkap" });
+  const ok = { foto: [photo(n + 1)], wo_sampel_at: at(n + 4, 11), approved_by: A_mail("LILIS"), perubahan: n % 2 ? A_PNOTE : null, wo_sizes: n % 2 ? ["Midi", "Gamis"] : ["Gamis", "Gamis Jumbo"] };
+  if (n < 32) return A_plan(n, "approved", { ago: n + 8, ...ok, approved_at: at((n - 23) * 2 + 1, 15) });
+  const cutAgo = Math.floor((n - 32) / 3) * 9 + 1;
+  if (n < 45) return A_plan(n, "approved", { ...ok, ago: cutAgo + 26, wo_sampel_at: at(cutAgo + 19, 11), kode_produk: KODE[n - 32], approved_at: at(cutAgo + 3, 15), wo_selesai_at: at(cutAgo, 16) });
+  return A_plan(n, "rejected", { ago: n, foto: [photo(n + 1)], wo_sampel_at: at(n - 6, 11), rejection_note: ["Bahannya kepanasan, nggak cocok buat gamis", "Modelnya terlalu mirip kode yang lama", "Ongkos jahitnya kemahalan"][n % 3] });
+});
+
+/* ---------- Production function ---------- */
+
+const A_newest = (list, key) => [...list].sort((a, b) => String(b[key]).localeCompare(String(a[key])));
+FX.fn["admin-produksi"] = {
+  "bahan-list": ({ table }) => (table === "bahan_pinjam" ? A_PINJAM : A_BELI),
+  "bahan-stok": () => A_STOKBAHAN,
+  "bahan-dupes": ({ table }) => { const l = table === "bahan_pinjam" ? A_PINJAM : A_BELI; return [[l[1], { ...l[1], id: "dup1", jumlah: 60, total_harga: 60 * l[1].harga_satuan }], [l[6], { ...l[6], id: "dup2" }, { ...l[6], id: "dup3", jumlah: 90, total_harga: 90 * l[6].harga_satuan }]]; },
+  "bahan-save": A_ok, "bahan-toggle-lunas": ({ item }) => (item.status_bayar === "lunas" ? "belum" : "lunas"), "bahan-delete": A_ok, "bahan-merge-dupes": 2,
+  "hpp-templates": () => A_newest(A_HPP, "updated_at"),
+  "hpp-config": () => A_CONFIG,
+  "hpp-config-rows": () => Object.entries(A_CONFIG).map(([key, nilai], i) => ({ key, label: A_CLABEL[key], nilai, keterangan: key === "studio" ? "Dibagi jumlah baju yang dipotong" : null, updated_at: at(20 + i), updated_by: A_TEAM[i % 5] })),
+  "hpp-bahan-options": () => A_OPTIONS,
+  "hpp-save-templates": 1, "hpp-delete-template": A_ok, "hpp-seed-bahan": A_ok, "hpp-save-config": A_ok,
+  "batch-list": () => A_newest(A_BATCHES, "created_at"),
+  "batch-karyawan-potong": () => A_POTONG,
+  "batch-hpp-template": ({ kode }) => A_HPP.find((t) => t.kode_produk === kode) ?? null,
+  "batch-resync-bahan": ({ batch }) => batch.bahan_dipakai, "batch-create": { id: "bt-baru" }, "batch-update": A_ok,
+  "jahit-cards": () => A_newest(A_CARDS.filter((c) => c.status !== "done"), "created_at"),
+  "jahit-done-cards": ({ dateFrom, dateTo, search }) => A_newest(A_CARDS.filter((c) => c.status === "done" && (!dateFrom || c.done_at.slice(0, 10) >= dateFrom) && (!dateTo || c.done_at.slice(0, 10) <= dateTo) && (!search || c.kode_produk.includes(search.toUpperCase()))), "done_at"),
+  "jahit-karyawan": () => A_PENJAHIT,
+  "jahit-card": ({ id }) => A_CARDS.find((c) => c.id === id) ?? null,
+  "jahit-sync-batch": { inserted: [], resyncKirimIds: [] }, "jahit-rename-batch": A_ok, "jahit-set-tukang-potong": A_ok, "jahit-assign": A_ok, "jahit-receive": A_ok, "jahit-unassign": A_ok, "jahit-done": A_ok,
+  "sampel-list": () => A_PLANS,
+  "sampel-produksi": ({ id }) => {
+    const kode = A_PLANS.find((s) => s.id === id)?.kode_produk;
+    const batches = A_BATCHES.filter((b) => kode && b.kode_produk === kode).map(({ id, batch_no, kode_produk, total_kain, tanggal_produksi }) => ({ id, batch_no, kode_produk, total_kain, tanggal_produksi }));
+    const cards = A_CARDS.filter((c) => kode && c.kode_produk === kode);
+    const pcs = (s) => A_sum(cards.filter((c) => !s || c.status === s), (c) => c.qty);
+    return { batches, jahit: { total: pcs(), disetor: pcs("ready_finishing"), selesai: pcs("done"), diCmt: 0 } };
+  },
+  "sampel-create-planning": (x) => ({ ...A_plan(0, "planning", { ago: 0 }), id: "spl-baru", nomor: x.nomor, nama: x.nama, model_foto: x.modelFotoUrls ?? [], bahan_items: x.bahanItems ?? [] }),
+  "sampel-mundur": "planning", "sampel-update": A_ok, "sampel-update-planning": A_ok, "sampel-dibuat": A_ok, "sampel-wo-selesai": A_ok, "sampel-approve-repeat": A_ok, "sampel-decisions": A_ok, "sampel-pin": A_ok, "sampel-wo-draft": A_ok, "sampel-wo-log": A_ok, "sampel-delete": A_ok,
+};
+
+/* ---------- Outside sewing (CMT) ---------- */
+
+const A_VENDOR = ["KONVEKSI REKAAN JAYA", "CMT BU CONTOH", "JAHIT MEKAR SARI", "KONVEKSI BINTANG KARANGAN", "CMT PAK MISAL", "RUMAH JAHIT ANGGREK", "KONVEKSI TIGA PUTRA MISAL", "CMT SINAR UTAMA"];
+const A_CNOTE = [null, "Jahitan samping dobel, tolong dicek sebelum dikemas", null, null, "Kancing nyusul", null];
+const A_SENTOUT = Array.from({ length: 92 }, (_, n) => {
+  const tab = n < 32 ? "vendor" : n < 62 ? "bayar" : "selesai";
+  // Some are late, one is due today, some have no date.
+  const due = n < 11 ? n * 2 : Math.floor((10 - n) / 2);
+  const ago = tab === "vendor" ? Math.max(due + 14 + (n % 5), 1) : tab === "bayar" ? 18 + Math.floor((n - 32) / 2) : 36 + (n - 62) * 2;
+  const estimasi = n % 8 === 7 ? null : day(tab === "vendor" ? due : ago - 14);
+  const upah = tab === "bayar" && n % 6 === 0 ? 0 : 23000 + (n % 5) * 2500;
+  const kirim_no = `CMT-${A_ymd(ago)}-${401 + n * 5}`;
+  const setor = tab === "vendor" ? null : day(Math.max(ago - 13 - (n % 4), 1));
+  const batal = n === 69 || n === 78;
+  const codes = Array.from({ length: 1 + (n % 3 === 0 ? 1 : 0) + (n % 7 === 0 ? 1 : 0) }, (_, q) => PRODUCTS[(n * 5 + q * 3 + 12) % 36]);
+  return codes.flatMap((p, q) => p.variants.flatMap((v) => p.warna.map((warna, k) => {
+    const qty = 12 + ((n + q + k) % 5) * 4;
+    // Half of these came back already; the others are still being sewn.
+    const half = tab === "vendor" && n % 5 === 2 && k === 0;
+    const back = tab !== "vendor" && !batal;
+    return {
+      id: `cmt${n}-${q}-${v.size}-${warna}`, kirim_no, nama_vendor: A_VENDOR[(n * 3) % 8], tanggal_kirim: day(ago), estimasi_selesai: estimasi, tanggal_setor: half ? day(1) : batal ? null : setor, harga_upah: upah, kode_produk: p.kode, size: v.size, warna, qty,
+      qty_setor: half ? qty - 4 : back ? qty - (n % 4 === 1 && k === 1 ? 2 : 0) : null, status: batal ? "batal" : half || tab === "bayar" ? "setor" : back ? "selesai" : "dikirim", catatan: A_CNOTE[n % 6], created_at: at(ago, 11, n),
+      gaji_cmt_id: tab === "bayar" && n % 5 === 1 ? "gc-jalan" : tab === "selesai" && n % 2 === 0 && !batal ? "gc-final" : null,
+      dibayar_langsung: tab === "selesai" && n % 2 === 1 && !batal, dibayar_langsung_at: tab === "selesai" && n % 2 === 1 && !batal ? at(ago - 16, 14) : null, dibayar_langsung_jumlah: null,
+    };
+  })));
+}).flat();
+const A_FULLBACK = Array.from({ length: 34 }, (_, n) => {
+  const p = PRODUCTS[(n * 7 + 5) % 36];
+  const items = p.variants.flatMap((v) => p.warna.map((warna, k) => ({ size: v.size, warna, qty: 10 + ((n + k) % 4) * 5 })));
+  const harga_upah = 42000 + (n % 4) * 2500;
+  return { id: `cfb${n}`, nama_vendor: A_VENDOR[(n * 5 + 1) % 8], kode_produk: p.kode, tanggal_setor: day(1 + n * 2), items, harga_upah, total_upah: A_sum(items, (x) => x.qty) * harga_upah, catatan: null, created_at: at(1 + n * 2, 13) };
+});
+const A_FULLSENT = Array.from({ length: 32 }, (_, n) => ({
+  id: `cfs${n}`, nama_vendor: A_VENDOR[(n * 5 + 2) % 8], tanggal_kirim: day(2 + n * 2), estimasi_selesai: n % 6 === 5 ? null : day(n * 2 - 16),
+  bahan: Array.from({ length: 1 + (n % 3) }, (_, q) => { const k = q === 2 ? A_FURING[0] : A_KAIN[(n * 3 + q * 11) % 36]; return { nama_bahan: k.nama, kode_bahan: k.kode, satuan: "yard", jumlah: 90 + ((n + q) % 6) * 45 }; }), catatan: A_CNOTE[n % 6], created_at: at(2 + n * 2, 10),
+}));
+const A_VKASBON = Array.from({ length: 16 }, (_, n) => {
+  const jumlah = 500000 + (n % 5) * 350000;
+  const lunas = n % 4 === 0;
+  const potong = lunas ? jumlah : n % 4 === 1 ? 300000 : 0;
+  return { id: `ksv${n}`, nama_vendor: A_VENDOR[(n * 3) % 8], tanggal: day(60 - n * 3), jumlah, sisa: jumlah - potong, status: lunas ? "lunas" : "belum", keterangan: ["Buat beli benang sama jarum", "Bayar tukang bantu", null, "Benerin mesin obras"][n % 4], riwayat_potongan: potong ? [{ tanggal: day(20), jumlah: potong, kirim_no: A_SENTOUT.at(-1).kirim_no }] : [], created_at: at(60 - n * 3, 9) };
+});
+FX.fn["admin-cmt"] = {
+  "jahit-kirim": () => A_newest(A_SENTOUT, "created_at"),
+  "available-potongan": ({ kode }) => A_CARDS.filter((c) => c.kode_produk === kode && c.status !== "done").map(({ id, kode_produk, size, warna, qty, status }) => ({ id, kode_produk, size, warna, qty, status })),
+  "setoran-full": () => A_FULLBACK, "full-kirim": () => A_FULLSENT, kasbon: () => A_VKASBON, "gaji-finalized-ids": () => ["gc-final"],
+  "vendor-sources": () => ({ saved: A_VENDOR.map((nama, i) => ({ nama, lokasi: i % 4 === 3 ? null : KOTA[i] })), rows: [...A_SENTOUT, ...A_FULLBACK].map(({ nama_vendor, harga_upah, created_at }) => ({ nama_vendor, harga_upah, created_at })) }),
+  "create-kirim": { kirim_no: "CMT-BARU" }, "create-setoran-full": () => A_FULLBACK[0], "create-full-kirim": () => A_FULLSENT[0], "create-kasbon": () => A_VKASBON[1], "dibayar-langsung": { kasbonDipakai: 0, totalBersih: 0 },
+  "update-harga-upah": A_ok, "setor-kirim": A_ok, "update-qty": A_ok, "resync-qty": A_ok, "batal-kirim": A_ok, "update-kirim": A_ok, "delete-full-kirim": A_ok, "delete-kasbon": A_ok, "save-vendor": A_ok,
+};
+
+// Sample data for the Catalog app. Hash options: fav=1 saves 8 favourites, visit=1 lets the "Kunjungi kami" window open.
+const D_catProducts = PRODUCTS.map((p, i) => ({
+  kode: p.kode, bahan: p.bahan, image: p.image, video: null, warna: p.warna, position: i, created_at: p.created_at, discontinued: false,
+  detail: p.detail,
+  variants: p.variants.map(({ size, ld, pb }) => ({ size, ld, pb })),
+  // Every third model has one photo with all colors, the others a photo per color.
+  seri_warna: i % 3 === 2 ? photo(i + 5) : null,
+  warna_images: i % 3 === 2 ? null : Object.fromEntries(p.warna.slice(1).map((w, k) => [w, { image: photo(i + k + 3), detail: [photo(i + k + 4), photo(i + k + 6)] }])),
+}));
+const D_catKodes = (test) => KODE.filter((_, i) => test(i)).map((kode) => ({ kode }));
+const D_catActions = {
+  listPublic: D_catProducts,
+  soldOut: D_catKodes((i) => i % 9 === 8),
+  limitedStok: D_catKodes((i) => i % 7 === 5),
+  baru: D_catKodes((i) => i < 5),
+  terlaris: [2, 6, 7, 11, 15, 20, 24].map((i, k) => ({ kode: KODE[i], periode: ["7d", "30d", "90d", "all"][k % 4] })),
+};
+const D_catPrev = FX.fn.products;
+FX.fn.products = (action, input, body) => D_catActions[action] ?? D_catPrev(action, input, body);
+
+// The build carries the shop's real Google tag. Keep sample page views out of it.
+const D_append = document.head.appendChild.bind(document.head);
+document.head.appendChild = (el) => (/googletagmanager\.com/.test(el.src ?? "") ? el : D_append(el));
+
+if (!q.get("visit")) localStorage.setItem("deera-catalog-visit-us", JSON.stringify({ state: { seen: true, lastShownDate: day() }, version: 0 }));
+else localStorage.removeItem("deera-catalog-visit-us");
+if (q.get("fav")) localStorage.setItem("deera-catalog-favorites", JSON.stringify({ state: { kodes: [0, 2, 3, 6, 9, 11, 14, 20].map((i) => KODE[i]) }, version: 0 }));
+else localStorage.removeItem("deera-catalog-favorites");
+
+
+// Finance sample data. Every name, wage, account number and amount is made up.
+{
+const C_int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+const C_pick = (list, n) => { const a = [...list]; const out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); return out; };
+const C_sum = (rows, f) => rows.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+const C_uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const C_RATE = { tarif_pola: 45000, tarif_sampel: 90000, tarif_gosok: 1200, tarif_lipat: 600, tarif_buang_benang: 300, tarif_pasang_pin: 300, tarif_hangtag: 200, tarif_seri: 200, tarif_kancing: 150, tarif_lubang: 150, tarif_qc: 500, tarif_video: 45000, tarif_foto: 25000, tarif_logo: 15000 };
+const C_WEEKS = 14; // week 0 is this week, still open
+const C_toSaturday = (6 - new Date().getDay() + 7) % 7;
+const C_sabAgo = (w) => w * 7 - C_toSaturday;
+const C_sab = (w) => day(C_sabAgo(w));
+
+const C_TEAMS = { potong: [0, 3, 12], jahit: [1, 2, 4, 5, 7, 8, 9, 10, 16, 17, 18, 19], finishing: [11, 14], qc: [6, 13, 20], kreatif: [15, 21, 22], lainnya: [23, 24] };
+const C_NAMES = [...ORANG, "Ratna", "Slamet", "Tarsih", "Ujang", "Wiwin", "Yayat", "Zaenab", "Nanda", "Rohim", "Sutinah", "Karso"].map((n) => n.toUpperCase());
+const C_BANK = ["BCA", "BRI", "MANDIRI", "BNI", "DANA"];
+const C_timOf = (i) => Object.keys(C_TEAMS).find((t) => C_TEAMS[t].includes(i)) ?? "jahit";
+const C_staff = C_NAMES.map((nama, i) => ({
+  id: `kr${i}`, nama, tim: C_timOf(i), no_rekening: i % 11 === 10 ? null : `000${String(1234500 + i * 37)}`, nama_bank: i % 11 === 10 ? null : C_BANK[i % 5],
+  aktif: i < 25, catatan: null, created_at: at(400 - i * 9),
+}));
+const C_ref = (i) => ({ nama: C_staff[i].nama });
+const C_refFull = (i) => ({ nama: C_staff[i].nama, no_rekening: C_staff[i].no_rekening, nama_bank: C_staff[i].nama_bank, tim: C_staff[i].tim });
+const C_wage = (kode) => 19000 + (KODE.indexOf(kode) % 6) * 1500;
+const C_VENDOR = ["CMT Mekar Jaya", "CMT Bu Tini", "CMT Berkah", "CMT Pak Rusdi", "CMT Sinar Laras", "CMT Cahaya"];
+
+// Team pay per week
+const C_perPcs = ["gosok", "lipat", "buang_benang", "pasang_pin", "hangtag", "seri"].reduce((s, k) => s + C_RATE[`tarif_${k}`], 0);
+const C_item = (p, qty) => { const v = p.variants[C_int(0, p.variants.length - 1)]; return { kode: p.kode, warna: p.warna[C_int(0, p.warna.length - 1)], ukuran: v.size, jumlah: qty, upah: C_wage(p.kode) }; };
+let C_card = 1;
+const C_rowsOf = (w) => {
+  const gid = `gj${w}`; const when = at(C_sabAgo(w) + 1, 15, w);
+  const base = (team, k) => ({ id: `${team}-${w}-${k}`, gajian_id: gid, catatan: null, created_at: when });
+  const made = C_pick(PRODUCTS, 10);
+  const potong = C_TEAMS.potong.map((i, k) => {
+    const r = { jumlah_pola: C_int(1, 4), jumlah_sampel: C_int(0, 2), qty_potongan: C_int(12, 26) * 10, tarif_potongan: 4500 };
+    return { ...base("potong", k), karyawan_id: `kr${i}`, ...r, total_upah: r.jumlah_pola * C_RATE.tarif_pola + r.jumlah_sampel * C_RATE.tarif_sampel + r.qty_potongan * r.tarif_potongan, karyawan: C_ref(i), _i: i };
+  });
+  const jahit = C_TEAMS.jahit.slice(0, w === 0 ? 7 : 12).map((i, k) => {
+    const kartu_items = Array.from({ length: C_int(3, 6) }, () => ({ ...C_item(made[C_int(0, 9)], C_int(3, 9) * 2), jahit_card_id: C_uuid(C_card++) }));
+    const permak_items = k % 4 === 1 ? [{ keterangan: "GANTI RESLETING", jumlah: C_int(2, 6), upah: 5000 }] : [];
+    return { ...base("jahit", k), karyawan_id: `kr${i}`, kartu_items, permak_items, total_upah: C_sum([...kartu_items, ...permak_items], (it) => it.jumlah * it.upah), karyawan: C_ref(i), _i: i };
+  });
+  const items = made.slice(0, 9).map((p, k) => {
+    const jumlah = C_int(7, 18) * 5; const per = k % 3 === 0 ? 6 : 0; const lubang = k % 3 === 0;
+    return { kode_produk: p.kode, jumlah, kancing_per_pcs: per, kancing_qty: jumlah * per, pakai_lubang: lubang, lubang_per_pcs: lubang ? 6 : 0, lubang_qty: lubang ? jumlah * 6 : 0 };
+  });
+  const fin = C_TEAMS.finishing[0];
+  const finishing = [{ ...base("finishing", 0), karyawan_id: `kr${fin}`, items, total_upah: C_sum(items, (it) => it.jumlah * C_perPcs + it.kancing_qty * C_RATE.tarif_kancing + it.lubang_qty * C_RATE.tarif_lubang), karyawan: C_ref(fin), _i: fin }];
+  const qc = C_TEAMS.qc.map((i, k) => { const n = C_int(24, 48) * 10; return { ...base("qc", k), karyawan_id: `kr${i}`, kode_produk: null, jumlah_pcs: n, total_upah: n * C_RATE.tarif_qc, karyawan: C_ref(i), _i: i }; });
+  const kreatif = C_TEAMS.kreatif.map((i, k) => {
+    const r = { jumlah_video: C_int(2, 6), jumlah_foto: C_int(4, 9), jumlah_logo: C_int(0, 3) };
+    return { ...base("kreatif", k), karyawan_id: `kr${i}`, ...r, total_upah: r.jumlah_video * C_RATE.tarif_video + r.jumlah_foto * C_RATE.tarif_foto + r.jumlah_logo * C_RATE.tarif_logo, karyawan: C_ref(i), _i: i };
+  });
+  const cmt = C_VENDOR.slice(0, w === 0 ? 4 : C_int(3, 6)).map((nama_vendor, k) => {
+    const kirim = C_int(5, 14) * 10; const terima = kirim - (k % 3 === 1 ? C_int(1, 4) : 0); const harga = 17000 + k * 1000;
+    return { ...base("cmt", k), nama_vendor, no_rekening: `000${7654300 + k * 41}`, nama_bank: C_BANK[k % 5], tanggal_kirim: day(C_sabAgo(w) + 12), tanggal_terima: day(C_sabAgo(w) + 3), jumlah_kirim: kirim, jumlah_terima: terima, harga_upah: harga, total_upah: terima * harga };
+  });
+  return { potong, jahit, finishing, qc, kreatif, cmt };
+};
+const C_pay = Array.from({ length: C_WEEKS }, (_, w) => C_rowsOf(w));
+const C_totals = (w) => { const p = C_pay[w]; const t = (rows) => C_sum(rows, (r) => r.total_upah); return { potong: t(p.potong), jahit: t(p.jahit), finishing: t(p.finishing), qa: t(p.qc), kreatif: t(p.kreatif), cmt: t(p.cmt) }; };
+
+// Advances: [worker, taken in week, amount, paid per week, note]
+const C_LOANS = [
+  [1, 5, 1500000, 150000, "SERVIS MOTOR"], [2, 3, 800000, 100000, "BAYAR SEKOLAH ANAK"], [4, 2, 500000, 100000, "KEBUTUHAN RUMAH"], [5, 6, 2000000, 200000, "KONTRAKAN"],
+  [7, 1, 300000, 100000, "BEROBAT"], [0, 4, 1200000, 200000, "BIAYA PULANG KAMPUNG"], [8, 3, 600000, 50000, "BELI HP"], [11, 2, 750000, 150000, "KEBUTUHAN RUMAH"],
+  [13, 5, 1000000, 100000, "SEKOLAH ANAK"], [6, 1, 250000, 50000, "ARISAN"], [15, 3, 900000, 150000, "SERVIS MOTOR"], [12, 1, 400000, 100000, "BEROBAT"], [17, 4, 700000, 100000, "KEBUTUHAN RUMAH"], [23, 2, 600000, 0, "KONTRAKAN"],
+  [1, 12, 400000, 100000, "BEROBAT"], [3, 11, 600000, 150000, "SERVIS MOTOR"], [9, 12, 500000, 100000, "KEBUTUHAN RUMAH"], [10, 10, 300000, 100000, "ARISAN"],
+  [14, 11, 450000, 150000, "SEKOLAH ANAK"], [16, 9, 800000, 200000, "KONTRAKAN"], [20, 12, 350000, 50000, "KEBUTUHAN RUMAH"], [21, 8, 500000, 100000, "BELI HP"],
+];
+const C_cuts = Array.from({ length: C_WEEKS }, () => []);
+const C_loans = C_LOANS.map(([i, w0, amount, per, note], n) => {
+  const extra = n % 5 === 0 ? 200000 : 0; let left = amount + extra; const cicilan = [];
+  const tambahan = [];
+  if (extra) tambahan.push({ tanggal: day(C_sabAgo(w0) - 2), jumlah: extra, keterangan: "TAMBAH KASBON" });
+  for (let w = w0; w >= 1 && left > 0 && per > 0; w--) {
+    const jumlah = Math.min(per, left); left -= jumlah;
+    cicilan.push({ tanggal: C_sab(w), jumlah, keterangan: `Potongan gajian ${C_sab(w)}` });
+    C_cuts[w].push({ kasbon_id: `kb${n}`, karyawan_id: `kr${i}`, nama: C_staff[i].nama, jumlah });
+  }
+  if (left > 0 && n < 5) C_cuts[0].push({ kasbon_id: `kb${n}`, karyawan_id: `kr${i}`, nama: C_staff[i].nama, jumlah: Math.min(per, left) });
+  const { nama, no_rekening, nama_bank } = C_staff[i];
+  return { id: `kb${n}`, karyawan_id: `kr${i}`, tanggal: day(C_sabAgo(w0) + 3), jumlah: amount + extra, keterangan: note, cicilan, tambahan, sisa: left, status: left > 0 ? "belum" : "lunas", karyawan: { nama, no_rekening, nama_bank }, created_at: at(C_sabAgo(w0) + 3), updated_at: at(1) };
+}).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+// Cash: spent through the week, filled up again on Saturday when the week is locked
+const C_SPEND = [["Konsumsi", "GALON DAN KOPI", 45000], ["Konsumsi", "MAKAN SIANG LEMBUR", 120000], ["Konsumsi", "GORENGAN", 25000], ["Transport", "BENSIN KE CIDENG", 80000], ["Transport", "ONGKIR SAMPEL", 28000], ["Transport", "PARKIR DAN TOL", 52000], ["ATK & Perlengkapan", "KERTAS THERMAL", 65000], ["ATK & Perlengkapan", "LAKBAN DAN PLASTIK", 90000], ["ATK & Perlengkapan", "SPIDOL DAN PULPEN", 32000], ["Operasional", "JARUM DAN OLI MESIN", 75000], ["Operasional", "TOKEN LISTRIK", 200000], ["Operasional", "SERVIS MESIN OBRAS", 150000], ["Lainnya", "IURAN KEAMANAN", 50000]];
+const C_cash = []; const C_topUp = {}; let C_saldo = 0;
+for (let n = C_sabAgo(C_WEEKS - 1) + 6; n >= 0; n--) {
+  const count = n === 0 ? 2 : C_int(0, 2);
+  C_pick(C_SPEND, count).forEach(([kategori, keterangan, rp], k) => {
+    const jumlah = rp + C_int(0, 4) * 1000; C_saldo -= jumlah;
+    C_cash.push({ id: `ks${n}-${k}`, tanggal: day(n), jenis: "keluar", kategori, keterangan, jumlah, created_by: "contoh@deera.id", created_at: at(n, 9 + k * 3, 12) });
+  });
+  const w = (n + C_toSaturday) / 7;
+  if (n > 0 && Number.isInteger(w) && w >= 1 && C_saldo < 0) {
+    C_topUp[w] = -C_saldo;
+    C_cash.push({ id: `ks${n}-isi`, tanggal: day(n), jenis: "isi", kategori: "Lainnya", keterangan: `ISI DARI GAJIAN ${C_sab(w)}`, jumlah: -C_saldo, created_by: "contoh@deera.id", created_at: at(n, 17) });
+    C_saldo = 0;
+  }
+}
+C_cash.sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+const C_weeks = Array.from({ length: C_WEEKS }, (_, w) => {
+  const t = C_totals(w); const total = Object.values(t).reduce((s, v) => s + v, 0);
+  const tambahan = [...(w % 3 === 0 ? [{ label: "BONUS LEMBUR", jumlah: 250000 }] : []), { label: "Beli Gas", jumlah: 100000 }, ...(w % 2 === 0 ? [{ label: "Persiapan ATK", jumlah: 75000 }] : [])];
+  const pettycash = w === 0 ? Math.max(0, -C_saldo) : (C_topUp[w] ?? 0);
+  return {
+    id: `gj${w}`, tanggal_sabtu: C_sab(w), status: w === 0 ? "draft" : "final", catatan: null,
+    total_potong: t.potong, total_jahit: t.jahit, total_finishing: t.finishing, total_qa: t.qa, total_kreatif: t.kreatif, total_cmt: t.cmt, total_gaji: total,
+    pettycash, tambahan, kasbon_deductions: C_cuts[w], total_request: total + pettycash + C_sum(tambahan, (x) => x.jumlah) - C_sum(C_cuts[w], (x) => x.jumlah),
+    created_by: "contoh@deera.id", created_at: at(C_sabAgo(w) + 4 > 0 ? C_sabAgo(w) + 4 : 0, 8), updated_at: at(Math.max(0, C_sabAgo(w)), 17),
+  };
+});
+const C_wOf = (id) => { const w = Number(String(id).slice(2)); return C_pay[w] ? w : 0; };
+const C_strip = ({ _i, ...r }) => r;
+
+// Sewing cards handed in and not paid yet, for this week
+const C_newCard = (i, p, qty, batch, n) => {
+  const it = C_item(p, qty);
+  return { id: C_uuid(900000 + C_card++), batch_id: batch, kode_produk: it.kode, size: it.ukuran, warna: it.warna, qty, status: "ready_finishing", created_at: at(1 + (n % 4), 8 + n), karyawan_id: `kr${i}`, karyawan_nama: C_staff[i].nama, cmt_jahit_kirim_id: null, gajian_jahit_id: null, produksi_batch: { upah_jahit: i === 18 && n === 0 ? null : it.upah, tukang_potong_nama: C_staff[0].nama } };
+};
+const C_setoran = C_TEAMS.jahit.slice(4).flatMap((i) => Array.from({ length: 3 + (i % 3) }, (_, n) => C_newCard(i, PRODUCTS[(i * 5 + n * 3) % 36], C_int(3, 9) * 2, `bt${i}`, n)));
+
+const C_pendingCmt = {
+  jahitRows: [["CMT Cahaya", 21000], ["CMT Cahaya", 21000], ["CMT Mekar Jaya", 17000], ["CMT Mekar Jaya", 17000], ["CMT Sinar Laras", 22000]].map(([nama_vendor, harga_upah], k) => ({ id: `cj${k}`, kirim_no: `KJ-${110 + k}`, kode_produk: KODE[k * 4], size: "Gamis", warna: PRODUCTS[k * 4].warna[0], qty: 40 + k * 10, qty_setor: 40 + k * 10 - (k % 2), nama_vendor, harga_upah, status: "setor", created_at: at(k + 1), gaji_cmt_id: null })),
+  fullRows: [["CMT Bu Tini", 34000, 80], ["CMT Berkah", 36000, 60]].map(([nama_vendor, harga_upah, qty], k) => ({ id: `cf${k}`, nama_vendor, harga_upah, items: [{ qty: qty / 2 }, { qty: qty / 2 }], created_at: at(k + 2), gaji_cmt_id: null })),
+};
+
+// Stock check for the finishing codes: cards that add up to the finished pieces
+const C_sold = Object.fromEntries(PRODUCTS.map((p, i) => [p.kode, Object.fromEntries(p.variants.map((v) => [v.size, Object.fromEntries(p.warna.map((c, k) => [c, (i + k) % 6]))]))]));
+const C_recon = (kodes) => Object.fromEntries(kodes.map((kode) => {
+  const p = PRODUCTS.find((x) => x.kode === kode); const it = C_pay[0].finishing[0].items.find((x) => x.kode_produk === kode);
+  if (!p) return [kode, { cards: [], cmt: [], stok: [] }];
+  const slots = p.variants.flatMap((v) => p.warna.map((warna) => ({ size: v.size, warna }))); const total = it?.jumlah ?? 40; const each = Math.floor(total / slots.length);
+  const cards = slots.map((s, k) => ({ id: `rc-${kode}-${k}`, batch_id: `rb-${kode}`, kode_produk: kode, ...s, qty: k === 0 ? total - each * (slots.length - 1) : each, status: "done", created_at: at(3, 8, k), stok_masuk_log: [] }));
+  return [kode, { cards, cmt: [], stok: STOK.filter((s) => s.kode === kode).map((s, k) => ({ ...s, gudang: k % 3, cideng: 0, tegalgubug: 0 })) }];
+}));
+
+const C_ok = () => ({ ok: true });
+FX.fn["finance-config"] = { list: () => Object.entries(C_RATE).map(([key, nilai]) => ({ key, nilai })), save: C_ok };
+FX.fn["finance-karyawan"] = { list: (i) => C_staff.filter((k) => !i.onlyActive || k.aktif), save: C_ok, "set-aktif": C_ok };
+FX.fn["finance-pettycash"] = { list: () => C_cash, save: C_ok, remove: C_ok };
+FX.fn["finance-kasbon"] = {
+  list: () => C_loans, add: () => ({ accumulated: false }), remove: C_ok,
+  "update-jumlah": (i) => ({ new_sisa: i.jumlah, new_status: "belum" }),
+  pay: (i) => { const k = C_loans.find((x) => x.id === i.id); const s = Math.max(0, (k?.sisa ?? 0) - i.jumlah); return { new_sisa: s, new_status: s ? "belum" : "lunas" }; },
+  "update-riwayat": (i) => ({ new_jumlah: i.jumlah, new_sisa: 0, new_status: "lunas" }),
+  "list-belum-lunas": (i) => C_loans.filter((k) => k.sisa > 0 && (i.karyawanIds ?? []).includes(k.karyawan_id)),
+};
+FX.fn["finance-gajian"] = {
+  "list-periode": () => C_weeks,
+  "get-periode": (i) => C_weeks[C_wOf(i.id)],
+  "team-rows": (i) => C_pay[C_wOf(i.gajianId)][i.team].map(C_strip),
+  "rincian-rows": (i) => C_pay[C_wOf(i.gajianId)][i.team].map(({ _i, ...r }) => ({ ...r, karyawan: C_refFull(_i) })),
+  "get-finishing": (i) => C_strip(C_pay[C_wOf(i.gajianId)].finishing[0]),
+  totals: (i) => C_totals(C_wOf(i.gajianId)),
+  "karyawan-ids": (i) => { const { cmt, ...p } = C_pay[C_wOf(i.gajianId)]; return [...new Set(Object.values(p).flat().map((r) => r.karyawan_id))]; },
+  "jahit-card": (i) => C_setoran.find((c) => c.id === i.id) ?? null,
+  "jahit-setoran": (i) => C_setoran.filter((c) => c.karyawan_id === i.karyawanId),
+  "pending-cmt": () => C_pendingCmt,
+  "reconciliation-data": (i) => ({ soldMap: C_sold, byKode: C_recon(i.kodes ?? []) }),
+  "stok-masuk-log": () => [],
+  "intake-data": (i) => ({ soldMap: C_sold, stok: STOK.filter((s) => (i.kodes ?? []).includes(s.kode)) }),
+  "intake-logged": (i) => (i.rows ?? []).map(() => false),
+  "save-team": (i) => ({ id: i.id ?? "baru" }), "remove-team": C_ok, "sync-kancing-hpp": () => ({ updated: [] }),
+  "save-request": (i) => { Object.assign(C_weeks[C_wOf(i.gajianId)], { pettycash: i.pettycash, tambahan: i.tambahan, kasbon_deductions: i.kasbonDeductions, total_request: i.totalRequest }); return { ok: true }; },
+  lookup: ({ name }) => ({
+    produk: PRODUCTS.map(({ kode, variants, warna }) => ({ kode, variants, warna })),
+    "cmt-vendor": C_VENDOR.map((nama) => ({ nama })),
+    "upah-jahit-batch": KODE.map((kode, i) => ({ kode_produk: kode, upah_jahit: C_wage(kode), tanggal_produksi: day(i * 2 + 5), created_at: at(i * 2 + 5) })),
+    "upah-jahit-history": C_pay.flatMap((p) => p.jahit.map(({ kartu_items, created_at }) => ({ kartu_items, created_at }))),
+    "produksi-sizes": PRODUCTS.map((p, i) => ({ kode_produk: p.kode, sizes: p.variants.map((v) => ({ size: v.size, warna: p.warna.map((warna) => ({ warna, qty: 12 + (i % 5) * 6 })) })) })),
+    "kancing-hpp": KODE.map((kode, i) => ({ kode_produk: kode, kancing_qty: i % 3 === 0 ? 6 : 0 })),
+  })[name],
+};
+Object.assign(FX.rpc, { create_gajian_periode: "gj0", delete_gajian_periode: null, finalize_gajian: null, save_gaji_jahit: "baru", delete_gaji_jahit: null, sync_pending_cmt_into_gajian: "baru", apply_finishing_stock_intake: null });
+}
+
+// Sample data for the POS (Kasir) app. All names, phone numbers, prices and stock are made up.
+// Hash options: cart=1 fills the cart, photos=1 opens Kasir as photos, pasar=1 moves the clock to the last Thursday
+// (Cideng market day), so Laporan > Pasar shows today's market figures.
+if (q.get("pasar")) {
+  const RealDate = Date;
+  const back = ((new RealDate().getDay() + 3) % 7) * DAY;
+  window.Date = class extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(RealDate.now() - back); }
+    static now() { return RealDate.now() - back; }
+  };
+}
+const D_rnd = (() => { let s = 4242; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const D_int = (a, b) => a + Math.floor(D_rnd() * (b - a + 1));
+const D_of = (list) => list[D_int(0, list.length - 1)];
+const D_locOf = (n) => { const d = new Date(Date.now() - n * DAY).getDay(); return d === 1 || d === 4 ? "cideng" : d === 5 ? "tegalgubug" : "gudang"; };
+const D_KASIR = ["RARA", "DIMAS", "SINTA"];
+const D_hp = (n) => `0812-0000-${String(n).padStart(4, "0")}`;
+
+// 48 customers
+const D_NAMA = [...NAMA, "TOKO MAWAR", "TOKO CEMPAKA", "BUTIK SAFIRA", "BUTIK AZALEA", "HJ. MARYATI", "HJ. SOLEHA", "IBU TINI", "IBU ENDANG", "IBU RATNA", "IBU FATIMAH", "TOKO BERKAH", "TOKO MAKMUR", "TOKO SINAR", "GALERI NISA", "GALERI ZAHRA", "RUMAH GAMIS", "NABILA HIJAB", "ALYA COLLECTION", "DINA FASHION", "SRI BUSANA", "IBU KARTIKA", "IBU MULYANI", "TOKO HIDAYAH", "TOKO RAHMAT", "BUTIK ANGGREK", "HJ. AMINAH", "IBU SUSI", "IBU PARTINI", "MEGA BUSANA", "TOKO LANCAR", "IBU HALIMAH", "BUTIK KAMILA"];
+const D_JALAN = ["Pasar Pagi Blok A", "Jl. Mawar No. 12", "Jl. Melati No. 7", "Pasar Baru Lt. 2", "Jl. Kenanga No. 45", "Ruko Permata No. 3"];
+const D_PELANGGAN = D_NAMA.map((nama, i) => ({
+  id: `c${i + 1}`, nama, no_hp: i % 9 === 7 ? null : D_hp(i + 1), alamat: i % 6 === 5 ? null : `${D_JALAN[i % 6]}, ${KOTA[i % KOTA.length]}`,
+  created_at: at(200 - i * 3, 10), updated_at: at(i, 10),
+}));
+
+const D_line = (p, v, loc, max = 3) => {
+  const qty = D_int(1, max);
+  return { kode: p.kode, size: v.size, harga: v.harga, hpp: p.hpp, qty: null, warna: p.warna.map((nama) => ({ nama, qty, breakdown: [{ location: loc, qty }] })) };
+};
+const D_pcs = (i) => i.warna.reduce((s, w) => s + w.qty, 0);
+const D_sum = (items) => items.reduce((s, i) => s + i.harga * D_pcs(i), 0);
+const D_adj = (items, sign = -1) => items.flatMap((i) => i.warna.flatMap((w) => w.breakdown.map((b) => ({ kode: i.kode, size: i.size, warna: w.nama, location: b.location, delta: sign * b.qty }))));
+/** Items for one buyer; the first codes sell most. */
+const D_items = (n, loc) => {
+  const items = [];
+  while (items.length < n) {
+    const p = PRODUCTS[Math.floor(D_rnd() * D_rnd() * PRODUCTS.length)];
+    const v = D_of(p.variants);
+    if (!items.some((i) => i.kode === p.kode && i.size === v.size)) items.push(D_line(p, v, loc));
+  }
+  return items;
+};
+
+// Sales: 34 today, about 9 on every market day and a few at the warehouse on other days.
+const D_SALES = [];
+const D_sale = (n, minute, loc, o = {}) => {
+  const items = o.items ?? D_items(D_of([1, 1, 2, 2, 3, 4]), loc);
+  const c = o.anon ? null : D_PELANGGAN[Math.floor(D_rnd() ** 1.15 * D_PELANGGAN.length)];
+  const discount = o.discount ?? (D_rnd() < 0.2 ? D_of([10000, 20000, 25000, 50000]) : 0);
+  const id = `s-${String(D_SALES.length + 1).padStart(4, "0")}`;
+  const sale = {
+    id, client_ref: `ref-${id}`, date: day(n), created_at: at(n, Math.floor(minute / 60), minute % 60), type: "sale", location: loc,
+    buyer_name: c?.nama ?? null, buyer_hp: c?.no_hp ?? null, pelanggan_id: c?.id ?? null, items, discount, total: D_sum(items) - discount,
+    stok_adjustments: D_adj(items), edit_history: null, created_by_email: "contoh@deera.id", created_by_name: D_of(D_KASIR),
+  };
+  D_SALES.push(sale);
+  return sale;
+};
+/** Part of an earlier sale coming back. */
+const D_retur = (sale, n, minute, qty = 1) => {
+  const i = sale.items[0];
+  const items = [{ ...i, warna: [{ ...i.warna[0], qty, breakdown: [{ location: sale.location, qty }] }], retur_dari: sale.client_ref }];
+  const id = `s-${String(D_SALES.length + 1).padStart(4, "0")}`;
+  D_SALES.push({ ...sale, id, client_ref: `ref-${id}`, date: day(n), created_at: at(n, Math.floor(minute / 60), minute % 60), type: "retur", items, discount: 0, total: D_sum(items), stok_adjustments: D_adj(items, 1), edit_history: null });
+};
+for (let n = 75; n > 0; n--) {
+  const loc = D_locOf(n);
+  const count = loc === "gudang" ? D_int(0, 3) : D_int(7, 11);
+  const start = loc === "gudang" ? 540 : 200;
+  const made = Array.from({ length: count }, (_, k) => D_sale(n, start + k * 42 + D_int(0, 30), loc, { anon: D_rnd() < 0.12 }));
+  if (n % 9 === 3 && made.length > 3) D_retur(made[1], n, start + 400);
+}
+{
+  const loc = D_locOf(0);
+  const start = loc === "gudang" ? 482 : 185;
+  const wib = new Date(Date.now() + 7 * 3600000);
+  const end = Math.max(start + 110, Math.min(wib.getUTCHours() * 60 + wib.getUTCMinutes() - 4, start + 520));
+  const today = Array.from({ length: 34 }, (_, k) => D_sale(0, Math.round(start + ((end - start) * k) / 34), loc, { anon: k % 11 === 6 }));
+  // One sale that took stock from two places, two edited ones and two returns.
+  today[30].items[0].warna.forEach((w) => { w.qty = 3; w.breakdown = [{ location: loc, qty: 2 }, { location: loc === "gudang" ? "cideng" : "gudang", qty: 1 }]; });
+  today[30].total = D_sum(today[30].items) - today[30].discount;
+  today[30].stok_adjustments = D_adj(today[30].items);
+  today[31].edit_history = [{ note: "Salah harga", by: "RARA", at: today[31].created_at }];
+  today[22].edit_history = [{ note: "Ganti barang, Salah jumlah", by: "DIMAS", at: today[22].created_at }];
+  const minuteOf = (s) => Number(s.created_at.slice(11, 13)) * 60 + Number(s.created_at.slice(14, 16));
+  D_retur(today[12], 0, minuteOf(today[20]) + 1);
+  D_retur(today[27], 0, minuteOf(today[30]) + 1);
+}
+const D_lastToday = D_SALES.reduce((m, s) => (s.date === day() && s.created_at > m ? s.created_at : m), "").slice(11, 13);
+
+// Keeps: 7 still to be sent, 4 waiting for payment.
+const D_KEEP = Array.from({ length: 11 }, (_, i) => {
+  const c = D_PELANGGAN[(i * 5 + 2) % D_PELANGGAN.length];
+  const n = [0, 0, 1, 1, 2, 3, 5, 1, 2, 4, 6][i];
+  const location = ["cideng", "gudang", "tegalgubug"][i % 3];
+  const items = D_items(1 + (i % 4), location);
+  const discount = i % 4 === 1 ? 25000 : 0;
+  const sent = i >= 7;
+  return {
+    id: `k${i + 1}`, date: day(n), created_at: at(n, 8 + (i % 5), i * 5), updated_at: at(n, 13), location, buyer_name: c.nama, buyer_hp: c.no_hp, pelanggan_id: c.id,
+    items, discount, total: D_sum(items) - discount, catatan: i % 3 === 0 ? "Diambil besok pagi" : null, status: sent ? "terkirim" : "aktif", paid_at: null,
+    delivered_at: sent ? at(n, 14) : null, stok_adjustments: sent ? D_adj(items) : null, created_by_email: "contoh@deera.id", created_by_name: D_KASIR[i % 3],
+  };
+});
+
+// Activity log for Riwayat: 90 entries over the last month, 14 of them today.
+const D_HISTORY = Array.from({ length: 90 }, (_, i) => {
+  const n = i < 14 ? 0 : 1 + Math.floor((i - 14) / 2.7);
+  const hour = (n === 0 ? Math.max(3, Number(D_lastToday) - 1) : 16) - (i % (n === 0 ? 4 : 9));
+  const p = PRODUCTS[(i * 5) % PRODUCTS.length];
+  const c = D_PELANGGAN[(i * 7) % D_PELANGGAN.length];
+  const snap = { kode: p.kode, bahan: p.bahan, hpp: p.hpp, variants: p.variants.map(({ size, harga }) => ({ size, harga })), warna: p.warna };
+  const cust = { nama: c.nama, no_hp: c.no_hp ?? D_hp(99), alamat: c.alamat };
+  const move = { from_location: "gudang", to_location: i % 2 ? "cideng" : "tegalgubug" };
+  const [action, category, kode, nama, snapshot, before_snapshot] = [
+    ["edit", "produk", p.kode, null, snap, { ...snap, hpp: p.hpp - 5000, variants: snap.variants.map((v) => ({ ...v, harga: v.harga - 5000 })) }],
+    ["pelanggan-edit", "pelanggan", null, c.nama, cust, { ...cust, no_hp: D_hp(200 + i), alamat: `Jl. Lama No. ${i + 1}, ${KOTA[i % 8]}` }],
+    ["transfer-buat", "transfer", `TRF-${1000 + i}`, null, move, null],
+    ["stok-opname", "stok", p.kode, null, snap, null],
+    ["tambah", "produk", p.kode, null, snap, null],
+    ["pelanggan-tambah", "pelanggan", null, c.nama, cust, null],
+    ["transfer-approve", "transfer", `TRF-${990 + i}`, null, move, null],
+    ["batch-produksi", "produksi", p.kode, null, snap, null],
+    ["bahan-beli", "produksi", null, `${p.bahan} ${D_of(WARNA)}`, { nama: p.bahan }, null],
+    ["hpp-simpan", "produksi", p.kode, null, snap, null],
+  ][i % 10];
+  return { id: `h${i + 1}`, action, category, kode, nama, snapshot, before_snapshot, user_email: "contoh@deera.id", user_name: D_KASIR[i % 3], changed_at: at(n, Math.max(0, hour), (i * 13) % 60) };
+});
+
+const D_newest = (rows) => [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+const D_id = () => `n${Date.now()}${Math.random().toString(16).slice(2, 8)}`;
+// All fx files run in every app, so the other apps keep their own customers and sales where they have them.
+if (/\/(admin|finance|studio|catalog)\//.test(dir)) { FX.table.sales ??= D_SALES; FX.table.pelanggan ??= D_PELANGGAN; }
+else { FX.table.sales = D_SALES; FX.table.pelanggan = D_PELANGGAN; }
+FX.rpc.create_sale_with_stok = ({ p_sale }) => { const id = D_id(); D_SALES.push({ id, ...p_sale }); return { id, is_new: true }; };
+FX.rpc.update_sale_with_stok = ({ p_id, p_patch }) => { Object.assign(D_SALES.find((s) => s.id === p_id) ?? {}, p_patch); return null; };
+FX.rpc.delete_sale_with_stok = ({ p_id }) => { const i = D_SALES.findIndex((s) => s.id === p_id); if (i >= 0) D_SALES.splice(i, 1); return null; };
+FX.rpc.apply_stok_adjustments = ({ p_adjustments }) => ({ applied: p_adjustments });
+FX.fn["notify-sale"] = () => null;
+FX.fn.profiles ??= (action) => (action === "list" ? D_KASIR.map((n, i) => ({ id: `u${i + 1}`, email: `${n.toLowerCase()}@deera.id`, full_name: n })) : null);
+const D_search = FX.fn.search;
+FX.fn.search = (action, input, body) => (action === "pos" ? { records: [], failed: [], isGuess: false } : (typeof D_search === "function" ? D_search(action, input, body) : D_search?.[action]));
+
+const D_keepFields = (i) => ({ items: i.items, total: i.total, discount: i.discount, buyer_name: i.buyerName ?? null, buyer_hp: i.buyerHp ?? null, pelanggan_id: i.pelangganId ?? null, location: i.location ?? null });
+const D_keepSet = (id, patch) => Object.assign(D_KEEP.find((k) => k.id === id) ?? { id }, patch);
+FX.fn["pos-keep"] = {
+  list: () => D_newest(D_KEEP.filter((k) => k.status === "aktif" || k.status === "terkirim")),
+  create: (i) => { const k = { id: D_id(), date: i.date, created_at: new Date().toISOString(), status: "aktif", catatan: i.catatan ?? null, created_by_name: "CONTOH", ...D_keepFields(i) }; D_KEEP.push(k); return k; },
+  update: (i) => D_keepSet(i.id, D_keepFields(i)),
+  "mark-paid": (i) => D_keepSet(i.id, { status: "lunas", paid_at: new Date().toISOString() }),
+  cancel: (i) => D_keepSet(i.id, { status: "batal" }),
+  "mark-delivered": (i) => D_keepSet(i.id, { status: "terkirim", delivered_at: new Date().toISOString(), stok_adjustments: i.stokAdjustments }),
+};
+FX.fn["pos-pelanggan"] = {
+  "sales-by-pelanggan": (i) => D_newest(D_SALES.filter((s) => s.pelanggan_id === i.pelangganId)),
+  "sales-by-buyer": (i) => D_newest(D_SALES.filter((s) => (s.buyer_name ?? "").toLowerCase() === String(i.buyerName).toLowerCase())),
+  add: (i) => { const c = { id: D_id(), nama: i.nama, no_hp: i.no_hp || null, alamat: i.alamat || null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }; D_PELANGGAN.push(c); return c; },
+  update: (i) => Object.assign(D_PELANGGAN.find((c) => c.id === i.id) ?? {}, { nama: i.nama, no_hp: i.no_hp || null, alamat: i.alamat || null }),
+  delete: (i) => { const n = D_PELANGGAN.findIndex((c) => c.id === i.id); if (n >= 0) D_PELANGGAN.splice(n, 1); return null; },
+};
+FX.fn["pos-laporan"] = { "pasar-history": (i) => D_newest(D_SALES.filter((s) => s.location !== "gudang" && s.date >= i.since && s.date < i.today)) };
+const D_CAT = { pelanggan: ["pelanggan"], produk: ["produk"], stok: ["stok", "transfer"], produksi: ["produksi"] };
+FX.fn["pos-riwayat"] = {
+  list: (i) => D_HISTORY.filter((h) => { const d = h.changed_at.slice(0, 10); return (!i.dateFrom || d >= i.dateFrom) && (!i.dateTo || d <= i.dateTo) && (!D_CAT[i.category] || D_CAT[i.category].includes(h.category)); })
+    .sort((a, b) => b.changed_at.localeCompare(a.changed_at)),
+};
+FX.fn["pos-foto"] = {
+  "product-photos": (i) => PRODUCTS.filter((p) => i.kodes.includes(p.kode)).map((p) => ({ kode: p.kode, image: p.image, seri_warna: null })),
+  kolase: () => ({}),
+};
+
+// Same database as apps/pos/src/lib/db.ts, filled again on every load before the app opens it. Riwayat and the
+// quick prices read only from here, so they would be empty until Penjualan has synced once.
+try {
+  indexedDB.deleteDatabase("deera_pos");
+  const D_open = indexedDB.open("deera_pos", 40);
+  D_open.onupgradeneeded = () => {
+    const store = (name, opts, indexes, rows) => {
+      const s = D_open.result.createObjectStore(name, opts);
+      for (const i of indexes) s.createIndex(i, i);
+      for (const r of rows) s.put(r);
+    };
+    store("products", { keyPath: "kode" }, ["nama", "created_at"], PRODUCTS);
+    store("sales", { keyPath: "id", autoIncrement: true }, ["status", "created_at", "date", "supabase_id"], D_SALES.map((s, i) => ({ ...s, id: i + 1, supabase_id: s.id, status: "synced" })));
+    store("stok_warna", { keyPath: ["kode", "size", "warna"] }, ["kode"], STOK);
+    store("pelanggan", { keyPath: "id" }, ["nama", "no_hp", "updated_at"], D_PELANGGAN);
+  };
+  D_open.onsuccess = () => D_open.result.close();
+} catch {}
+
+// The market is taken from the day of the week, nothing asks for it.
+localStorage.setItem("pos_kasir_view_v1", JSON.stringify({ state: { showPhotos: !!q.get("photos") }, version: 0 }));
+if (q.get("cart")) {
+  const loc = D_locOf(0);
+  const cart = PRODUCTS.filter((p) => p.variants.some((v) => p.warna.every((w) => STOK.some((s) => s.kode === p.kode && s.size === v.size && s.warna === w && s[loc] >= 2)))).slice(0, 4).map((p, i) => {
+    const v = p.variants.find((x) => p.warna.every((w) => STOK.some((s) => s.kode === p.kode && s.size === x.size && s.warna === w && s[loc] >= 2)));
+    const line = { ...D_line(p, v, loc, 1), key: `${p.kode}-${v.size}`, image: p.image };
+    if (i % 2) line.warna = line.warna.map((w) => ({ ...w, qty: 2, breakdown: [{ location: loc, qty: 2 }] }));
+    return line;
+  });
+  localStorage.setItem("pos_kasir_draft_v1", JSON.stringify({ state: { cart, showDiskon: true, diskonInput: "25000", diskonMode: "rp", editingKeep: null, exchange: null }, version: 0 }));
+} else localStorage.removeItem("pos_kasir_draft_v1");
+
+
+// Studio sample data. Models, captions, costs and posts are made up; photos are drawings.
+{
+/** The product photo picker only takes addresses with this marker; browsers ignore what follows #. */
+const C_photo = (i) => `${photo(i)}#/image/upload/`;
+const C_iso = (n = 0, h = 9, m = 0) => new Date(at(n, h, m)).toISOString();
+const C_ok = () => ({ ok: true });
+const C_find = (q, f) => (r) => !q || f(r).some((x) => String(x ?? "").toLowerCase().includes(String(q).toLowerCase()));
+
+const C_models = ["Alya", "Safira", "Nadia", "Kirana", "Zahra", "Hana", "Intan", "Laras", "Maya", "Salma", "Tiara", "Yasmin", "Rania", "Putri"].map((name, i) => ({ id: `md${i}`, name, thumbnail_url: photo(i * 3 + 1), is_active: i < 12, created_at: C_iso(200 - i * 12) }));
+const C_POSE = ["Berdiri depan", "Tampak belakang", "Jalan santai", "Tangan di pinggang", "Duduk di kursi", "Menoleh samping"];
+const C_SRC = ["new_shoot", "vendor_archive", "ai_generated"];
+const C_poses = C_models.flatMap((m, i) => C_POSE.slice(0, 4 + (i % 3)).map((name, k) => ({
+  id: `ps${i}-${k}`, model_id: m.id, name, reference_image_url: photo(i + k), description: k % 2 ? null : "Badan tegak, kain jatuh lurus, muka ke kamera", source: C_SRC[(i + k) % 3], is_active: k !== 5, is_back_view: k === 1, created_at: C_iso(180 - i * 10 - k),
+})));
+
+const C_BG = [["Fashion Show Runway", "panggung", "HITAM"], ["Studio Krem", "bersih", "MOCCA"], ["Taman Sore", "hangat", "SAGE"], ["Masjid Marmer", "tenang", "CREAM"], ["Ruang Tamu Minimalis", "bersih", "TAUPE"], ["Kafe Kayu", "santai", "MILO"], ["Teras Tropis", "segar", "ARMY"], ["Lobi Hotel", "mewah", "NAVY"], ["Dinding Bata", "santai", "MAROON"], ["Pantai Pagi", "segar", "DUSTY"], ["Galeri Seni", "tenang", "HITAM"], ["Jalan Kota Tua", "hangat", "MAROON"]];
+const C_backgrounds = C_BG.map(([name, mood, warna], i) => ({ id: `bg${i}`, name, prompt_fragment: `Latar ${name.toLowerCase()}, cahaya lembut, latar sedikit buram`, reference_image_url: photo(i + 2), mood_tags: [mood], warna_affinity: [warna], cocok_untuk_kategori: ["gamis"], last_used_at: C_iso(i), use_count: 48 - i * 3, is_active: i < 11, created_at: C_iso(150 - i) }));
+const C_accessories = [["tas", "Tas Selempang Krem"], ["tas", "Clutch Hitam"], ["tas", "Tote Kanvas"], ["kalung", "Kalung Mutiara"], ["kalung", "Kalung Rantai Tipis"], ["cincin", "Cincin Polos"], ["cincin", "Cincin Batu Kecil"], ["anting", "Anting Mutiara"], ["anting", "Bros Bunga"], ["tas", "Tas Tangan Cokelat"]].map(([category, name], i) => ({ id: `ac${i}`, category, name, prompt_fragment: `Memakai ${name.toLowerCase()}`, reference_image_url: photo(i + 5), is_active: i !== 9, created_at: C_iso(120 - i) }));
+
+// Photo sets, newest first
+const C_COST = 2685;
+const C_state = (i) => (i === 0 ? "processing" : i === 5 || i === 14 ? "partial" : i === 9 ? "failed" : "completed");
+const C_sets = Array.from({ length: 28 }, (_, i) => {
+  const p = PRODUCTS[i]; const status = C_state(i); const sample = i % 7 === 4; const when = (m) => C_iso(i, 10 + (i % 6), m);
+  const gen = (k, image_role, variant_warna, seed) => {
+    const bad = status === "failed" || (status === "partial" && k === 3); const wait = status === "processing" && k > 1; const done = !bad && !wait;
+    const video = i % 6 === 2 && k === 0;
+    return { id: `gn${i}-${k}`, image_role, status: bad ? "failed" : wait ? "processing" : "completed", output_image_url: done ? C_photo(seed) : null, output_thumb_url: done ? photo(seed) : null, error_message: bad ? "Foto gagal dibuat. Coba lagi." : null, variant_warna, video_status: video ? "completed" : null, video_url: null, created_at: when(k + 1) };
+  };
+  const others = p.warna.slice(1);
+  const roles = [["utama", null, i], ["angle", null, i + 1], ...others.flatMap((w, k) => [["seri", w, i + k + 2], ["seri_angle", w, i + k + 3]]), ...(status === "completed" ? [["kolase_gabungan", null, i + 4], ["kolase_detail", null, i + 5], ["kolase_warna", null, i + 6]] : [])];
+  const ai_generations = roles.map(([r, w, s], k) => gen(k, r, w, s));
+  const colours = p.warna.map((warna, k) => ({ warna, image: photo(i + k) }));
+  return {
+    id: `st${i}`, product_kode: sample ? null : p.kode, sampel_nomor: sample ? `S-${140 + i}` : null, status, total_cost: ai_generations.filter((g) => g.status === "completed").length * C_COST, video_cost: i % 6 === 2 ? 10025 : null,
+    published_at: status === "completed" && !sample && i % 3 !== 1 ? when(50) : null, created_at: when(0), lineup_color_refs: colours, lineup_color_order: p.warna, product_images: { usePin: i % 2 === 0, front: photo(i), back: photo(i + 1) }, ai_generations,
+  };
+});
+
+const C_THEME = ["produk_highlight", "tips_styling", "brand_awareness", "promo", "brand_story"];
+const C_TYPE = ["feed_single", "carousel", "feed_single", "reel"];
+const C_CAPTION = ["Gamis harian yang jatuhnya rapi, adem dipakai dari pagi sampai sore.", "Tiga cara pakai gamis polos biar tampilannya nggak itu-itu aja.", "Warna baru udah siap. Kamu tim gelap atau tim kalem?", "Seri lengkap buat reseller, tinggal pilih warnanya.", "Dari potong sampai finishing, semuanya dicek satu-satu."];
+const C_TAGS = ["#gamis", "#gamisharian", "#ootdhijab", "#busanamuslim", "#gamisgrosir"];
+const C_post = (i, status, o = {}) => {
+  const p = PRODUCTS[(i * 3) % 36]; const type = C_TYPE[i % 4]; const many = type === "carousel" ? 4 : 1;
+  return { id: `ct${i}`, product_kode: p.kode, image_urls: Array.from({ length: many }, (_, k) => photo(i * 3 + k)), content_type: type, theme: C_THEME[i % 5], caption: `${C_CAPTION[i % 5]}\n\nKode ${p.kode}, ${p.warna.length} warna.`, hashtags: C_TAGS.slice(0, 3 + (i % 3)), scheduled_at: null, status, published_at: null, error_message: null, created_at: C_iso(i, 13), ...o };
+};
+const C_plan = ["today", "today", "today", "late", "late", "failed", "failed", ...Array(9).fill("next"), ...Array(7).fill("draft"), ...Array(18).fill("done")];
+let C_next = 0; let C_done = 0;
+const C_posts = C_plan.map((kind, i) => {
+  if (kind === "today") return C_post(i, "scheduled", { scheduled_at: at(0, 15 + i * 2) });
+  if (kind === "late") return C_post(i, "scheduled", { scheduled_at: at(i - 1, 9) });
+  if (kind === "failed") return C_post(i, "failed", { scheduled_at: at(i - 2, 9), error_message: "Instagram menolak foto ini. Coba posting ulang." });
+  if (kind === "next") return C_post(i, "scheduled", { scheduled_at: at(-(++C_next * 2), 9) });
+  if (kind === "draft") return C_post(i, "draft");
+  C_done += 1;
+  return C_post(i, "published", { scheduled_at: at(C_done * 2, 9), published_at: at(C_done * 2, 9, 2) });
+});
+
+const C_PROMPT = ["Gamis polos di gantungan kayu, latar krem, cahaya pagi", "Tumpukan gamis terlipat rapi di meja marmer", "Detail manset dan kancing, foto dekat", "Tiga perempuan pakai gamis warna senada di taman", "Paper bag dan gamis di atas kursi rotan", "Rak toko penuh gamis warna bumi"];
+const C_free = Array.from({ length: 24 }, (_, i) => ({ id: `fr${String(i).padStart(6, "0")}`, prompt: C_PROMPT[i % 6], status: i === 7 ? "failed" : "completed", output_image_url: i === 7 ? null : C_photo(i + 3), output_thumb_url: i === 7 ? null : photo(i + 3), error_message: i === 7 ? "Gambar gagal dibuat. Coba lagi." : null, created_at: C_iso(i, 14) }));
+
+const C_product = (p) => ({ kode: p.kode, warna: p.warna, image: p.image });
+const C_USD = [["nano_banana_marketing_photo", 0.15], ["nano_banana_combo_photo", 0.15], ["kling_video_clip", 0.56], ["text_gen_caption", 0.004], ["text_gen_headline", 0.003], ["ffmpeg_merge", 0.02], ["text_gen_storyboard", 0.005]];
+
+FX.fn["studio-data"] = {
+  dashboard: () => ({
+    sets: C_sets.map(({ id, product_kode, sampel_nomor, status, total_cost, video_cost, created_at }, i) => ({ id, product_kode, sampel_nomor, status, total_cost, video_cost, video_status: i === 8 ? "failed" : video_cost ? "completed" : null, created_at })),
+    posts: [...C_posts].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(({ id, product_kode, status, scheduled_at, created_at }) => ({ id, product_kode, status, scheduled_at, created_at })),
+    costLogs: Array.from({ length: 60 }, (_, i) => ({ feature: C_USD[i % 7][0], cost_usd: C_USD[i % 7][1], created_at: C_iso(Math.floor(i / 3), 11) })),
+    generations: C_sets.flatMap((s) => s.ai_generations.filter((g) => g.status === "completed").map((g) => ({ cost: C_COST, video_cost: g.video_status ? 10025 : null, created_at: g.created_at }))),
+    activeModels: C_models.filter((m) => m.is_active).length,
+  }),
+  generationSets: ({ search, page = 0, pageSize = 10 }) => { const all = C_sets.filter(C_find(search, (s) => [s.product_kode, s.sampel_nomor])); return { sets: all.slice(page * pageSize, (page + 1) * pageSize), total: all.length }; },
+  generationSet: ({ id }) => ({ set: C_sets.find((s) => s.id === id) ?? null }),
+  ungeneratedProducts: () => PRODUCTS.slice(28).map(({ kode, bahan, image }) => ({ kode, bahan, image })),
+  ensureProductSet: () => ({ id: "st1" }),
+  transferTargets: ({ search, limit = 9 }) => PRODUCTS.filter(C_find(search, (p) => [p.kode])).slice(0, limit).map(({ kode }) => ({ kode })),
+  productPhotos: ({ kode }) => { const i = KODE.indexOf(kode); return i < 0 ? null : { image: C_photo(i), detail: [C_photo(i + 1), C_photo(i + 2)], seri_warna: C_photo(i + 3) }; },
+  generateProducts: ({ search, limit = 30 }) => PRODUCTS.filter(C_find(search, (p) => [p.kode, p.bahan])).slice(0, limit).map(C_product),
+  contentProducts: ({ search, limit = 30 }) => PRODUCTS.filter(C_find(search, (p) => [p.kode, p.bahan])).slice(0, limit).map((p) => ({ kode: p.kode, image: p.image, detail: p.detail, warna_images: Object.fromEntries(p.warna.map((w, k) => [w, { image: photo(p.position + k + 3) }])) })),
+  calendarProducts: ({ limit = 30 }) => PRODUCTS.slice(0, limit).map(({ kode, image }) => ({ kode, image })),
+  contentPosts: ({ search, page = 0, pageSize = 50 }) => { const all = C_posts.filter(C_find(search, (p) => [p.product_kode, p.caption])); return { posts: all.slice(page * pageSize, (page + 1) * pageSize), total: all.length }; },
+  freeformHistory: ({ limit = 24 }) => C_free.slice(0, limit),
+  updatePost: C_ok, deletePost: C_ok, createPost: C_ok,
+};
+FX.fn["studio-models-crud"] = { list: ({ onlyActive }) => C_models.filter((m) => !onlyActive || m.is_active), create: () => C_models[0], update: ({ id, patch }) => ({ ...(C_models.find((m) => m.id === id) ?? C_models[0]), ...patch }), remove: C_ok };
+FX.fn["studio-poses-crud"] = { list: ({ model_id }) => C_poses.filter((p) => p.model_id === model_id), create: () => C_poses[0], update: ({ id, patch }) => ({ ...(C_poses.find((p) => p.id === id) ?? C_poses[0]), ...patch }), remove: C_ok, setBackView: ({ id, value }) => ({ ...(C_poses.find((p) => p.id === id) ?? C_poses[0]), is_back_view: value }) };
+FX.fn["studio-presets-crud"] = {
+  listBackground: () => C_backgrounds, createBackground: () => C_backgrounds[0], updateBackground: ({ id, patch }) => ({ ...(C_backgrounds.find((b) => b.id === id) ?? C_backgrounds[0]), ...patch }), removeBackground: C_ok,
+  listAccessory: () => C_accessories, createAccessory: () => C_accessories[0], updateAccessory: ({ id, patch }) => ({ ...(C_accessories.find((b) => b.id === id) ?? C_accessories[0]), ...patch }), removeAccessory: C_ok,
+};
+FX.fn["studio-fal-account"] = { summary: () => ({ balanceUsd: 23.4, currency: "USD", monthCostUsd: 31.75, checkedAt: C_iso(0, 8) }) };
+FX.fn["studio-ai-image"] = {
+  brandPin: () => ({ url: photo(4) }), setBrandPin: () => ({ url: photo(4) }), generateSet: () => ({ generationSetId: "st0" }), addSeri: ({ setId }) => ({ generationSetId: setId }), regenerate: ({ generationId }) => ({ generationSetId: String(generationId).split("-")[0].replace("gn", "st") }),
+  poll: ({ setId }) => { const s = C_sets.find((x) => x.id === setId) ?? C_sets[0]; return { status: s.status, totalCost: s.total_cost, generations: s.ai_generations.map(({ id, image_role, status, variant_warna, output_image_url, output_thumb_url, error_message }) => ({ id, image_role, status, variant_warna, output_image_url, output_thumb_url, error_message })) }; },
+};
+FX.fn["studio-ai-freeform"] = { start: () => ({ id: "fr000000" }), marketing: () => ({ id: "fr000001" }), combo: () => ({ id: "fr000002" }), poll: ({ id }) => { const { prompt, created_at, ...r } = C_free.find((f) => f.id === id) ?? C_free[0]; return r; } };
+FX.fn["studio-ai-text"] = {
+  caption: () => ({ caption: C_CAPTION[0], hashtags: C_TAGS }), headline: () => ({ headline: [{ text: "GAMIS HARIAN", script: false }, { text: "adem seharian", script: true }], subtitle: "Pilihan warna lengkap", bottomCaption: "Pesan lewat katalog" }), bottomCaption: () => ({ bottomCaption: "Pesan lewat katalog" }),
+  storyboard: ({ sceneCount = 3 }) => ({ scenes: Array.from({ length: sceneCount }, (_, i) => ({ label: `Adegan ${i + 1}`, sceneIdea: C_PROMPT[i % 6] })) }), groupStoryboard: ({ sceneCount = 3 }) => ({ scenes: Array.from({ length: sceneCount }, (_, i) => ({ label: `Adegan ${i + 1}`, sceneIdea: C_PROMPT[(i + 3) % 6] })) }),
+};
+FX.fn["studio-ai-video"] = { start: ({ sourceImageUrls = [] }) => ({ clipJobs: sourceImageUrls.map((sourceUrl, i) => ({ requestId: `rq${i}`, sourceUrl, status: "processing", clipUrl: null })) }), status: ({ clipJobs = [], mergeRequestId = null }) => ({ videoStatus: "processing", videoUrl: null, errorMessage: null, clipJobs, mergeRequestId }) };
+FX.fn["studio-content-publish"] = { status: () => ({ configured: true, accountMasked: "de***ia" }), publish: () => ({ status: "published", mediaId: "ig1" }), publishCheck: () => ({ status: "published", mediaId: "ig1" }) };
+FX.fn["studio-publish"] = { publish: () => ({ publishedAt: C_iso() }), deleteGeneration: ({ generationId }) => ({ deleted: generationId }), transfer: ({ newKode }) => ({ oldKode: KODE[0], newKode, republished: false, republishSkippedReason: null }) };
+FX.fn["studio-template"] = { collage: () => ({ generationId: "gn1-2", imageUrl: photo(3) }), lineupStart: () => ({ requestId: "ln1" }), lineupFinish: () => ({ status: "completed", generationId: "gn1-2", imageUrl: photo(3) }), poster: () => ({ url: photo(6) }) };
+// Generate starts with the model and pose used last, as it does for someone who works in it daily.
+try { localStorage.setItem("studio_generate_last_pick_v1", JSON.stringify({ modelId: "md0", poseId: "ps0-0" })); } catch {}
+}
+
+  const json = (v, h = {}, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", ...h } });
+  const real = window.fetch.bind(window);
+  window.__missing = [];
+  const pick = (rows, params) => {
+    let out = rows;
+    for (const [k, v] of params) {
+      if (["select", "order", "limit", "offset", "on_conflict", "columns", "or", "and"].includes(k)) continue;
+      const m = /^(not\.)?(eq|neq|in|is|gte|lte|gt|lt|ilike|like)\.(.*)$/s.exec(v);
+      if (!m) continue;
+      const [, not, op, val] = m;
+      const t = (r) => {
+        const x = r[k];
+        if (x === undefined) return true;
+        const s = String(x);
+        if (op === "eq") return s === val;
+        if (op === "neq") return s !== val;
+        if (op === "in") return val.slice(1, -1).split(",").map((y) => y.replace(/^"|"$/g, "")).includes(s);
+        if (op === "is") return s === val;
+        if (op === "gte") return s >= val;
+        if (op === "lte") return s <= val;
+        if (op === "gt") return s > val;
+        if (op === "lt") return s < val;
+        return s.toLowerCase().includes(val.replace(/[%*]/g, "").toLowerCase());
+      };
+      out = out.filter((r) => (not ? !t(r) : t(r)));
+    }
+    const ord = params.get("order");
+    if (ord) {
+      const keys = ord.split(",").map((o) => o.split("."));
+      out = [...out].sort((x, y) => { for (const [c, d] of keys) { if (x[c] === y[c]) continue; return (x[c] > y[c] ? 1 : -1) * (d === "desc" ? -1 : 1); } return 0; });
+    }
+    return out;
+  };
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url || String(input);
+    if (!url.includes("supabase.co")) return real(input, init);
+    const method = (init?.method || input.method || "GET").toUpperCase();
+    const headers = new Headers(init?.headers || input.headers || {});
+    let body = {}; try { body = JSON.parse(init?.body ?? "{}"); } catch {}
+    if (url.includes("/auth/v1/user")) return json(user);
+    if (url.includes("/auth/v1")) return json(session);
+    if (url.includes("/functions/v1/")) {
+      const fn = url.split("/functions/v1/")[1].split("?")[0];
+      const h = FX.fn[fn];
+      const got = typeof h === "function" ? h(body.action, body.input ?? {}, body) : h?.[body.action];
+      const val = typeof got === "function" ? got(body.input ?? {}) : got;
+      if (val === undefined) { window.__missing.push(`fn ${fn} ${body.action}`); return json({ data: [] }); }
+      return json({ data: val });
+    }
+    if (url.includes("/rest/v1/rpc/")) {
+      const name = url.split("/rest/v1/rpc/")[1].split("?")[0];
+      const h = FX.rpc[name];
+      if (h === undefined) window.__missing.push(`rpc ${name}`);
+      return json(typeof h === "function" ? h(body) : (h ?? null));
+    }
+    if (url.includes("/rest/v1/")) {
+      const u = new URL(url); const t = u.pathname.split("/rest/v1/")[1];
+      let rows = FX.table[t];
+      if (rows === undefined) { window.__missing.push(`table ${t}`); rows = []; }
+      if (method !== "GET" && method !== "HEAD") return json([]);
+      rows = pick(typeof rows === "function" ? rows(u.searchParams) : rows, u.searchParams);
+      const total = rows.length;
+      const from = Number(u.searchParams.get("offset") ?? 0); const lim = Number(u.searchParams.get("limit") ?? 1000);
+      rows = rows.slice(from, from + lim);
+      if ((headers.get("accept") || "").includes("pgrst.object")) return rows[0] ? json(rows[0]) : json({ code: "PGRST116", message: "none", details: "The result contains 0 rows" }, {}, 406);
+      return json(rows, { "content-range": `${from}-${from + rows.length}/${total}` });
+    }
+    return json([]);
+  };
+  window.addEventListener("error", (e) => { document.title = "ERR " + e.message; });
+  /* #click=Label|Label opens things after the page has loaded. #scroll=600 scrolls. */
+  addEventListener("DOMContentLoaded", async () => {
+    if (!q.get("aria")) { document.documentElement.setAttribute("aria-hidden", "true"); document.body.setAttribute("aria-hidden", "true"); }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (const label of (q.get("click") || "").split("|").filter(Boolean)) {
+      let el;
+      for (let i = 0; i < 60 && !el; i++) { el = [...document.querySelectorAll("button,a,[role=button],[role=tab]")].find((x) => (x.textContent + " " + (x.ariaLabel || "")).includes(label)); if (!el) await wait(100); }
+      el?.click(); await wait(500);
+    }
+    if (q.get("scroll")) { await wait(500); scrollTo(0, Number(q.get("scroll"))); }
+    await wait(1500); if (window.__missing.length) console.warn("missing", [...new Set(window.__missing)].join("; "));
+  });
+})();
+</script><!--stub-->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, interactive-widget=resizes-content" />
+    <title>POS — Deera Indonesia</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#F1F1F4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Deera POS" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <style>html{background:#f7f4ed}html.dark{background:#15141a}</style>
+    <script>try{var t=localStorage.getItem("deera-theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}</script>
+    <script type="module" crossorigin src="./assets/index-CfwqgXWA.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BmWXBwTY.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
