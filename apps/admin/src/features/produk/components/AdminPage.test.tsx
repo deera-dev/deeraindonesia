@@ -331,7 +331,9 @@ describe("AdminPage", () => {
     useProductsMock.mockReturnValue({ products: [], loading: false, error: null });
     renderPage();
     expect(screen.getByRole("heading", { name: "Produk" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Produk Baru/ }));
+    const add = screen.getByRole("button", { name: "Produk Baru" });
+    expect(add).toHaveTextContent(/^\+ Produk$/);
+    fireEvent.click(add);
     expect(navigateMock).toHaveBeenCalledWith({ to: "/produksi/batch", search: { baru: 1 } });
   });
 
