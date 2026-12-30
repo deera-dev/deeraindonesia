@@ -2,16 +2,21 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsMarkets: vi.fn(),
-  useBepHarianPasar: vi.fn(),
 }));
 
 vi.mock("./MarketDetailPanel", () => ({
   default: ({ market }) => <div data-testid="market-detail-panel">Detail: {market}</div>,
 }));
 
-import { useAnalyticsMarkets, useBepHarianPasar } from "../../hooks";
+import {
+  useAnalyticsMarkets,
+  useBepHarianPasar,
+  useMarketsBefore,
+  usePiecesWithoutCost,
+} from "../../hooks";
 import MarketsTab from "./MarketsTab";
 
 const MARKETS = [
@@ -20,10 +25,13 @@ const MARKETS = [
   { location: "tegalgubug", revenue: 0, profit: 0, qty: 0, customer: 0 },
 ];
 
+const box = (name: RegExp) => screen.getByRole("button", { name });
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(useAnalyticsMarkets).mockReturnValue({ markets: MARKETS, loading: false } as never);
   vi.mocked(useBepHarianPasar).mockReturnValue({});
+  vi.mocked(usePiecesWithoutCost).mockReturnValue(() => 0);
 });
 
 describe("MarketsTab", () => {
@@ -36,19 +44,25 @@ describe("MarketsTab", () => {
         hariRugi: 1,
         labaBersih: 30000000,
         pakaiBawaan: true,
+        harian: [
+          { tanggal: "2024-01-01", omset: 9000000, laba: 2660000, bersih: 2000000 },
+          { tanggal: "2024-01-04", omset: 1000000, laba: 160000, bersih: -500000 },
+        ],
       },
     });
     render(<MarketsTab />);
-    expect(screen.getByText("BEP per Hari")).toBeInTheDocument();
-    expect(screen.getByText("1 dari 9")).toBeInTheDocument();
-    expect(screen.getAllByText("Laba setelah Biaya")).toHaveLength(1);
-    expect(screen.getByText(/memakai biaya pasar bawaan/)).toBeInTheDocument();
+    expect(screen.getByText("30 jt")).toBeInTheDocument();
+    expect(screen.getByText(/Harus laku 2,3 jt sehari/)).toHaveTextContent("1 dari 9 hari rugi");
+    expect(screen.getByText(/masih pakai angka bawaan/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Kamis, 4 Jan, kurang 500 rb" }));
+    expect(screen.getByText("Rp 1.000.000")).toBeInTheDocument();
+    expect(screen.getByText("Masih kurang")).toBeInTheDocument();
   });
 
   it("tanpa data BEP tidak menampilkan angka BEP", () => {
     render(<MarketsTab />);
-    expect(screen.queryByText("BEP per Hari")).toBeNull();
-    expect(screen.queryByText(/memakai biaya pasar bawaan/)).toBeNull();
+    expect(screen.queryByText(/Balik Modal/)).toBeNull();
+    expect(screen.queryByText(/angka bawaan/)).toBeNull();
   });
 
   it("shows skeleton loading state (Phase 5)", () => {
@@ -71,74 +85,80 @@ describe("MarketsTab", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("expand/collapse button has aria-expanded reflecting state (Phase 5)", () => {
+  it("kotak pasar bilang lagi kebuka atau nggak", () => {
     render(<MarketsTab />);
-    const buttons = screen.getAllByText("Lihat Detail");
-    expect(buttons[0]).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(buttons[0]);
-    expect(screen.getByText("Tutup Detail")).toHaveAttribute("aria-expanded", "true");
+    expect(box(/Cideng/)).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(box(/Cideng/));
+    expect(box(/Cideng/)).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("renders all markets (cabang) with location label and 4 stats (Indonesian labels, redesign 2026-07)", () => {
+  it("kotaknya nunjukin laku, porsi, untung, dan pcs; yang kosong ditulis di bawah", () => {
     render(<MarketsTab />);
-    expect(screen.getByText("Cideng")).toBeInTheDocument();
-    expect(screen.getByText("Gudang")).toBeInTheDocument();
-    expect(screen.getByText("Tegalgubug")).toBeInTheDocument();
-    expect(screen.getAllByText("Penjualan").length).toBe(3);
-    expect(screen.getAllByText("Keuntungan").length).toBe(3);
-    expect(screen.getAllByText("Jumlah Terjual").length).toBe(3);
-    expect(screen.getAllByText("Jumlah Pelanggan").length).toBe(3);
+    expect(box(/Cideng/)).toHaveTextContent("60%3 jtuntung 700 rb, 15 pcs");
+    expect(box(/Gudang/)).toHaveTextContent("40%2 jtuntung 500 rb, 10 pcs");
+    expect(screen.getByText("Tegalgubug nggak ada penjualan.")).toBeInTheDocument();
   });
 
-  it("has a section description", () => {
+  it("naik turun dibanding hari sebanyak itu sebelumnya", () => {
+    vi.mocked(useMarketsBefore).mockReturnValue({
+      cideng: { location: "cideng", revenue: 2_000_000 },
+    });
     render(<MarketsTab />);
-    expect(screen.getByText(/Perbandingan penjualan tiap cabang/)).toBeInTheDocument();
+    expect(box(/Cideng/)).toHaveTextContent("naik 50%");
+    expect(box(/Gudang/)).not.toHaveTextContent(/naik|turun/);
+  });
+
+  it("HPP kosong: untungnya dibilang belum ketahuan, bukan sebesar penjualannya", () => {
+    vi.mocked(usePiecesWithoutCost).mockReturnValue(
+      (_: unknown, location?: string | null) => ({ cideng: 15, gudang: 4 })[location ?? ""] ?? 0,
+    );
+    render(<MarketsTab />);
+    expect(box(/Cideng/)).toHaveTextContent("untungnya belum ketahuan");
+    expect(box(/Cideng/)).not.toHaveTextContent("700 rb");
+    expect(box(/Gudang/)).toHaveTextContent("untung 500 rb, 10 pcs4 pcs belum ada HPP-nya");
   });
 
   it("shows a note that the Market filter does not apply to this page", () => {
     render(<MarketsTab />);
-    expect(screen.getByText(/nggak berlaku di halaman ini/)).toBeInTheDocument();
+    expect(screen.getByText(/filter Pasar di atas nggak dipakai/)).toBeInTheDocument();
   });
 
   it("shows empty message when markets is empty", () => {
     vi.mocked(useAnalyticsMarkets).mockReturnValue({ markets: [], loading: false } as never);
     render(<MarketsTab />);
-    expect(screen.getByText("Belum ada data cabang.")).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada yang laku/)).toBeInTheDocument();
   });
 
   describe("lazy loading detail (§PERFORMANCE)", () => {
-    it("MarketDetailPanel TIDAK ter-mount untuk market manapun sebelum user klik 'Lihat Detail'", () => {
+    it("MarketDetailPanel TIDAK ter-mount untuk market manapun sebelum kotaknya dipencet", () => {
       render(<MarketsTab />);
       expect(screen.queryByTestId("market-detail-panel")).not.toBeInTheDocument();
     });
 
     it("MarketDetailPanel ter-mount HANYA untuk market yang di-klik", () => {
       render(<MarketsTab />);
-      const buttons = screen.getAllByText("Lihat Detail");
-      fireEvent.click(buttons[0]);
+      fireEvent.click(box(/Cideng/));
 
       const panels = screen.getAllByTestId("market-detail-panel");
       expect(panels).toHaveLength(1);
       expect(panels[0]).toHaveTextContent("Detail: cideng");
     });
 
-    it("klik 'Tutup Detail' meng-unmount MarketDetailPanel (collapse)", () => {
+    it("dipencet lagi meng-unmount MarketDetailPanel (collapse)", () => {
       render(<MarketsTab />);
-      fireEvent.click(screen.getAllByText("Lihat Detail")[0]);
+      fireEvent.click(box(/Cideng/));
       expect(screen.getByTestId("market-detail-panel")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByText("Tutup Detail"));
+      fireEvent.click(box(/Cideng/));
       expect(screen.queryByTestId("market-detail-panel")).not.toBeInTheDocument();
     });
 
     it("hanya SATU market yang expanded dalam satu waktu (klik market lain menutup yang sebelumnya)", () => {
       render(<MarketsTab />);
-      const buttons = screen.getAllByText("Lihat Detail");
-      fireEvent.click(buttons[0]);
+      fireEvent.click(box(/Cideng/));
       expect(screen.getAllByTestId("market-detail-panel")).toHaveLength(1);
 
-      const remainingButtons = screen.getAllByText("Lihat Detail");
-      fireEvent.click(remainingButtons[0]);
+      fireEvent.click(box(/Gudang/));
       expect(screen.getAllByTestId("market-detail-panel")).toHaveLength(1);
     });
   });

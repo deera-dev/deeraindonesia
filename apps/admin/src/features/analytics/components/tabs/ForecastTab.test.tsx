@@ -2,22 +2,13 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("recharts");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children, width = 600, height = 300 }) => (
-      <div style={{ width, height }}>{React.cloneElement(children, { width, height })}</div>
-    ),
-  };
-});
-
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsForecast: vi.fn(),
   leftText: (n: number) => (n > 0 ? `sisa ${n}` : "habis"),
 }));
 
-import { useAnalyticsForecast } from "../../hooks";
+import { useAnalyticsForecast, usePiecesWithoutCost } from "../../hooks";
 import ForecastTab from "./ForecastTab";
 
 const BASE = {
@@ -94,24 +85,6 @@ describe("ForecastTab", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("says which week the forecast is for and what one point is, without technical words", () => {
-    const { container } = render(<ForecastTab />);
-    expect(screen.getByText(/seminggu, dari 01 Apr 2024 sampai\s+07 Apr 2024/)).toBeInTheDocument();
-    expect(screen.getByText(/Tiap titik\s+di grafik satu minggu penuh/)).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/periode|alpha|lookback|granularity|histori/i);
-  });
-
-  it("counts only the weeks that exist, and shows rupiah without decimals", () => {
-    vi.mocked(useAnalyticsForecast).mockReturnValue({
-      ...BASE,
-      revenueForecast: { ...BASE.revenueForecast, wma: 95718666.667, es: 89880230.5 },
-    } as never);
-    render(<ForecastTab />);
-    expect(screen.getAllByText("rata-rata 1 minggu terakhir").length).toBeGreaterThan(0);
-    expect(screen.getByText("Rp 95.718.667")).toBeInTheDocument();
-    expect(screen.getByText("Rp 89.880.231")).toBeInTheDocument();
-  });
-
   it("tanpa paragraf penjelasan panjang", () => {
     render(<ForecastTab />);
     expect(
@@ -119,38 +92,48 @@ describe("ForecastTab", () => {
     ).toBeNull();
   });
 
-  it("renders Prediksi Penjualan (Rupiah) dan Prediksi Keuntungan terbuka langsung (tidak collapsed)", () => {
+  it("minggu depan ditulis dari yang terkecil sampai terbesar, dengan pembandingnya", () => {
     render(<ForecastTab />);
-    expect(
-      screen.getByRole("heading", { name: "Prediksi Penjualan (Rupiah)" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Prediksi Keuntungan" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: /kira-kira laku/ })).toHaveLength(2);
+    expect(screen.getByText("2,8–3 jt")).toBeInTheDocument();
+    expect(screen.getByText("Minggu 25–31 Mar 3 jt, biasanya 2,8 jt")).toBeInTheDocument();
+    expect(screen.getByText("650–680 rb")).toBeInTheDocument();
+    expect(screen.getByText("untung Rp 23 ribu")).toBeInTheDocument();
   });
 
-  it("Prediksi Jumlah Terjual & Pelanggan dan Prediksi Permintaan per Produk collapsed by default", () => {
+  it("jumlah, pelanggan, dan kode terlipat di HP", () => {
     const { container } = render(<ForecastTab />);
-    const detailsEls = container.querySelectorAll("details");
-    expect(detailsEls.length).toBe(2);
-    detailsEls.forEach((d) => expect(d.open).toBe(false));
-    expect(screen.getByText("Prediksi Jumlah Terjual & Pelanggan")).toBeInTheDocument();
-    expect(screen.getByText("Prediksi Permintaan per Produk")).toBeInTheDocument();
+    const folds = [...container.querySelectorAll("details")];
+    expect(folds).toHaveLength(2);
+    expect(folds.some((d) => d.open)).toBe(false);
+    expect(screen.getByText("Jumlah dan Pelanggan per Minggu")).toBeInTheDocument();
+    expect(screen.getByText(/Kode yang Bakal Laku/)).toBeInTheDocument();
   });
 
-  it("renders 3 kartu perkiraan (Perkiraan Stabil/Menyesuaikan/Tren Terbaru) untuk tiap-tiap 4 section forecast", () => {
+  it("perkiraannya dipencet: tiga cara hitungnya, tanpa istilah teknis", () => {
+    const { container } = render(<ForecastTab />);
+    fireEvent.click(screen.getByRole("button", { name: /^Minggu 1–7 Apr, kira-kira 2,9/ }));
+    expect(screen.getByText("Rata-rata biasa")).toBeInTheDocument();
+    expect(screen.getByText("Lebih lihat minggu terbaru")).toBeInTheDocument();
+    expect(screen.getByText("Paling ikut perubahan")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/alpha|lookback|granularity|periode/i);
+  });
+
+  it("HPP kosong semua: untungnya belum ketahuan", () => {
+    vi.mocked(usePiecesWithoutCost).mockReturnValueOnce(() => 15);
     render(<ForecastTab />);
-    expect(screen.getAllByText("Stabil").length).toBe(4);
-    expect(screen.getAllByText("Menyesuaikan").length).toBe(4);
-    expect(screen.getAllByText("Tren Terbaru").length).toBe(4);
+    expect(screen.getByText("Belum ketahuan")).toBeInTheDocument();
+    expect(screen.queryByText(/Tiap laku/)).toBeNull();
+    expect(screen.getByText(/15 pcs yang laku belum ada HPP-nya/)).toBeInTheDocument();
   });
 
   it("customerForecast dengan ma/wma/es null -> menampilkan 'Data belum cukup' (BUKAN 0)", () => {
     render(<ForecastTab />);
-    expect(screen.getAllByText("Data belum cukup").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("Data belum cukup")).toHaveLength(1);
   });
 
-  it("renders Prediksi Permintaan per Produk — produk dengan forecast valid tampil di BarList", () => {
+  it("kode yang bakal laku: cuma yang bisa dikira-kira", () => {
     render(<ForecastTab />);
-    expect(screen.getByText("Prediksi Permintaan per Produk")).toBeInTheDocument();
     expect(screen.getAllByText("D-01-OSK")).toHaveLength(2);
     expect(screen.queryByText(/Gamis A/)).not.toBeInTheDocument();
   });

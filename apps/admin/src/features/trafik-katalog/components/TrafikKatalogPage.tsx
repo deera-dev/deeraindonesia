@@ -6,8 +6,6 @@ import {
   channelColor,
   channelLabel,
   clampRange,
-  dailyBars,
-  fmtDay,
   INTERNAL_MARK_URL,
   localDateStr,
   locationLabel,
@@ -17,17 +15,9 @@ import {
   sourceLabel,
   useVisitStats,
 } from "../hooks";
+import VisitsTile from "./VisitsTile";
 
 const TODAY = localDateStr();
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-aurum-surface border border-transparent p-3">
-      <p className="text-[10px] uppercase tracking-wide text-aurum-text-muted">{label}</p>
-      <p className="text-2xl font-bold text-aurum-text tabular-nums">{value}</p>
-    </div>
-  );
-}
 
 export default function TrafikKatalogPage() {
   const [preset, setPreset] = useState<string | number>(30);
@@ -35,7 +25,6 @@ export default function TrafikKatalogPage() {
   const range = preset === "custom" ? clampRange(custom, TODAY) : rangeForPreset(preset, TODAY);
   const { stats, loading, error } = useVisitStats(range);
   const channels = stats?.by_channel ?? [];
-  const bars = dailyBars(stats?.daily);
 
   return (
     <div className="min-h-screen bg-aurum-bg md:pl-64 pb-24 md:pb-8">
@@ -89,10 +78,8 @@ export default function TrafikKatalogPage() {
         )}
         {stats && (
           <>
-            <div className="grid grid-cols-3 gap-2 lg:col-span-3">
-              <Stat label="Kunjungan" value={stats.sessions} />
-              <Stat label="Pengunjung" value={stats.visitors} />
-              <Stat label="Dibuka" value={stats.views} />
+            <div className="lg:col-span-3">
+              <VisitsTile stats={stats} />
             </div>
 
             <div
@@ -121,51 +108,31 @@ export default function TrafikKatalogPage() {
                   Belum ada data. Data mulai terkumpul sejak pelacakan dipasang.
                 </p>
               )}
-              <div className="space-y-2">
-                {channels.map((c) => (
-                  <div key={c.channel} data-testid="channel-row">
-                    <div className="flex justify-between text-sm text-aurum-text">
-                      <span>{channelLabel(c.channel)}</span>
-                      <span className="tabular-nums">
-                        {c.sessions} · {pct(c.sessions, stats.sessions)}%
-                      </span>
+              {channels.length > 0 && (
+                <div className="space-y-3 rounded-[22px] bg-aurum-surface p-4 font-body">
+                  {channels.map((c) => (
+                    <div key={c.channel} data-testid="channel-row">
+                      <div className="flex justify-between gap-3 text-sm font-semibold text-aurum-text">
+                        <span>{channelLabel(c.channel)}</span>
+                        <span className="tabular-nums">
+                          {c.sessions} · {pct(c.sessions, stats.sessions)}%
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-3 rounded-full bg-aurum-surface-raised">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${pct(c.sessions, stats.sessions)}%`,
+                            minWidth: c.sessions > 0 ? 6 : 0,
+                            background: channelColor(c.channel),
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-2 bg-aurum-surface-raised">
-                      <div
-                        className="h-2"
-                        style={{
-                          width: `${pct(c.sessions, stats.sessions)}%`,
-                          background: channelColor(c.channel),
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {bars.length > 0 && (
-              <section className="lg:col-span-3">
-                <h2 className="text-xs text-aurum-text-muted mb-2">Kunjungan per hari</h2>
-                <div
-                  className="flex items-end gap-px sm:gap-1 h-24 lg:h-52"
-                  data-testid="daily-bars"
-                >
-                  {bars.map((d) => (
-                    <div
-                      key={d.date}
-                      title={`${fmtDay(d.date)}: ${d.sessions} kunjungan`}
-                      className="flex-1 max-w-[28px] lg:max-w-[90px] bg-aurum-accent"
-                      style={{ height: `${d.h}%` }}
-                    />
                   ))}
                 </div>
-                <div className="flex justify-between text-[10px] text-aurum-text-muted mt-1">
-                  <span>{fmtDay(bars[0]!.date)}</span>
-                  {bars.length > 1 && <span>{fmtDay(bars[bars.length - 1]!.date)}</span>}
-                </div>
-              </section>
-            )}
+              )}
+            </section>
 
             <section className="lg:col-span-3 xl:col-span-2">
               <h2 className="text-xs text-aurum-text-muted mb-2">Situs / sumber teratas</h2>

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import {
   CRITICAL_COVER_DAYS,
   DEAD_STOCK_DAYS,
@@ -10,6 +10,7 @@ import {
   OVERSTOCK_COVER_DAYS,
   RESTOCK_TARGET_DAYS,
 } from "./constants";
+import { type Range, rangeBefore } from "./periods";
 import {
   useAnalyticsAdvancedQuery,
   useAnalyticsBepHarianQuery,
@@ -22,9 +23,12 @@ import {
   useAnalyticsProductionQuery,
   useAnalyticsProductsQuery,
   useAnalyticsTrendQuery,
+  useSoldWithoutCostQuery,
   useTagihanJatuhTempoQuery,
 } from "./queries";
+import type { MarketSummaryRow } from "./schema";
 import { useAnalyticsFilterStore } from "./store";
+import { countWithoutCost } from "./unknownCost";
 import { useStockReport } from "./useStockReport";
 import {
   buildBepHarian,
@@ -60,6 +64,67 @@ export function useAnalyticsFilter() {
     setGranularity,
     setDatePreset,
     resetFilter,
+  };
+}
+
+/** Counts pieces sold without an HPP in a range of days. 0 also while that isn't known. */
+export function usePiecesWithoutCost() {
+  const { filter } = useAnalyticsFilter();
+  const { data } = useSoldWithoutCostQuery();
+  const { kode } = filter;
+  return useCallback(
+    (range: Range, location: string | null | undefined = filter.location) =>
+      countWithoutCost(data ?? [], { ...range, location, kode }),
+    [data, filter.location, kode],
+  );
+}
+
+/** Sales per market in the same number of days before, to say whether a market goes up or down. */
+export function useMarketsBefore(): Record<string, MarketSummaryRow> {
+  const { filter } = useAnalyticsFilter();
+  const before = rangeBefore(filter);
+  const { data } = useAnalyticsMarketsQuery({
+    fromDate: before?.fromDate ?? "",
+    toDate: before?.toDate ?? "",
+    kode: filter.kode,
+  });
+  return useMemo(
+    () => Object.fromEntries((data?.markets ?? []).map((m) => [m.location, m])),
+    [data],
+  );
+}
+
+/** One code in the period on screen, from the same report as Ringkasan Penjualan. */
+export function useCodeReport(kode: string | null, market?: string | null) {
+  const { filter } = useAnalyticsFilter();
+  const { data: withoutCost } = useSoldWithoutCostQuery();
+  const location = market ?? filter.location;
+  const range = kode ? { fromDate: filter.fromDate, toDate: filter.toDate } : null;
+  const before = range && rangeBefore(range);
+  const now = useAnalyticsOverviewQuery({
+    fromDate: range?.fromDate ?? "",
+    toDate: range?.toDate ?? "",
+    location,
+    kode,
+  });
+  const earlier = useAnalyticsOverviewQuery({
+    fromDate: before?.fromDate ?? "",
+    toDate: before?.toDate ?? "",
+    location,
+    kode,
+  });
+  return {
+    range,
+    location,
+    kpi: now.data?.kpi ?? null,
+    markets: now.data?.marketSummary ?? [],
+    revenueBefore: earlier.data?.kpi.totalRevenue ?? null,
+    piecesWithoutCost: range
+      ? countWithoutCost(withoutCost ?? [], { ...range, location, kode })
+      : 0,
+    loading: now.isLoading,
+    error: now.error,
+    refetch: now.refetch,
   };
 }
 

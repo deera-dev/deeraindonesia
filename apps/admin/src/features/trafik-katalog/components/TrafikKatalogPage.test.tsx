@@ -41,6 +41,28 @@ describe("TrafikKatalogPage", () => {
     expect(Object.keys(last)).toEqual(["start", "end"]);
   });
 
+  it("hari dipencet: jumlah kunjungannya", () => {
+    useVisitStats.mockReturnValue({
+      loading: false,
+      error: null,
+      stats: {
+        sessions: 10,
+        visitors: 8,
+        views: 25,
+        by_channel: [],
+        daily: [
+          { date: "2026-12-28", sessions: 7, views: 15 },
+          { date: "2026-12-29", sessions: 3, views: 10 },
+        ],
+      },
+    });
+    render(<TrafikKatalogPage />);
+    expect(screen.getByText("8 pengunjung, 25 kali dibuka")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "28 Des, 7 kunjungan" }));
+    expect(screen.getByRole("button", { name: "Tutup rincian" })).toBeInTheDocument();
+    expect(screen.getAllByText("7")).toHaveLength(2);
+  });
+
   it("menampilkan lokasi pengunjung kalau ada datanya (Denny: 'bisa terlihat lokasinya yang buka ada dimana')", () => {
     useVisitStats.mockReturnValue({
       loading: false,

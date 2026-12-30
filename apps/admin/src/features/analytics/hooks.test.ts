@@ -15,6 +15,7 @@ vi.mock("./queries", () => ({
   useAnalyticsProductionQuery: vi.fn(),
   useTagihanJatuhTempoQuery: vi.fn(),
   useAnalyticsBepHarianQuery: vi.fn(),
+  useSoldWithoutCostQuery: vi.fn(() => ({ data: undefined })),
 }));
 const useStockReport = vi.hoisted(() => vi.fn());
 vi.mock("./useStockReport", () => ({ useStockReport }));
@@ -39,6 +40,9 @@ import {
   useAnalyticsProduction,
   useAnalyticsProducts,
   useAnalyticsTrend,
+  useCodeReport,
+  useMarketsBefore,
+  usePiecesWithoutCost,
   useTagihanJatuhTempo,
 } from "./hooks";
 import {
@@ -52,6 +56,7 @@ import {
   useAnalyticsProductionQuery,
   useAnalyticsProductsQuery,
   useAnalyticsTrendQuery,
+  useSoldWithoutCostQuery,
   useTagihanJatuhTempoQuery,
 } from "./queries";
 import type { CodeFacts } from "./stockSchema";
@@ -1471,5 +1476,53 @@ describe("useTagihanJatuhTempo", () => {
       fromDate: DEFAULT_RANGE.fromDate,
       toDate: DEFAULT_RANGE.toDate,
     });
+  });
+});
+
+describe("rincian grafik", () => {
+  const filter = { fromDate: "2026-12-01", toDate: "2026-12-30", location: "cideng", kode: null };
+  const before = { fromDate: "2026-11-01", toDate: "2026-11-30" };
+
+  beforeEach(() => {
+    useAnalyticsFilterStore.setState({ filter });
+    vi.mocked(useSoldWithoutCostQuery).mockReturnValue({
+      data: [
+        { date: "2026-12-07", location: "cideng", kode: "D-1", qty: 3 },
+        { date: "2026-12-11", location: "tegalgubug", kode: "D-1", qty: 2 },
+      ],
+    } as never);
+  });
+
+  it("pasar dibanding hari sebanyak itu tepat sebelumnya", () => {
+    vi.mocked(useAnalyticsMarketsQuery).mockReturnValue({
+      data: { markets: [{ location: "cideng", revenue: 5 }] },
+    } as never);
+    const { result } = renderHook(() => useMarketsBefore(), { wrapper });
+    expect(useAnalyticsMarketsQuery).toHaveBeenLastCalledWith({ ...before, kode: null });
+    expect(result.current.cideng?.revenue).toBe(5);
+  });
+
+  it("rincian kode ikut pasar yang lagi dibuka, dan nggak nanya server sebelum dipencet", () => {
+    vi.mocked(useAnalyticsOverviewQuery).mockReturnValue({ data: undefined } as never);
+    const { result, rerender } = renderHook(
+      ({ kode }: { kode: string | null }) => useCodeReport(kode, "tegalgubug"),
+      { wrapper, initialProps: { kode: null as string | null } },
+    );
+    expect(useAnalyticsOverviewQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fromDate: "", toDate: "" }),
+    );
+    rerender({ kode: "D-1" });
+    expect(useAnalyticsOverviewQuery).toHaveBeenLastCalledWith({
+      ...before,
+      location: "tegalgubug",
+      kode: "D-1",
+    });
+    expect(result.current.piecesWithoutCost).toBe(2);
+  });
+
+  it("pcs tanpa HPP ikut saringan pasar, kecuali pasarnya disebut", () => {
+    const { result } = renderHook(() => usePiecesWithoutCost(), { wrapper });
+    expect(result.current(filter)).toBe(3);
+    expect(result.current(filter, "tegalgubug")).toBe(2);
   });
 });

@@ -2,29 +2,25 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("recharts");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children, width = 600, height = 300 }) => (
-      <div style={{ width, height }}>{React.cloneElement(children, { width, height })}</div>
-    ),
-  };
-});
-
-vi.mock("../../hooks", () => ({
-  useAnalyticsFilter: vi.fn(),
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsTrend: vi.fn(),
 }));
 
-import { useAnalyticsFilter, useAnalyticsTrend } from "../../hooks";
+import { useAnalyticsFilter, useAnalyticsTrend, usePiecesWithoutCost } from "../../hooks";
 import TrendsTab from "./TrendsTab";
 
 const setGranularity = vi.fn();
+const filter = { fromDate: "2024-01-01", toDate: "2024-01-31", location: null, kode: null };
+const setUp = (granularity: string, buckets?: object[]) => {
+  vi.mocked(useAnalyticsFilter).mockReturnValue({ filter, granularity, setGranularity } as never);
+  if (buckets) vi.mocked(useAnalyticsTrend).mockReturnValue({ buckets, loading: false } as never);
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(useAnalyticsFilter).mockReturnValue({ granularity: "day", setGranularity } as never);
+  vi.mocked(usePiecesWithoutCost).mockReturnValue(() => 0);
+  setUp("day");
   vi.mocked(useAnalyticsTrend).mockReturnValue({
     buckets: [
       { periode: "2024-01-01", revenue: 100000, profit: 20000, qty: 2 },
@@ -75,35 +71,67 @@ describe("TrendsTab", () => {
     expect(screen.getByText("Mingguan")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("renders SATU section gabungan (bukan 3 section terpisah lagi) dengan judul Indonesia", () => {
-    render(<TrendsTab />);
-    expect(screen.getByText("Penjualan · Keuntungan · Jumlah Terjual")).toBeInTheDocument();
-    expect(screen.queryByText("Revenue · Profit · Qty Trend")).not.toBeInTheDocument();
-    expect(screen.queryByText("Revenue Trend")).not.toBeInTheDocument();
-    expect(screen.queryByText("Profit Trend")).not.toBeInTheDocument();
-    expect(screen.queryByText("Qty Trend")).not.toBeInTheDocument();
-  });
-
-  it("renders ketiga series (Penjualan/Keuntungan/Jumlah Terjual) dalam satu chart via legend", () => {
-    render(<TrendsTab />);
-    expect(screen.getByText("Penjualan")).toBeInTheDocument();
-    expect(screen.getByText("Keuntungan")).toBeInTheDocument();
-    expect(screen.getByText("Jumlah Terjual")).toBeInTheDocument();
-  });
-
-  it("says what one point of the chart is", () => {
-    render(<TrendsTab />);
-    expect(screen.getByText(/Tiap titik satu hari/)).toBeInTheDocument();
-  });
-
   it("active granularity button has highlighted style", () => {
-    vi.mocked(useAnalyticsFilter).mockReturnValue({ granularity: "week", setGranularity } as never);
+    setUp("week");
     render(<TrendsTab />);
     expect(screen.getByText("Mingguan").className).toContain("bg-aurum-accent");
   });
 
-  it("says that a line can be hidden", () => {
+  it("total di atas sama dengan jumlah batangnya, pcs di grafik sendiri", () => {
     render(<TrendsTab />);
-    expect(screen.getByText(/Klik nama garisnya/)).toBeInTheDocument();
+    expect(screen.getByText("300 rb")).toBeInTheDocument();
+    expect(screen.getByText("Untung 60 rb dari 6 pcs")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Penjualan dan untung" }).children).toHaveLength(2);
+    expect(screen.getByRole("group", { name: "Jumlah yang laku" }).children).toHaveLength(2);
+  });
+
+  it("minggu dipencet: laku, untung, pcs, dan naik turunnya, terus bisa ditutup", () => {
+    setUp("week", [
+      { periode: "2024-01-01", revenue: 40_000_000, profit: 10_000_000, qty: 200 },
+      { periode: "2024-01-08", revenue: 50_000_000, profit: 12_000_000, qty: 250 },
+    ]);
+    render(<TrendsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "8–14 Jan, laku 50 jt" }));
+    expect(screen.getByText("naik 25% dari minggu sebelumnya")).toBeInTheDocument();
+    expect(screen.getByText("Rp 50.000.000")).toBeInTheDocument();
+    expect(screen.getByText("Rp 12.000.000")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sebelumnya" }));
+    expect(screen.getByText("Rp 40.000.000")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tutup rincian" }));
+    expect(screen.queryByText("Rp 40.000.000")).toBeNull();
+  });
+
+  it("minggu tanpa penjualan tetap kelihatan, minggu yang kepotong nggak dibandingin", () => {
+    setUp("week", [
+      { periode: "2024-01-08", revenue: 40_000_000, profit: 10_000_000, qty: 200 },
+      { periode: "2024-01-22", revenue: 50_000_000, profit: 12_000_000, qty: 250 },
+      { periode: "2024-01-29", revenue: 5_000_000, profit: 1_000_000, qty: 20 },
+    ]);
+    render(<TrendsTab />);
+    expect(screen.getByRole("button", { name: /^15–21 Jan, laku Rp 0/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^29 Jan–4 Feb, laku/ }));
+    expect(screen.getByText("Belum satu minggu penuh.")).toBeInTheDocument();
+    expect(screen.queryByText(/dari minggu sebelumnya/)).toBeNull();
+  });
+
+  it("rugi ditulis rugi", () => {
+    setUp("day", [{ periode: "2024-01-01", revenue: 100000, profit: -20000, qty: 2 }]);
+    render(<TrendsTab />);
+    expect(screen.getByText("Rugi 20 rb dari 2 pcs")).toBeInTheDocument();
+  });
+
+  it("HPP kosong: untungnya dibilang belum ketahuan", () => {
+    vi.mocked(usePiecesWithoutCost).mockReturnValue(() => 2);
+    setUp("day", [{ periode: "2024-01-01", revenue: 100000, profit: 100000, qty: 2 }]);
+    render(<TrendsTab />);
+    expect(screen.getByText(/Untungnya belum ketahuan/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Pencet batangnya buat lihat rincian"));
+    expect(screen.getByText("Belum ketahuan")).toBeInTheDocument();
+  });
+
+  it("belum ada penjualan", () => {
+    setUp("day", []);
+    render(<TrendsTab />);
+    expect(screen.getByText("Belum ada")).toBeInTheDocument();
   });
 });

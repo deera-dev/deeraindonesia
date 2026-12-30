@@ -1,58 +1,26 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
-import { THEME } from "@deera/shared/lib/themeColors";
+import { money } from "../../../../shared/components/charts/format";
+import Tile from "../../../../shared/components/charts/Tile";
 import { TREND_GRANULARITIES } from "../../constants";
-import { useAnalyticsFilter, useAnalyticsTrend } from "../../hooks";
-import { fmtNumber, fmtPeriode, fmtRp, fmtRpCompact, periodeTitle } from "../../utils";
-import { sectionTitleCls } from "../shared/classNames";
+import { useAnalyticsFilter, useAnalyticsTrend, usePiecesWithoutCost } from "../../hooks";
+import { rangeText } from "../../periods";
+import { fillBuckets } from "../../trendRows";
+import { fmtNumber } from "../../utils";
+import BucketChart from "../shared/BucketChart";
+import CountChart from "../shared/CountChart";
 import ErrorState from "../shared/ErrorState";
 import LoadingState from "../shared/LoadingState";
-import TrendChart, { type TrendSeries } from "../shared/TrendChart";
-
-const POINT_IS: Record<string, string> = {
-  day: "satu hari",
-  week: "satu minggu, mulai Senin",
-  month: "satu bulan",
-  year: "satu tahun",
-};
 
 export default function TrendsTab() {
-  const { granularity, setGranularity } = useAnalyticsFilter();
+  const { filter, granularity, setGranularity } = useAnalyticsFilter();
   const isWide = useWideScreen(TABLE_WIDTH);
-  const { buckets, loading, error, refetch } = useAnalyticsTrend();
+  const { buckets: loaded, loading, error, refetch } = useAnalyticsTrend();
+  const piecesWithoutCost = usePiecesWithoutCost();
 
-  const data = buckets.map((b) => ({
-    label: fmtPeriode(b.periode, granularity),
-    title: periodeTitle(b.periode, granularity),
-    revenue: b.revenue,
-    profit: b.profit,
-    qty: b.qty,
-  }));
-
-  const series: TrendSeries[] = [
-    {
-      dataKey: "revenue",
-      label: "Penjualan",
-      color: THEME.accent,
-      yAxisId: "left",
-      formatter: fmtRp,
-      axisFormatter: fmtRpCompact,
-    },
-    {
-      dataKey: "profit",
-      label: "Keuntungan",
-      color: THEME.success,
-      yAxisId: "left",
-      formatter: fmtRp,
-      axisFormatter: fmtRpCompact,
-    },
-    {
-      dataKey: "qty",
-      label: "Jumlah Terjual",
-      color: THEME.info,
-      yAxisId: "right",
-      formatter: fmtNumber,
-    },
-  ];
+  const buckets = fillBuckets(loaded, granularity);
+  const total = (key: "revenue" | "profit" | "qty") => buckets.reduce((s, b) => s + b[key], 0);
+  const [revenue, profit, qty] = [total("revenue"), total("profit"), total("qty")];
+  const unknown = piecesWithoutCost(filter);
 
   return (
     <div className="space-y-6">
@@ -76,19 +44,46 @@ export default function TrendsTab() {
       {error ? (
         <ErrorState message="Gagal memuat Tren Penjualan." onRetry={refetch} />
       ) : loading ? (
-        <section>
-          <h2 className={sectionTitleCls}>Penjualan · Keuntungan · Jumlah Terjual</h2>
-          <LoadingState variant="chart" />
-        </section>
+        <LoadingState variant="chart" />
+      ) : buckets.length === 0 ? (
+        <Tile label={`Laku ${rangeText(filter)}`} value="Belum ada">
+          <p className="mt-1.5 text-sm">Coba pilih tanggal yang lebih panjang.</p>
+        </Tile>
       ) : (
-        <section>
-          <h2 className={sectionTitleCls}>Penjualan · Keuntungan · Jumlah Terjual</h2>
-          <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
-            Tiap titik {POINT_IS[granularity] ?? "satu hari"}. Angka di kiri rupiah, di kanan pcs.
-            Klik nama garisnya buat nyembunyiin atau nampilin lagi.
-          </p>
-          <TrendChart data={data} series={series} height={isWide ? 420 : 280} />
-        </section>
+        <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-3 lg:items-start">
+          <Tile
+            look="lime"
+            label={`Laku ${rangeText(filter)}`}
+            value={money(revenue)}
+            note={
+              unknown >= Math.max(1, qty)
+                ? "Untungnya belum ketahuan, HPP-nya belum diisi."
+                : `${profit < 0 ? "Rugi" : "Untung"} ${money(Math.abs(profit))} dari ${fmtNumber(qty)} pcs${unknown > 0 ? `, ${fmtNumber(unknown)} pcs belum ada HPP-nya` : ""}`
+            }
+          >
+            <BucketChart
+              key={granularity}
+              buckets={buckets}
+              granularity={granularity}
+              range={filter}
+              piecesWithoutCost={piecesWithoutCost}
+              label="Penjualan dan untung"
+              height={isWide ? 280 : 200}
+            />
+          </Tile>
+          <Tile label="Jumlah yang laku" value={`${fmtNumber(qty)} pcs`} size="small">
+            <CountChart
+              key={granularity}
+              points={buckets.map((b) => ({ periode: b.periode, value: b.qty }))}
+              granularity={granularity}
+              range={filter}
+              label="Jumlah yang laku"
+              name="Laku"
+              unit="pcs"
+              height={isWide ? 220 : 130}
+            />
+          </Tile>
+        </div>
       )}
     </div>
   );

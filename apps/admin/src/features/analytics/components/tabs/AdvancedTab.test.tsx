@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsAdvanced: vi.fn(),
 }));
 
@@ -179,10 +180,10 @@ describe("AdvancedTab", () => {
     expect(screen.getByText("40.2%")).toBeInTheDocument();
   });
 
-  it("renders Cabang Penyumbang Penjualan Terbesar (dulu Market Concentration) leaderboard per cabang", () => {
+  it("renders Cabang Penyumbang Penjualan Terbesar (dulu Market Concentration) dengan nama pasarnya", () => {
     render(<AdvancedTab />);
     expect(screen.getByText("Cabang Penyumbang Penjualan Terbesar")).toBeInTheDocument();
-    expect(screen.getByText("gudang")).toBeInTheDocument();
+    expect(screen.getByText("Gudang")).toBeInTheDocument();
     expect(screen.getByText("55.5%")).toBeInTheDocument();
   });
 
@@ -210,8 +211,9 @@ describe("AdvancedTab", () => {
     expect(screen.getByText("Waktu Penjualan")).toBeInTheDocument();
     expect(screen.getByText("Performa per Hari")).toBeInTheDocument();
     expect(screen.getByText("Performa per Jam (WIB)")).toBeInTheDocument();
-    expect(screen.getByText("Senin")).toBeInTheDocument();
-    expect(screen.getByText("09:00")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Senin, laku 500 rb" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Jam 09.00, laku 200 rb" }));
+    expect(screen.getByText("Jam 09.00")).toBeInTheDocument();
     expect(screen.getByText("Hari Kerja (Sen-Jum)")).toBeInTheDocument();
     expect(screen.getByText("Akhir Pekan (Sab-Min)")).toBeInTheDocument();
   });

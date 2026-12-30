@@ -25,11 +25,9 @@ import {
   fmtPercent,
   fmtPeriode,
   fmtRp,
-  fmtRpCompact,
   fmtRpShort,
   fullWeeks,
   localDateStr,
-  periodeTitle,
   trendDirection,
 } from "./utils";
 
@@ -60,27 +58,6 @@ describe("fmtRp", () => {
   });
   it("has no decimals", () => {
     expect(fmtRp(95718666.667)).toBe("Rp 95.718.667");
-  });
-});
-
-describe("fmtRpCompact", () => {
-  it.each([
-    [0, "0"],
-    [750, "750"],
-    [500_000, "500 rb"],
-    [2_500_000, "2,5 jt"],
-    [20_000_000, "20 jt"],
-    [-37_500_000, "-37,5 jt"],
-    [1_250_000_000, "1,25 M"],
-  ])("%s is %s", (value, text) => {
-    expect(fmtRpCompact(value)).toBe(text);
-  });
-});
-
-describe("periodeTitle", () => {
-  it("names both ends of a week, and only the day otherwise", () => {
-    expect(periodeTitle("2026-11-30", "week")).toBe("30 Nov sampai 06 Des");
-    expect(periodeTitle("2026-11-30", "day")).toBe("30 Nov");
   });
 });
 
@@ -707,6 +684,10 @@ describe("buildBepHarian", () => {
       hariRugi: 1,
       labaBersih: 3.1e6 - 400e3,
       pakaiBawaan: false,
+      harian: [
+        { tanggal: "2026-12-03", omset: 9e6, laba: 3e6, bersih: 2.8e6 },
+        { tanggal: "2026-12-07", omset: 1e6, laba: 100e3, bersih: -100e3 },
+      ],
     });
   });
 
