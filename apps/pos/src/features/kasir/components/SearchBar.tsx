@@ -1,6 +1,7 @@
 import { useFieldPicks } from "@deera/shared/hooks/useFieldPicks";
 import { matchWords } from "@deera/shared/lib/suggest";
 import { LayoutGrid, List, Search, X } from "lucide-react";
+import type { ReactNode } from "react";
 
 const iconBtn =
   "shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-aurum-text hover:text-aurum-accent";
@@ -11,6 +12,7 @@ export default function SearchBar({
   words = [],
   showPhotos,
   onShowPhotosChange,
+  children,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -18,6 +20,8 @@ export default function SearchBar({
   words?: string[];
   showPhotos: boolean;
   onShowPhotosChange: (value: boolean) => void;
+  /** Buttons after the search field, where the screen has room for them. */
+  children?: ReactNode;
 }) {
   const inputRef = useFieldPicks(matchWords(words, value));
   const ViewIcon = showPhotos ? List : LayoutGrid;
@@ -56,6 +60,10 @@ export default function SearchBar({
       >
         <ViewIcon size={20} aria-hidden="true" />
       </button>
+      {children && (
+        // The empty last item is spare width: chips that just fit would be measured as too wide.
+        <div className="shrink-0 [&>[role=group]]:after:content-['']">{children}</div>
+      )}
     </div>
   );
 }

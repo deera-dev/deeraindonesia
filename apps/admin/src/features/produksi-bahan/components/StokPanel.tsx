@@ -6,12 +6,14 @@ import {
   RowList,
   RowMeta,
 } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import { useStokBahan } from "../hooks";
 import type { StokBahanRow } from "../schema";
 import { fmtJumlah, splitStok } from "../utils";
+import StokTable from "./StokTable";
 
-function tone(sisa: number): string {
+export function stokTone(sisa: number): string {
   if (sisa < 0) return "text-aurum-danger";
   return sisa === 0 ? "text-aurum-warning" : "";
 }
@@ -26,7 +28,7 @@ function Rows({ rows }: { rows: StokBahanRow[] }) {
           className="px-4"
           title={r.nama_bahan}
           aside={
-            <span className={tone(Number(r.stok_sisa))}>
+            <span className={stokTone(Number(r.stok_sisa))}>
               {fmtJumlah(r.stok_sisa)} {r.satuan}
             </span>
           }
@@ -43,6 +45,7 @@ function Rows({ rows }: { rows: StokBahanRow[] }) {
 export default function StokPanel() {
   const { data, loading } = useStokBahan();
   const [search, setSearch] = useState("");
+  const isTable = useWideScreen(TABLE_WIDTH);
   const { minus, rest } = splitStok(data, search);
 
   if (loading) {
@@ -60,13 +63,14 @@ export default function StokPanel() {
       {minus.length === 0 && rest.length === 0 && (
         <EmptyState message="Nggak ada bahan yang cocok." />
       )}
-      {minus.length > 0 && (
+      {isTable && <StokTable minus={minus} rest={rest} />}
+      {!isTable && minus.length > 0 && (
         <section aria-label="Stok minus">
           <GroupLabel aside={`${minus.length} bahan`}>Minus, perlu dicek</GroupLabel>
           <Rows rows={minus} />
         </section>
       )}
-      {rest.length > 0 && (
+      {!isTable && rest.length > 0 && (
         <section aria-label="Stok ada">
           <GroupLabel aside={`${rest.length} bahan`}>Sisa stok</GroupLabel>
           <Rows rows={rest} />

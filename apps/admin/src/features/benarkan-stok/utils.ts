@@ -265,6 +265,18 @@ export function ringkasPilihan(
   };
 }
 
+export const itemTitle = (item: Pick<BenarkanBase, "kode" | "size" | "multiSize">) =>
+  `${item.kode}${item.multiSize ? `, ${item.size}` : ""}`;
+
+/** Why part of the surplus can't be taken off. */
+export function shortageText({ hanyaGudang, changes, sisaKurang = 0 }: Partial<BenarkanItem>) {
+  if (!hanyaGudang)
+    return `Stok yang ada tidak cukup. Sisa ${sisaKurang} pcs kemungkinan salah di data lain.`;
+  return changes?.length
+    ? `Stok Gudang tidak cukup. Sisa ${sisaKurang} pcs ada di stok pasar, cek manual.`
+    : `Stok Gudang kosong, tidak ada yang dikurangi. Selisih ${sisaKurang} pcs ada di stok pasar, cek manual.`;
+}
+
 export function fmtTanggalPendek(iso: string | null | undefined): string {
   if (!iso) return "belum pernah";
   const d = new Date(iso);

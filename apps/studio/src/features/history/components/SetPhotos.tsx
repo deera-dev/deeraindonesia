@@ -1,5 +1,6 @@
 import { Button, PhotoGrid } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Download, History, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { MoreMenu, type MoreMenuItem } from "../../../shared/components/MoreMenu";
@@ -39,6 +40,7 @@ function viewerPhoto(set: GenerationSet, gen: Generation): ViewerPhoto {
 
 /** Clean photo grid. Checking, fixing, saving and deleting happen in the viewer. */
 export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[] }) {
+  const wide = useWideScreen();
   const [openId, setOpenId] = useState<string | null>(null);
   const [fixing, setFixing] = useState(false);
   const [comparing, setComparing] = useState(false);
@@ -83,6 +85,7 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
           <GenerationTile
             key={g.id}
             gen={g}
+            selected={wide && openId === g.id}
             onOpen={() => {
               setFixing(false);
               setComparing(false);
@@ -92,6 +95,7 @@ export function SetPhotos({ set, gens }: { set: GenerationSet; gens: Generation[
         ))}
       </PhotoGrid>
       <PhotoViewer
+        dock
         photos={gens.map((g) => viewerPhoto(set, g))}
         id={gen?.id ?? null}
         onMove={setOpenId}

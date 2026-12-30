@@ -5,7 +5,7 @@ import {
   type OverflowMenuItem,
   PhotoThumb,
 } from "@deera/shared/components/aurum";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import TaskScreen from "../../../shared/components/TaskScreen";
 import type { Shipment } from "../hooks";
 import type { CmtJahitKirimRow, TandaiDibayarTarget } from "../schema";
@@ -54,16 +54,27 @@ export default function ShipmentScreen({
   photoOf,
   onDialog,
   onPaid,
+  onDraft,
   onBack,
 }: {
   shipment: Shipment;
   photoOf: (kode: string) => string | null | undefined;
   onDialog: (dialog: ShipmentDialog) => void;
   onPaid: (target: TandaiDibayarTarget) => void;
+  /** Told whether something typed here isn't saved yet. */
+  onDraft: (hasDraft: boolean) => void;
   onBack: () => void;
 }) {
   const { group, tab, dibayar, lokasi, money } = shipment;
-  const [isKasbon, setIsKasbon] = useState(false);
+  // Beside the list this screen stays while the shipment in it changes.
+  const [kasbonFor, setKasbonFor] = useState<string | null>(null);
+  const [isWageChanged, setIsWageChanged] = useState(false);
+  const isKasbon = kasbonFor === group.kirimNo;
+  const hasDraft = isKasbon || isWageChanged;
+  useEffect(() => {
+    onDraft(hasDraft);
+    return () => onDraft(false);
+  }, [hasDraft, onDraft]);
   const isBatal = group.status === "batal";
   const step = dibayar ? 2 : group.status === "dikirim" ? 0 : 1;
 
@@ -78,7 +89,9 @@ export default function ShipmentScreen({
     ...item("edit", "Ubah vendor, tanggal, catatan", !isBatal),
     ...item("surat", "Surat jalan"),
     ...item("invoice", "Invoice", money.totalModal > 0 && !isBatal),
-    ...(isBatal ? [] : [{ key: "kasbon", label: "+ Kasbon", onClick: () => setIsKasbon(true) }]),
+    ...(isBatal
+      ? []
+      : [{ key: "kasbon", label: "+ Kasbon", onClick: () => setKasbonFor(group.kirimNo) }]),
     ...item("batal", "Batalkan kiriman", tab === "vendor"),
   ];
 
@@ -94,9 +107,10 @@ export default function ShipmentScreen({
         .filter(Boolean)
         .join(" · ")}
       onBack={onBack}
+      dock
       action={<OverflowMenu label="Aksi lain untuk kiriman ini" items={menu} />}
     >
-      <div className="max-w-5xl">
+      <div className="max-w-5xl lg:max-w-none">
         {isBatal ? (
           <p className="mb-4 font-body text-sm font-bold text-aurum-text-muted">
             Kiriman ini dibatalkan.
@@ -118,20 +132,28 @@ export default function ShipmentScreen({
             ))}
           </ol>
         )}
-        <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+        <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 [[data-docked]_&]:grid-cols-1 lg:gap-4 lg:items-start">
           <div className="space-y-3">
             {tab === "vendor" && (
               <section aria-label="Langkah sekarang" className={cardCls}>
                 <h2 className="font-body text-xl font-bold leading-tight">Udah balik?</h2>
-                <Button className="w-full" onClick={() => onDialog("terima")}>
+                <Button
+                  className="w-full lg:w-auto lg:min-w-[200px]"
+                  onClick={() => onDialog("terima")}
+                >
                   Terima barangnya
                 </Button>
               </section>
             )}
-            <WageCard shipment={shipment} onPaid={onPaid} />
+            <WageCard
+              key={group.kirimNo}
+              shipment={shipment}
+              onPaid={onPaid}
+              onDraft={setIsWageChanged}
+            />
             {isKasbon && (
               <section aria-label="Kasbon baru" className={cardCls}>
-                <KasbonVendorForm namaVendor={group.namaVendor} onDone={() => setIsKasbon(false)} />
+                <KasbonVendorForm namaVendor={group.namaVendor} onDone={() => setKasbonFor(null)} />
               </section>
             )}
           </div>

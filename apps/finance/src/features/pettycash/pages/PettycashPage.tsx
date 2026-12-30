@@ -1,6 +1,7 @@
 import { Button, ChoiceChips, EmptyState, Figure } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { DOCK_WIDTH, TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import FinanceLayout from "../../../shared/components/FinanceLayout";
@@ -9,6 +10,7 @@ import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, localDateStr } from "../../../shared/lib/format";
 import BulanPicker from "../components/BulanPicker";
 import HariPettycash from "../components/HariPettycash";
+import KasTable from "../components/KasTable";
 import PettycashForm from "../components/PettycashForm";
 import PettycashShareModal from "../components/PettycashShareModal";
 import { useDeletePettycash, usePettycashAll } from "../hooks";
@@ -20,6 +22,9 @@ type FilterJenis = "semua" | Jenis;
 
 export default function PettycashPage() {
   const today = localDateStr();
+  /** The summary has its own column, so the buttons fit there and need no bar. */
+  const sideColumn = useWideScreen(TABLE_WIDTH);
+  const table = useWideScreen(DOCK_WIDTH);
   const [form, setForm] = useState<Pettycash | Jenis | null>(null);
   const [showShare, setShowShare] = useState(false);
   const [filterJenis, setFilterJenis] = useState<FilterJenis>("semua");
@@ -71,17 +76,19 @@ export default function PettycashPage() {
     >
       <BarPage
         bar={
-          <>
-            <Button variant="outline" className="!flex-none !px-3" onClick={() => setForm("isi")}>
-              + Isi saldo
-            </Button>
-            <Button variant="highlight" className="!px-2.5" onClick={() => setForm("keluar")}>
-              Catat pengeluaran
-            </Button>
-          </>
+          !sideColumn && (
+            <>
+              <Button variant="outline" className="!flex-none !px-3" onClick={() => setForm("isi")}>
+                + Isi saldo
+              </Button>
+              <Button variant="highlight" className="!px-2.5" onClick={() => setForm("keluar")}>
+                Catat pengeluaran
+              </Button>
+            </>
+          )
         }
       >
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8 items-start">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-6 min-[1360px]:grid-cols-[340px_minmax(0,1fr)] min-[1360px]:gap-8 items-start">
           <div className="space-y-3 lg:sticky lg:top-20">
             <Figure
               label="Saldo"
@@ -90,6 +97,16 @@ export default function PettycashPage() {
               tone={saldo >= 0 ? "default" : "danger"}
               note={`${namaBulan(sumMonth)}: keluar ${fmtRp(sumJenis(inSumMonth, "keluar"))}, isi ${fmtRp(sumJenis(inSumMonth, "isi"))}`}
             />
+            {sideColumn && (
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+                <Button variant="outline" onClick={() => setForm("isi")}>
+                  + Isi saldo
+                </Button>
+                <Button variant="highlight" onClick={() => setForm("keluar")}>
+                  Catat pengeluaran
+                </Button>
+              </div>
+            )}
             <BulanPicker value={bulan} current={today.slice(0, 7)} onChange={setBulan} />
             <ChoiceChips
               label="Jenis transaksi"
@@ -117,6 +134,8 @@ export default function PettycashPage() {
               <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
             ) : shown.length === 0 ? (
               <EmptyState message="Tidak ada transaksi kas." />
+            ) : table ? (
+              <KasTable rows={shown} today={today} onOpen={setForm} />
             ) : (
               groupPerHari(shown).map((hari) => (
                 <HariPettycash key={hari.tanggal} hari={hari} today={today} onOpen={setForm} />

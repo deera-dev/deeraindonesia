@@ -1,5 +1,6 @@
-import { Button, EmptyState } from "@deera/shared/components/aurum";
+import { Button, DataTable, EmptyState } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import BarPage from "../../../shared/components/BarPage";
 import { useConfirm } from "../../../shared/confirm/hooks";
@@ -9,6 +10,7 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteFinishing, useFinishing } from "../hooks";
 import type { FinishingItem } from "../schema";
 import EntryCard from "./EntryCard";
+import { TEAM_TABLE_WIDTH } from "./EntryList";
 import FinishingForm from "./FinishingForm";
 import FinishingStockModal from "./FinishingStockModal";
 
@@ -21,6 +23,7 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
   const { record, loading } = useFinishing(gajianId);
   const deleteFinishing = useDeleteFinishing();
   const askConfirm = useConfirm();
+  const wide = useWideScreen(TEAM_TABLE_WIDTH);
   const [showForm, setShowForm] = useState(false);
   const [reconcile, setReconcile] = useState<{
     items: FinishingItem[];
@@ -83,24 +86,28 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
             onEdit={() => setShowForm(true)}
             onDelete={() => handleDelete(record.id)}
           />
-          <ul className="rounded-[22px] bg-aurum-surface px-4 py-1 divide-y divide-aurum-border font-body">
-            {items.map((it, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3 py-2.5">
-                <span className="shrink-0 max-w-[60%] text-base font-bold text-aurum-text break-words">
-                  {it.kode_produk || `Produk ${i + 1}`}
-                </span>
-                <span className="min-w-0 text-right text-sm font-semibold tabular-nums text-aurum-text-muted">
-                  {[
-                    `${it.jumlah} pcs`,
-                    it.kancing_qty ? `${it.kancing_qty} kancing` : "",
-                    it.pakai_lubang && it.lubang_qty ? `${it.lubang_qty} lubang` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {wide ? (
+            <FinishingTable items={items} />
+          ) : (
+            <ul className="rounded-[22px] bg-aurum-surface px-4 py-1 divide-y divide-aurum-border font-body">
+              {items.map((it, i) => (
+                <li key={i} className="flex items-baseline justify-between gap-3 py-2.5">
+                  <span className="shrink-0 max-w-[60%] text-base font-bold text-aurum-text break-words">
+                    {it.kode_produk || `Produk ${i + 1}`}
+                  </span>
+                  <span className="min-w-0 text-right text-sm font-semibold tabular-nums text-aurum-text-muted">
+                    {[
+                      `${it.jumlah} pcs`,
+                      it.kancing_qty ? `${it.kancing_qty} kancing` : "",
+                      it.pakai_lubang && it.lubang_qty ? `${it.lubang_qty} lubang` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -121,5 +128,31 @@ export default function TabFinishing({ gajianId, karyawanList }: TabFinishingPro
         />
       )}
     </BarPage>
+  );
+}
+
+function FinishingTable({ items }: { items: FinishingItem[] }) {
+  return (
+    <DataTable
+      caption="Kode yang sudah finishing"
+      rows={items.map((it, i) => ({ it, kode: it.kode_produk || `Produk ${i + 1}`, i }))}
+      rowKey={(r) => String(r.i)}
+      columns={[
+        {
+          key: "kode",
+          label: "Kode",
+          grow: true,
+          cell: (r) => <span className="font-extrabold">{r.kode}</span>,
+        },
+        { key: "pcs", label: "Pcs", align: "right", cell: (r) => r.it.jumlah },
+        { key: "kancing", label: "Kancing", align: "right", cell: (r) => r.it.kancing_qty || "" },
+        {
+          key: "lubang",
+          label: "Lubang",
+          align: "right",
+          cell: (r) => (r.it.pakai_lubang && r.it.lubang_qty) || "",
+        },
+      ]}
+    />
   );
 }

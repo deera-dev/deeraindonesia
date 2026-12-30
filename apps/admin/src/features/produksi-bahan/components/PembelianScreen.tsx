@@ -31,13 +31,21 @@ export default function PembelianScreen({
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
-        {draft.rows.map((row, i) => (
-          <DraftRowCard key={row.id} row={row} index={i} draft={draft} known={known} />
-        ))}
-        <Button variant="outline" className="w-full" onClick={draft.addRow}>
-          + Bahan lain
-        </Button>
+      <div className="max-w-5xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_420px] lg:gap-4 lg:items-start">
+        <div
+          className={`space-y-3 ${
+            draft.rows.length > 1
+              ? "xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 xl:items-start"
+              : ""
+          }`}
+        >
+          {draft.rows.map((row, i) => (
+            <DraftRowCard key={row.id} row={row} index={i} draft={draft} known={known} />
+          ))}
+          <Button variant="outline" className="w-full" onClick={draft.addRow}>
+            + Bahan lain
+          </Button>
+        </div>
         <DueFold draft={draft} />
       </div>
     </TaskScreen>

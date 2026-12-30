@@ -36,7 +36,7 @@ export default function CountToolbar({
   return (
     <>
       <div
-        className={`${wide} pt-1 flex items-center justify-between gap-3 font-body text-sm font-semibold text-aurum-text-muted`}
+        className={`${wide} pt-1 flex items-center justify-between gap-3 font-body text-sm font-semibold text-aurum-text-muted lg:justify-start lg:gap-5`}
       >
         <span className="min-w-0">
           <strong className="font-extrabold text-aurum-text">{locLabelOf(loc)}</strong>,{" "}

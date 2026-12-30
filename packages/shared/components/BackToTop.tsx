@@ -44,7 +44,7 @@ export default function BackToTop({
         visible
           ? "opacity-100 translate-y-0 scale-100"
           : "opacity-0 translate-y-2 scale-95 pointer-events-none"
-      } ${className || "right-4"}`}
+      } ${className || "right-4 [html[data-dock]_&]:right-[calc(var(--aurum-dock-w)+1rem)]"}`}
     >
       <span aria-hidden="true" className="text-base leading-none">
         ↑

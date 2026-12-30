@@ -1,4 +1,5 @@
 import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ReuseCard } from "../../reuse";
@@ -23,6 +24,7 @@ export default function GeneratePage({
 }: GeneratePageProps) {
   const api = useGenerateForm();
   const { form, product, selectProduct } = api;
+  const wide = useWideScreen(TABLE_WIDTH);
   const navigate = useNavigate();
   const [wanted, setWanted] = useState(productKode);
   const [changing, setChanging] = useState(false);
@@ -90,11 +92,15 @@ export default function GeneratePage({
     );
   }
 
+  const bar = (
+    <GenerateBar api={api} uploading={uploading} onStarted={onSetIdChange} aside={wide} />
+  );
+
   return (
     <>
       <PageTitle />
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-4">
-        <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-4">
+        <div className="flex flex-col gap-2 lg:sticky lg:top-6">
           <PhotoRow
             photo={product?.image}
             title={isSample ? "Sampel" : form.productKode}
@@ -120,10 +126,11 @@ export default function GeneratePage({
           </PhotoRow>
           {form.productKode && <ReuseCard key={form.productKode} kode={form.productKode} />}
           <LookCard api={api} />
+          {wide && bar}
         </div>
         <PhotoBoard key={form.productKode ?? "sampel"} api={api} onUploading={setUploading} />
       </div>
-      <GenerateBar api={api} uploading={uploading} onStarted={onSetIdChange} />
+      {!wide && bar}
     </>
   );
 }

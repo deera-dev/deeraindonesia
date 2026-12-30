@@ -1,8 +1,11 @@
 import { Button, InfoTip, Modal, NumberStepper } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { warnaName } from "../../../shared/warna";
 import type { ColorLine, KodeLines } from "../selection";
 import type { TransferFormState } from "../useTransferForm";
 import SeriControl from "./SeriControl";
+
+const colorsInColumns = "grid grid-cols-2 gap-x-8 [&>*]:border-t [&>*]:border-aurum-border";
 
 function StepperLine({
   line,
@@ -57,9 +60,14 @@ export default function ColorSheet({
   onClose: () => void;
 }) {
   const pcs = item.sizes.reduce((s, l) => s + l.pcs, 0);
+  const single = item.sizes.length === 1;
+  /** Several sizes stand side by side; the colors of a single size fill two columns. */
+  const twoColumns =
+    useWideScreen(TABLE_WIDTH) && (!single || (item.sizes[0]?.colors.length ?? 0) > 6);
   return (
     <Modal
       open
+      size={twoColumns ? "wide" : "default"}
       compact
       closeOnBack
       photo={photo ?? null}
@@ -73,60 +81,64 @@ export default function ColorSheet({
               Kosongkan
             </Button>
           )}
-          <Button className="flex-1" onClick={onClose}>
+          <Button className={twoColumns ? "ml-auto min-w-[180px]" : "flex-1"} onClick={onClose}>
             Selesai
           </Button>
         </>
       }
     >
-      {item.sizes.map((line) => (
-        <section key={line.size} aria-label={line.size} className="pb-3">
-          <div className="sticky top-0 z-10 bg-aurum-surface flex items-center justify-between gap-2 min-h-12">
-            <h3 className="font-body text-base font-extrabold">
-              {line.size}{" "}
-              <span className="text-sm font-semibold text-aurum-text-muted">{line.stok} pcs</span>
-            </h3>
-            {line.seriMax > 0 && (
-              <SeriControl
-                line={line}
-                onAddSeri={() => form.addSeri(line)}
-                onRemoveSeri={() => form.removeSeri(line)}
-                onUncolored={() => {}}
-              />
-            )}
-          </div>
-          <div className="divide-y divide-aurum-border">
-            {line.colors.map((c) => (
-              <StepperLine
-                key={c.key}
-                line={c}
-                name={c.warna ? warnaName(c.warna) : "Stok"}
-                label={`${c.warna || "Stok"}, ${line.size}`}
-                stok={c.stok}
-                note={c.available < c.stok ? `tinggal bisa ${c.available}` : undefined}
-                onChange={(n) => form.setQty(c.key, n, c.available)}
-              />
-            ))}
-            {line.uncolored && (
-              <div>
-                <StepperLine
-                  line={line.uncolored}
-                  name="Tanpa pilih warna"
-                  label={`Tanpa pilih warna, ${line.size}`}
-                  note={line.colors.length > 0 ? "gabungan semua warna" : undefined}
-                  onChange={(n) => form.setQty(line.uncolored!.key, n, line.uncolored!.available)}
+      <div className={twoColumns && !single ? "grid grid-cols-2 gap-x-8 items-start" : undefined}>
+        {item.sizes.map((line) => (
+          <section key={line.size} aria-label={line.size} className="pb-3">
+            <div className="sticky top-0 z-10 bg-aurum-surface flex items-center justify-between gap-2 min-h-12">
+              <h3 className="font-body text-base font-extrabold">
+                {line.size}{" "}
+                <span className="text-sm font-semibold text-aurum-text-muted">{line.stok} pcs</span>
+              </h3>
+              {line.seriMax > 0 && (
+                <SeriControl
+                  line={line}
+                  onAddSeri={() => form.addSeri(line)}
+                  onRemoveSeri={() => form.removeSeri(line)}
+                  onUncolored={() => {}}
                 />
-                <p className="pb-2 inline-flex items-center gap-1 font-body text-sm font-semibold text-aurum-text-muted">
-                  Warnanya menyusul
-                  <InfoTip
-                    text={`Masuk sebagai stok belum berwarna di ${to || "lokasi tujuan"}, otomatis dapat warna saat terjual. Boleh dicampur dengan pilihan per warna.`}
+              )}
+            </div>
+            <div
+              className={twoColumns && single ? colorsInColumns : "divide-y divide-aurum-border"}
+            >
+              {line.colors.map((c) => (
+                <StepperLine
+                  key={c.key}
+                  line={c}
+                  name={c.warna ? warnaName(c.warna) : "Stok"}
+                  label={`${c.warna || "Stok"}, ${line.size}`}
+                  stok={c.stok}
+                  note={c.available < c.stok ? `tinggal bisa ${c.available}` : undefined}
+                  onChange={(n) => form.setQty(c.key, n, c.available)}
+                />
+              ))}
+              {line.uncolored && (
+                <div>
+                  <StepperLine
+                    line={line.uncolored}
+                    name="Tanpa pilih warna"
+                    label={`Tanpa pilih warna, ${line.size}`}
+                    note={line.colors.length > 0 ? "gabungan semua warna" : undefined}
+                    onChange={(n) => form.setQty(line.uncolored!.key, n, line.uncolored!.available)}
                   />
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-      ))}
+                  <p className="pb-2 inline-flex items-center gap-1 font-body text-sm font-semibold text-aurum-text-muted">
+                    Warnanya menyusul
+                    <InfoTip
+                      text={`Masuk sebagai stok belum berwarna di ${to || "lokasi tujuan"}, otomatis dapat warna saat terjual. Boleh dicampur dengan pilihan per warna.`}
+                    />
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
     </Modal>
   );
 }

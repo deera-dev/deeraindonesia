@@ -7,6 +7,7 @@ import {
 } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useRef, useState } from "react";
 import { useCreateCampaignMutation } from "../hooks";
@@ -25,6 +26,9 @@ export default function BlastCreateForm({
   const { products = [] } = useProducts();
   const createMutation = useCreateCampaignMutation();
 
+  // Room for a third column, so the product list needs no tap to open.
+  const showProducts = useWideScreen(1536);
+  const isWide = useWideScreen(TABLE_WIDTH);
   const [step, setStep] = useState(0);
   const [nama, setNama] = useState("");
   const [message, setMessage] = useState("");
@@ -95,52 +99,57 @@ export default function BlastCreateForm({
   return (
     <div>
       {step === 0 && (
-        <div className="px-4 pt-2 pb-4 space-y-5">
+        <div className="px-4 pt-2 pb-4 space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_minmax(0,5fr)] lg:gap-6 lg:items-start">
           <BlastTemplatePicker onPick={pickTemplate} />
 
-          <div>
-            <label htmlFor="blast-pesan" className={fieldLabelClass}>
-              Pesan
-            </label>
-            <textarea
-              id="blast-pesan"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              rows={7}
-              placeholder="Pilih template di atas, atau tulis pesan sendiri di sini"
-              className={`${fieldInputClass} py-3`}
-            />
-            <p className="mt-1 text-sm text-aurum-text-muted">
-              Tulis <code>{"{{nama}}"}</code> di pesan supaya diganti nama tiap penerima.
-            </p>
-          </div>
+          <div className="space-y-5 2xl:contents">
+            <div className="space-y-5">
+              <div>
+                <label htmlFor="blast-pesan" className={fieldLabelClass}>
+                  Pesan
+                </label>
+                <textarea
+                  id="blast-pesan"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={7}
+                  placeholder={`Pilih template di ${isWide ? "kiri" : "atas"}, atau tulis pesan sendiri di sini`}
+                  className={`${fieldInputClass} py-3 lg:min-h-[300px]`}
+                />
+                <p className="mt-1 text-sm text-aurum-text-muted">
+                  Tulis <code>{"{{nama}}"}</code> di pesan supaya diganti nama tiap penerima.
+                </p>
+              </div>
 
-          <div>
-            <label htmlFor="blast-nama" className={fieldLabelClass}>
-              Nama di riwayat
-            </label>
-            <input
-              id="blast-nama"
-              type="text"
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Mis. Perkenalan toko baru"
-              className={fieldInputClass}
-            />
-          </div>
-
-          <Fold
-            title="Lampirkan produk"
-            summary={selectedKodes.size > 0 ? `${selectedKodes.size} dipilih` : "Boleh kosong"}
-          >
-            <div className="h-72 -mx-4">
-              <BlastProductPicker
-                products={products}
-                selectedKodes={selectedKodes}
-                onChange={setSelectedKodes}
-              />
+              <div>
+                <label htmlFor="blast-nama" className={fieldLabelClass}>
+                  Nama di riwayat
+                </label>
+                <input
+                  id="blast-nama"
+                  type="text"
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  placeholder="Mis. Perkenalan toko baru"
+                  className={fieldInputClass}
+                />
+              </div>
             </div>
-          </Fold>
+
+            <Fold
+              defaultOpen={showProducts}
+              title="Lampirkan produk"
+              summary={selectedKodes.size > 0 ? `${selectedKodes.size} dipilih` : "Boleh kosong"}
+            >
+              <div className="h-72 2xl:h-[540px] -mx-4">
+                <BlastProductPicker
+                  products={products}
+                  selectedKodes={selectedKodes}
+                  onChange={setSelectedKodes}
+                />
+              </div>
+            </Fold>
+          </div>
         </div>
       )}
 
@@ -153,7 +162,10 @@ export default function BlastCreateForm({
       )}
 
       {error && (
-        <p role="alert" className="px-4 pb-2 text-sm font-semibold text-aurum-danger font-body">
+        <p
+          role="alert"
+          className="px-4 pb-2 lg:text-right text-sm font-semibold text-aurum-danger font-body"
+        >
           {error}
         </p>
       )}

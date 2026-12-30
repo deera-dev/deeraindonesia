@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       bottomNav={<BottomNav current={current} />}
     >
       <MobileHeader />
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:max-w-none">
         {current && <SectionTabs section={current} pathname={pathname} />}
         {children}
       </div>

@@ -30,7 +30,7 @@ export default function FavoritesPage() {
 
   return (
     <main className="min-h-dvh flex flex-col bg-aurum-bg text-aurum-text">
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 pt-3 pb-5 sm:px-8">
+      <div className="flex-1 w-full max-w-6xl mx-auto px-4 pt-3 pb-5 sm:px-8 lg:max-w-none">
         <div className="flex items-center justify-between gap-3 min-h-11">
           <Link
             to="/catalog"
@@ -89,7 +89,7 @@ export default function FavoritesPage() {
 
       {hasFavorites && (
         <StickyActions>
-          <div className="flex gap-2 w-full max-w-6xl mx-auto sm:px-4 sm:justify-end">
+          <div className="flex gap-2 w-full max-w-6xl mx-auto sm:px-4 sm:justify-end lg:max-w-none">
             <Button
               variant="outline"
               loading={sharing}

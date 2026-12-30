@@ -90,7 +90,7 @@ export default function NewPlanScreen({
         </>
       }
     >
-      <div className="max-w-2xl">
+      <div className={`max-w-2xl ${repeat && !model ? "lg:max-w-none" : "lg:max-w-6xl"}`}>
         <div role="group" aria-label="Jenis rencana" className="flex flex-wrap gap-2 mb-4">
           <button
             type="button"
@@ -141,7 +141,9 @@ export default function NewPlanScreen({
         )}
 
         {(!repeat || model) && (
-          <div className={`${cardCls} space-y-5`}>
+          <div
+            className={`${cardCls} space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start`}
+          >
             {!repeat && (
               <div>
                 <p className={labelCls}>Foto model atau kain</p>

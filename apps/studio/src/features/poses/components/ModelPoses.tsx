@@ -18,7 +18,7 @@ export function ModelPoses({ modelId, modelName }: { modelId: string; modelName:
             ? "Belum ada pose untuk model ini."
             : `${poses.length} pose, tap buat ubah`}
       </h2>
-      <PhotoGrid className="lg:grid-cols-6">
+      <PhotoGrid>
         {poses.map((pose) => (
           <PoseCard key={pose.id} pose={pose} />
         ))}

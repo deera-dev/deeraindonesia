@@ -39,7 +39,7 @@ export function StickyActions({
         "aurum-bar sticky z-30 bottom-[var(--aurum-kb-h,var(--aurum-nav-h,0px))] flex items-center gap-2 px-4 py-2.5",
         hasSummary
           ? "aurum-bar--surface bg-aurum-surface border-t border-aurum-border"
-          : "bg-aurum-bg [&>*]:flex-1",
+          : "bg-aurum-bg [&>*]:flex-1 lg:justify-end lg:[&>*]:flex-none lg:[&>*]:min-w-[200px]",
         className,
       ]
         .filter(Boolean)

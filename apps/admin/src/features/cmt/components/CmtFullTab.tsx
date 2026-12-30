@@ -11,32 +11,26 @@ import { toast } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import { useCmtFullKirim, useCmtSetoranFull, useDeleteCmtFullKirim } from "../hooks";
-import type { CmtSetoranFullRow } from "../schema";
-import { fmtRp, fmtTanggal, namaWarna } from "../utils";
+import { fmtRp, fmtTanggal } from "../utils";
+import { BahanKirimTable, perSize, SetoranFullTable } from "./CmtFullTables";
 import KirimBahanForm from "./KirimBahanForm";
 import SetoranFullForm from "./SetoranFullForm";
 
 export type FullKind = "bahan" | "barang";
-
-function perSize(row: CmtSetoranFullRow): string[] {
-  const sizes = new Map<string, string[]>();
-  for (const it of row.items ?? []) {
-    sizes.set(it.size, [...(sizes.get(it.size) ?? []), `${namaWarna(it.warna)} ${it.qty}`]);
-  }
-  return [...sizes].map(([size, list]) => `${size}: ${list.join(", ")}`);
-}
 
 export default function CmtFullTab({
   kind,
   onKind,
   isFormOpen,
   onCloseForm,
+  isTable,
   photoOf,
 }: {
   kind: FullKind;
   onKind: (kind: FullKind) => void;
   isFormOpen: boolean;
   onCloseForm: () => void;
+  isTable: boolean;
   photoOf: (kode: string) => string | null | undefined;
 }) {
   const { rows: bahanRows, loading: loadingBahan } = useCmtFullKirim();
@@ -82,6 +76,12 @@ export default function CmtFullTab({
               : "Belum ada barang jadi yang diterima."
           }
         />
+      ) : isTable ? (
+        kind === "bahan" ? (
+          <BahanKirimTable rows={bahanRows} onDelete={setHapusId} />
+        ) : (
+          <SetoranFullTable rows={barangRows} photoOf={photoOf} />
+        )
       ) : kind === "bahan" ? (
         <RowList>
           {bahanRows.map((r) => (

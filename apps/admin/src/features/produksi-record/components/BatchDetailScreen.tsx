@@ -8,6 +8,7 @@ import {
   OverflowMenu,
 } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import TaskScreen from "../../../shared/components/TaskScreen";
 import { type ProductKode, useBatchEdit } from "../hooks";
@@ -40,6 +41,7 @@ export default function BatchDetailScreen({
   const { info, extra, kode, kodeParts } = edit;
   const [isAdding, setIsAdding] = useState(false);
   const total = edit.total + extra.total;
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   function addCode() {
     setIsAdding(true);
@@ -80,7 +82,7 @@ export default function BatchDetailScreen({
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className="max-w-5xl lg:max-w-none space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-4 lg:items-start">
         <div className="space-y-3">
           <section aria-label="Jumlah potongan" className={cardCls}>
             <QtyGrid
@@ -100,13 +102,14 @@ export default function BatchDetailScreen({
           </section>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 2xl:col-span-2 2xl:space-y-0 2xl:grid 2xl:grid-cols-2 2xl:gap-4 2xl:items-start">
           <section aria-label="Tukang dan upah" className={cardCls}>
             <TukangField info={info} />
             <UpahField value={edit.upah} onChange={edit.setUpah} />
           </section>
           <Fold
             title="Kode, nomor, tanggal"
+            defaultOpen={isWide}
             summary={kode === batch.kode_produk ? kode : `${kode}, diganti`}
           >
             <div className="space-y-4">
@@ -159,7 +162,7 @@ export default function BatchDetailScreen({
         </div>
 
         {isAdding && (
-          <div className="lg:col-span-2 space-y-3">
+          <div className="space-y-3 lg:col-span-full lg:space-y-0 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-4 lg:items-start lg:[&>*:first-child]:col-span-full">
             <GroupLabel>Kode tambahan di batch ini</GroupLabel>
             <section aria-label="Bahan dan warna kode tambahan" className={cardCls}>
               <BahanField draft={extra} />

@@ -5,9 +5,9 @@ import { fmtRp } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import { useDeleteKreatif, useKreatif } from "../hooks";
 import type { GajiKreatif } from "../schema";
-import EntryCard from "./EntryCard";
+import EntryList from "./EntryList";
 import KreatifForm from "./KreatifForm";
-import { TeamList, useDeleteEntry } from "./TeamList";
+import { useDeleteEntry } from "./TeamList";
 
 interface TabKreatifProps {
   gajianId: string;
@@ -36,23 +36,24 @@ export default function TabKreatif({ gajianId, karyawanList }: TabKreatifProps) 
       ) : rows.length === 0 ? (
         <EmptyState message="Belum ada entri." />
       ) : (
-        <TeamList title="Sudah masuk gajian" count={rows.length}>
-          {rows.map((r) => (
-            <EntryCard
-              key={r.id}
-              done
-              nama={r.karyawan?.nama ?? "—"}
-              sub={[
-                `${r.jumlah_video ?? 0} video`,
-                `${r.jumlah_foto ?? 0} foto`,
-                `${r.jumlah_logo ?? 0} logo`,
-              ].join(", ")}
-              amount={r.total_upah}
-              onEdit={() => setForm(r)}
-              onDelete={() => handleDelete(r.id)}
-            />
-          ))}
-        </TeamList>
+        <EntryList
+          rows={rows}
+          nama={(r) => r.karyawan?.nama ?? "—"}
+          sub={(r) =>
+            [
+              `${r.jumlah_video ?? 0} video`,
+              `${r.jumlah_foto ?? 0} foto`,
+              `${r.jumlah_logo ?? 0} logo`,
+            ].join(", ")
+          }
+          columns={[
+            { key: "video", label: "Video", align: "right", cell: (r) => r.jumlah_video ?? 0 },
+            { key: "foto", label: "Foto", align: "right", cell: (r) => r.jumlah_foto ?? 0 },
+            { key: "logo", label: "Logo", align: "right", cell: (r) => r.jumlah_logo ?? 0 },
+          ]}
+          onEdit={setForm}
+          onDelete={handleDelete}
+        />
       )}
 
       {form && (

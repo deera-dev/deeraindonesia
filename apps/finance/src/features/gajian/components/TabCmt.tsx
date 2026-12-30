@@ -5,9 +5,9 @@ import { fmtRp } from "../../../shared/lib/format";
 import { useCmt, useDeleteCmt } from "../hooks";
 import type { GajianMinggu, GajiCmt } from "../schema";
 import CmtForm from "./CmtForm";
-import EntryCard from "./EntryCard";
+import EntryList from "./EntryList";
 import SetoranCmt from "./SetoranCmt";
-import { TeamList, useDeleteEntry } from "./TeamList";
+import { TeamLists, useDeleteEntry } from "./TeamList";
 
 interface TabCmtProps {
   gajianId: string;
@@ -31,26 +31,35 @@ export default function TabCmt({ gajianId, gajian }: TabCmtProps) {
         </Button>
       }
     >
-      {gajian?.status !== "final" && <SetoranCmt gajianId={gajianId} />}
-      {loading ? (
-        <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
-      ) : rows.length === 0 ? (
-        <EmptyState message="Belum ada entri." />
-      ) : (
-        <TeamList title="Sudah masuk gajian" count={rows.length}>
-          {rows.map((r) => (
-            <EntryCard
-              key={r.id}
-              done
-              nama={r.nama_vendor || "Vendor"}
-              sub={`Kirim ${r.jumlah_kirim}, terima ${r.jumlah_terima}, ${fmtRp(r.harga_upah)} per pcs`}
-              amount={r.total_upah}
-              onEdit={() => setForm(r)}
-              onDelete={() => handleDelete(r.id)}
-            />
-          ))}
-        </TeamList>
-      )}
+      <TeamLists>
+        {gajian?.status !== "final" && <SetoranCmt gajianId={gajianId} />}
+        {loading ? (
+          <p className="py-8 text-center font-body text-sm text-aurum-text-muted">Memuat...</p>
+        ) : rows.length === 0 ? (
+          <EmptyState message="Belum ada entri." />
+        ) : (
+          <EntryList
+            rows={rows}
+            who="Vendor"
+            nama={(r) => r.nama_vendor || "Vendor"}
+            sub={(r) =>
+              `Kirim ${r.jumlah_kirim}, terima ${r.jumlah_terima}, ${fmtRp(r.harga_upah)} per pcs`
+            }
+            columns={[
+              { key: "kirim", label: "Kirim", align: "right", cell: (r) => r.jumlah_kirim },
+              { key: "terima", label: "Terima", align: "right", cell: (r) => r.jumlah_terima },
+              {
+                key: "harga",
+                label: "Per pcs",
+                align: "right",
+                cell: (r) => <span className="whitespace-nowrap">{fmtRp(r.harga_upah)}</span>,
+              },
+            ]}
+            onEdit={setForm}
+            onDelete={handleDelete}
+          />
+        )}
+      </TeamLists>
 
       {form && (
         <CmtForm

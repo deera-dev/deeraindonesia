@@ -159,26 +159,23 @@ Isi branch `refactor` bisa dicoba di alamat terpisah, tanpa mengganggu app live 
 - DNS `deera.id` dikelola di Cloudflare; tiap subdomain `-dev` punya record `CNAME` ke
   `cname.vercel-dns.com` (DNS only).
 
-### Memindahkan Studio live (ai.deera.id) ke monorepo
+### Studio live (studio.deera.id)
 
-Sampai refactor digabung ke `master`, `ai.deera.id` masih dilayani project Vercel `deerastudio`
-dari repo lama. Folder `apps/studio` baru ada di `master` setelah penggabungan itu, jadi
-pemindahan dilakukan pada hari yang sama dengan go-live refactor:
+Sejak 30 Desember 2026 Studio live ada di `studio.deera.id`, dilayani project Vercel terpisah dari
+repo ini (`apps/studio`, branch `master`). Alamat ini yang dipakai seterusnya, `ai.deera.id` tidak
+dipindahkan ke sini.
 
-1. Buat project Vercel baru `deera-studio` dari repo `deeraindonesia`: Root Directory
-   `apps/studio`, framework Vite, production branch `master`, Node 24.x. Install command diambil
-   dari `apps/studio/vercel.json`.
-2. Matikan preview deployment di project itu (Settings → Git), sama seperti app lain, supaya
-   kuota 100 deploy/hari aman.
-3. Isi env (Production + Preview): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
-   `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` (nilainya sama dengan app lain).
-   Kunci server lama (`SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY`, `FAL_ADMIN_KEY`, `CLOUDINARY_API_*`,
-   `R2_*`) tidak perlu di Vercel karena Studio baru memanggil Edge Function Supabase.
-4. Deploy `master`, buka URL `*.vercel.app` project itu, coba login dan satu alur Generate.
-5. Pindahkan domain: hapus `ai.deera.id` dari project `deerastudio`, tambahkan ke `deera-studio`.
-   DNS tidak berubah (CNAME tetap ke Vercel).
-6. Kalau ada masalah, kembalikan domain ke project `deerastudio` (deploy lamanya masih ada).
-   Setelah beberapa hari aman, project `deerastudio` dan repo lama boleh dihapus.
+- `ai.deera.id` dan project Vercel lama `deerastudio` (repo lama) masih menampilkan Studio lama.
+  Keduanya dibiarkan sampai pemilik memastikan versi baru aman (login dan satu alur Generate
+  sudah dicoba), baru setelah itu boleh dihapus.
+- Setelan yang dibutuhkan project itu: Root Directory `apps/studio`, framework Vite, production branch `master`,
+  Node 24.x. Install command diambil dari `apps/studio/vercel.json`.
+- Matikan preview deployment (Settings → Git), sama seperti app lain, supaya kuota 100
+  deploy/hari aman.
+- Env yang dibutuhkan (Production + Preview): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+  `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET` (nilainya sama dengan app lain).
+  Kunci server lama (`SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY`, `FAL_ADMIN_KEY`, `CLOUDINARY_API_*`,
+  `R2_*`) tidak perlu di Vercel karena Studio baru memanggil Edge Function Supabase.
 
 ---
 

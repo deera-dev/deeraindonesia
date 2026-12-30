@@ -1,8 +1,9 @@
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import type { LatLng } from "@deera/shared/lib/geocode";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePelangganPins } from "../../pelanggan";
 import {
@@ -28,7 +29,15 @@ import { type ActiveMarker, hasLoc, type MarkerItem } from "./petaPins";
 import { useGoogleMapsLoader, useNextShop, usePetaClusters, usePetaData } from "./usePetaData";
 import { usePetaLokasi } from "./usePetaLokasi";
 
-export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
+export default function PetaTab({
+  tokoList,
+  active = true,
+}: {
+  tokoList: Toko[];
+  /** False while another tab covers the map. */
+  active?: boolean;
+}) {
+  const listDocked = useWideScreen();
   useNgorderRealtime();
   const { pins: pelangganPins } = usePelangganPins();
   const setTokoLocation = useSetTokoLocationMutation();
@@ -46,6 +55,10 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
   const [showDaftar, setShowDaftar] = useState(false);
   const [modal, setModal] = useState<NgorderModal>(null);
   const [moveTarget, setMoveTarget] = useState<Toko | null>(null);
+  // A detail column leaves the tabs within reach, and it must not follow to the next one.
+  useEffect(() => {
+    if (!active) setModal(null);
+  }, [active]);
 
   const geocodeProgress = useAutoGeocodeToko(tokoList, !!maps && tokoList.length > 0);
   const {
@@ -173,109 +186,112 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
 
   return (
     <div className="absolute inset-0 isolate bg-aurum-bg">
-      <div className="absolute inset-0">
-        {mapsError && (
-          <div className="h-full flex items-center justify-center text-sm text-red-600 text-center px-4">
-            {mapsError}
-          </div>
-        )}
-        {!mapsError && !maps && (
-          <div className="h-full flex items-center justify-center text-sm text-aurum-text-muted">
-            Memuat peta...
-          </div>
-        )}
-        {maps && (
-          <PetaMap
-            maps={maps}
-            mapStyle={mapStyle}
-            zoom={zoom}
-            clusters={clusters}
-            userPoint={userPoint}
-            route={route}
-            straightRouteLine={straightRouteLine}
-            statusByToko={statusByToko}
-            moving={!!moveTarget}
-            onLoad={(m) => {
-              mapRef.current = m;
-            }}
-            onZoomChanged={() => mapRef.current && setZoom(mapRef.current.getZoom() ?? 5)}
-            onMapClick={handleMapClick}
-            onUserMove={applyUserPoint}
-            onClusterClick={handleClusterClick}
-            onMarker={setActiveMarker}
-          >
-            {activeMarker && (
-              <PetaInfoWindow
-                marker={activeMarker}
-                selected={activeMarker.kind === "toko" && selected.has(activeMarker.data.id)}
-                rencanaRow={activeRencana}
-                onClose={() => setActiveMarker(null)}
-                onToggle={toggleSelect}
-                onFeedback={(row) => setModal({ type: "feedback", row })}
-                onDetail={(t) => setModal({ type: "detail", toko: t })}
-                onMovePin={(t) => {
-                  setMoveTarget(t);
-                  setActiveMarker(null);
-                }}
-              />
-            )}
-          </PetaMap>
-        )}
+      <div className={`absolute inset-0 ${listDocked ? "left-[420px] 2xl:left-[480px]" : ""}`}>
+        <div className="absolute inset-0">
+          {mapsError && (
+            <div className="h-full flex items-center justify-center text-sm text-red-600 text-center px-4">
+              {mapsError}
+            </div>
+          )}
+          {!mapsError && !maps && (
+            <div className="h-full flex items-center justify-center text-sm text-aurum-text-muted">
+              Memuat peta...
+            </div>
+          )}
+          {maps && (
+            <PetaMap
+              maps={maps}
+              mapStyle={mapStyle}
+              zoom={zoom}
+              clusters={clusters}
+              userPoint={userPoint}
+              route={route}
+              straightRouteLine={straightRouteLine}
+              statusByToko={statusByToko}
+              moving={!!moveTarget}
+              onLoad={(m) => {
+                mapRef.current = m;
+              }}
+              onZoomChanged={() => mapRef.current && setZoom(mapRef.current.getZoom() ?? 5)}
+              onMapClick={handleMapClick}
+              onUserMove={applyUserPoint}
+              onClusterClick={handleClusterClick}
+              onMarker={setActiveMarker}
+            >
+              {activeMarker && (
+                <PetaInfoWindow
+                  marker={activeMarker}
+                  selected={activeMarker.kind === "toko" && selected.has(activeMarker.data.id)}
+                  rencanaRow={activeRencana}
+                  onClose={() => setActiveMarker(null)}
+                  onToggle={toggleSelect}
+                  onFeedback={(row) => setModal({ type: "feedback", row })}
+                  onDetail={(t) => setModal({ type: "detail", toko: t })}
+                  onMovePin={(t) => {
+                    setMoveTarget(t);
+                    setActiveMarker(null);
+                  }}
+                />
+              )}
+            </PetaMap>
+          )}
+        </div>
+
+        <PetaTopBar
+          tokoList={tokoList}
+          daerahOptions={daerahOptions}
+          rencanaCount={selected.size}
+          showPelanggan={showPelanggan}
+          canTerdekat={!!userPoint}
+          terdekatActive={nearest.length > 0}
+          terdekatFromRencana={routeStops.length > 0}
+          rankingNearest={rankingNearest}
+          locating={locating}
+          geocodeProgress={geocodeProgress}
+          moveTargetName={moveTarget?.nama ?? null}
+          onPickPoint={applyUserPoint}
+          onLocate={handleUseMyLocation}
+          onOpenRencana={() => openSheet("rencana")}
+          onTogglePelanggan={() => setShowPelanggan((v) => !v)}
+          onTerdekat={handleTerdekat}
+          onCari={() => setShowCari(true)}
+          onTambah={() => setModal({ type: "form", toko: null })}
+          onCancelMove={() => setMoveTarget(null)}
+        />
+
+        <PetaMapControls
+          bottomClass={next ? (route ? "bottom-[252px]" : "bottom-[196px]") : undefined}
+          locating={locating}
+          showPelanggan={showPelanggan}
+          onZoomIn={() => zoomBy(1)}
+          onZoomOut={() => zoomBy(-1)}
+          onLocate={handleUseMyLocation}
+        />
+
+        <PetaBottomBar
+          next={next}
+          onCatat={(row) => setModal({ type: "feedback", row })}
+          nearestShown={nearestShown}
+          nearestMode={nearestMode}
+          sheetOpen={showDaftar && !listDocked}
+          listOpen={listDocked}
+          selected={selected}
+          visibleCount={visibleToko.length}
+          noLocCount={noLocCount}
+          routeStopCount={routeStops.length}
+          computingRoute={computingRoute}
+          route={route}
+          gmapsUrl={gmapsUrl}
+          onToggle={toggleSelect}
+          onSelectAll={selectAllNearest}
+          onFocus={focusToko}
+          onCloseNearest={() => setNearest([])}
+          onOpenSheet={() => openSheet()}
+          onHitungRute={handleHitungRute}
+        />
       </div>
 
-      <PetaTopBar
-        tokoList={tokoList}
-        daerahOptions={daerahOptions}
-        rencanaCount={selected.size}
-        showPelanggan={showPelanggan}
-        canTerdekat={!!userPoint}
-        terdekatActive={nearest.length > 0}
-        terdekatFromRencana={routeStops.length > 0}
-        rankingNearest={rankingNearest}
-        locating={locating}
-        geocodeProgress={geocodeProgress}
-        moveTargetName={moveTarget?.nama ?? null}
-        onPickPoint={applyUserPoint}
-        onLocate={handleUseMyLocation}
-        onOpenRencana={() => openSheet("rencana")}
-        onTogglePelanggan={() => setShowPelanggan((v) => !v)}
-        onTerdekat={handleTerdekat}
-        onCari={() => setShowCari(true)}
-        onTambah={() => setModal({ type: "form", toko: null })}
-        onCancelMove={() => setMoveTarget(null)}
-      />
-
-      <PetaMapControls
-        bottomClass={next ? (route ? "bottom-[252px]" : "bottom-[196px]") : undefined}
-        locating={locating}
-        showPelanggan={showPelanggan}
-        onZoomIn={() => zoomBy(1)}
-        onZoomOut={() => zoomBy(-1)}
-        onLocate={handleUseMyLocation}
-      />
-
-      <PetaBottomBar
-        next={next}
-        onCatat={(row) => setModal({ type: "feedback", row })}
-        nearestShown={nearestShown}
-        nearestMode={nearestMode}
-        sheetOpen={showDaftar}
-        selected={selected}
-        visibleCount={visibleToko.length}
-        noLocCount={noLocCount}
-        routeStopCount={routeStops.length}
-        computingRoute={computingRoute}
-        route={route}
-        gmapsUrl={gmapsUrl}
-        onToggle={toggleSelect}
-        onSelectAll={selectAllNearest}
-        onFocus={focusToko}
-        onCloseNearest={() => setNearest([])}
-        onOpenSheet={() => openSheet()}
-        onHitungRute={handleHitungRute}
-      />
-
-      {showDaftar && (
+      {(listDocked || showDaftar) && (
         <NgorderSheet
           tokoList={tokoList}
           filteredToko={filteredToko}
@@ -283,6 +299,7 @@ export default function PetaTab({ tokoList }: { tokoList: Toko[] }) {
           rencana={rencana}
           jarakByToko={jarakByToko}
           routeTokoIds={routeTokoIds}
+          docked={listDocked}
           onClose={() => setShowDaftar(false)}
           onFeedback={(row) => setModal({ type: "feedback", row })}
           onOpenToko={(t) => setModal({ type: "detail", toko: t })}

@@ -26,16 +26,28 @@ export function useDeleteEntry(remove: (id: string) => Promise<unknown>) {
 export function TeamList({
   title,
   count,
+  table,
   children,
 }: {
   title: string;
   count: number;
+  /** The children are a table, not cards. */
+  table?: boolean;
   children: ReactNode;
 }) {
   return (
     <section>
       <GroupLabel aside={count}>{title}</GroupLabel>
-      <RowList className="lg:!grid-cols-1 xl:!grid-cols-2">{children}</RowList>
+      {table ? children : <RowList className="lg:!grid-cols-1 xl:!grid-cols-2">{children}</RowList>}
     </section>
+  );
+}
+
+/** What still waits and what is already in, next to each other on a big screen. */
+export function TeamLists({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-[1760px]:grid min-[1760px]:grid-cols-2 min-[1760px]:gap-6 min-[1760px]:items-start min-[1760px]:[&>:only-child]:col-span-2">
+      {children}
+    </div>
   );
 }

@@ -87,8 +87,10 @@ export default function BlastTargetPicker({
         />
       </div>
 
-      <div className="px-4 pb-2 space-y-2">
-        <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
+      <div className="px-4 pb-2 space-y-2 lg:space-y-0 lg:pb-4 lg:flex lg:items-center lg:gap-3">
+        <div className="lg:w-[420px]">
+          <FilterBar search={search} onSearch={setSearch} placeholder="Cari nama atau no HP" />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -120,9 +122,11 @@ export default function BlastTargetPicker({
         </div>
       </div>
 
-      <div className="mx-4 mb-4 rounded-[22px] bg-aurum-surface overflow-hidden divide-y divide-aurum-border">
+      <div className="mx-4 mb-4 rounded-[22px] bg-aurum-surface overflow-hidden divide-y divide-aurum-border lg:divide-y-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(400px,1fr))] lg:gap-2 lg:bg-transparent lg:rounded-none">
         {filtered.length === 0 && (
-          <p className="text-center text-sm text-aurum-text-muted py-12">{SOURCE_EMPTY[tab]}</p>
+          <p className="text-center text-sm text-aurum-text-muted py-12 lg:col-span-full">
+            {SOURCE_EMPTY[tab]}
+          </p>
         )}
         {filtered.map((c) => {
           const k = keyFor(c);

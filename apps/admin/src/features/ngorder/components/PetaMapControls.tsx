@@ -35,7 +35,7 @@ export default function PetaMapControls({
   const [showLegend, setShowLegend] = useState(false);
   return (
     <>
-      <div className={`absolute right-3 ${bottomClass} flex flex-col gap-2`}>
+      <div className={`absolute right-3 ${bottomClass} xl:bottom-8 flex flex-col gap-2`}>
         <button
           type="button"
           onClick={() => setShowLegend((v) => !v)}
@@ -69,7 +69,7 @@ export default function PetaMapControls({
 
       {showLegend && (
         <div
-          className={`absolute right-16 ${bottomClass} rounded-2xl shadow-lg bg-aurum-surface backdrop-blur p-3 space-y-1.5 text-sm text-aurum-text`}
+          className={`absolute right-16 ${bottomClass} xl:bottom-8 rounded-2xl shadow-lg bg-aurum-surface backdrop-blur p-3 space-y-1.5 text-sm text-aurum-text`}
         >
           <LegendItem src={PIN.user} label="Anda" />
           <LegendItem src={PIN.belum} label="Belum didatangi" />

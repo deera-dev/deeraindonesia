@@ -32,40 +32,42 @@ export function OtherColors({
 
   return (
     <section aria-label="Warna lain" className="rounded-[22px] bg-aurum-surface px-3.5 py-2">
-      {form.seriEntries.map((s) => (
-        <div key={s.warna} className="flex items-center gap-3 border-b border-aurum-border py-2">
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-base font-extrabold text-aurum-text">{s.warna}</p>
-            {!s.image && !isUploading(s.warna) && (
-              <p className="text-sm font-semibold text-aurum-text-muted">
-                Belum ada foto, dilewatin.
-              </p>
-            )}
-            {s.back && (
-              <p className="text-sm font-semibold text-aurum-text-muted">
-                Foto belakangnya disimpan, kepakai kalau jadi warna utama lagi.
-              </p>
-            )}
-            <button
-              type="button"
-              aria-label={`Hapus warna ${s.warna}`}
-              disabled={isUploading(s.warna)}
-              onClick={() => api.removeSeri(s.warna)}
-              className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
-            >
-              Hapus
-            </button>
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-8 2xl:grid-cols-3">
+        {form.seriEntries.map((s) => (
+          <div key={s.warna} className="flex items-center gap-3 border-b border-aurum-border py-2">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-base font-extrabold text-aurum-text">{s.warna}</p>
+              {!s.image && !isUploading(s.warna) && (
+                <p className="text-sm font-semibold text-aurum-text-muted">
+                  Belum ada foto, dilewatin.
+                </p>
+              )}
+              {s.back && (
+                <p className="text-sm font-semibold text-aurum-text-muted">
+                  Foto belakangnya disimpan, kepakai kalau jadi warna utama lagi.
+                </p>
+              )}
+              <button
+                type="button"
+                aria-label={`Hapus warna ${s.warna}`}
+                disabled={isUploading(s.warna)}
+                onClick={() => api.removeSeri(s.warna)}
+                className="min-h-11 text-left text-sm font-bold text-aurum-text-muted underline underline-offset-4 disabled:opacity-40"
+              >
+                Hapus
+              </button>
+            </div>
+            <PhotoSlot
+              label="Depan"
+              name={`Depan ${s.warna}`}
+              value={s.image}
+              uploading={isUploading(s.warna)}
+              onFiles={([file]) => file && onFile(s.warna, file)}
+              onClear={() => api.setSeriImage(s.warna, null)}
+            />
           </div>
-          <PhotoSlot
-            label="Depan"
-            name={`Depan ${s.warna}`}
-            value={s.image}
-            uploading={isUploading(s.warna)}
-            onFiles={([file]) => file && onFile(s.warna, file)}
-            onClear={() => api.setSeriImage(s.warna, null)}
-          />
-        </div>
-      ))}
+        ))}
+      </div>
 
       {choices.length === 0 ? (
         typeName

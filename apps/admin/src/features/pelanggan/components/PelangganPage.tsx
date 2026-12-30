@@ -52,7 +52,10 @@ export default function PelangganPage() {
         <Tabs<Tab>
           label="Jenis pelanggan"
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next);
+            setSelected(null);
+          }}
           tabs={[
             { value: "pelanggan", label: "Pelanggan", count: pelanggan.length },
             { value: "calon", label: ISTILAH_ADMIN.calonCustomer, count: calon.length },
@@ -66,6 +69,7 @@ export default function PelangganPage() {
             pelanggan={pelanggan}
             loading={loading}
             error={error}
+            selectedId={selected?.id}
             onOpen={setSelected}
           />
         ) : (

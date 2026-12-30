@@ -1,10 +1,13 @@
-import { Button, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
+import { Button, PhotoRow, PhotoThumb, RowMeta } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import { type ContentPost, formatPostTime, type PostGroupKey } from "../hooks";
 import { PostSheet } from "./PostSheet";
 import { usePostActions } from "./usePostActions";
 
+/** A card on a phone, a line that lines up with the others on a laptop. */
 export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKey }) {
+  const wide = useWideScreen(TABLE_WIDTH);
   const [open, setOpen] = useState(false);
   const actions = usePostActions(post);
   const { instagram, published, main } = actions;
@@ -15,36 +18,68 @@ export function PostRow({ post, group }: { post: ContentPost; group: PostGroupKe
   if (published) when = post.published_at ? formatPostTime(post.published_at) : "Sudah diposting";
   else if (post.scheduled_at) when = formatPostTime(post.scheduled_at);
 
+  const badge = post.image_urls.length > 1 ? post.image_urls.length : undefined;
+  const openLabel = `Buka konten ${post.product_kode}`;
+  const button = (
+    <Button
+      size="sm"
+      variant={due && !published ? "primary" : "outline"}
+      loading={main.busy}
+      onClick={main.run}
+    >
+      {main.label}
+    </Button>
+  );
+  const whenText = <RowMeta tone={group === "late" ? "warning" : "muted"}>{when}</RowMeta>;
+  const news =
+    error && !published ? (
+      <RowMeta tone="danger">{error}</RowMeta>
+    ) : instagram.state.status === "processing" ? (
+      <RowMeta tone="strong">Instagram memproses video. Jangan tutup halaman.</RowMeta>
+    ) : (
+      <span className="line-clamp-2 text-sm leading-snug text-aurum-text-muted">
+        {post.caption}
+      </span>
+    );
+
   return (
     <>
-      <PhotoRow
-        photo={post.image_urls[0]}
-        badge={post.image_urls.length > 1 ? post.image_urls.length : undefined}
-        title={post.product_kode}
-        openLabel={`Buka konten ${post.product_kode}`}
-        onOpen={() => setOpen(true)}
-        action={
-          <Button
-            size="sm"
-            variant={due && !published ? "primary" : "outline"}
-            loading={main.busy}
-            onClick={main.run}
+      {wide ? (
+        <div
+          onClick={() => setOpen(true)}
+          className="grid min-h-[60px] cursor-pointer grid-cols-[34px_minmax(84px,130px)_minmax(110px,190px)_minmax(0,1fr)_150px] items-center gap-4 border-t border-aurum-border px-4 py-2 hover:bg-aurum-surface-raised/70"
+        >
+          <PhotoThumb photo={post.image_urls[0]} badge={badge} tiny />
+          <button
+            type="button"
+            aria-label={openLabel}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(true);
+            }}
+            className="min-w-0 break-words text-left text-[15px] font-extrabold tabular-nums text-aurum-text"
           >
-            {main.label}
-          </Button>
-        }
-      >
-        <RowMeta tone={group === "late" ? "warning" : "muted"}>{when}</RowMeta>
-        {error && !published ? (
-          <RowMeta tone="danger">{error}</RowMeta>
-        ) : instagram.state.status === "processing" ? (
-          <RowMeta tone="strong">Instagram memproses video. Jangan tutup halaman.</RowMeta>
-        ) : (
-          <span className="line-clamp-2 text-sm leading-snug text-aurum-text-muted">
-            {post.caption}
-          </span>
-        )}
-      </PhotoRow>
+            {post.product_kode}
+          </button>
+          {whenText}
+          <div className="min-w-0">{news}</div>
+          <div className="justify-self-end" onClick={(e) => e.stopPropagation()}>
+            {button}
+          </div>
+        </div>
+      ) : (
+        <PhotoRow
+          photo={post.image_urls[0]}
+          badge={badge}
+          title={post.product_kode}
+          openLabel={openLabel}
+          onOpen={() => setOpen(true)}
+          action={button}
+        >
+          {whenText}
+          {news}
+        </PhotoRow>
+      )}
       {open && <PostSheet post={post} actions={actions} onClose={() => setOpen(false)} />}
     </>
   );

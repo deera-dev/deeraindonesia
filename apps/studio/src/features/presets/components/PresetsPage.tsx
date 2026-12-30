@@ -17,12 +17,20 @@ export default function PresetsPage() {
 
   return (
     <>
-      <div className="mb-4">
-        <h1 className="font-display text-[26px] leading-tight text-aurum-text">Gaya</h1>
-      </div>
+      <div className="lg:mb-4 lg:flex lg:items-center lg:gap-6">
+        <div className="mb-4 lg:mb-0">
+          <h1 className="font-display text-[26px] leading-tight text-aurum-text">Gaya</h1>
+        </div>
 
-      <div className="mb-4">
-        <OneLineChips mode="radio" items={TABS} value={tab} onChange={setTab} label="Jenis gaya" />
+        <div className="mb-4 lg:mb-0 lg:min-w-0 lg:flex-1">
+          <OneLineChips
+            mode="radio"
+            items={TABS}
+            value={tab}
+            onChange={setTab}
+            label="Jenis gaya"
+          />
+        </div>
       </div>
 
       {tab === "background" && <BackgroundPresetsSection />}

@@ -1,3 +1,4 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { THEME } from "@deera/shared/lib/themeColors";
 import { useAnalyticsMarketDetail } from "../../hooks";
 import { fmtNumber, fmtPeriode, fmtRp, fmtRpShort } from "../../utils";
@@ -12,6 +13,7 @@ const fmtQtyPcs = (v: MetricValue) => `${fmtNumber(v)} pcs`;
 export default function MarketDetailPanel({ market }: { market: string }) {
   const { revenue, profit, qty, customer, produkTerlaris, trend, loading, error, refetch } =
     useAnalyticsMarketDetail(market);
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat detail cabang." onRetry={refetch} />;
@@ -37,7 +39,7 @@ export default function MarketDetailPanel({ market }: { market: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 text-center">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-center">
         <div className="min-w-0">
           <p className={statLabelCls}>Penjualan</p>
           <p className="text-sm font-semibold text-aurum-text mt-1 break-words">
@@ -62,18 +64,20 @@ export default function MarketDetailPanel({ market }: { market: string }) {
         </div>
       </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-aurum-text mb-2">Produk Terlaris</h3>
-        <Leaderboard
-          items={produkTerlaris}
-          valueFormatter={fmtQtyPcs}
-          emptyMessage="Belum ada penjualan di cabang ini pada periode filter."
-        />
-      </div>
+      <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-6">
+        <div>
+          <h3 className="text-sm font-semibold text-aurum-text mb-2">Produk Terlaris</h3>
+          <Leaderboard
+            items={produkTerlaris}
+            valueFormatter={fmtQtyPcs}
+            emptyMessage="Belum ada penjualan di cabang ini pada periode filter."
+          />
+        </div>
 
-      <div>
-        <h3 className="text-sm font-semibold text-aurum-text mb-2">Tren Penjualan</h3>
-        <TrendChart data={trendData} series={trendSeries} height={200} />
+        <div>
+          <h3 className="text-sm font-semibold text-aurum-text mb-2">Tren Penjualan</h3>
+          <TrendChart data={trendData} series={trendSeries} height={isWide ? 320 : 200} />
+        </div>
       </div>
     </div>
   );

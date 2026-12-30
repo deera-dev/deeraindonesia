@@ -10,7 +10,7 @@ interface MediaThumbsProps {
 
 export default function MediaThumbs({ media, activeIndex, onSelect }: MediaThumbsProps) {
   return (
-    <div className="flex gap-2 overflow-x-auto px-4 py-2 lg:flex-wrap lg:py-4 bg-aurum-bg">
+    <div className="flex gap-2 overflow-x-auto px-4 py-2 lg:flex-wrap lg:justify-center lg:py-4 bg-aurum-bg lg:bg-transparent">
       {media.map((m, i) => (
         <button
           key={i}

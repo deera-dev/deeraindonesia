@@ -55,14 +55,19 @@ export function BackgroundForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <ImageUploadField
-        label="Foto referensi"
-        folder="background-presets"
-        value={referenceUrl}
-        onChange={setReferenceUrl}
-        aspect="aspect-video"
-      />
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"
+    >
+      <div className="lg:row-span-2">
+        <ImageUploadField
+          label="Foto referensi"
+          folder="background-presets"
+          value={referenceUrl}
+          onChange={setReferenceUrl}
+          aspect="aspect-video"
+        />
+      </div>
       <div>
         <Label htmlFor="bg-name">Nama</Label>
         <Input
@@ -112,7 +117,13 @@ export function BackgroundForm({
           Mood, warna, dan kategori boleh lebih dari satu, pisahkan dengan koma.
         </FieldHint>
       </div>
-      <Button type="submit" variant="highlight" loading={saving} disabled={!ready}>
+      <Button
+        type="submit"
+        variant="highlight"
+        className="lg:col-span-2"
+        loading={saving}
+        disabled={!ready}
+      >
         {preset ? "Simpan" : "Simpan Background"}
       </Button>
     </form>

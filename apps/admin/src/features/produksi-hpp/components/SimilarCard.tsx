@@ -24,7 +24,7 @@ export default function SimilarCard({ form }: { form: HppFormState }) {
   const chips = other && !shown.includes(other) ? [...shown, other] : shown;
 
   return (
-    <section aria-label="Samain" className={cardCls}>
+    <section aria-label="Samain" className={`${cardCls} 2xl:col-span-2`}>
       <h2 className={headingCls}>Samain dengan produk mirip</h2>
       <div className="flex flex-wrap gap-2 !mt-3">
         {chips.map((tpl) => {

@@ -206,7 +206,11 @@ export default function JahitForm({
           />
         }
       >
-        <form onSubmit={handleSubmit} id="jahit-form" className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          id="jahit-form"
+          className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:items-start lg:grid-rows-[auto_auto_1fr]"
+        >
           <div className="space-y-2">
             <KaryawanSelect
               value={karyawanId}
@@ -221,30 +225,32 @@ export default function JahitForm({
             )}
           </div>
 
-          <KartuList
-            kartus={kartus}
-            openCard={openCard}
-            onOpen={setOpenCard}
-            produkList={produkList}
-            onChange={setKartu}
-            onAdd={addManualCard}
-            onRemove={(i) => {
-              setKartus((p) => p.filter((_, idx) => idx !== i));
-              setOpenCard(-1);
-            }}
-          >
-            <Button variant="outline" size="sm" onClick={() => setScanned([])}>
-              Scan kartu
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void isiSetoran(karyawanId)}
-              disabled={!karyawanId || mengambil}
+          <div className="lg:col-start-2 lg:row-start-1 lg:row-span-3">
+            <KartuList
+              kartus={kartus}
+              openCard={openCard}
+              onOpen={setOpenCard}
+              produkList={produkList}
+              onChange={setKartu}
+              onAdd={addManualCard}
+              onRemove={(i) => {
+                setKartus((p) => p.filter((_, idx) => idx !== i));
+                setOpenCard(-1);
+              }}
             >
-              {mengambil ? "Mengambil..." : "Ambil setoran"}
-            </Button>
-          </KartuList>
+              <Button variant="outline" size="sm" onClick={() => setScanned([])}>
+                Scan kartu
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void isiSetoran(karyawanId)}
+                disabled={!karyawanId || mengambil}
+              >
+                {mengambil ? "Mengambil..." : "Ambil setoran"}
+              </Button>
+            </KartuList>
+          </div>
 
           <PermakList
             permaks={permaks}

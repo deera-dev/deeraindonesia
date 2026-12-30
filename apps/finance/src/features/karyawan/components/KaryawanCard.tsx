@@ -1,6 +1,7 @@
 import { OverflowMenu, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { linkCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../schema";
+import { rekeningText, toggleItem } from "../utils";
 
 interface KaryawanCardProps {
   k: Karyawan;
@@ -10,7 +11,6 @@ interface KaryawanCardProps {
 
 /** One person in one row. The team is in the heading above. */
 export default function KaryawanCard({ k, onEdit, onToggleAktif }: KaryawanCardProps) {
-  const bank = [k.nama_bank, k.no_rekening].filter(Boolean).join(" ");
   return (
     <div data-record={k.id}>
       <PhotoRow
@@ -21,22 +21,10 @@ export default function KaryawanCard({ k, onEdit, onToggleAktif }: KaryawanCardP
         dimmed={!k.aktif}
         onOpen={() => onEdit(k)}
         openLabel={`Ubah ${k.nama}`}
-        action={
-          <OverflowMenu
-            label={`Menu ${k.nama}`}
-            items={[
-              {
-                key: "aktif",
-                label: k.aktif ? "Non-aktifkan" : "Aktifkan",
-                destructive: k.aktif,
-                onClick: () => onToggleAktif(k),
-              },
-            ]}
-          />
-        }
+        action={<OverflowMenu label={`Menu ${k.nama}`} items={[toggleItem(k, onToggleAktif)]} />}
       >
         <span className="flex flex-wrap items-baseline gap-x-3">
-          <RowMeta>{bank || "Belum ada rekening"}</RowMeta>
+          <RowMeta>{rekeningText(k) || "Belum ada rekening"}</RowMeta>
           <span className={linkCls}>Ubah</span>
         </span>
       </PhotoRow>

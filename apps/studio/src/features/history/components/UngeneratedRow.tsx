@@ -9,12 +9,15 @@ export function UngeneratedRow({
   busyKode = null,
   title = "Belum punya foto",
   action,
+  limit = UNGENERATED_SHOWN,
   onPick,
 }: {
   query?: string;
   busyKode?: string | null;
   title?: string;
   action?: ReactNode;
+  /** Photos shown before "Lihat semua". */
+  limit?: number;
   /** Replaces the default tap. */
   onPick?: (kode: string) => void;
 }) {
@@ -32,9 +35,9 @@ export function UngeneratedRow({
         </GroupLabel>
         {action}
       </div>
-      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
-        {matches.slice(0, UNGENERATED_SHOWN).map((p) => (
-          <div key={p.kode} className="w-[104px] shrink-0 snap-start scroll-mx-4">
+      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(104px,1fr))] lg:overflow-visible lg:px-0">
+        {matches.slice(0, limit).map((p) => (
+          <div key={p.kode} className="w-[104px] shrink-0 snap-start scroll-mx-4 lg:w-auto">
             <PhotoTile
               photo={p.image}
               title={p.kode}
@@ -45,10 +48,10 @@ export function UngeneratedRow({
             />
           </div>
         ))}
-        {matches.length > UNGENERATED_SHOWN && (
+        {matches.length > limit && (
           <Link
             to="/generate"
-            className="flex w-[104px] shrink-0 items-center justify-center rounded-[18px] bg-aurum-surface p-2 text-center text-sm font-bold text-aurum-text"
+            className="flex w-[104px] shrink-0 lg:w-auto items-center justify-center rounded-[18px] bg-aurum-surface p-2 text-center text-sm font-bold text-aurum-text"
           >
             Lihat semua
           </Link>

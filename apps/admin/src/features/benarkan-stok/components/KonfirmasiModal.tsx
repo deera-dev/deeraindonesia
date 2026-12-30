@@ -1,4 +1,5 @@
 import { Button, Modal, RowMeta } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { BenarkanHasil } from "../api";
 import type { BenarkanItem, ringkasPilihan } from "../utils";
 import AmbilInfo from "./AmbilInfo";
@@ -12,9 +13,10 @@ const STATUS_LABEL: Record<BenarkanHasil["status"], string> = {
   gagal: "Gagal",
 };
 
+const listInColumns = "grid grid-cols-2 gap-x-8 [&>li]:border-t [&>li]:border-aurum-border";
 const line = "py-2 flex items-start justify-between gap-3 text-[15px]";
 
-function Hasil({ hasil }: { hasil: BenarkanHasil[] }) {
+function Hasil({ hasil, list }: { hasil: BenarkanHasil[]; list: string }) {
   const hitung = (s: BenarkanHasil["status"]) => hasil.filter((h) => h.status === s).length;
   const dilewati = hitung("berubah") + hitung("kosong");
   return (
@@ -25,7 +27,7 @@ function Hasil({ hasil }: { hasil: BenarkanHasil[] }) {
         {hitung("gagal") > 0 ? `, ${hitung("gagal")} gagal` : ""}. Semua perubahan tercatat di
         Riwayat sebagai Koreksi Stok.
       </p>
-      <ul className="divide-y divide-aurum-border">
+      <ul className={list}>
         {hasil.map((h) => (
           <li key={h.id} className={line}>
             <span className="shrink-0 font-bold">
@@ -70,9 +72,13 @@ export default function KonfirmasiModal({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  /** A long list fills two columns, so more of it is checked at a glance. */
+  const wide = useWideScreen(TABLE_WIDTH) && (hasil ?? items).length > 6;
+  const list = wide ? listInColumns : "divide-y divide-aurum-border";
   return (
     <Modal
       open
+      size={wide ? "wide" : "default"}
       compact
       closeOnBack
       title={hasil ? "Hasil benarkan stok" : "Periksa sebelum simpan"}
@@ -84,7 +90,7 @@ export default function KonfirmasiModal({
       onClose={() => !applying && onClose()}
       footer={
         hasil ? (
-          <Button className="flex-1" onClick={onClose}>
+          <Button className="flex-1 lg:flex-none lg:ml-auto lg:min-w-[180px]" onClick={onClose}>
             Selesai
           </Button>
         ) : (
@@ -94,7 +100,7 @@ export default function KonfirmasiModal({
             </Button>
             <Button
               variant="highlight"
-              className="flex-1"
+              className="flex-1 lg:flex-none lg:ml-auto lg:min-w-[220px]"
               onClick={onConfirm}
               loading={applying}
               disabled={items.length === 0}
@@ -111,7 +117,7 @@ export default function KonfirmasiModal({
     >
       <div className="space-y-3 font-body text-base text-aurum-text">
         {hasil ? (
-          <Hasil hasil={hasil} />
+          <Hasil hasil={hasil} list={list} />
         ) : (
           <>
             <p>
@@ -128,7 +134,7 @@ export default function KonfirmasiModal({
                   : `${ringkasan.sisaKurang} pcs tidak bisa dikurangi karena stoknya tidak cukup. Sisa itu kemungkinan salah di data terjual, dikirim, atau produksi.`}
               </p>
             )}
-            <ul className="divide-y divide-aurum-border">
+            <ul className={list}>
               {items.map((it) => (
                 <li key={it.id} className={line}>
                   <span className="min-w-0">

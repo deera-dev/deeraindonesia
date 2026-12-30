@@ -19,9 +19,12 @@ const asText = (upah: number | null | undefined) => (Number(upah) ? String(upah)
 export default function WageCard({
   shipment,
   onPaid,
+  onDraft,
 }: {
   shipment: Shipment;
   onPaid: (target: TandaiDibayarTarget) => void;
+  /** Told whether the wage was changed but not saved yet. */
+  onDraft?: (isChanged: boolean) => void;
 }) {
   const { group, kasbon, tab, dibayar } = shipment;
   const id = useId();
@@ -30,6 +33,7 @@ export default function WageCard({
   useEffect(() => setDraft(asText(group.hargaUpah)), [group.hargaUpah]);
 
   const isChanged = draft !== asText(group.hargaUpah);
+  useEffect(() => onDraft?.(isChanged), [isChanged, onDraft]);
   const money = calcTotalBersihKirim({ ...group, hargaUpah: Number(draft) || 0 }, kasbon);
 
   async function save() {
@@ -47,7 +51,7 @@ export default function WageCard({
         <label htmlFor={id} className={fieldLabelClass}>
           Upah per pcs
         </label>
-        <div className="flex gap-2">
+        <div className="flex gap-2 lg:max-w-sm">
           <NumberField
             kind="money"
             id={id}
@@ -84,7 +88,7 @@ export default function WageCard({
         <div className="space-y-2">
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full lg:w-auto lg:min-w-[200px]"
             disabled={isChanged}
             onClick={() => onPaid({ group, ...money })}
           >

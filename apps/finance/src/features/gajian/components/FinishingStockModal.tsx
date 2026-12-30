@@ -367,7 +367,7 @@ export default function FinishingStockModal({
                       </p>
                     </div>
                   )}
-                  <div className="space-y-2">
+                  <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start">
                     {state.rows.map((row, i) => (
                       <RowEditor
                         key={i}

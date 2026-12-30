@@ -1,6 +1,7 @@
 import { Button, Modal, Tabs } from "@deera/shared/components/aurum";
 import { useProducts } from "@deera/shared/features/products/hooks";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useState } from "react";
 import SosmedLinks from "../../../shared/components/SosmedLinks";
 import {
@@ -28,6 +29,8 @@ export default function TokoDetailModal({
   onDelete: (t: Toko) => void;
 }) {
   useBackButtonClose(true, onClose);
+  // Beside the store list and the map there is only room for a third column on a big screen.
+  const docked = useWideScreen(1700);
   const products = useProducts().products ?? [];
   const { data: items = [], isLoading } = useTokoItemsQuery(toko.id);
   const updateMutation = useUpdateItemStatusMutation(toko.id);
@@ -48,7 +51,8 @@ export default function TokoDetailModal({
     <>
       <Modal
         open
-        size="wide"
+        dock={docked}
+        size={docked ? "default" : "wide"}
         title={toko.nama}
         onClose={onClose}
         footer={

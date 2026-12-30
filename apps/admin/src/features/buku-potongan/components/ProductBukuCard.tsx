@@ -1,7 +1,6 @@
 import { DenseTable, NumberField, PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import type { Product } from "@deera/shared/features/products/schema";
-import { warnaName } from "../../../shared/warna";
-import { type BukuLine, lineLabel, selisihCls, sumLines } from "../utils";
+import { type BukuLine, colorLabel, lineLabel, selisihCls, sumLines } from "../utils";
 
 const COLUMNS = [
   { key: "target", label: "Target" },
@@ -10,8 +9,6 @@ const COLUMNS = [
   { key: "stok", label: "Stok" },
   { key: "selisih", label: "Selisih" },
 ];
-
-const colorLabel = (warna: string) => (warna === "_" ? "Tanpa warna" : warnaName(warna));
 
 export default function ProductBukuCard({
   product,

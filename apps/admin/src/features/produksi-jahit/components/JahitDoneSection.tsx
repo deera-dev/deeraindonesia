@@ -57,7 +57,7 @@ export default function JahitDoneSection({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari kode..."
-              className="flex-1 min-w-[120px] bg-aurum-bg border border-aurum-border px-2 py-1.5 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
+              className="flex-1 lg:flex-none lg:w-72 min-w-[120px] bg-aurum-bg border border-aurum-border px-2 py-1.5 text-xs text-aurum-text focus:outline-none focus:border-aurum-accent"
             />
           </div>
 
@@ -68,9 +68,9 @@ export default function JahitDoneSection({
               Belum ada kartu selesai untuk filter ini.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 lg:space-y-0 lg:columns-[380px] lg:gap-5">
               {groups.map((group) => (
-                <div key={group.kode}>
+                <div key={group.kode} className="lg:!mb-4 lg:break-inside-avoid">
                   <div className="flex items-center justify-between gap-2 px-0.5 pb-1">
                     <p className="font-medium text-aurum-text text-xs truncate">{group.kode}</p>
                     <div className="shrink-0 flex items-center gap-2">

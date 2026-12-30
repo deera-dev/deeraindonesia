@@ -71,8 +71,11 @@ export default function JadwalKalender({
       {weeks.map((days) => {
         const { bars, rows } = layoutWeekBars(trips, days);
         return (
-          <div key={days[0]} className="border-b border-aurum-border last:border-b-0 pb-1">
-            <div className="grid grid-cols-7">
+          <div
+            key={days[0]}
+            className="border-b border-aurum-border last:border-b-0 pb-1 xl:relative xl:min-h-[92px] xl:pt-10 xl:pb-2"
+          >
+            <div className="grid grid-cols-7 xl:absolute xl:inset-0">
               {days.map((d) => {
                 const inMonth = Number(d.slice(5, 7)) - 1 === month;
                 const isSelected = d === selectedDate;
@@ -81,7 +84,7 @@ export default function JadwalKalender({
                     key={d}
                     type="button"
                     onClick={() => onSelectDate(d)}
-                    className={`py-1.5 flex justify-center ${isSelected ? "bg-aurum-accent/10" : ""}`}
+                    className={`py-1.5 flex justify-center xl:items-start xl:hover:bg-aurum-surface-raised ${isSelected ? "bg-aurum-accent/10" : ""}`}
                   >
                     <span
                       className={`w-7 h-7 flex items-center justify-center text-sm rounded-full ${
@@ -99,7 +102,10 @@ export default function JadwalKalender({
               })}
             </div>
             {Array.from({ length: rows }, (_, r) => (
-              <div key={r} className="grid grid-cols-7 mt-0.5 px-0.5">
+              <div
+                key={r}
+                className="grid grid-cols-7 mt-0.5 px-0.5 xl:relative xl:mt-1 xl:pointer-events-none xl:[&>*]:pointer-events-auto"
+              >
                 {bars
                   .filter((b) => b.row === r)
                   .map((b) => (
@@ -108,7 +114,7 @@ export default function JadwalKalender({
                       type="button"
                       onClick={() => onOpenTrip(b.trip.id)}
                       style={{ gridColumn: `${b.start + 1} / span ${b.span}`, gridRow: 1 }}
-                      className={`h-5 px-1.5 text-xs leading-5 text-left truncate ${BAR_STYLE[b.trip.status] ?? BAR_STYLE.rencana} ${
+                      className={`h-5 px-1.5 text-xs leading-5 xl:h-6 xl:px-2 xl:text-sm xl:leading-[22px] text-left truncate ${BAR_STYLE[b.trip.status] ?? BAR_STYLE.rencana} ${
                         b.contLeft ? "rounded-l-none" : "rounded-l"
                       } ${b.contRight ? "rounded-r-none" : "rounded-r"}`}
                     >

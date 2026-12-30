@@ -14,7 +14,7 @@ export default function SalesSummaryLine({
   return (
     <div className="py-2 font-body text-sm font-semibold text-aurum-text-muted">
       {found === null ? (
-        <p className="flex items-baseline justify-between gap-3">
+        <p className="flex items-baseline justify-between gap-3 lg:justify-start">
           <span>
             {count} transaksi · {pcs} pcs
           </span>

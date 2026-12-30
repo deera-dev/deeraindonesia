@@ -1,6 +1,7 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useAnalyticsProducts } from "../../hooks";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRpShort } from "../../utils";
-import { sectionTitleCls, subTitleCls } from "../shared/classNames";
+import { boards2, boards4, boards5, sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
@@ -13,6 +14,7 @@ const marginColor = (v: MetricValue) => (Number(v) < 0 ? "text-red-500" : "text-
 export default function ProductsTab() {
   const { leaderboard, harga, movement, inventory, loading, error, refetch } =
     useAnalyticsProducts();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Produk." onRetry={refetch} />;
@@ -35,7 +37,7 @@ export default function ProductsTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Produk Terbaik</h2>
-        <div className="space-y-4 sm:space-y-5">
+        <div className={boards5}>
           <div>
             <h3 className={subTitleCls}>Produk Terlaris</h3>
             <Leaderboard
@@ -81,79 +83,81 @@ export default function ProductsTab() {
         </div>
       </section>
 
-      <details className="group">
-        <summary className="cursor-pointer select-none list-none">
-          <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
-            <span className="inline-block transition-transform group-open:rotate-90">›</span>
-            Harga
-          </h2>
-        </summary>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <h3 className={subTitleCls}>Harga Jual Tertinggi</h3>
-            <Leaderboard
-              items={harga.hargaJualTertinggi}
-              valueFormatter={fmtRpShort}
-              emptyMessage="Belum ada transaksi pada periode ini."
-            />
+      <div className="space-y-7 sm:space-y-8 2xl:space-y-0 2xl:grid 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] 2xl:gap-5">
+        <details className="group" open={isWide}>
+          <summary className="cursor-pointer select-none list-none">
+            <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
+              <span className="inline-block transition-transform group-open:rotate-90">›</span>
+              Harga
+            </h2>
+          </summary>
+          <div className={boards4}>
+            <div>
+              <h3 className={subTitleCls}>Harga Jual Tertinggi</h3>
+              <Leaderboard
+                items={harga.hargaJualTertinggi}
+                valueFormatter={fmtRpShort}
+                emptyMessage="Belum ada transaksi pada periode ini."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Harga Jual Terendah</h3>
+              <Leaderboard
+                items={harga.hargaJualTerendah}
+                valueFormatter={fmtRpShort}
+                emptyMessage="Belum ada transaksi pada periode ini."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Modal Tertinggi</h3>
+              <Leaderboard
+                items={harga.hppTertinggi}
+                valueFormatter={fmtRpShort}
+                emptyMessage="Belum ada transaksi pada periode ini."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Modal Terendah</h3>
+              <Leaderboard
+                items={harga.hppTerendah}
+                valueFormatter={fmtRpShort}
+                emptyMessage="Belum ada transaksi pada periode ini."
+              />
+            </div>
           </div>
-          <div>
-            <h3 className={subTitleCls}>Harga Jual Terendah</h3>
-            <Leaderboard
-              items={harga.hargaJualTerendah}
-              valueFormatter={fmtRpShort}
-              emptyMessage="Belum ada transaksi pada periode ini."
-            />
-          </div>
-          <div>
-            <h3 className={subTitleCls}>Modal Tertinggi</h3>
-            <Leaderboard
-              items={harga.hppTertinggi}
-              valueFormatter={fmtRpShort}
-              emptyMessage="Belum ada transaksi pada periode ini."
-            />
-          </div>
-          <div>
-            <h3 className={subTitleCls}>Modal Terendah</h3>
-            <Leaderboard
-              items={harga.hppTerendah}
-              valueFormatter={fmtRpShort}
-              emptyMessage="Belum ada transaksi pada periode ini."
-            />
-          </div>
-        </div>
-      </details>
+        </details>
 
-      <details className="group">
-        <summary className="cursor-pointer select-none list-none">
-          <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
-            <span className="inline-block transition-transform group-open:rotate-90">›</span>
-            Kecepatan Terjual
-          </h2>
-        </summary>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <h3 className={subTitleCls}>Paling Cepat Terjual</h3>
-            <Leaderboard
-              items={movement.fastMoving}
-              valueFormatter={fmtQtyPerHari}
-              emptyMessage="Belum ada penjualan pada periode ini."
-            />
+        <details className="group" open={isWide}>
+          <summary className="cursor-pointer select-none list-none">
+            <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
+              <span className="inline-block transition-transform group-open:rotate-90">›</span>
+              Kecepatan Terjual
+            </h2>
+          </summary>
+          <div className={boards2}>
+            <div>
+              <h3 className={subTitleCls}>Paling Cepat Terjual</h3>
+              <Leaderboard
+                items={movement.fastMoving}
+                valueFormatter={fmtQtyPerHari}
+                emptyMessage="Belum ada penjualan pada periode ini."
+              />
+            </div>
+            <div>
+              <h3 className={subTitleCls}>Paling Lambat Terjual</h3>
+              <Leaderboard
+                items={movement.slowMoving}
+                valueFormatter={fmtQtyPerHari}
+                emptyMessage="Belum ada penjualan pada periode ini."
+              />
+            </div>
           </div>
-          <div>
-            <h3 className={subTitleCls}>Paling Lambat Terjual</h3>
-            <Leaderboard
-              items={movement.slowMoving}
-              valueFormatter={fmtQtyPerHari}
-              emptyMessage="Belum ada penjualan pada periode ini."
-            />
-          </div>
-        </div>
-      </details>
+        </details>
+      </div>
 
       <section>
         <h2 className={sectionTitleCls}>Stok</h2>
-        <div className="space-y-4 sm:space-y-5">
+        <div className={`${boards4} xl:[&_h3]:min-h-12 2xl:[&_h3]:min-h-0`}>
           <div>
             <h3 className={subTitleCls}>Stok Terbanyak</h3>
             <Leaderboard

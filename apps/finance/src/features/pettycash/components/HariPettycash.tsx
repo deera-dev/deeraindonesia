@@ -3,7 +3,7 @@ import { fmtRp, linkCls } from "../../../shared/lib/format";
 import type { Pettycash } from "../schema";
 import { type HariPettycash as Hari, labelHari } from "../utils";
 
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmtRp(Math.abs(n))}`;
+export const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmtRp(Math.abs(n))}`;
 
 interface HariPettycashProps {
   hari: Hari<Pettycash>;

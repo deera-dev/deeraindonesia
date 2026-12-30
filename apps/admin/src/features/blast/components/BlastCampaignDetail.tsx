@@ -7,6 +7,7 @@ import {
   RowMeta,
 } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import ProductCodeCard from "../../produk/components/ProductCodeCard";
 import { useMarkTargetMutation } from "../hooks";
 import type { BlastCampaign, BlastTarget } from "../schema";
@@ -24,6 +25,7 @@ export default function BlastCampaignDetail({
   onClose: () => void;
 }) {
   useBackButtonClose(true, onClose);
+  const docked = useWideScreen();
   const markMutation = useMarkTargetMutation(campaign.id);
   const progress = calcProgress(targets);
   const { next, waiting, done } = splitTargets(targets);
@@ -62,7 +64,14 @@ export default function BlastCampaignDetail({
 
   return (
     <>
-      <Modal open compact size="wide" title={campaign.nama} onClose={onClose}>
+      <Modal
+        open
+        compact
+        dock
+        size={docked ? "default" : "wide"}
+        title={campaign.nama}
+        onClose={onClose}
+      >
         <p className="text-sm font-semibold text-aurum-text-muted mb-2">
           {progress.terkirim}/{progress.total} terkirim
           {progress.dilewati > 0 ? ` · ${progress.dilewati} dilewati` : ""}

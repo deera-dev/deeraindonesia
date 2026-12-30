@@ -122,7 +122,11 @@ export default function BlastTemplatePicker({
               />
             }
           >
-            <RowMeta truncate>{tpl.pesan.replace(/\n/g, " ")}</RowMeta>
+            <RowMeta truncate>
+              <span className="lg:whitespace-normal lg:line-clamp-3">
+                {tpl.pesan.replace(/\n/g, " ")}
+              </span>
+            </RowMeta>
           </PhotoRow>
         ))}
         {!isLoading && templates.length === 0 && (

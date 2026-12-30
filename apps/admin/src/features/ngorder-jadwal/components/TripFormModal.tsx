@@ -7,6 +7,7 @@ import {
   NumberField,
 } from "@deera/shared/components/aurum";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import {
@@ -37,6 +38,7 @@ export default function TripFormModal({
   onSaved?: (trip: Trip) => void;
 }) {
   useBackButtonClose(true, onClose);
+  const isWide = useWideScreen(TABLE_WIDTH);
   const today = defaultDate ?? localDateStr();
   const [nama, setNama] = useState(initial?.nama ?? "");
   const [mulai, setMulai] = useState(initial?.tanggal_mulai ?? today);
@@ -84,6 +86,7 @@ export default function TripFormModal({
   return (
     <Modal
       open
+      size={isWide ? "wide" : "default"}
       title={initial ? "Ubah Jadwal" : "Buat Jadwal"}
       onClose={() => {
         if (!saving) onClose();
@@ -99,90 +102,98 @@ export default function TripFormModal({
         </div>
       }
     >
-      <form id="trip-form" onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className={LABEL}>Nama Jadwal</label>
-          <input
-            value={nama}
-            onChange={(e) => setNama(e.target.value)}
-            placeholder="Mis. Ngorder Pantura Oktober"
-            className={INPUT}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+      <form
+        id="trip-form"
+        onSubmit={handleSubmit}
+        className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4 lg:items-start"
+      >
+        <div className="space-y-4">
           <div>
-            <label className={LABEL}>Mulai</label>
+            <label className={LABEL}>Nama Jadwal</label>
             <input
-              type="date"
-              value={mulai}
-              onChange={(e) => {
-                setMulai(e.target.value);
-                if (selesai < e.target.value) setSelesai(e.target.value);
-              }}
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              placeholder="Mis. Ngorder Pantura Oktober"
               className={INPUT}
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={LABEL}>Mulai</label>
+              <input
+                type="date"
+                value={mulai}
+                onChange={(e) => {
+                  setMulai(e.target.value);
+                  if (selesai < e.target.value) setSelesai(e.target.value);
+                }}
+                className={INPUT}
+              />
+            </div>
+            <div>
+              <label className={LABEL}>Selesai</label>
+              <input
+                type="date"
+                value={selesai}
+                min={mulai}
+                onChange={(e) => setSelesai(e.target.value)}
+                className={INPUT}
+              />
+            </div>
+          </div>
           <div>
-            <label className={LABEL}>Selesai</label>
-            <input
-              type="date"
-              value={selesai}
-              min={mulai}
-              onChange={(e) => setSelesai(e.target.value)}
-              className={INPUT}
+            <label className={LABEL}>Daerah Tujuan</label>
+            <ChipInput
+              value={daerah}
+              onChange={setDaerah}
+              options={daerahOptions}
+              listId="jadwal-daerah-options"
+              placeholder="Ketik daerah lalu Enter atau koma"
+            />
+          </div>
+          <div>
+            <label className={LABEL}>Yang Berangkat</label>
+            <ChipInput
+              value={peserta}
+              onChange={setPeserta}
+              placeholder="Ketik nama lalu Enter atau koma"
             />
           </div>
         </div>
-        <div>
-          <label className={LABEL}>Daerah Tujuan</label>
-          <ChipInput
-            value={daerah}
-            onChange={setDaerah}
-            options={daerahOptions}
-            listId="jadwal-daerah-options"
-            placeholder="Ketik daerah lalu Enter atau koma"
-          />
-        </div>
-        <div>
-          <label className={LABEL}>Yang Berangkat</label>
-          <ChipInput
-            value={peserta}
-            onChange={setPeserta}
-            placeholder="Ketik nama lalu Enter atau koma"
-          />
-        </div>
-        <div>
-          <label className={LABEL}>Modal Awal (Rp)</label>
-          <NumberField
-            kind="money"
-            value={modal}
-            onChange={setModal}
-            placeholder="0"
-            className={INPUT}
-          />
-        </div>
-        {initial && (
-          <ChoiceChips
-            label="Status"
-            options={TRIP_STATUSES.map((st) => ({
-              value: st as TripStatus,
-              label: TRIP_STATUS_LABEL[st],
-            }))}
-            value={[status]}
-            onToggle={setStatus}
-          />
-        )}
-        <div>
-          <label className={LABEL}>Catatan</label>
-          <textarea
-            value={catatan ?? ""}
-            onChange={(e) => setCatatan(e.target.value)}
-            rows={2}
-            className={`${INPUT} py-3 resize-none`}
-          />
+        <div className="space-y-4">
+          <div>
+            <label className={LABEL}>Modal Awal (Rp)</label>
+            <NumberField
+              kind="money"
+              value={modal}
+              onChange={setModal}
+              placeholder="0"
+              className={INPUT}
+            />
+          </div>
+          {initial && (
+            <ChoiceChips
+              label="Status"
+              options={TRIP_STATUSES.map((st) => ({
+                value: st as TripStatus,
+                label: TRIP_STATUS_LABEL[st],
+              }))}
+              value={[status]}
+              onToggle={setStatus}
+            />
+          )}
+          <div>
+            <label className={LABEL}>Catatan</label>
+            <textarea
+              value={catatan ?? ""}
+              onChange={(e) => setCatatan(e.target.value)}
+              rows={2}
+              className={`${INPUT} py-3 resize-none`}
+            />
+          </div>
         </div>
         {error && (
-          <p role="alert" className="text-sm text-aurum-danger font-body">
+          <p role="alert" className="lg:col-span-2 text-sm text-aurum-danger font-body">
             {error}
           </p>
         )}

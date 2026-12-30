@@ -20,6 +20,7 @@ import {
   useTransfers,
 } from "@deera/shared/features/transfers/hooks";
 import type { Transfer, TransferStatus } from "@deera/shared/features/transfers/schema";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
@@ -50,6 +51,7 @@ export default function TransferPage() {
     routeSearch.baru !== undefined ? {} : null,
   );
   const [openId, setOpenId] = useState<string | null>(null);
+  const besideList = useWideScreen();
   const [suratJalan, setSuratJalan] = useState<Transfer | null>(null);
   const [confirm, setConfirm] = useState<{ type: ConfirmType; transfer: Transfer } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -159,7 +161,10 @@ export default function TransferPage() {
         <Tabs
           label="Status transfer"
           value={statusTab}
-          onChange={setStatusTab}
+          onChange={(tab) => {
+            setStatusTab(tab);
+            setOpenId(null);
+          }}
           tabs={[
             { value: "all", label: "Semua" },
             { value: "pending", label: "Menunggu", count: pendingCount },
@@ -181,13 +186,14 @@ export default function TransferPage() {
             action={isWaiting ? { label: "Buat transfer", onClick: () => setForm({}) } : undefined}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-2 items-start md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 items-start md:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
             {shown.map((transfer) => (
               <TransferCard
                 key={transfer.id}
                 transfer={transfer}
                 photos={photos}
                 isCreator={isCreator(transfer)}
+                selected={besideList && transfer.id === openId}
                 onOpen={(t) => setOpenId(t.id)}
                 onReject={(t) => setConfirm({ type: "reject", transfer: t })}
                 onDelete={(t) => setConfirm({ type: "delete", transfer: t })}

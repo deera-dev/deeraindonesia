@@ -1,10 +1,11 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 import { TREND_GRANULARITIES } from "../../constants";
 import { useAnalyticsForecast } from "../../hooks";
 import type { ForecastSeries } from "../../schema";
 import { fmtDate, fmtNumber, fmtPeriode, fmtRp } from "../../utils";
 import BarList from "../shared/BarList";
-import { sectionTitleCls } from "../shared/classNames";
+import { sectionPair, sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
@@ -57,6 +58,7 @@ function ForecastSeriesSection({
   color: string;
   lookbackPeriods: number;
 }) {
+  const isWide = useWideScreen();
   const chartData = forecast.history.map((h) => ({
     label: fmtPeriode(h.periode, granularity),
     value: h.value,
@@ -66,33 +68,35 @@ function ForecastSeriesSection({
     <section>
       <h2 className={sectionTitleCls}>{title}</h2>
       {note && <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">{note}</p>}
-      <TrendChart
-        data={chartData}
-        series={[{ dataKey: "value", label: title, color, formatter }]}
-        height={220}
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-3">
-        <MethodCard
-          label="Stabil"
-          value={forecast.ma}
-          formatter={formatter}
-          sub={`rata-rata ${fmtNumber(lookbackPeriods)} periode terakhir`}
-          hint="Rata-rata sederhana dari beberapa periode terakhir."
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-5 xl:items-center">
+        <TrendChart
+          data={chartData}
+          series={[{ dataKey: "value", label: title, color, formatter }]}
+          height={isWide ? 340 : 220}
         />
-        <MethodCard
-          label="Menyesuaikan"
-          value={forecast.wma}
-          formatter={formatter}
-          sub="periode terbaru lebih diutamakan"
-          hint="Mirip rata-rata, tapi periode terbaru lebih berpengaruh."
-        />
-        <MethodCard
-          label="Tren Terbaru"
-          value={forecast.es}
-          formatter={formatter}
-          sub="paling mengikuti perubahan terbaru"
-          hint="Prediksi yang paling cepat menyesuaikan dengan tren terbaru."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 gap-2.5 sm:gap-3 mt-3 xl:mt-0">
+          <MethodCard
+            label="Stabil"
+            value={forecast.ma}
+            formatter={formatter}
+            sub={`rata-rata ${fmtNumber(lookbackPeriods)} periode terakhir`}
+            hint="Rata-rata sederhana dari beberapa periode terakhir."
+          />
+          <MethodCard
+            label="Menyesuaikan"
+            value={forecast.wma}
+            formatter={formatter}
+            sub="periode terbaru lebih diutamakan"
+            hint="Mirip rata-rata, tapi periode terbaru lebih berpengaruh."
+          />
+          <MethodCard
+            label="Tren Terbaru"
+            value={forecast.es}
+            formatter={formatter}
+            sub="paling mengikuti perubahan terbaru"
+            hint="Prediksi yang paling cepat menyesuaikan dengan tren terbaru."
+          />
+        </div>
       </div>
     </section>
   );
@@ -111,6 +115,7 @@ export default function ForecastTab() {
     error,
     refetch,
   } = useAnalyticsForecast();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Prediksi Penjualan." onRetry={refetch} />;
@@ -186,7 +191,7 @@ export default function ForecastTab() {
         lookbackPeriods={meta.lookbackPeriods}
       />
 
-      <details className="group">
+      <details className="group" open={isWide}>
         <summary className="cursor-pointer select-none list-none">
           <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
             <span className="inline-block transition-transform group-open:rotate-90">›</span>
@@ -215,33 +220,35 @@ export default function ForecastTab() {
         </div>
       </details>
 
-      <details className="group">
-        <summary className="cursor-pointer select-none list-none">
-          <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
-            <span className="inline-block transition-transform group-open:rotate-90">›</span>
-            Prediksi Permintaan per Produk
-          </h2>
-        </summary>
-        <BarList
-          items={demandWithForecast}
-          valueFormatter={(v) => `${fmtNumber(v)} pcs`}
-          emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
-        />
-        {demandWithoutForecast.length > 0 && (
-          <p className="text-sm text-aurum-text-muted mt-3">
-            Data belum cukup untuk: {demandWithoutForecast.map((p) => p.kode).join(", ")}.
-          </p>
-        )}
-      </details>
+      <div className={sectionPair}>
+        <details className="group" open={isWide}>
+          <summary className="cursor-pointer select-none list-none">
+            <h2 className={`${sectionTitleCls} inline-flex items-center gap-1.5`}>
+              <span className="inline-block transition-transform group-open:rotate-90">›</span>
+              Prediksi Permintaan per Produk
+            </h2>
+          </summary>
+          <BarList
+            items={demandWithForecast}
+            valueFormatter={(v) => `${fmtNumber(v)} pcs`}
+            emptyMessage="Belum ada produk dengan histori cukup untuk prediksi."
+          />
+          {demandWithoutForecast.length > 0 && (
+            <p className="text-sm text-aurum-text-muted mt-3">
+              Data belum cukup untuk: {demandWithoutForecast.map((p) => p.kode).join(", ")}.
+            </p>
+          )}
+        </details>
 
-      <section>
-        <h2 className={sectionTitleCls}>Saran Restock Berdasarkan Prediksi</h2>
-        <BarList
-          items={restockBars}
-          valueFormatter={(v) => `${fmtNumber(v)} pcs disarankan`}
-          emptyMessage="Tidak ada saran restock saat ini."
-        />
-      </section>
+        <section>
+          <h2 className={sectionTitleCls}>Saran Restock Berdasarkan Prediksi</h2>
+          <BarList
+            items={restockBars}
+            valueFormatter={(v) => `${fmtNumber(v)} pcs disarankan`}
+            emptyMessage="Tidak ada saran restock saat ini."
+          />
+        </section>
+      </div>
     </div>
   );
 }

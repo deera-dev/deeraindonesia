@@ -1,4 +1,5 @@
 import { Modal } from "@deera/shared/components/aurum";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cn } from "../lib/utils";
@@ -26,6 +27,7 @@ export function PhotoViewer({
   extra,
   footer,
   children,
+  dock = false,
   onMove,
   onClose,
 }: {
@@ -39,11 +41,14 @@ export function PhotoViewer({
   footer?: ReactNode;
   /** Panel under the photo. The photo gets smaller and stays in view. */
   children?: ReactNode;
+  /** On a laptop the photo stands beside the grid. With a panel open it is centred, so nothing typed gets lost. */
+  dock?: boolean;
   onMove: (id: string) => void;
   onClose: () => void;
 }) {
   const index = photos.findIndex((p) => p.id === id);
   const photo = photos[index];
+  const docked = useWideScreen() && dock && !children;
   const touchX = useRef<number | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const canMove = !children && !zoomed;
@@ -73,7 +78,8 @@ export function PhotoViewer({
   return (
     <Modal
       open={open}
-      size="wide"
+      size={docked ? "default" : "wide"}
+      dock={docked}
       compact
       closeOnBack
       title={photo?.label ?? ""}

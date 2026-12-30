@@ -13,7 +13,7 @@ import {
   useUpahVendor,
 } from "../hooks";
 import { findCmtVendor } from "../utils";
-import { cardCls, DateNoteFold, WageField } from "./fields";
+import { cardCls, DateNoteFold, formGridCls, formMainCls, WageField } from "./fields";
 import PotonganPicker from "./PotonganPicker";
 import VendorInput from "./VendorInput";
 
@@ -88,7 +88,7 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
         </Button>
       }
     >
-      <div className="max-w-5xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className={formGridCls}>
         <section aria-label="Ke siapa" className={cardCls}>
           <h2 className="font-body text-lg font-extrabold">Ke siapa?</h2>
           <VendorInput
@@ -102,12 +102,13 @@ export default function KirimForm({ onClose }: { onClose: () => void }) {
           />
           <WageField value={hargaUpah} otomatis={otomatis} onChange={ubahUpah} />
         </section>
-        <section aria-label="Potongan mana" className={cardCls}>
+        <section aria-label="Potongan mana" className={`${cardCls} ${formMainCls}`}>
           <h2 className="font-body text-lg font-extrabold">Potongan mana?</h2>
           {potongan.isEmpty && <EmptyState message="Belum ada potongan yang bisa dikirim." />}
           <PotonganPicker potongan={potongan} />
         </section>
         <DateNoteFold
+          openOnWide
           dateLabel="Tanggal kirim"
           date={tanggalKirim}
           onDate={setTanggalKirim}

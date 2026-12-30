@@ -102,7 +102,7 @@ export default function MenuButton({
     "lg:gap-3 lg:py-3 lg:pl-3 lg:pr-3 lg:text-sm lg:tracking-wide";
 
   return (
-    <div className={inline ? "relative shrink-0" : "fixed top-6 right-6 z-50"}>
+    <div className={inline ? "relative shrink-0 lg:order-1" : "fixed top-6 right-6 z-50"}>
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Menu"

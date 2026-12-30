@@ -1,4 +1,5 @@
 import { Button, EmptyState, Modal, PhotoGrid } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -18,6 +19,7 @@ export function PresetSection({
   form: (close: () => void) => ReactNode;
   children: ReactNode;
 }) {
+  const wide = useWideScreen(TABLE_WIDTH);
   const [adding, setAdding] = useState(false);
   return (
     <section aria-label={noun}>
@@ -37,6 +39,7 @@ export function PresetSection({
       )}
       <Modal
         open={adding}
+        size={wide ? "wide" : "default"}
         compact
         closeOnBack
         title={`Tambah ${noun}`}

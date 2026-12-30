@@ -15,11 +15,14 @@ import {
 export function GenerateBar({
   api,
   uploading = false,
+  aside,
   onStarted,
 }: {
   api: GenerateFormApi;
   /** A photo is still on its way in. */
   uploading?: boolean;
+  /** Stands under the choices on a laptop, beside the photos. */
+  aside?: boolean;
   onStarted: (setId: string) => void;
 }) {
   const { form } = api;
@@ -49,7 +52,9 @@ export function GenerateBar({
 
   return (
     <StickyActions
-      className="-mx-4 mt-3 sm:-mx-6 lg:mx-0 lg:rounded-t-[22px]"
+      className={
+        aside ? "rounded-[22px] !border-t-0" : "-mx-4 mt-3 sm:-mx-6 lg:mx-0 lg:rounded-t-[22px]"
+      }
       summary={
         uploading
           ? "Foto masih diupload"

@@ -51,8 +51,11 @@ export function AccessoryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="w-36">
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6"
+    >
+      <div className="w-36 lg:row-span-3">
         <ImageUploadField
           label="Foto referensi"
           folder="accessory-presets"
@@ -86,7 +89,13 @@ export function AccessoryForm({
           rows={2}
         />
       </div>
-      <Button type="submit" variant="highlight" loading={saving} disabled={!ready}>
+      <Button
+        type="submit"
+        variant="highlight"
+        className="lg:col-span-2"
+        loading={saving}
+        disabled={!ready}
+      >
         {preset ? "Simpan" : "Simpan Aksesoris"}
       </Button>
     </form>

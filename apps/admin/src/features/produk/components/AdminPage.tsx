@@ -5,6 +5,7 @@ import { useInvalidateProducts, useProducts } from "@deera/shared/features/produ
 import type { Product } from "@deera/shared/features/products/schema";
 import { useSearchTarget } from "@deera/shared/features/search/hooks";
 import { toast } from "@deera/shared/features/toast/hooks";
+import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import GroupChips from "../../../shared/components/GroupChips";
@@ -39,6 +40,8 @@ export default function AdminPage() {
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
+  /** On a wide screen the detail stands beside the photos, so the open one is marked. */
+  const besideList = useWideScreen();
   const routeQ = (useLocation().search as { q?: unknown }).q;
   const [selecting, setSelecting] = useState(false);
   const list = useProductList(all, stokMap, {
@@ -135,7 +138,11 @@ export default function AdminPage() {
                   {...cardData(p)}
                   kolase={list.kolaseByKode[p.kode]?.thumb}
                   selecting={select.on}
-                  selected={select.selection.has(p.kode)}
+                  selected={
+                    select.on
+                      ? select.selection.has(p.kode)
+                      : besideList && detailProduct?.kode === p.kode
+                  }
                   onTap={() =>
                     select.on
                       ? !select.busy && select.selection.toggle(p.kode)

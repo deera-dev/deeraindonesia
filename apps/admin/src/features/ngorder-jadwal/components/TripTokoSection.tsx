@@ -47,48 +47,50 @@ export default function TripTokoSection({
   }, [tokoList, list, trip.daerah, search]);
 
   return (
-    <div className="space-y-2">
-      {list.length === 0 && (
-        <p className="text-sm text-aurum-text-muted">Belum ada toko di jadwal ini.</p>
-      )}
-      {groups.map((g) => {
-        const open = !!opened[g.daerah];
-        return (
-          <section
-            key={g.daerah}
-            className="rounded-[22px] bg-aurum-surface-raised overflow-hidden"
-          >
-            <button
-              type="button"
-              onClick={() => setOpened((c) => ({ ...c, [g.daerah]: !open }))}
-              aria-expanded={open}
-              className="w-full flex items-center justify-between gap-2 min-h-12 px-4 text-left"
+    <div className="space-y-2 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+      <div className="space-y-2">
+        {list.length === 0 && (
+          <p className="text-sm text-aurum-text-muted">Belum ada toko di jadwal ini.</p>
+        )}
+        {groups.map((g) => {
+          const open = !!opened[g.daerah];
+          return (
+            <section
+              key={g.daerah}
+              className="rounded-[22px] bg-aurum-surface-raised overflow-hidden"
             >
-              <span className="text-base font-extrabold text-aurum-text">{g.daerah}</span>
-              <span className="text-sm text-aurum-text-muted tabular-nums">
-                {g.dikunjungi}/{g.total} {open ? "▴" : "▾"}
-              </span>
-            </button>
-            {open && (
-              <div className="px-3 divide-y divide-aurum-border">
-                {g.items.map((t) => (
-                  <TripTokoRow
-                    key={t.toko_id}
-                    trip={trip}
-                    toko={t}
-                    info={openByToko.get(String(t.toko_id))}
-                    onToggle={() => onToggleVisited(t.toko_id)}
-                    onRemove={() => save({ toko: removeTokoFromTrip(list, t.toko_id) })}
-                    onSaveNoHp={onSaveNoHp}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })}
+              <button
+                type="button"
+                onClick={() => setOpened((c) => ({ ...c, [g.daerah]: !open }))}
+                aria-expanded={open}
+                className="w-full flex items-center justify-between gap-2 min-h-12 px-4 text-left"
+              >
+                <span className="text-base font-extrabold text-aurum-text">{g.daerah}</span>
+                <span className="text-sm text-aurum-text-muted tabular-nums">
+                  {g.dikunjungi}/{g.total} {open ? "▴" : "▾"}
+                </span>
+              </button>
+              {open && (
+                <div className="px-3 divide-y divide-aurum-border">
+                  {g.items.map((t) => (
+                    <TripTokoRow
+                      key={t.toko_id}
+                      trip={trip}
+                      toko={t}
+                      info={openByToko.get(String(t.toko_id))}
+                      onToggle={() => onToggleVisited(t.toko_id)}
+                      onRemove={() => save({ toko: removeTokoFromTrip(list, t.toko_id) })}
+                      onSaveNoHp={onSaveNoHp}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
 
-      <div className="pt-2 border-t border-aurum-border space-y-2">
+      <div className="pt-2 border-t border-aurum-border space-y-2 lg:pt-0 lg:border-t-0">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}

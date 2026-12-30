@@ -1,10 +1,11 @@
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
 import { FOCUS } from "../../constants";
 import { useAnalyticsAdvanced } from "../../hooks";
 import type { PeriodComparisonEntry } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRp, fmtRpShort } from "../../utils";
 import BarList from "../shared/BarList";
-import { sectionTitleCls, subTitleCls } from "../shared/classNames";
+import { boards2, sectionPair, sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
@@ -78,6 +79,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
     error,
     refetch,
   } = useAnalyticsAdvanced();
+  const isWide = useWideScreen(TABLE_WIDTH);
 
   if (error) {
     return <ErrorState message="Gagal memuat Analisis Lanjutan." onRetry={refetch} />;
@@ -154,243 +156,247 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
         </div>
       </section>
 
-      <details className="group">
-        <AccordionHeader>Perbandingan Periode</AccordionHeader>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
-          <PeriodComparisonCard
-            label="Minggu ke Minggu"
-            comparison={periodComparison.wow}
-            insufficientSub="perlu 2 minggu penuh riwayat"
-          />
-          <PeriodComparisonCard
-            label="Bulan ke Bulan"
-            comparison={periodComparison.mom}
-            insufficientSub="perlu 2 bulan penuh riwayat"
-          />
-          <PeriodComparisonCard
-            label="Tahun ke Tahun"
-            comparison={periodComparison.yoy}
-            insufficientSub="perlu 2 tahun penuh riwayat"
-          />
-        </div>
-      </details>
-
-      <details className="group">
-        <AccordionHeader>Produk Naik &amp; Turun</AccordionHeader>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <InnerLabel>Produk Meningkat</InnerLabel>
-            <Leaderboard
-              items={topGrowthItems}
-              valueFormatter={fmtSignedPct}
-              valueClassName={() => "text-emerald-600 dark:text-emerald-400"}
-              emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
+      <div className={sectionPair}>
+        <details className="group xl:order-1" open={isWide}>
+          <AccordionHeader>Perbandingan Periode</AccordionHeader>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
+            <PeriodComparisonCard
+              label="Minggu ke Minggu"
+              comparison={periodComparison.wow}
+              insufficientSub="perlu 2 minggu penuh riwayat"
+            />
+            <PeriodComparisonCard
+              label="Bulan ke Bulan"
+              comparison={periodComparison.mom}
+              insufficientSub="perlu 2 bulan penuh riwayat"
+            />
+            <PeriodComparisonCard
+              label="Tahun ke Tahun"
+              comparison={periodComparison.yoy}
+              insufficientSub="perlu 2 tahun penuh riwayat"
             />
           </div>
-          <div>
-            <InnerLabel>Produk Menurun</InnerLabel>
-            <Leaderboard
-              items={topDecliningItems}
-              valueFormatter={fmtSignedPct}
-              valueClassName={() => "text-red-600 dark:text-red-400"}
-              emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
-            />
+        </details>
+
+        <details className="group xl:order-3" open={isWide}>
+          <AccordionHeader>Produk Naik &amp; Turun</AccordionHeader>
+          <div className={boards2}>
+            <div>
+              <InnerLabel>Produk Meningkat</InnerLabel>
+              <Leaderboard
+                items={topGrowthItems}
+                valueFormatter={fmtSignedPct}
+                valueClassName={() => "text-emerald-600 dark:text-emerald-400"}
+                emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
+              />
+            </div>
+            <div>
+              <InnerLabel>Produk Menurun</InnerLabel>
+              <Leaderboard
+                items={topDecliningItems}
+                valueFormatter={fmtSignedPct}
+                valueClassName={() => "text-red-600 dark:text-red-400"}
+                emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
+              />
+            </div>
           </div>
-        </div>
-      </details>
+        </details>
 
-      <details className="group">
-        <AccordionHeader>Kontribusi Penjualan</AccordionHeader>
+        <details className="group xl:order-5 xl:col-span-2" open={isWide}>
+          <AccordionHeader>Kontribusi Penjualan</AccordionHeader>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className={subTitleCls}>Kontribusi Penjualan &amp; Keuntungan per Produk</h3>
-            <div className="space-y-4 sm:space-y-5">
-              <div>
-                <InnerLabel>Top 10 Penyumbang Penjualan</InnerLabel>
-                <Leaderboard
-                  items={contribution.revenueByProduct}
-                  valueFormatter={fmtRpShort}
-                  emptyMessage="Belum ada penjualan pada periode ini."
-                />
+          <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 xl:grid-cols-4 lg:gap-x-5 lg:gap-y-6 lg:items-start">
+            <div className="lg:col-span-2">
+              <h3 className={subTitleCls}>Kontribusi Penjualan &amp; Keuntungan per Produk</h3>
+              <div className={boards2}>
+                <div>
+                  <InnerLabel>Top 10 Penyumbang Penjualan</InnerLabel>
+                  <Leaderboard
+                    items={contribution.revenueByProduct}
+                    valueFormatter={fmtRpShort}
+                    emptyMessage="Belum ada penjualan pada periode ini."
+                  />
+                </div>
+                <div>
+                  <InnerLabel>Top 10 Penyumbang Keuntungan</InnerLabel>
+                  <Leaderboard
+                    items={contribution.profitByProduct}
+                    valueFormatter={fmtRpShort}
+                    emptyMessage="Belum ada keuntungan pada periode ini."
+                  />
+                </div>
               </div>
-              <div>
-                <InnerLabel>Top 10 Penyumbang Keuntungan</InnerLabel>
-                <Leaderboard
-                  items={contribution.profitByProduct}
-                  valueFormatter={fmtRpShort}
-                  emptyMessage="Belum ada keuntungan pada periode ini."
+            </div>
+
+            <div>
+              <h3 className={subTitleCls}>Penjualan per Jenis Bahan</h3>
+              <Leaderboard
+                items={productMix}
+                labelKey="bahan"
+                mono={false}
+                valueFormatter={(v) => fmtRpShort(v)}
+                emptyMessage="Belum ada penjualan pada periode ini."
+              />
+            </div>
+
+            <div>
+              <h3 className={subTitleCls}>Produk Paling Berpengaruh</h3>
+              <p className="text-sm text-aurum-text-muted mb-3">
+                {pareto.totalProducts > 0
+                  ? `${fmtNumber(pareto.productsFor80Pct)} dari ${fmtNumber(pareto.totalProducts)} produk menyumbang 80% penjualan.`
+                  : "Belum ada penjualan."}
+              </p>
+              <Leaderboard
+                items={paretoItems}
+                valueFormatter={(v) => `${v}%`}
+                emptyMessage="Belum ada penjualan pada periode ini."
+              />
+            </div>
+
+            <div className="lg:col-span-full">
+              <h3 className={subTitleCls}>Kelompok Produk Penting</h3>
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <KpiCard
+                  label="Kelompok A"
+                  value={fmtNumber(abcClassification.a.count)}
+                  sub={`${fmtPct1(abcClassification.a.revenuePct)} penjualan`}
+                  accent
+                />
+                <KpiCard
+                  label="Kelompok B"
+                  value={fmtNumber(abcClassification.b.count)}
+                  sub={`${fmtPct1(abcClassification.b.revenuePct)} penjualan`}
+                />
+                <KpiCard
+                  label="Kelompok C"
+                  value={fmtNumber(abcClassification.c.count)}
+                  sub={`${fmtPct1(abcClassification.c.revenuePct)} penjualan`}
                 />
               </div>
             </div>
           </div>
+        </details>
 
-          <div>
-            <h3 className={subTitleCls}>Penjualan per Jenis Bahan</h3>
-            <Leaderboard
-              items={productMix}
-              labelKey="bahan"
-              mono={false}
-              valueFormatter={(v) => fmtRpShort(v)}
-              emptyMessage="Belum ada penjualan pada periode ini."
+        <details className="group xl:order-6" open={isWide}>
+          <AccordionHeader>Penyumbang Penjualan Terbesar</AccordionHeader>
+
+          <div className="space-y-6">
+            <div>
+              <h3 className={subTitleCls}>
+                Penyumbang Penjualan Terbesar (Produk &amp; Pelanggan)
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
+                <KpiCard
+                  label="Top 5 Produk"
+                  value={fmtPct1(revenueConcentration.top5Pct)}
+                  sub="dari total penjualan"
+                />
+                <KpiCard
+                  label="Top 10 Produk"
+                  value={fmtPct1(revenueConcentration.top10Pct)}
+                  sub="dari total penjualan"
+                />
+                <KpiCard
+                  label="Pelanggan Utama"
+                  value={fmtPct1(customerConcentration.top5Pct)}
+                  sub={`dari ${fmtNumber(customerConcentration.totalIdentifiedCustomers)} pelanggan bernama`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <h3 className={subTitleCls}>Cabang Penyumbang Penjualan Terbesar</h3>
+              <Leaderboard
+                items={marketConcentrationItems}
+                labelKey="location"
+                mono={false}
+                valueFormatter={fmtPct1}
+                emptyMessage="Belum ada penjualan pada periode ini."
+              />
+            </div>
+          </div>
+        </details>
+
+        <details className="group xl:order-2" open={isWide}>
+          <AccordionHeader>Pelanggan Baru vs Lama</AccordionHeader>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <KpiCard
+              label="Omset Pelanggan Baru"
+              value={fmtRpShort(newVsReturning.newRevenue)}
+              sub={`${fmtNumber(newVsReturning.newCustomerCount)} pelanggan baru`}
+              accent
+            />
+            <KpiCard
+              label="Omset Pelanggan Lama"
+              value={fmtRpShort(newVsReturning.returningRevenue)}
+              sub={`${fmtNumber(newVsReturning.returningCustomerCount)} pelanggan lama`}
             />
           </div>
-
-          <div>
-            <h3 className={subTitleCls}>Produk Paling Berpengaruh</h3>
-            <p className="text-sm text-aurum-text-muted mb-3">
-              {pareto.totalProducts > 0
-                ? `${fmtNumber(pareto.productsFor80Pct)} dari ${fmtNumber(pareto.totalProducts)} produk menyumbang 80% penjualan.`
-                : "Belum ada penjualan."}
+          {newVsReturning.anonymousRevenue > 0 && (
+            <p className="text-sm text-aurum-text-muted mt-3">
+              {fmtRp(newVsReturning.anonymousRevenue)} dari transaksi tanpa nama pembeli tidak
+              termasuk di atas.
             </p>
-            <Leaderboard
-              items={paretoItems}
-              valueFormatter={(v) => `${v}%`}
-              emptyMessage="Belum ada penjualan pada periode ini."
-            />
-          </div>
+          )}
+        </details>
 
-          <div>
-            <h3 className={subTitleCls}>Kelompok Produk Penting</h3>
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              <KpiCard
-                label="Kelompok A"
-                value={fmtNumber(abcClassification.a.count)}
-                sub={`${fmtPct1(abcClassification.a.revenuePct)} penjualan`}
-                accent
+        <details className="group xl:order-7" open={isWide}>
+          <AccordionHeader>Waktu Penjualan</AccordionHeader>
+          <div className={boards2}>
+            <div>
+              <InnerLabel>Performa per Hari</InnerLabel>
+              <BarList items={weekdayBars} valueFormatter={fmtRpShort} />
+            </div>
+            <div>
+              <InnerLabel>Performa per Jam (WIB)</InnerLabel>
+              <BarList items={hourlyBars} valueFormatter={fmtRpShort} />
+            </div>
+            <div className="lg:col-span-2">
+              <InnerLabel>Hari Kerja vs Akhir Pekan</InnerLabel>
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <KpiCard
+                  label="Hari Kerja (Sen-Jum)"
+                  value={fmtRpShort(salesDistribution.weekday.revenue)}
+                  sub={`${fmtNumber(salesDistribution.weekday.qty)} pcs · ${fmtNumber(salesDistribution.weekday.transaksi)} transaksi`}
+                />
+                <KpiCard
+                  label="Akhir Pekan (Sab-Min)"
+                  value={fmtRpShort(salesDistribution.weekend.revenue)}
+                  sub={`${fmtNumber(salesDistribution.weekend.qty)} pcs · ${fmtNumber(salesDistribution.weekend.transaksi)} transaksi`}
+                />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details
+          id={FOCUS.marginRisk}
+          open={isWide || focus === FOCUS.marginRisk}
+          className="group scroll-mt-32 xl:order-4"
+        >
+          <AccordionHeader>Risiko Keuntungan</AccordionHeader>
+          <div className={boards2}>
+            <div>
+              <InnerLabel>Rugi (Persentase Keuntungan Negatif)</InnerLabel>
+              <Leaderboard
+                items={negativeMarginItems}
+                valueFormatter={fmtPct1}
+                valueClassName={() => "text-red-600 dark:text-red-400"}
+                emptyMessage="Tidak ada produk yang terjual rugi."
               />
-              <KpiCard
-                label="Kelompok B"
-                value={fmtNumber(abcClassification.b.count)}
-                sub={`${fmtPct1(abcClassification.b.revenuePct)} penjualan`}
-              />
-              <KpiCard
-                label="Kelompok C"
-                value={fmtNumber(abcClassification.c.count)}
-                sub={`${fmtPct1(abcClassification.c.revenuePct)} penjualan`}
+            </div>
+            <div>
+              <InnerLabel>Persentase Keuntungan Rendah</InnerLabel>
+              <Leaderboard
+                items={lowMarginItems}
+                valueFormatter={fmtPct1}
+                valueClassName={() => "text-amber-500"}
+                emptyMessage="Tidak ada produk dengan persentase keuntungan rendah."
               />
             </div>
           </div>
-        </div>
-      </details>
-
-      <details className="group">
-        <AccordionHeader>Penyumbang Penjualan Terbesar</AccordionHeader>
-
-        <div className="space-y-6">
-          <div>
-            <h3 className={subTitleCls}>Penyumbang Penjualan Terbesar (Produk &amp; Pelanggan)</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
-              <KpiCard
-                label="Top 5 Produk"
-                value={fmtPct1(revenueConcentration.top5Pct)}
-                sub="dari total penjualan"
-              />
-              <KpiCard
-                label="Top 10 Produk"
-                value={fmtPct1(revenueConcentration.top10Pct)}
-                sub="dari total penjualan"
-              />
-              <KpiCard
-                label="Pelanggan Utama"
-                value={fmtPct1(customerConcentration.top5Pct)}
-                sub={`dari ${fmtNumber(customerConcentration.totalIdentifiedCustomers)} pelanggan bernama`}
-              />
-            </div>
-          </div>
-
-          <div>
-            <h3 className={subTitleCls}>Cabang Penyumbang Penjualan Terbesar</h3>
-            <Leaderboard
-              items={marketConcentrationItems}
-              labelKey="location"
-              mono={false}
-              valueFormatter={fmtPct1}
-              emptyMessage="Belum ada penjualan pada periode ini."
-            />
-          </div>
-        </div>
-      </details>
-
-      <details className="group">
-        <AccordionHeader>Pelanggan Baru vs Lama</AccordionHeader>
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-          <KpiCard
-            label="Omset Pelanggan Baru"
-            value={fmtRpShort(newVsReturning.newRevenue)}
-            sub={`${fmtNumber(newVsReturning.newCustomerCount)} pelanggan baru`}
-            accent
-          />
-          <KpiCard
-            label="Omset Pelanggan Lama"
-            value={fmtRpShort(newVsReturning.returningRevenue)}
-            sub={`${fmtNumber(newVsReturning.returningCustomerCount)} pelanggan lama`}
-          />
-        </div>
-        {newVsReturning.anonymousRevenue > 0 && (
-          <p className="text-sm text-aurum-text-muted mt-3">
-            {fmtRp(newVsReturning.anonymousRevenue)} dari transaksi tanpa nama pembeli tidak
-            termasuk di atas.
-          </p>
-        )}
-      </details>
-
-      <details className="group">
-        <AccordionHeader>Waktu Penjualan</AccordionHeader>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <InnerLabel>Performa per Hari</InnerLabel>
-            <BarList items={weekdayBars} valueFormatter={fmtRpShort} />
-          </div>
-          <div>
-            <InnerLabel>Performa per Jam (WIB)</InnerLabel>
-            <BarList items={hourlyBars} valueFormatter={fmtRpShort} />
-          </div>
-          <div>
-            <InnerLabel>Hari Kerja vs Akhir Pekan</InnerLabel>
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <KpiCard
-                label="Hari Kerja (Sen-Jum)"
-                value={fmtRpShort(salesDistribution.weekday.revenue)}
-                sub={`${fmtNumber(salesDistribution.weekday.qty)} pcs · ${fmtNumber(salesDistribution.weekday.transaksi)} transaksi`}
-              />
-              <KpiCard
-                label="Akhir Pekan (Sab-Min)"
-                value={fmtRpShort(salesDistribution.weekend.revenue)}
-                sub={`${fmtNumber(salesDistribution.weekend.qty)} pcs · ${fmtNumber(salesDistribution.weekend.transaksi)} transaksi`}
-              />
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <details
-        id={FOCUS.marginRisk}
-        open={focus === FOCUS.marginRisk}
-        className="group scroll-mt-32"
-      >
-        <AccordionHeader>Risiko Keuntungan</AccordionHeader>
-        <div className="space-y-4 sm:space-y-5">
-          <div>
-            <InnerLabel>Rugi (Persentase Keuntungan Negatif)</InnerLabel>
-            <Leaderboard
-              items={negativeMarginItems}
-              valueFormatter={fmtPct1}
-              valueClassName={() => "text-red-600 dark:text-red-400"}
-              emptyMessage="Tidak ada produk yang terjual rugi."
-            />
-          </div>
-          <div>
-            <InnerLabel>Persentase Keuntungan Rendah</InnerLabel>
-            <Leaderboard
-              items={lowMarginItems}
-              valueFormatter={fmtPct1}
-              valueClassName={() => "text-amber-500"}
-              emptyMessage="Tidak ada produk dengan persentase keuntungan rendah."
-            />
-          </div>
-        </div>
-      </details>
+        </details>
+      </div>
     </div>
   );
 }

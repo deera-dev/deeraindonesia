@@ -1,4 +1,5 @@
 import { Button, FilterBar } from "@deera/shared/components/aurum";
+import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { Plus, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MoreMenu } from "../../../shared/components/MoreMenu";
@@ -9,6 +10,7 @@ import { NewPostPanel } from "./NewPostPanel";
 import { PostGroups } from "./PostGroups";
 
 export default function ContentPage({ productKode = null }: { productKode?: string | null }) {
+  const wide = useWideScreen(TABLE_WIDTH);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [maxPages, setMaxPages] = useState(PAGES_AT_ONCE);
@@ -25,6 +27,10 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
     return () => clearTimeout(timer);
   }, [searchInput]);
 
+  const searchBar = (
+    <FilterBar search={searchInput} onSearch={setSearchInput} placeholder="Cari kode produk" />
+  );
+
   return (
     <>
       {creating && (
@@ -38,7 +44,10 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
       )}
       <div hidden={creating}>
         <div className="mb-3 flex flex-wrap items-center gap-1">
-          <h1 className="flex-1 font-display text-[26px] leading-tight text-aurum-text">Konten</h1>
+          <h1 className="flex-1 font-display text-[26px] leading-tight text-aurum-text lg:flex-none lg:pr-4">
+            Konten
+          </h1>
+          {wide && <div className="flex-1">{searchBar}</div>}
           <Button variant="highlight" onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Buat Konten
@@ -52,13 +61,7 @@ export default function ContentPage({ productKode = null }: { productKode?: stri
 
         {planning && <CalendarPanel onClose={() => setPlanning(false)} />}
 
-        <div className="max-w-xl">
-          <FilterBar
-            search={searchInput}
-            onSearch={setSearchInput}
-            placeholder="Cari kode produk"
-          />
-        </div>
+        {!wide && <div className="max-w-xl">{searchBar}</div>}
 
         {error ? (
           <p className="text-sm text-aurum-danger">Gagal memuat konten. Coba muat ulang halaman.</p>

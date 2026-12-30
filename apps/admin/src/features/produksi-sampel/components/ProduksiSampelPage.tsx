@@ -191,7 +191,7 @@ export default function ProduksiSampelPage() {
           {archived.length === 0 ? (
             <EmptyState message="Belum ada yang ditolak." />
           ) : (
-            <div className="space-y-2 max-w-2xl">
+            <div className="space-y-2 max-w-2xl lg:max-w-none lg:space-y-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(330px,1fr))] lg:gap-2 lg:items-start">
               {archived.map((s) => (
                 <PlanCard key={s.id} sampel={s} {...listProps} />
               ))}
