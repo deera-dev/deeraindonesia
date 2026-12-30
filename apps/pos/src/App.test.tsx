@@ -150,4 +150,23 @@ describe("App", () => {
     await waitFor(() => expect(syncProducts).toHaveBeenCalled());
     expect(syncStok).toHaveBeenCalled();
   });
+
+  it("sends waiting sales even when the products could not be read", async () => {
+    const { flushPendingSales, syncProducts } = await import("./lib/sync");
+    vi.mocked(syncProducts).mockRejectedValueOnce(new Error("Failed to fetch"));
+    await renderApp();
+    await waitFor(() => expect(flushPendingSales).toHaveBeenCalled());
+  });
+
+  it("tries sales that are still waiting again every minute", async () => {
+    const every = vi.spyOn(globalThis, "setInterval");
+    const { flushPendingSales } = await import("./lib/sync");
+    await renderApp();
+    await waitFor(() => expect(flushPendingSales).toHaveBeenCalledTimes(1));
+    const tick = every.mock.calls.find(([, ms]) => ms === 60_000)?.[0] as () => Promise<void>;
+    await act(() => tick());
+    expect(flushPendingSales).toHaveBeenCalledTimes(2);
+    expect(flushPendingSales).toHaveBeenLastCalledWith({ olderThanMs: 60_000 });
+    every.mockRestore();
+  });
 });

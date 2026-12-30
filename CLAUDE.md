@@ -759,6 +759,11 @@ import { useTransferDraftStore } from "./store";          // hanya dari hooks.ts
   2. Sync dari Supabase → update IndexedDB → re-render
   3. Realtime listener (debounced 600ms) untuk perubahan `stok_warna`
   4. `visibilitychange` listener sebagai backup
+  5. Nota yang belum terkirim dicoba lagi tiap menit (`App.tsx`)
+- **Pelanggan yang dibuat/diubah offline** ditandai `sync_state` di Dexie dan dikirim lewat `lib/pelangganSync.ts`
+  sebelum notanya: id dari HP dipakai apa adanya, kecuali server sudah punya orang yang sama (nama sama, no HP dan
+  alamat tidak bertentangan). `saveSaleWithStok` membereskan pembeli yang tidak ada di server (23503) sendiri; kalau
+  pembelinya tetap ditolak, nota dikirim dengan nama saja. Pembeli tidak boleh menahan nota.
 - Simpan/edit/hapus transaksi ke server lewat RPC `create_sale_with_stok`, `update_sale_with_stok`,
   `delete_sale_with_stok` (migrasi `20261224_sales_simpan_stok_satu_langkah.sql`): baris `sales` dan
   stok berubah dalam SATU transaksi database. Jangan insert `sales` lalu `apply_stok_adjustments`
