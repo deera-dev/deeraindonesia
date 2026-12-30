@@ -33,7 +33,9 @@ export default function GajianListPage() {
 
   async function handleDelete(g: GajianMinggu) {
     if (g.status === "final" && !g.unlock_log) {
-      toast.error("Gajian ini sudah dikunci, jadi tidak bisa dihapus.");
+      toast.error(
+        "Gajian ini sudah dikunci. Baru bisa dihapus setelah Buka kunci dipasang di server.",
+      );
       return;
     }
     if (g.status === "final") {

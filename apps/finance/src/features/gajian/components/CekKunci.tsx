@@ -113,6 +113,11 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
               Buka kunci
             </Button>
           )}
+          {isFinal && !canUnlock && (
+            <p className="px-1 font-body text-sm text-aurum-text-muted">
+              Buka kunci belum bisa dipakai, karena belum dipasang di server.
+            </p>
+          )}
           {lastUnlock && (
             <p className="px-1 font-body text-sm text-aurum-text-muted">
               Kunci terakhir dibuka {fmtWaktu(lastUnlock.at)}

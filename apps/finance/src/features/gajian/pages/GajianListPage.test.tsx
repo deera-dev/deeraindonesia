@@ -190,7 +190,7 @@ describe("GajianListPage", () => {
     renderPage();
     openDeleteFinal();
     expect(mockToast.error).toHaveBeenCalledWith(
-      "Gajian ini sudah dikunci, jadi tidak bisa dihapus.",
+      "Gajian ini sudah dikunci. Baru bisa dihapus setelah Buka kunci dipasang di server.",
     );
     expect(mockDeleteGajianPeriode).not.toHaveBeenCalled();
   });

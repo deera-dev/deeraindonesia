@@ -390,8 +390,10 @@ describe("CekKunci: unlocking", () => {
     open({ ...draft, unlock_log: [] });
     expect(screen.queryByRole("button", { name: "Buka kunci" })).toBeNull();
     cleanup();
+    expect(screen.queryByText(/belum dipasang di server/)).toBeNull();
     open(FINAL);
     expect(screen.queryByRole("button", { name: "Buka kunci" })).toBeNull();
+    expect(screen.getByText(/belum dipasang di server/)).toBeInTheDocument();
     cleanup();
     open({ ...FINAL, unlock_log: [] });
     expect(button("Buka kunci")).toBeInTheDocument();

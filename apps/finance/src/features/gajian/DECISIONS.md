@@ -372,7 +372,7 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
   ditandai selesai waktu dikunci. Kunci kedua tidak menandai kartu lagi.
 - Siapa dan kapan dicatat di `unlock_log` di minggunya, bukan di riwayat Admin,
   karena staf Admin tidak perlu lihat angka gaji. Kolom itu juga tanda bahwa
-  server sudah bisa; sebelum SQL dijalankan tombolnya tidak muncul.
+  server sudah bisa; sebelum SQL dijalankan tombolnya diganti keterangan.
 - "Hapus periode" untuk minggu yang dikunci ditolak di layar dan di server: buka
   kuncinya dulu, supaya potongan kasbonnya balik. Kartu jahit di minggu yang
   dihapus sekarang ikut dilepas.
