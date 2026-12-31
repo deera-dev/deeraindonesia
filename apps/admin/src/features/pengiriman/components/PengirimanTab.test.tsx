@@ -5,12 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toastSuccessMock = vi.fn();
 const toastErrorMock = vi.fn();
+const pushMock = vi.fn();
 vi.mock("@deera/shared/features/toast/hooks", () => ({
   toast: { success: (...a) => toastSuccessMock(...a), error: (...a) => toastErrorMock(...a) },
+  useToastStore: { getState: () => ({ push: (...a) => pushMock(...a) }) },
 }));
 
 const pengirimanState = { pengirimanList: [] as unknown[], loading: false, reload: vi.fn() };
 const deleteHook = vi.fn();
+const downloadMock = vi.fn();
 const rangeMock = vi.fn();
 vi.mock("../hooks", () => ({
   usePengiriman: (from: string, to: string) => {
@@ -18,6 +21,7 @@ vi.mock("../hooks", () => ({
     return pengirimanState;
   },
   useDeletePengiriman: () => deleteHook,
+  downloadSuratJalan: (...a) => downloadMock(...a),
 }));
 
 let lastFormProps = null;
@@ -39,6 +43,7 @@ vi.mock("./PengirimanCard", () => ({
   default: (props) => (
     <div data-testid="pengiriman-card" data-no={props.pengiriman.pengiriman_no}>
       <button onClick={() => props.onSuratJalan(props.pengiriman)}>CardSuratJalan</button>
+      <button onClick={() => props.onOldSuratJalan(props.pengiriman)}>CardSuratLama</button>
       <button onClick={() => props.onEdit(props.pengiriman)}>CardEdit</button>
       <button onClick={() => props.onDelete(props.pengiriman)}>CardDelete</button>
     </div>
@@ -109,6 +114,8 @@ beforeEach(() => {
   deleteHook.mockReset().mockResolvedValue(undefined);
   toastSuccessMock.mockReset();
   toastErrorMock.mockReset();
+  pushMock.mockReset();
+  downloadMock.mockReset();
   lastFormProps = null;
   lastDeleteModalProps = null;
 });
@@ -148,31 +155,36 @@ describe("PengirimanTab", () => {
     expect(screen.queryByTestId("pengiriman-form")).not.toBeInTheDocument();
   });
 
-  it("FormSave (buat baru): reload + toast sukses + membuka SuratJalanPengiriman", async () => {
+  it("FormSave (buat baru): reload + toast yang bisa langsung mengunduh surat jalan", async () => {
     render(<PengirimanTab />);
     await userEvent.click(screen.getByText("+ Pengiriman"));
     await userEvent.click(screen.getByText("FormSave"));
 
     await waitFor(() => expect(pengirimanState.reload).toHaveBeenCalled());
-    expect(toastSuccessMock).toHaveBeenCalledWith("Pengiriman KRM-SAVED-001 berhasil disimpan.");
-    expect(screen.getByTestId("surat-jalan-pengiriman")).toBeInTheDocument();
     expect(screen.queryByTestId("pengiriman-form")).not.toBeInTheDocument();
-  });
-
-  it("SuratClose menutup SuratJalanPengiriman", async () => {
-    render(<PengirimanTab />);
-    await userEvent.click(screen.getByText("+ Pengiriman"));
-    await userEvent.click(screen.getByText("FormSave"));
-    await waitFor(() => expect(screen.getByTestId("surat-jalan-pengiriman")).toBeInTheDocument());
-    await userEvent.click(screen.getByText("SuratClose"));
     expect(screen.queryByTestId("surat-jalan-pengiriman")).not.toBeInTheDocument();
+    const [type, msg, { action }] = pushMock.mock.calls[0]!;
+    expect([type, msg]).toEqual(["success", "Pengiriman KRM-SAVED-001 berhasil disimpan."]);
+    expect(action.label).toBe("Surat Jalan");
+    action.onClick();
+    expect(downloadMock).toHaveBeenCalledWith(expect.objectContaining({ id: "pg-new" }));
   });
 
-  it("CardSuratJalan membuka SuratJalanPengiriman langsung", async () => {
+  it("CardSuratJalan langsung mengunduh, tanpa pratinjau", async () => {
     pengirimanState.pengirimanList = [makePengiriman()];
     render(<PengirimanTab />);
     await userEvent.click(screen.getByText("CardSuratJalan"));
+    expect(downloadMock).toHaveBeenCalledWith(makePengiriman());
+    expect(screen.queryByTestId("surat-jalan-pengiriman")).not.toBeInTheDocument();
+  });
+
+  it("surat jalan lama tetap bisa dibuka dan ditutup", async () => {
+    pengirimanState.pengirimanList = [makePengiriman()];
+    render(<PengirimanTab />);
+    await userEvent.click(screen.getByText("CardSuratLama"));
     expect(screen.getByTestId("surat-jalan-pengiriman")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("SuratClose"));
+    expect(screen.queryByTestId("surat-jalan-pengiriman")).not.toBeInTheDocument();
   });
 
   it("CardEdit membuka PengirimanForm dengan initialData", async () => {

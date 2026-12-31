@@ -3,6 +3,7 @@ import type { Pengiriman } from "./schema";
 import {
   fmtDate,
   fmtDateTime,
+  fmtPhone,
   isPenerimaLengkap,
   mmToPx,
   PAPER_WIDTHS_MM,
@@ -102,5 +103,20 @@ describe("previousReceivers", () => {
       { id: "p7", nama: "SARI", ekspedisi_biasa: "JNE" },
       { id: null, nama: "budi", alamat: "BARU" },
     ]);
+  });
+});
+
+describe("fmtPhone", () => {
+  it.each([
+    ["081200000000", "0812-0000-0000"],
+    ["+62 812-0000-0000", "0812-0000-0000"],
+    ["08120000000", "0812-0000-000"],
+    ["0811000000", "0811-000-000"],
+    ["0211234567", "0211234567"],
+    ["081200000000 / 081300000000", "081200000000 / 081300000000"],
+    ["0812 (IBU AYU)", "0812 (IBU AYU)"],
+    [null, ""],
+  ])("%s → %s", (raw, shown) => {
+    expect(fmtPhone(raw)).toBe(shown);
   });
 });

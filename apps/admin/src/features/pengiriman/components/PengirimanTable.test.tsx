@@ -17,7 +17,12 @@ const shipment = {
 } as Pengiriman;
 
 it("shows a shipment in columns, with the card's two controls", async () => {
-  const on = { onSuratJalan: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
+  const on = {
+    onSuratJalan: vi.fn(),
+    onOldSuratJalan: vi.fn(),
+    onEdit: vi.fn(),
+    onDelete: vi.fn(),
+  };
   const { container } = render(<PengirimanTable list={[shipment]} {...on} />);
   expect(container.querySelector("tr[data-record='pg1']")).not.toBeNull();
   for (const name of [
@@ -32,6 +37,9 @@ it("shows a shipment in columns, with the card's two controls", async () => {
   }
   await userEvent.click(screen.getByRole("button", { name: "Surat Jalan" }));
   expect(on.onSuratJalan).toHaveBeenCalledWith(shipment);
+  await userEvent.click(screen.getByRole("button", { name: "Menu KRM-20260824-123" }));
+  await userEvent.click(screen.getByText("Surat jalan lama"));
+  expect(on.onOldSuratJalan).toHaveBeenCalledWith(shipment);
   await userEvent.click(screen.getByRole("button", { name: "Menu KRM-20260824-123" }));
   await userEvent.click(screen.getByText("Edit"));
   expect(on.onEdit).toHaveBeenCalledWith(shipment);

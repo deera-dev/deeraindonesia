@@ -33,6 +33,16 @@ export function mmToPx(mm: number | string): number {
   return Math.round(Number(mm) * CSS_PX_PER_MM);
 }
 
+/** Mobile numbers in the groups people read them in; anything else stays as typed. */
+export function fmtPhone(raw: string | null | undefined): string {
+  const text = (raw ?? "").trim();
+  if (!/^\+?[\d\s().-]+$/.test(text)) return text;
+  const digits = text.replace(/\D/g, "").replace(/^62/, "0");
+  if (!/^08\d{8,11}$/.test(digits)) return text;
+  const middle = digits.length === 10 ? 7 : 8;
+  return `${digits.slice(0, 4)}-${digits.slice(4, middle)}-${digits.slice(middle)}`;
+}
+
 export function isPenerimaLengkap(pelanggan: PelangganLike | null | undefined): boolean {
   return !!(
     pelanggan?.nama?.trim() &&
