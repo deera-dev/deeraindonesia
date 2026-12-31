@@ -289,7 +289,7 @@ export function useApplyFinishingStockIntake() {
       gajianFinishingId?: string | null;
       userEmail?: string | null;
       userName?: string | null;
-    }): Promise<{ ditambahkan: number; dilewati: number }> => mutateAsync(params),
+    }): ReturnType<typeof mutateAsync> => mutateAsync(params),
     applying: isPending,
   };
 }

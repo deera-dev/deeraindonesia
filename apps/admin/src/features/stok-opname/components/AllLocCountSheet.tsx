@@ -4,16 +4,26 @@ import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useEffect, useState } from "react";
 import { warnaName } from "../../../shared/warna";
-import type { ChangedMap, CheckStokSemuaResult, LocKey, OverItem, StokWarnaRow } from "../schema";
-import type { FullStokRow } from "../utils";
+import type {
+  ChangedMap,
+  CheckedVariant,
+  CheckStokSemuaResult,
+  LocKey,
+  OverItem,
+  StokWarnaRow,
+} from "../schema";
+import type { FullStokRow, MissingAnswer } from "../utils";
 import {
   blockingOver,
   buildAllLocChanged,
   changedToFullRows,
+  checkedVariant,
   LOCS,
+  newPieceCount,
   SIZE_ORDER,
   signed,
 } from "../utils";
+import MissingPieces from "./MissingPieces";
 import PhotoLink from "./PhotoLink";
 
 const LOC_SHORT: Record<string, string> = { tegalgubug: "Tegal" };
@@ -38,19 +48,22 @@ function countBlocks(sizes: string[], rows: StokWarnaRow[], wide: boolean) {
 export default function AllLocCountSheet({
   product,
   rows,
+  unchecked = {},
   onClose,
   onSubmit,
   onCheck,
 }: {
   product: Pick<Product, "kode" | "image">;
   rows: StokWarnaRow[];
+  unchecked?: Record<string, number>;
   onClose: () => void;
-  onSubmit: (payload: { changed: ChangedMap }) => Promise<void>;
+  onSubmit: (payload: { changed: ChangedMap; checked: CheckedVariant[] }) => Promise<void>;
   onCheck?: (rows: FullStokRow[]) => Promise<CheckStokSemuaResult | null | undefined>;
 }) {
   useBackButtonClose(true, onClose);
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [missing, setMissing] = useState<MissingAnswer>(null);
   const [over, setOver] = useState<OverItem[]>([]);
   // `checkedKey` menandai perubahan terakhir yang sudah dapat hasil cek dari
   // server — selama belum sama dengan `key` saat ini, tombol Simpan ditahan
@@ -66,6 +79,19 @@ export default function AllLocCountSheet({
   const blocks = countBlocks(sizes, rows, wide);
   const twoColumns = wide && blocks.length > 1;
   const changed = buildAllLocChanged(entries, rows);
+  const checked: CheckedVariant[] = [];
+  let missingPcs = 0;
+  for (const row of rows) {
+    const values = changed[String(row.id)];
+    const isNew = unchecked[String(row.id)];
+    if (!isNew || values?.gudang === undefined) continue;
+    const count = newPieceCount(row.gudang, values.gudang, isNew, missing);
+    missingPcs += count.missing;
+    if (count.missing === 0 || missing !== "sewing") checked.push(checkedVariant(row));
+    if (count.next === row.gudang) delete values.gudang;
+    else values.gudang = count.next;
+    if (Object.keys(values).length === 0) delete changed[String(row.id)];
+  }
   const changedCount = Object.keys(changed).length;
   const delta = Object.entries(changed).reduce<Record<string, number>>((acc, [id, vals]) => {
     const row = rows.find((r) => String(r.id) === id);
@@ -105,7 +131,7 @@ export default function AllLocCountSheet({
   async function save() {
     setSaving(true);
     try {
-      await onSubmit({ changed });
+      await onSubmit({ changed, checked });
     } finally {
       setSaving(false);
     }
@@ -126,6 +152,9 @@ export default function AllLocCountSheet({
             <p className="text-aurum-text text-center" data-testid="all-summary">
               {LOCS.map((l) => `${l.label} ${signed(delta[l.key] ?? 0)}`).join(" · ")}
             </p>
+          )}
+          {missingPcs > 0 && (
+            <MissingPieces pcs={missingPcs} answer={missing} onAnswer={setMissing} />
           )}
           {over.length > 0 && (
             <div
@@ -155,7 +184,11 @@ export default function AllLocCountSheet({
               className={twoColumns ? "min-w-[220px]" : "flex-1"}
               onClick={save}
               loading={saving}
-              disabled={changedCount === 0 || checkPending}
+              disabled={
+                (changedCount === 0 && missingPcs === 0) ||
+                (missingPcs > 0 && !missing) ||
+                checkPending
+              }
             >
               {checkPending && !saving ? "Memeriksa…" : "Simpan"}
             </Button>

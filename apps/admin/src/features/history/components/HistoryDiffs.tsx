@@ -263,6 +263,21 @@ export function StokDiff({
   before: HistorySnapshot | null | undefined;
   after: HistorySnapshot | null | undefined;
 }) {
+  const moved = after?.moved ?? [];
+  if (moved.length > 0) {
+    return (
+      <Section title={`Stok Gudang, batch ${after?.batch_no ?? "-"}`}>
+        <div className="flex flex-wrap gap-2">
+          {moved.map((m) => (
+            <Pill key={`${m.size}__${m.warna}`}>
+              {m.size}
+              {m.warna !== "_" && ` ${m.warna}`} · {m.qty > 0 ? `+${m.qty}` : `−${-m.qty}`} pcs
+            </Pill>
+          ))}
+        </div>
+      </Section>
+    );
+  }
   const bRows = before?.rows ?? [];
   const aRows = after?.rows ?? [];
   if (aRows.length === 0) return null;

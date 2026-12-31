@@ -55,6 +55,33 @@ describe("saveStokOpname", () => {
     { id: "r3", kode: "D-02-OSK", size: "Midi", warna: "_", gudang: 10, cideng: 5, tegalgubug: 2 },
   ];
 
+  it("settles checked new production together with the count, in one call", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: { count: 1, checked: 1 }, error: null });
+    const checked = [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM" }];
+    await saveStokOpname({ changed: { r1: { gudang: 1 } }, stokRows, checked });
+    const [name, args] = supabaseMock.rpc.mock.calls[0];
+    expect(name).toBe("save_stock_count");
+    expect(args.p_checked).toEqual(checked);
+    expect(args.p_rows[0]).toMatchObject({
+      before: { gudang: 3 },
+      after: { gudang: 1, cideng: 2 },
+    });
+    const saves = supabaseMock.functions.invoke.mock.calls.filter(
+      ([, o]) => o.body.action === "save",
+    );
+    expect(saves).toHaveLength(0);
+  });
+
+  it("settles a match without changing stock", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: { count: 0, checked: 1 }, error: null });
+    const checked = [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM" }];
+    await saveStokOpname({ changed: {}, stokRows, checked });
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("save_stock_count", {
+      p_rows: [],
+      p_checked: checked,
+    });
+  });
+
   it("mengembalikan count=0 saat changed kosong (early return)", async () => {
     const result = await saveStokOpname({ changed: {}, stokRows });
     expect(result).toEqual({ count: 0 });

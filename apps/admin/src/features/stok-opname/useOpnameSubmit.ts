@@ -1,8 +1,8 @@
 import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
-import { useCheckStokSemua, usePlanOpnameOverflow, useSaveStokOpname } from "./hooks";
-import type { ChangedMap, LocKey, StokWarnaRow } from "./schema";
+import { useCheckStokSemua, useNewPieces, usePlanOpnameOverflow, useSaveStokOpname } from "./hooks";
+import type { ChangedMap, CheckedVariant, LocKey, StokWarnaRow } from "./schema";
 import {
   applyOverflowPlan,
   blockingOver,
@@ -35,8 +35,21 @@ export function useOpnameSubmit({
   const saveStokOpname = useSaveStokOpname();
   const planOverflow = usePlanOpnameOverflow();
   const checkSemua = useCheckStokSemua();
+  const { newPieces, refresh } = useNewPieces();
   const [confirmAsk, setConfirmAsk] = useState<ConfirmAsk | null>(null);
   const [matching, setMatching] = useState<string[]>([]);
+
+  /** A batch saved on another phone since the page loaded would otherwise be counted as missing. */
+  async function sameNewPieces(code: string): Promise<boolean> {
+    if (loc !== "gudang" && loc !== "semua") return true;
+    const seen = (list: typeof newPieces) =>
+      JSON.stringify(
+        list.filter((p) => p.kode === code).map((p) => [p.batch_id, p.size, p.warna, p.unchecked]),
+      );
+    if (seen(await refresh()) === seen(newPieces)) return true;
+    toast.error(`Produksi ${code} baru saja berubah. Cek lagi angkanya, baru simpan.`);
+    return false;
+  }
 
   function previewOverflow(changed: ChangedMap) {
     const changes = buildOverflowChanges(changed, stokRows, loc as LocKey);
@@ -60,11 +73,15 @@ export function useOpnameSubmit({
   }
 
   /** Returns true once saved. */
-  async function submitAllLocations(changed: ChangedMap): Promise<boolean> {
+  async function submitAllLocations(
+    changed: ChangedMap,
+    checked: CheckedVariant[] = [],
+  ): Promise<boolean> {
     try {
+      if (!(await sameNewPieces(kode as string))) return false;
       if (Object.keys(changed).length > 0) {
         await warnAboveProduction(changed);
-        await saveStokOpname({ changed, stokRows });
+        await saveStokOpname({ changed, stokRows, checked });
       }
       await markCounted("semua", kode as string, 0);
       toast.success(`${kode} tersimpan (semua lokasi)`);
@@ -75,8 +92,13 @@ export function useOpnameSubmit({
     }
   }
 
-  async function submitCount(changedInput: ChangedMap, selisih: number): Promise<boolean> {
+  async function submitCount(
+    changedInput: ChangedMap,
+    selisih: number,
+    checked: CheckedVariant[] = [],
+  ): Promise<boolean> {
     try {
+      if (!(await sameNewPieces(kode as string))) return false;
       let changed = changedInput;
       const plan = await previewOverflow(changed);
       if (plan.overflow) {
@@ -89,7 +111,7 @@ export function useOpnameSubmit({
       }
       const hasChanges = Object.keys(changed).length > 0;
       if ((loc === "gudang" || loc === "ngorder") && hasChanges) await warnAboveProduction(changed);
-      if (hasChanges) await saveStokOpname({ changed, stokRows });
+      if (hasChanges || checked.length > 0) await saveStokOpname({ changed, stokRows, checked });
       await markCounted(loc as string, kode as string, selisih);
       if (selisih) {
         const item = { kode: kode as string, selisih };
@@ -108,9 +130,11 @@ export function useOpnameSubmit({
   }
 
   /** Same as opening the code and saving it without a change. */
-  async function confirmMatch(matched: string) {
+  async function confirmMatch(matched: string, checked: CheckedVariant[] = []) {
     setMatching((prev) => [...prev, matched]);
     try {
+      if (!(await sameNewPieces(matched))) return;
+      if (checked.length > 0) await saveStokOpname({ changed: {}, stokRows, checked });
       await markCounted(loc as string, matched, 0);
       toast.success(`${matched} cocok`);
     } catch (err) {

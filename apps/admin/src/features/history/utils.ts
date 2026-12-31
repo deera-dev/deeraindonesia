@@ -75,6 +75,12 @@ export const ACTION_META: Record<string, ActionMeta> = {
     badgeCls:
       "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
   },
+  "stok-produksi": {
+    label: "Stok dari Produksi Baru",
+    color: THEME.success,
+    badgeCls:
+      "text-green-700  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-900/20  dark:border-green-800",
+  },
   "batch-produksi": {
     label: "Batch Produksi",
     color: THEME.info,

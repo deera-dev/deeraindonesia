@@ -77,6 +77,7 @@ export interface HistorySnapshot {
   approved_by?: string;
   rejected_by?: string;
   rows?: HistorySnapshotStokRow[];
+  moved?: Array<{ size: string; warna: string; qty: number }>;
   perubahan?: string;
   rejection_note?: string;
   nomor?: string;

@@ -1,3 +1,4 @@
+import { type BatchStock, fetchBatchStock } from "@deera/shared/lib/batchStock";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { produkKeys } from "../produk/queries";
@@ -23,6 +24,7 @@ export const stokOpnameKeys = {
   cycleCountChecked: ["stok-opname", "cycle-count-checked"],
   cycleCountKategori: (days: number) => ["stok-opname", "cycle-count-kategori", days],
   counted: ["stok-opname", "counted"],
+  newPieces: ["stok-opname", "new-pieces"],
 };
 
 export function useStokWarnaAllQuery() {
@@ -30,6 +32,25 @@ export function useStokWarnaAllQuery() {
     queryKey: stokOpnameKeys.all,
     queryFn: fetchAllStokWarna,
   });
+}
+
+/** New production in Gudang that nobody checked yet. */
+export function useNewPiecesQuery() {
+  return useQuery({ queryKey: stokOpnameKeys.newPieces, queryFn: () => fetchBatchStock() });
+}
+
+export function useRefreshNewPieces(): () => Promise<BatchStock[]> {
+  const queryClient = useQueryClient();
+  return async () => {
+    const before = queryClient.getQueryData(stokOpnameKeys.newPieces);
+    const now = await queryClient.fetchQuery({
+      queryKey: stokOpnameKeys.newPieces,
+      queryFn: () => fetchBatchStock(),
+      staleTime: 0,
+    });
+    if (now !== before) queryClient.invalidateQueries({ queryKey: stokOpnameKeys.all });
+    return now;
+  };
 }
 
 export function useJahitDikerjakanQuery() {
@@ -49,6 +70,7 @@ export function useSaveStokOpnameMutation() {
     mutationFn: (vars: Parameters<typeof saveStokOpname>[0]) => saveStokOpname(vars),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stokOpnameKeys.all });
+      queryClient.invalidateQueries({ queryKey: stokOpnameKeys.newPieces });
       // BUG FIX (November 2026) — laporan admin: "Stok & Penjualan" (angka
       // ringkasan per lokasi) di ProductDetailModal masih nampilin angka
       // LAMA setelah Stok Opname disimpan (mis. Gudang 22, padahal "Stok

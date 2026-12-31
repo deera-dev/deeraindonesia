@@ -28,6 +28,8 @@ export default function SizeCountSection({
   loc,
   entries,
   totalRaw,
+  unchecked = {},
+  missing,
   dikerjakan = 0,
   buku,
   onEntry,
@@ -41,7 +43,7 @@ export default function SizeCountSection({
   twoColumns?: boolean;
 }) {
   const [opensTotal, setOpensTotal] = useState(false);
-  const c = computeSizeCount({ kode, size, sizeRows, loc, entries, totalRaw });
+  const c = computeSizeCount({ kode, size, sizeRows, loc, entries, totalRaw, unchecked, missing });
   const book = bukuSummary(buku, kode, size);
   const showTotal = c.hasColors && (opensTotal || parseCount(totalRaw) !== null);
   const tip = [
@@ -53,7 +55,7 @@ export default function SizeCountSection({
     .join(" ");
 
   function stepAll(by: number) {
-    for (const it of c.items) onEntry(it.row.id, String(Math.max(0, it.next + by)));
+    for (const it of c.items) onEntry(it.row.id, String(Math.max(0, it.counted + by)));
   }
 
   return (
@@ -119,6 +121,7 @@ export default function SizeCountSection({
                 <span className="block text-sm font-semibold leading-tight tabular-nums text-aurum-text-muted">
                   catatan {old}
                   {rowBook && `, buku ${bukuSeharusnyaForLoc(rowBook, loc)}`}
+                  {!!unchecked[String(row.id)] && `, ${unchecked[String(row.id)]} belum dicek`}
                   {diff !== 0 && (
                     <b className={diff < 0 ? "text-aurum-danger" : "text-aurum-success"}>
                       {" "}
@@ -152,7 +155,7 @@ export default function SizeCountSection({
           <button
             type="button"
             aria-label={`Kurangi 1 seri ${size}`}
-            disabled={c.items.every((it) => it.next === 0)}
+            disabled={c.items.every((it) => it.counted === 0)}
             onClick={() => stepAll(-1)}
             className={round}
           >

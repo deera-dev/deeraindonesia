@@ -20,6 +20,7 @@ vi.mock("../../../shared/components/AdminSidebar", () => ({ default: () => <div 
 const stokState = { stokRows: [] as unknown[], loading: false };
 const bukuState = { map: {} };
 const dueState = { list: [] as unknown[] };
+const batch = { newPieces: [] as unknown[], refresh: vi.fn() };
 const saveFn = vi.fn();
 const planFn = vi.fn();
 const checkSemuaFn = vi.fn();
@@ -40,6 +41,7 @@ vi.mock("../hooks", () => ({
   useCheckStokSemua: () => checkSemuaFn,
   useStokOpnameSession: () => session,
   useBukuPotonganInfo: () => bukuState.map,
+  useNewPieces: () => batch,
   useCycleCountDueList: () => ({ dueList: dueState.list, loading: false }),
 }));
 vi.mock("../../history/hooks", () => ({
@@ -90,6 +92,8 @@ beforeEach(() => {
   stokState.loading = false;
   bukuState.map = { rows: {}, sizes: {}, kodes: {} };
   dueState.list = [];
+  batch.newPieces = [];
+  batch.refresh.mockImplementation(async () => batch.newPieces);
   Object.assign(session, { loc: null, counted: {}, guideDismissed: true });
   saveFn.mockResolvedValue({ count: 1 });
   planFn.mockResolvedValue({ overflow: false, sizes: [] });
@@ -215,6 +219,40 @@ describe("StokOpnamePage (hitung per produk)", () => {
       fireEvent.click(screen.getByRole("button", { name: "D-01-OSK cocok" }));
       await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
       expect(toastMock.success).not.toHaveBeenCalled();
+    });
+
+    const FRESH = [
+      { kode: "D-01-OSK", batch_id: "b1", size: "Midi", warna: "HITAM", qty: 5, unchecked: 5 },
+    ];
+
+    it("produksi baru yang belum dicek kelihatan dan ikut beres waktu Cocok ditekan", async () => {
+      batch.newPieces = FRESH;
+      renderPage();
+      expect(row("D-01-OSK")).toHaveTextContent("5 pcs produksi baru belum dicek");
+      expect(row("D-02-OSK")).not.toHaveTextContent("belum dicek");
+      fireEvent.click(screen.getByRole("button", { name: "D-01-OSK cocok" }));
+      await waitFor(() => expect(session.markCounted).toHaveBeenCalled());
+      expect(saveFn.mock.calls[0][0]).toMatchObject({
+        changed: {},
+        checked: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM" }],
+      });
+    });
+
+    it("produksi yang baru dicatat di HP lain dilihat dulu, tidak langsung disimpan", async () => {
+      batch.refresh.mockResolvedValue(FRESH);
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "D-01-OSK cocok" }));
+      await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+      expect(toastMock.error.mock.calls[0][0]).toContain("Cek lagi angkanya");
+      expect(saveFn).not.toHaveBeenCalled();
+      expect(session.markCounted).not.toHaveBeenCalled();
+    });
+
+    it("tanda belum dicek tidak muncul di pasar", () => {
+      batch.newPieces = FRESH;
+      (session.loc as any) = "cideng";
+      renderPage();
+      expect(screen.queryByText(/belum dicek/)).toBeNull();
     });
 
     it("tidak ada di Semua lokasi dan di kode yang sudah dihitung", () => {

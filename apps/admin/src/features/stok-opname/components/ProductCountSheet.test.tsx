@@ -37,6 +37,7 @@ describe("ProductCountSheet", () => {
       expect(onSubmit).toHaveBeenCalledWith({
         changed: { a: { gudang: 5 } },
         selisih: 3,
+        checked: [],
         next: false,
       }),
     );
@@ -56,7 +57,7 @@ describe("ProductCountSheet", () => {
     const { onSubmit } = setup();
     fireEvent.click(screen.getByText("Simpan"));
     await waitFor(() =>
-      expect(onSubmit).toHaveBeenCalledWith({ changed: {}, selisih: 0, next: false }),
+      expect(onSubmit).toHaveBeenCalledWith({ changed: {}, selisih: 0, checked: [], next: false }),
     );
   });
 
@@ -168,5 +169,59 @@ describe("ProductCountSheet", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("belum disimpan");
     fireEvent.click(screen.getByText("Tutup tanpa simpan"));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("ProductCountSheet: new production nobody checked yet", () => {
+  const unchecked = { a: 2 };
+  const count = (n: string) =>
+    fireEvent.change(screen.getByLabelText("Jumlah HITAM, ukuran Midi"), { target: { value: n } });
+  const HITAM = { kode: "K", size: "Midi", warna: "HITAM" };
+
+  it("shows how much, and saving without a change settles it", async () => {
+    const { onSubmit } = setup({ unchecked });
+    expect(screen.getByText(/catatan 2, 2 belum dicek/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Simpan"));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        changed: {},
+        selisih: 0,
+        checked: [HITAM],
+        next: false,
+      }),
+    );
+  });
+
+  it("asks about missing pieces before it can be saved", async () => {
+    const { onSubmit } = setup({ unchecked });
+    count("0");
+    expect(screen.getByText("2 pcs produksi baru belum ada di rak. Masih dijahit?")).toBeVisible();
+    expect(screen.getByText("Simpan").closest("button")).toBeDisabled();
+    fireEvent.click(screen.getByText("Memang kurang"));
+    expect(screen.queryByTestId("pending-Midi")).toBeNull();
+    fireEvent.click(screen.getByText("Simpan"));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        changed: { a: { gudang: 0 } },
+        selisih: -2,
+        checked: [HITAM],
+        next: false,
+      }),
+    );
+  });
+
+  it("keeps pieces that are still being sewn on record, unchecked", async () => {
+    const { onSubmit } = setup({ unchecked });
+    count("1");
+    fireEvent.click(screen.getByText("Masih dijahit"));
+    fireEvent.click(screen.getByText("Simpan"));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        changed: {},
+        selisih: 0,
+        checked: [],
+        next: false,
+      }),
+    );
   });
 });

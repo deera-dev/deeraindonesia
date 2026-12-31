@@ -1,3 +1,4 @@
+import type { BatchStock } from "@deera/shared/lib/batchStock";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { fmtRp as fmtRpLocal, fmtTanggal } from "../../shared/lib/format";
 import type { FinanceConfig } from "../pengaturan/utils";
@@ -5,6 +6,7 @@ import type {
   CmtJahitKirim,
   CmtSetoranFull,
   FinishingItem,
+  FromBatch,
   GajianMinggu,
   GajianRequestPayload,
   GajianTotals,
@@ -736,6 +738,27 @@ export function soldRowsForKode(
   return rows;
 }
 
+type BatchPieces = Pick<ReconciliationRow, "size" | "warna" | "cardId" | "cmtKirimId" | "batchId">;
+
+function fromBatchFor(
+  batchStock: BatchStock[] | null | undefined,
+  { size, warna, cardId, cmtKirimId, batchId }: BatchPieces,
+): (FromBatch & { cut: number }) | null {
+  const links = (batchStock ?? []).filter((b) => {
+    if (b.size !== size || b.warna !== warna) return false;
+    if (cardId) return b.batch_id === batchId;
+    if (cmtKirimId) return (b.kirim_ids ?? []).includes(cmtKirimId);
+    return b.unchecked > 0;
+  });
+  if (links.length === 0) return null;
+  return {
+    inStock: links.reduce((s, b) => s + b.in_stock, 0),
+    unchecked: links.reduce((s, b) => s + b.unchecked, 0),
+    counted: links.every((b) => b.counted),
+    cut: links.reduce((s, b) => s + b.qty, 0),
+  };
+}
+
 export function buildReconciliationRow({
   kode,
   size,
@@ -743,9 +766,11 @@ export function buildReconciliationRow({
   qtyKartu,
   cardId = null,
   cmtKirimId = null,
+  batchId = null,
   qtyKartuPlaceholder = 0,
   soldRows,
   stokRows,
+  batchStock,
 }: {
   kode: string | undefined;
   size: string;
@@ -753,14 +778,38 @@ export function buildReconciliationRow({
   qtyKartu: NumLike;
   cardId?: string | null;
   cmtKirimId?: string | null;
+  batchId?: string | null;
   qtyKartuPlaceholder?: number;
   soldRows: SoldRow[] | null | undefined;
   stokRows: StokRow[] | null | undefined;
+  batchStock?: BatchStock[] | null;
 }): ReconciliationRow {
   const stokSaatIni = stokTotalFor(stokRows, size, warna);
   const terjualSaatIni = soldQtyFor(soldRows, size, warna);
   const qtyKartuNum = Number(qtyKartu) || 0;
-  const qtyDitambahkan = Math.max(0, qtyKartuNum - stokSaatIni - terjualSaatIni);
+  const batch = fromBatchFor(batchStock, { size, warna, cardId, cmtKirimId, batchId });
+  let qtyDitambahkan: number;
+  if (batch) {
+    const stok = (stokRows ?? []).find((r) => r.size === size && r.warna === warna);
+    const gudang = Number(stok?.gudang) || 0;
+    if (batch.counted || qtyKartuNum <= 0) qtyDitambahkan = 0;
+    else if (qtyKartuNum < batch.inStock) {
+      const hilang = Math.min(batch.inStock - qtyKartuNum, batch.unchecked, gudang);
+      qtyDitambahkan = hilang > 0 ? -hilang : 0;
+    } else qtyDitambahkan = Math.max(0, Math.min(qtyKartuNum, batch.cut) - batch.inStock);
+  } else {
+    // Pieces a newer batch brought in don't stand for an older card's own pieces.
+    const dariBatchBaru =
+      cardId || cmtKirimId
+        ? (batchStock ?? [])
+            .filter((b) => b.size === size && b.warna === warna)
+            .reduce((s, b) => s + b.in_stock, 0)
+        : 0;
+    qtyDitambahkan = Math.max(
+      0,
+      qtyKartuNum - Math.max(0, stokSaatIni + terjualSaatIni - dariBatchBaru),
+    );
+  }
   return {
     kode,
     size,
@@ -768,6 +817,12 @@ export function buildReconciliationRow({
     qtyKartu: qtyKartuNum,
     cardId,
     cmtKirimId,
+    batchId,
+    fromBatch: batch && {
+      inStock: batch.inStock,
+      unchecked: batch.unchecked,
+      counted: batch.counted,
+    },
     qtyKartuPlaceholder,
     stokSaatIni,
     terjualSaatIni,
@@ -779,8 +834,9 @@ export function recalcReconciliationRow(
   row: ReconciliationRow,
   soldRows: SoldRow[] | null | undefined,
   stokRows: StokRow[] | null | undefined,
+  batchStock?: BatchStock[] | null,
 ): ReconciliationRow {
-  return buildReconciliationRow({ ...row, soldRows, stokRows });
+  return buildReconciliationRow({ ...row, soldRows, stokRows, batchStock });
 }
 
 export function newManualReconciliationRow(
@@ -897,6 +953,7 @@ function normalizeJahitUnit(c: JahitCard): PendingUnit {
     warna: c.warna,
     cardId: c.id,
     cmtKirimId: null,
+    batchId: c.batch_id ?? null,
   };
 }
 
@@ -1006,6 +1063,7 @@ export function buildKodeReconciliation({
   cards,
   soldRows,
   stokRows,
+  batchStock = [],
   logRows = [],
   loggedHere = 0,
   limit = null,
@@ -1014,6 +1072,7 @@ export function buildKodeReconciliation({
   cards: (PendingUnit | JahitCard)[] | null | undefined;
   soldRows: SoldRow[] | null | undefined;
   stokRows: StokRow[] | null | undefined;
+  batchStock?: BatchStock[];
   logRows?: StokMasukLog[];
   loggedHere?: number;
   limit?: number | null;
@@ -1031,8 +1090,10 @@ export function buildKodeReconciliation({
             qtyKartu: c.qty ?? 0,
             cardId: "cardId" in c ? c.cardId : c.id,
             cmtKirimId: ("cmtKirimId" in c ? c.cmtKirimId : null) ?? null,
+            batchId: ("batchId" in c ? c.batchId : null) ?? null,
             soldRows,
             stokRows,
+            batchStock,
           }),
         )
       : buildManualRowsFromLog(item.kode_produk, logRows);
@@ -1044,6 +1105,7 @@ export function buildKodeReconciliation({
     rows,
     soldRows: soldRows ?? [],
     stokRows: stokRows ?? [],
+    batchStock,
     loggedHere,
     limit,
   };
@@ -1060,11 +1122,14 @@ export function checkIntake(
 ): IntakeCheckResult {
   const rows = state.rows.filter((r) => r.size && r.warna);
   const pcs = rows.reduce((s, r) => s + (Number(r.qtyKartu) || 0), 0);
-  const tambah = rows.reduce((s, r) => s + (Number(r.qtyDitambahkan) || 0), 0);
+  const tambah = rows.reduce((s, r) => s + Math.max(0, Number(r.qtyDitambahkan) || 0), 0);
+  const keluar = rows.reduce((s, r) => s + Math.max(0, -Number(r.qtyDitambahkan) || 0), 0);
+  const dariBatch = rows.some((r) => r.fromBatch);
   const perlu = Math.max(0, state.jumlahFinance - (state.loggedHere ?? 0));
   const result = (status: IntakeStatus, alasan = "", kurang = 0): IntakeCheckResult => ({
     status,
     tambah,
+    keluar,
     kurang,
     alasan,
   });
@@ -1075,8 +1140,16 @@ export function checkIntake(
       "Ada ukuran/warna yang sudah tidak ada di produk. Perbaiki baris yang ditandai.",
     );
   }
-  if (tambah === 0) {
-    return result(perlu > 0 && !rows.some((r) => r.cardId || r.cmtKirimId) ? "empty" : "none");
+  const kosong = perlu > 0 && !rows.some((r) => r.cardId || r.cmtKirimId || r.fromBatch);
+  if (tambah + keluar === 0 && (!dariBatch || pcs <= perlu)) {
+    return result(kosong || (pcs === 0 && perlu > 0 && dariBatch) ? "empty" : "none");
+  }
+  if (pcs > perlu && dariBatch) {
+    const lebih = pcs - perlu;
+    return result(
+      "blocked",
+      `Baris di bawah ${pcs} pcs, padahal yang difinishing ${perlu} pcs. Kalau ${lebih} pcs itu rusak atau hilang, kurangi di barisnya, nanti Gudang ikut berkurang. Kalau belum selesai, hapus barisnya dulu.`,
+    );
   }
   if (pcs > perlu) {
     return result(
@@ -1084,7 +1157,7 @@ export function checkIntake(
       `Baris di bawah ${pcs} pcs, padahal yang difinishing ${perlu} pcs. Hapus atau kurangi ${pcs - perlu} pcs yang belum difinishing.`,
     );
   }
-  const keluar = state.soldRows.reduce((s, r) => s + Math.max(0, Number(r.qty) || 0), 0);
+  const terjual = state.soldRows.reduce((s, r) => s + Math.max(0, Number(r.qty) || 0), 0);
   const stok = state.stokRows.reduce(
     (s, r) =>
       s +
@@ -1094,11 +1167,12 @@ export function checkIntake(
       (Number(r.ngorder) || 0),
     0,
   );
-  const lebih = state.limit == null ? 0 : stok + keluar + tambah - state.limit;
+  const lebih =
+    state.limit == null || tambah === 0 ? 0 : stok + terjual + tambah - keluar - state.limit;
   if (lebih > 0) {
     return result(
       "blocked",
-      `Kode ini sudah punya ${stok} pcs di stok dan ${keluar} pcs terjual atau dikirim. Kalau ditambah ${tambah} pcs, jadinya lebih ${lebih} pcs dari yang difinishing. Cek stoknya, mungkin ada yang tercatat di ukuran atau warna lain.`,
+      `Kode ini sudah punya ${stok} pcs di stok dan ${terjual} pcs terjual atau dikirim. Kalau ditambah ${tambah} pcs, jadinya lebih ${lebih} pcs dari yang difinishing. Cek stoknya, mungkin ada yang tercatat di ukuran atau warna lain.`,
     );
   }
   return pcs < perlu ? result("short", "", perlu - pcs) : result("ok");

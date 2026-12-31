@@ -11,6 +11,7 @@ describe("isProductHistory", () => {
     "stok-opname",
     "koreksi-stok",
     "stok-masuk-finishing",
+    "stok-produksi",
     "batch-produksi",
     "hpp-simpan",
     "hpp-hapus",
