@@ -20,8 +20,19 @@ vi.mock("./queries", () => ({
   useDeletePengirimanMutation: () => deleteMutation,
 }));
 
-const { usePengiriman, useCreatePengiriman, useUpdatePengiriman, useDeletePengiriman } =
-  await import("./hooks");
+const downloadLabel = vi.fn();
+vi.mock("./labelPdf", () => ({ downloadLabel: (...a: unknown[]) => downloadLabel(...a) }));
+
+const toast = { success: vi.fn(), warn: vi.fn(), error: vi.fn() };
+vi.mock("@deera/shared/features/toast/hooks", () => ({ toast }));
+
+const {
+  usePengiriman,
+  useCreatePengiriman,
+  useUpdatePengiriman,
+  useDeletePengiriman,
+  downloadSuratJalan,
+} = await import("./hooks");
 
 beforeEach(() => {
   pengirimanQueryState.data = undefined;
@@ -79,5 +90,49 @@ describe("useDeletePengiriman", () => {
     await result.current(pengiriman);
 
     expect(deleteMutation.mutateAsync).toHaveBeenCalledWith(pengiriman);
+  });
+});
+
+describe("downloadSuratJalan", () => {
+  const shipment = { alamat: "JL. CONTOH", no_telp_penerima: "081200000000" } as never;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    downloadLabel.mockResolvedValue("saved");
+  });
+
+  it("confirms the download", async () => {
+    await downloadSuratJalan(shipment);
+    expect(downloadLabel).toHaveBeenCalledWith(shipment);
+    expect(toast.success).toHaveBeenCalledWith("Surat jalan diunduh.");
+  });
+
+  it("names what is missing on the label", async () => {
+    await downloadSuratJalan({ alamat: " ", no_telp_penerima: null } as never);
+    expect(toast.warn).toHaveBeenCalledWith(
+      "Surat jalan diunduh, tapi alamat dan no. telp penerima masih kosong.",
+    );
+  });
+
+  it("stays quiet when the share sheet is closed", async () => {
+    downloadLabel.mockResolvedValue("cancelled");
+    await downloadSuratJalan(shipment);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.warn).not.toHaveBeenCalled();
+  });
+
+  it("asks for a second press when the phone blocked the share sheet", async () => {
+    downloadLabel.mockResolvedValue("press-again");
+    await downloadSuratJalan(shipment);
+    expect(toast.warn).toHaveBeenCalledWith(expect.stringContaining("sekali lagi"));
+  });
+
+  it("shows an error instead of failing silently", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    downloadLabel.mockRejectedValue(new Error("Failed to fetch"));
+    await downloadSuratJalan(shipment);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Gagal membuat surat jalan. Periksa internet lalu coba lagi.",
+    );
   });
 });

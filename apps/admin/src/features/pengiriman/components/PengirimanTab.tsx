@@ -6,12 +6,12 @@ import {
   RowList,
 } from "@deera/shared/components/aurum";
 import { highlightRecord, useSearchTarget } from "@deera/shared/features/search/hooks";
-import { toast } from "@deera/shared/features/toast/hooks";
+import { toast, useToastStore } from "@deera/shared/features/toast/hooks";
 import { useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { friendlyError } from "@deera/shared/lib/friendlyError";
 import { useState } from "react";
 import type { Pelanggan } from "../../pelanggan/schema";
-import { useDeletePengiriman, usePengiriman } from "../hooks";
+import { downloadSuratJalan, useDeletePengiriman, usePengiriman } from "../hooks";
 import type { Pengiriman } from "../schema";
 import DaftarPenerimaModal from "./DaftarPenerimaModal";
 import DeleteConfirmModal from "./DeleteConfirmModal";
@@ -29,7 +29,7 @@ export default function PengirimanTab({
 }) {
   const [period, setPeriod] = useState<Period>(() => periodRange("bulan-ini"));
   const [editTarget, setEditTarget] = useState<Pengiriman | null>(null);
-  const [suratJalan, setSuratJalan] = useState<Pengiriman | null>(null);
+  const [oldSuratJalan, setOldSuratJalan] = useState<Pengiriman | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Pengiriman | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [showDaftarPenerima, setShowDaftarPenerima] = useState(false);
@@ -50,8 +50,12 @@ export default function PengirimanTab({
     setEditTarget(null);
     setPrefillPelanggan(null);
     reload();
-    toast.success(`Pengiriman ${pengiriman.pengiriman_no} berhasil disimpan.`);
-    setSuratJalan(pengiriman);
+    useToastStore
+      .getState()
+      .push("success", `Pengiriman ${pengiriman.pengiriman_no} berhasil disimpan.`, {
+        action: { label: "Surat Jalan", onClick: () => void downloadSuratJalan(pengiriman) },
+        duration: 10000,
+      });
   }
 
   function handlePickFromDaftarPenerima(p: Pelanggan) {
@@ -104,7 +108,8 @@ export default function PengirimanTab({
         {asTable && pengirimanList.length > 0 && (
           <PengirimanTable
             list={pengirimanList}
-            onSuratJalan={setSuratJalan}
+            onSuratJalan={downloadSuratJalan}
+            onOldSuratJalan={setOldSuratJalan}
             onEdit={setEditTarget}
             onDelete={setDeleteTarget}
           />
@@ -115,7 +120,8 @@ export default function PengirimanTab({
               <PengirimanCard
                 key={pengiriman.id}
                 pengiriman={pengiriman}
-                onSuratJalan={setSuratJalan}
+                onSuratJalan={downloadSuratJalan}
+                onOldSuratJalan={setOldSuratJalan}
                 onEdit={setEditTarget}
                 onDelete={setDeleteTarget}
               />
@@ -156,8 +162,8 @@ export default function PengirimanTab({
         />
       )}
 
-      {suratJalan && (
-        <SuratJalanPengiriman pengiriman={suratJalan} onClose={() => setSuratJalan(null)} />
+      {oldSuratJalan && (
+        <SuratJalanPengiriman pengiriman={oldSuratJalan} onClose={() => setOldSuratJalan(null)} />
       )}
 
       {deleteTarget && (

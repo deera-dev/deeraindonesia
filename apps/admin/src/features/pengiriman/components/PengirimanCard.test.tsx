@@ -20,7 +20,8 @@ describe("PengirimanCard", () => {
     render(
       <PengirimanCard
         pengiriman={basePengiriman as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
       />,
@@ -33,7 +34,8 @@ describe("PengirimanCard", () => {
     const { container } = render(
       <PengirimanCard
         pengiriman={basePengiriman as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
       />,
@@ -49,7 +51,8 @@ describe("PengirimanCard", () => {
     render(
       <PengirimanCard
         pengiriman={{ ...basePengiriman, no_telp_penerima: null } as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
       />,
@@ -61,7 +64,8 @@ describe("PengirimanCard", () => {
     render(
       <PengirimanCard
         pengiriman={{ ...basePengiriman, alamat: null } as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
       />,
@@ -76,6 +80,7 @@ describe("PengirimanCard", () => {
       <PengirimanCard
         pengiriman={basePengiriman as never}
         onSuratJalan={onSuratJalan}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}
       />,
@@ -90,7 +95,8 @@ describe("PengirimanCard", () => {
     render(
       <PengirimanCard
         pengiriman={basePengiriman as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={onEdit}
         onDelete={() => {}}
       />,
@@ -106,7 +112,8 @@ describe("PengirimanCard", () => {
     render(
       <PengirimanCard
         pengiriman={basePengiriman as never}
-        onSuratJalan={() => {}}
+        onSuratJalan={async () => {}}
+        onOldSuratJalan={() => {}}
         onEdit={() => {}}
         onDelete={onDelete}
       />,
