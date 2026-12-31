@@ -32,9 +32,10 @@ export const fetchCycleCountKategori = (days = 90) =>
 export async function saveStokOpname({
   changed,
   stokRows,
+  checked = [],
 }: SaveStokOpnameParams): Promise<{ count: number }> {
   const changedIds = Object.keys(changed);
-  if (changedIds.length === 0) return { count: 0 };
+  if (changedIds.length === 0 && checked.length === 0) return { count: 0 };
 
   const historyRows = changedIds.map((id) => {
     const isNew = isSyntheticStokId(id);
@@ -64,7 +65,15 @@ export async function saveStokOpname({
     };
   });
 
-  await invokeEdgeFunction("stok-opname-crud", "save", { rows: historyRows });
+  if (checked.length > 0) {
+    const { error } = await supabase.rpc("save_stock_count", {
+      p_rows: historyRows,
+      p_checked: checked,
+    });
+    if (error) throw error;
+  } else {
+    await invokeEdgeFunction("stok-opname-crud", "save", { rows: historyRows });
+  }
 
   await markCycleCountChecked(changed, historyRows);
 

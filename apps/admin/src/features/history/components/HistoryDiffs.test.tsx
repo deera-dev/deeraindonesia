@@ -248,3 +248,23 @@ describe("StokDiff", () => {
     expect(screen.queryByText(/\+|-/)).toBeNull();
   });
 });
+
+describe("StokDiff for new production", () => {
+  it("lists what went into and out of Gudang", () => {
+    render(
+      <StokDiff
+        before={null}
+        after={{
+          batch_no: "PROD-1",
+          moved: [
+            { size: "Midi", warna: "PINK", qty: 40 },
+            { size: "Gamis", warna: "_", qty: -3 },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("Stok Gudang, batch PROD-1")).toBeInTheDocument();
+    expect(screen.getByText("Midi PINK · +40 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Gamis · −3 pcs")).toBeInTheDocument();
+  });
+});

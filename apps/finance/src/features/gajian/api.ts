@@ -1,3 +1,4 @@
+import { fetchBatchStock } from "@deera/shared/lib/batchStock";
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import { localDateStr } from "../../shared/lib/format";
@@ -296,22 +297,34 @@ export async function loadFinishingReconciliation(
     { kodes, gajianFinishingId },
     "Data rekonsiliasi finishing belum bisa dimuat.",
   );
+  const batchStock = await fetchBatchStock(kodes);
   for (const [kode, jumlah] of jumlahByKode) {
     const src: KodeStockData = byKode[kode] ?? { cards: [], cmt: [], stok: [] };
+    const dariBatch = batchStock.filter((b) => b.kode === kode);
+    const belumDicek = dariBatch.filter((b) => b.unchecked > 0);
     const loggedHere = src.loggedHere ?? 0;
     const sisa = jumlah - loggedHere;
     const cards = sisa > 0 ? buildPendingUnits(src.cards, src.cmt, sisa) : [];
     let logRows: StokMasukLog[] = [];
     if (sisa > 0 && cards.length === 0) {
-      logRows = await fetchStokMasukLogByKode(kode);
+      logRows =
+        belumDicek.length > 0
+          ? belumDicek.map((b) => ({ size: b.size, warna: b.warna, qty_kartu: b.unchecked }))
+          : await fetchStokMasukLogByKode(kode);
     }
-    const limits = [src.finished, src.cut || undefined].filter((n): n is number => n != null);
+    // Pieces of a new batch that nobody checked yet are in stock without being finished.
+    const finished =
+      src.finished == null
+        ? undefined
+        : src.finished + belumDicek.reduce((s, b) => s + b.unchecked, 0);
+    const limits = [finished, src.cut || undefined].filter((n): n is number => n != null);
 
     results[kode] = buildKodeReconciliation({
       item: { kode_produk: kode, jumlah },
       cards,
       soldRows: soldRowsForKode(soldMap, kode),
       stokRows: src.stok,
+      batchStock: dariBatch,
       logRows,
       loggedHere,
       limit: limits.length > 0 ? Math.min(...limits) : null,
@@ -337,17 +350,19 @@ export async function applyFinishingStockIntake({
   gajianFinishingId?: string | null;
   userEmail?: string | null;
   userName?: string | null;
-}): Promise<{ ditambahkan: number; dilewati: number }> {
-  const hasil = { ditambahkan: 0, dilewati: 0 };
+}): Promise<{ ditambahkan: number; dikurangi: number; dilewati: number }> {
+  const hasil = { ditambahkan: 0, dikurangi: 0, dilewati: 0 };
   const list = (rows ?? []).filter((r) => r?.kode && r.size && r.warna);
   if (!list.length) return hasil;
 
+  const kodes = [...new Set(list.map((r) => r.kode))];
   const { soldMap, stok } = await invokeAction<{ soldMap: SoldSummaryMap; stok: StokRow[] }>(
     FN,
     "intake-data",
-    { kodes: [...new Set(list.map((r) => r.kode))] },
+    { kodes },
     "Stok terbaru belum bisa dimuat.",
   );
+  const batchStock = await fetchBatchStock(kodes);
   const stokByKode: Record<string, StokRow[]> = {};
   for (const r of stok ?? []) {
     const k = r.kode as string;
@@ -361,9 +376,11 @@ export async function applyFinishingStockIntake({
       ...raw,
       soldRows: soldRowsForKode(soldMap, raw.kode),
       stokRows: stokByKode[raw.kode] ?? [],
+      batchStock: batchStock.filter((b) => b.kode === raw.kode),
     }) as StockIntakeRow;
-    const fromCard = Boolean(row.cardId || row.cmtKirimId) && Number(row.qtyKartu) > 0;
-    if (row.qtyDitambahkan > 0 || fromCard) candidates.push(row);
+    const known =
+      Boolean(row.cardId || row.cmtKirimId || row.fromBatch) && Number(row.qtyKartu) > 0;
+    if (row.qtyDitambahkan > 0 || known) candidates.push(row);
   }
   if (candidates.length === 0) return hasil;
 
@@ -386,11 +403,12 @@ export async function applyFinishingStockIntake({
   const pRows: StockIntakeRow[] = [];
   candidates.forEach((row, i) => {
     if (logged[i]) {
-      if (row.qtyDitambahkan > 0) hasil.dilewati += 1;
+      if (row.qtyDitambahkan !== 0) hasil.dilewati += 1;
       return;
     }
     pRows.push({ ...row, qtyKartu: Number(row.qtyKartu) || 0 });
-    hasil.ditambahkan += row.qtyDitambahkan;
+    hasil.ditambahkan += Math.max(0, row.qtyDitambahkan);
+    hasil.dikurangi += Math.max(0, -row.qtyDitambahkan);
   });
   if (pRows.length === 0) return hasil;
   await callRpc("apply_finishing_stock_intake", {

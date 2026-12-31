@@ -6,6 +6,7 @@ import {
   useBukuPotonganInfo,
   useCycleCountDueList,
   useJahitDikerjakan,
+  useNewPieces,
   useStokWarnaAll,
 } from "./hooks";
 import type { CountedMap, LocKey } from "./schema";
@@ -19,6 +20,7 @@ import {
   sortRows,
   stillDue,
   stockFirst,
+  uncheckedByRow,
 } from "./utils";
 
 /** Everything the count page lists: stock per code, filters and their counts, order. */
@@ -39,6 +41,7 @@ export function useCountList({
   const { stokRows, loading: stokLoading } = useStokWarnaAll();
   const { rows: dikerjakanRows } = useJahitDikerjakan();
   const buku = useBukuPotonganInfo();
+  const { newPieces } = useNewPieces();
 
   const locTotals = useMemo(() => {
     const t: Record<string, number> = { gudang: 0, cideng: 0, tegalgubug: 0, ngorder: 0 };
@@ -56,6 +59,8 @@ export function useCountList({
   }, [stokRows, products]);
   const allStokRows = useMemo(() => Object.values(stokByKode).flat(), [stokByKode]);
   const rowsOf = (kode: string) => stokByKode[kode] ?? [];
+  const uncheckedOf = (kode: string) =>
+    loc === "gudang" || loc === "semua" ? uncheckedByRow(newPieces, rowsOf(kode)) : {};
 
   const dikerjakanMap = useMemo(
     () =>
@@ -118,6 +123,7 @@ export function useCountList({
     allStokRows,
     dikerjakanMap,
     rowsOf,
+    uncheckedOf,
     foundAny: found.length > 0,
     ordered,
     withStock,

@@ -1,6 +1,11 @@
 import { Button } from "@deera/shared/components/aurum";
 import { Check } from "lucide-react";
 import type { KodeReconciliation } from "../schema";
+import { gudangChange } from "./gudangText";
+
+function pcsOf(state: KodeReconciliation): number {
+  return state.rows.reduce((a, r) => a + (Number(r.qtyKartu) || 0), 0);
+}
 
 export function AutoKodeSummary({
   state,
@@ -9,8 +14,10 @@ export function AutoKodeSummary({
   state: KodeReconciliation;
   onEdit: () => void;
 }) {
-  const tambah = state.rows.reduce((a, r) => a + (Number(r.qtyDitambahkan) || 0), 0);
-  const pcs = state.rows.reduce((a, r) => a + (Number(r.qtyKartu) || 0), 0);
+  const tambah = state.rows.reduce((a, r) => a + Math.max(0, Number(r.qtyDitambahkan) || 0), 0);
+  const keluar = state.rows.reduce((a, r) => a + Math.max(0, -Number(r.qtyDitambahkan) || 0), 0);
+  const dariBatch = state.rows.some((r) => r.fromBatch);
+  const jumlah = `${pcsOf(state)} pcs dari finishing ${state.jumlahFinance} pcs`;
   return (
     <div className="border border-aurum-border">
       <div className="flex items-center justify-between gap-2 px-3 py-2 bg-aurum-surface-raised">
@@ -29,14 +36,23 @@ export function AutoKodeSummary({
               {r.size} · {r.warna === "_" ? "(tanpa warna)" : r.warna}
             </span>
             <span className="shrink-0">
-              {r.qtyKartu} pcs → <b className="text-aurum-accent">+{r.qtyDitambahkan}</b>
+              {r.qtyKartu} pcs →{" "}
+              <b className="text-aurum-accent">
+                {r.fromBatch && r.qtyDitambahkan === 0
+                  ? "sudah di stok"
+                  : gudangChange(r.qtyDitambahkan, -r.qtyDitambahkan)}
+              </b>
             </span>
           </div>
         ))}
         <p className="text-sm text-aurum-text-muted pt-1">
-          {tambah > 0
-            ? `${pcs} pcs dari finishing ${state.jumlahFinance} pcs · tambah Gudang ${tambah} pcs`
-            : "Tidak ada yang ditambah, semuanya sudah pernah masuk stok atau terjual."}
+          {keluar > 0
+            ? `${jumlah} · Gudang ${gudangChange(tambah, keluar)} pcs`
+            : tambah > 0
+              ? `${jumlah} · tambah Gudang ${tambah} pcs`
+              : dariBatch
+                ? "Cocok. Sudah masuk Gudang sejak produksinya dicatat, jadi tidak ditambah lagi."
+                : "Tidak ada yang ditambah, semuanya sudah pernah masuk stok atau terjual."}
         </p>
       </div>
     </div>

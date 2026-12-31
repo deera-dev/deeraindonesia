@@ -2,7 +2,7 @@ import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { deleteProductCascade } from "../produk/api";
 import { seedHppTemplateBahan } from "../produksi-hpp/api";
 import { createJahitCardsForBatch, renameJahitCardsForBatch } from "../produksi-jahit/api";
-import { keepProduct, needsPutBack, putBack, readProduct } from "./productKeep";
+import { addCutToProduct, keepProduct, needsPutBack, putBack, readProduct } from "./productKeep";
 import type {
   BatchEntry,
   BatchEntryInput,
@@ -156,6 +156,12 @@ export async function updateBatch(
     tukangPotongId,
     tukangPotongNama,
   });
+
+  try {
+    await addCutToProduct(kode, sizes);
+  } catch (err) {
+    console.warn("addCutToProduct error:", err);
+  }
 
   let jahitCardsError: unknown = null;
   try {

@@ -15,6 +15,7 @@ export default function CountRow({
   loc,
   buku,
   due,
+  unchecked = 0,
   done,
   busy,
   onOpen,
@@ -25,6 +26,7 @@ export default function CountRow({
   loc: string;
   buku: BukuPotonganData;
   due?: DueItem;
+  unchecked?: number;
   done: boolean;
   busy: boolean;
   onOpen: () => void;
@@ -64,6 +66,7 @@ export default function CountRow({
           Buku {book.seharusnya}, beda {signed(book.selisih)}
         </RowMeta>
       )}
+      {unchecked > 0 && <RowMeta>{unchecked} pcs produksi baru belum dicek</RowMeta>}
       {uncolored > 0 && <RowMeta tone="danger">{uncolored} pcs belum ada warna</RowMeta>}
       {due && <RowMeta tone="warning">{dueLabel(due)}</RowMeta>}
       <span className="block font-body text-sm font-bold text-aurum-text underline underline-offset-4">

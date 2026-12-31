@@ -891,7 +891,12 @@ warna" saat terjual.
    (cmt_jahit_kirim_id) tidak tampil di papan ini. Scan kartu memilih sendiri: Bagikan atau Setor
    Gajian Jahit (Finance): memilih penjahit langsung mengisi kartu yang sudah disetor dan belum
    digaji (action jahit-setoran); tombol "Ambil setoran" mengulang, scan tetap bisa
-4. Stok aktual diisi via Stok Opname setelah barang jadi; harga jual via Edit Produk
+4. Batch baru langsung mengisi stok Gudang begitu disimpan (trigger di `produksi_batch`,
+   `20270101_production_fills_stock.sql`); ubah/hapus batch cuma memindahkan selisihnya. Yang sudah
+   ditransfer atau terjual dari Gudang dianggap sudah dicek. Sisanya "belum dicek" sampai
+   "Masukkan ke Stok Gudang" di Gajian (cuma mencocokkan, tidak menambah lagi) atau Hitung Stok.
+   Catatannya di `batch_stock`. Batch sebelum file itu dipasang (`stock_on_save` false) tetap masuk
+   stok lewat Gajian. Harga jual via Edit Produk
 ```
 
 ### Kalkulasi HPP

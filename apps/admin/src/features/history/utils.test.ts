@@ -60,6 +60,10 @@ describe("getMeta", () => {
     expect(getMeta("stok-masuk-finishing").label).toBe("Stok Masuk dari Finishing");
   });
 
+  it("stok dari produksi baru punya label yang mudah dibaca", () => {
+    expect(getMeta("stok-produksi").label).toBe("Stok dari Produksi Baru");
+  });
+
   it("mengembalikan fallback untuk aksi tidak dikenal", () => {
     const m = getMeta("unknown-action");
     expect(m.label).toBe("unknown-action");

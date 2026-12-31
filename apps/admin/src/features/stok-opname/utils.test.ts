@@ -593,3 +593,31 @@ describe("stockFirst", () => {
     expect(empty.map((p) => p.kode)).toEqual(["a"]);
   });
 });
+
+describe("computeSizeCount with unchecked new production", () => {
+  const sizeRows = [
+    { id: "a", kode: "K", size: "Midi", warna: "ABU", gudang: 50, cideng: 0, tegalgubug: 0 },
+    { id: "b", kode: "K", size: "Midi", warna: "PINK", gudang: 10, cideng: 0, tegalgubug: 0 },
+  ];
+  const count = (extra) =>
+    computeSizeCount({ kode: "K", size: "Midi", sizeRows, loc: "gudang", ...extra });
+
+  it("keeps only the new pieces that are still being sewn", () => {
+    const r = count({ entries: { a: "8" }, unchecked: { a: 40 }, missing: "sewing" });
+    // 10 older pieces, 8 on the shelf: 2 older ones are really gone.
+    expect(r.missing).toBe(40);
+    expect(r.items[0].next).toBe(48);
+  });
+
+  it("missing new pieces don't turn into pieces without a color", () => {
+    const r = count({ entries: { a: "38" }, unchecked: { a: 40 }, missing: "gone" });
+    expect(r.items[0]).toMatchObject({ missing: 12, next: 38 });
+    expect(r.pending?.next).toBe(0);
+  });
+
+  it("leaves codes without new production as they were", () => {
+    const r = count({ entries: { a: "38" } });
+    expect(r.missing).toBe(0);
+    expect(r.items[0].next).toBe(38);
+  });
+});

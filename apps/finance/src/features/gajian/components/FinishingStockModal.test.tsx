@@ -471,3 +471,56 @@ describe("FinishingStockModal (permintaan Denny 2026-09)", () => {
     });
   });
 });
+
+describe("a batch that went into stock when it was saved", () => {
+  const fromBatch = { inStock: 10, unchecked: 10, counted: false };
+  const state = (jumlahFinance) => {
+    const s = clone(baseState);
+    Object.assign(s["D-07-OSK"], {
+      jumlahFinance,
+      batchStock: [
+        {
+          kode: "D-07-OSK",
+          batch_id: "b1",
+          size: "Midi",
+          warna: "MERAH",
+          qty: 10,
+          in_stock: 10,
+          unchecked: 10,
+          counted: false,
+        },
+      ],
+      stokRows: [{ size: "Midi", warna: "MERAH", gudang: 10, cideng: 0, tegalgubug: 0 }],
+      soldRows: [],
+      rows: [{ ...s["D-07-OSK"].rows[0], batchId: "b1", qtyDitambahkan: 0, fromBatch }],
+    });
+    return s;
+  };
+
+  it("is only matched", async () => {
+    mockLoadReconciliation.mockResolvedValue(state(10));
+    mockApply.mockResolvedValue({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    expect(await screen.findByText(/Sudah masuk Gudang sejak produksinya dicatat/)).toBeVisible();
+    expect(screen.getByText("sudah di stok")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Masukkan Sekarang"));
+    await waitFor(() => expect(mockApply).toHaveBeenCalledTimes(1));
+  });
+
+  it("8 of 10 finished: lower the row, and Gudang goes down by 2", async () => {
+    mockLoadReconciliation.mockResolvedValue(state(8));
+    mockApply.mockResolvedValue({ ditambahkan: 0, dikurangi: 2, dilewati: 0 });
+    render(<FinishingStockModal items={items} gajianFinishingId="gf-1" onClose={vi.fn()} />);
+    expect(await screen.findByText(/Kalau 2 pcs itu rusak atau hilang/)).toBeInTheDocument();
+    expect(screen.getByText("Masukkan Sekarang").closest("button")).toBeDisabled();
+    expect(
+      screen.getByText("10 pcs sudah masuk Gudang sejak dicatat, 10 belum dicek."),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByDisplayValue("10"), { target: { value: "8" } });
+    expect(screen.getByText(/Dikurangi dari Gudang/)).toHaveTextContent("2 pcs");
+    fireEvent.click(screen.getByText("Masukkan Sekarang"));
+    await waitFor(() =>
+      expect(mockToast.success).toHaveBeenCalledWith("Stok Gudang disinkronkan (−2 pcs)."),
+    );
+  });
+});

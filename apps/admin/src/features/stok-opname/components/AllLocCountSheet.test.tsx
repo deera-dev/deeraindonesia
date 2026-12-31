@@ -28,7 +28,9 @@ describe("AllLocCountSheet", () => {
     // tidak bisa diklik dgn status "over" yang basi dari ketikan sebelumnya.
     await waitFor(() => expect(screen.getByText("Simpan")).not.toBeDisabled());
     fireEvent.click(screen.getByText("Simpan"));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { cideng: 5 } } }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { cideng: 5 } }, checked: [] }),
+    );
   });
 });
 
@@ -79,7 +81,9 @@ describe("AllLocCountSheet peringatan melebihi produksi (TIDAK blokir)", () => {
     await waitFor(() => expect(screen.getByTestId("all-blocked")).toBeInTheDocument());
     expect(screen.getByText("Simpan")).not.toBeDisabled();
     fireEvent.click(screen.getByText("Simpan"));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { cideng: 5 } } }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { cideng: 5 } }, checked: [] }),
+    );
   });
 });
 
@@ -135,7 +139,9 @@ describe("AllLocCountSheet — kolom Ngorder", () => {
     fireEvent.change(screen.getByLabelText("KREM, Midi, Ngorder"), { target: { value: "3" } });
     await waitFor(() => expect(screen.getByText("Simpan")).not.toBeDisabled());
     fireEvent.click(screen.getByText("Simpan"));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { ngorder: 3 } } }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { ngorder: 3 } }, checked: [] }),
+    );
   });
 
   it("Modal Aurum: judul kode produk dan Tutup memanggil onClose", () => {
@@ -153,4 +159,34 @@ describe("AllLocCountSheet — kolom Ngorder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tutup" }));
     expect(onClose).toHaveBeenCalled();
   });
+});
+
+it("a remote report lower than the record asks about new production", async () => {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  render(
+    <AllLocCountSheet
+      product={product as never}
+      rows={rows}
+      unchecked={{ r1: 8 }}
+      onClose={() => {}}
+      onSubmit={onSubmit}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText("KREM, Midi, Gudang"), { target: { value: "10" } });
+  await waitFor(() => expect(screen.getByText(/8 pcs produksi baru/)).toBeInTheDocument());
+  expect(screen.getByText("Simpan").closest("button")).toBeDisabled();
+  fireEvent.click(screen.getByText("Masih dijahit"));
+  fireEvent.click(screen.getByText("Simpan"));
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith({ changed: { r1: { gudang: 18 } }, checked: [] }),
+  );
+  fireEvent.click(screen.getByText("Memang kurang"));
+  await waitFor(() => expect(screen.getByText("Simpan").closest("button")).toBeEnabled());
+  fireEvent.click(screen.getByText("Simpan"));
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenLastCalledWith({
+      changed: { r1: { gudang: 10 } },
+      checked: [{ kode: "D-1", size: "Midi", warna: "KREM" }],
+    }),
+  );
 });

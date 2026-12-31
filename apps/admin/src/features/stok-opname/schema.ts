@@ -35,9 +35,17 @@ export interface BukuPotonganData {
 export type ChangedValues = Partial<Record<LocKey, number>>;
 export type ChangedMap = Record<string, ChangedValues>;
 
+export interface CheckedVariant {
+  kode: string;
+  size: string;
+  warna: string;
+}
+
 export interface SaveStokOpnameParams {
   changed: ChangedMap;
   stokRows: StokWarnaRow[];
+  /** New production settled by this count: payroll leaves it alone from then on. */
+  checked?: CheckedVariant[];
 }
 
 export interface OverflowAdjustment {

@@ -1,8 +1,10 @@
+import type { BatchStock } from "@deera/shared/lib/batchStock";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import type {
   BukuEntry,
   BukuPotonganData,
   ChangedMap,
+  CheckedVariant,
   CountedMap,
   CycleCountCheckedRow,
   CycleCountKategori,
@@ -145,13 +147,23 @@ export interface ComputeSizeCountParams {
   loc: LocKey;
   entries?: Record<string, unknown>;
   totalRaw?: unknown;
+  /** Pieces of new production in Gudang nobody checked yet, per row id. */
+  unchecked?: Record<string, number>;
+  /** What the counter answered about new pieces that aren't on the shelf. */
+  missing?: MissingAnswer;
 }
+
+export type MissingAnswer = "sewing" | "gone" | null;
 
 export interface SizeCountItem {
   row: StokWarnaRow;
   old: number;
+  /** What was counted, or the record when nothing was typed. */
+  counted: number;
   next: number;
   entered: boolean;
+  /** New pieces in the record that were not on the shelf. */
+  missing: number;
 }
 
 export interface SizeCountChange {
@@ -168,7 +180,19 @@ export interface SizeCountResult {
   total: number;
   systemTotal: number;
   over: boolean;
+  missing: number;
   changes: SizeCountChange[];
+}
+
+/** New pieces short of the record, and what goes on record for the answer given. */
+export function newPieceCount(
+  old: number,
+  counted: number,
+  unchecked: number,
+  answer: MissingAnswer | undefined,
+): { missing: number; next: number } {
+  const missing = Math.min(unchecked, Math.max(0, old - counted));
+  return { missing, next: answer === "sewing" ? counted + missing : counted };
 }
 
 export function computeSizeCount({
@@ -178,6 +202,8 @@ export function computeSizeCount({
   loc,
   entries = {},
   totalRaw = "",
+  unchecked = {},
+  missing: answer,
 }: ComputeSizeCountParams): SizeCountResult {
   const colored = sizeRows.filter((r) => r.warna !== NO_WARNA);
   const hasColors = colored.length > 0;
@@ -185,10 +211,13 @@ export function computeSizeCount({
   const items: SizeCountItem[] = inputRows.map((row) => {
     const old = row[loc] ?? 0;
     const entered = parseCount(entries[String(row.id)]);
-    return { row, old, next: entered ?? old, entered: entered !== null };
+    const counted = entered ?? old;
+    const isNew = newPieceCount(old, counted, unchecked[String(row.id)] ?? 0, answer);
+    return { row, old, counted, ...isNew, entered: entered !== null };
   });
-  const colorSum = items.reduce((s, it) => s + it.next, 0);
-  const delta = items.reduce((s, it) => s + (it.next - it.old), 0);
+  const colorSum = items.reduce((s, it) => s + it.counted, 0);
+  // Missing new pieces are gone or still being sewn, not waiting for a color.
+  const delta = items.reduce((s, it) => s + (it.counted + it.missing - it.old), 0);
   let pending: { row: StokWarnaRow; old: number; next: number } | null = null;
   let over = false;
   if (hasColors) {
@@ -204,14 +233,52 @@ export function computeSizeCount({
     ...(pending ? [pending] : []),
   ].filter((c) => c.next !== c.old);
   const total = colorSum + (pending ? pending.next : 0);
+  const missing = items.reduce((s, it) => s + it.missing, 0);
   const systemTotal = items.reduce((s, it) => s + it.old, 0) + (pending ? pending.old : 0);
-  return { items, hasColors, pending, colorSum, total, systemTotal, over, changes };
+  return { items, hasColors, pending, colorSum, total, systemTotal, over, missing, changes };
 }
 
 export function buildChanged(changes: SizeCountChange[], loc: LocKey): ChangedMap {
   const out: ChangedMap = {};
   for (const c of changes) out[String(c.row.id)] = { [loc]: c.next };
   return out;
+}
+
+/** Unchecked pieces per row id; only Gudang holds them. */
+export function uncheckedByRow(
+  newPieces: BatchStock[],
+  rows: StokWarnaRow[],
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const p of newPieces) {
+    const row = rows.find((r) => r.kode === p.kode && r.size === p.size && r.warna === p.warna);
+    if (row && p.unchecked > 0) out[String(row.id)] = (out[String(row.id)] ?? 0) + p.unchecked;
+  }
+  return out;
+}
+
+export const checkedVariant = ({ kode, size, warna }: StokWarnaRow): CheckedVariant => ({
+  kode,
+  size,
+  warna,
+});
+
+/** Which new pieces a saved count of one code settles. */
+export function settledByCount(
+  rows: StokWarnaRow[],
+  unchecked: Record<string, number>,
+  results: SizeCountResult[],
+  answer: MissingAnswer,
+): CheckedVariant[] {
+  const items = new Map(results.flatMap((r) => r.items).map((it) => [String(it.row.id), it]));
+  return rows
+    .filter((row) => {
+      if (!unchecked[String(row.id)]) return false;
+      if (answer !== "sewing") return true;
+      const it = items.get(String(row.id));
+      return !!it?.entered && it.missing === 0;
+    })
+    .map(checkedVariant);
 }
 
 export function productLocTotal(rows: StokWarnaRow[], loc: string): number {

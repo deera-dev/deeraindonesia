@@ -27,6 +27,7 @@ import {
   resolveWarnaOptions,
 } from "../utils";
 import { AutoKodeSummary } from "./AutoKodeSummary";
+import { fromBatchText, gudangChange } from "./gudangText";
 
 interface RowEditorProps {
   row: ReconciliationRow;
@@ -130,9 +131,13 @@ function RowEditor({
           Terjual/dikirim: <b className="text-aurum-text">{row.terjualSaatIni}</b>
         </span>
         <span>
-          → Tambah Gudang: <b className="text-aurum-accent">{row.qtyDitambahkan}</b>
+          → {row.qtyDitambahkan < 0 ? "Kurangi" : "Tambah"} Gudang:{" "}
+          <b className="text-aurum-accent">{Math.abs(row.qtyDitambahkan)}</b>
         </span>
       </div>
+      {row.fromBatch && (
+        <p className="text-sm text-aurum-text-muted leading-snug">{fromBatchText(row.fromBatch)}</p>
+      )}
       <button
         type="button"
         onClick={onRemove}
@@ -191,7 +196,12 @@ export default function FinishingStockModal({
     keepOpen(kode);
     setKodeStates((prev) => {
       const state = prev[kode]!;
-      const recalced = recalcReconciliationRow(nextRow, state.soldRows, state.stokRows);
+      const recalced = recalcReconciliationRow(
+        nextRow,
+        state.soldRows,
+        state.stokRows,
+        state.batchStock,
+      );
       const rows = state.rows.map((r, i) => (i === index ? recalced : r));
       return { ...prev, [kode]: { ...state, rows } };
     });
@@ -210,7 +220,7 @@ export default function FinishingStockModal({
         warna: autoSelectIfSingle(warnaOptions),
       });
       if (row.size && row.warna) {
-        row = recalcReconciliationRow(row, state.soldRows, state.stokRows);
+        row = recalcReconciliationRow(row, state.soldRows, state.stokRows, state.batchStock);
       }
       return { ...prev, [kode]: { ...state, rows: [...state.rows, row] } };
     });
@@ -234,10 +244,11 @@ export default function FinishingStockModal({
         userName: user?.user_metadata?.full_name ?? user?.email,
       });
       const dilewati = hasil?.dilewati ?? 0;
+      const ubah = gudangChange(hasil?.ditambahkan ?? 0, hasil?.dikurangi ?? 0);
       toast.success(
         dilewati > 0
-          ? `Stok Gudang disinkronkan (+${hasil.ditambahkan} pcs). ${dilewati} baris sudah pernah masuk stok, dilewati.`
-          : `Stok Gudang disinkronkan (+${hasil?.ditambahkan ?? 0} pcs).`,
+          ? `Stok Gudang disinkronkan (${ubah} pcs). ${dilewati} baris sudah pernah masuk stok, dilewati.`
+          : `Stok Gudang disinkronkan (${ubah} pcs).`,
       );
       onClose();
     } catch (err) {
@@ -259,6 +270,7 @@ export default function FinishingStockModal({
   const siap = checks.filter((c) => c.oke);
   const perluCekCount = checks.length - siap.length;
   const totalTambah = siap.reduce((s, c) => s + c.check.tambah, 0);
+  const totalKeluar = siap.reduce((s, c) => s + c.check.keluar, 0);
 
   return (
     <Modal
@@ -288,8 +300,9 @@ export default function FinishingStockModal({
     >
       <div className="space-y-5">
         <InfoTip title="Ukuran & warna diambil dari kartu Jahit.">
-          Kode yang totalnya cocok dengan finishing langsung siap. Kode yang ditandai tidak ikut
-          masuk sampai jumlahnya pas.
+          Produksi baru sudah masuk Gudang sejak dicatat, jadi di sini cuma dicocokkan, tidak
+          ditambah lagi. Kode yang totalnya cocok dengan finishing langsung siap. Kode yang ditandai
+          tidak ikut masuk sampai jumlahnya pas.
         </InfoTip>
 
         {loading ? (
@@ -397,6 +410,11 @@ export default function FinishingStockModal({
         {!loading && (
           <p className="text-sm font-semibold text-aurum-text text-right border-t border-aurum-border pt-3">
             Total tambah ke Gudang: <span className="text-aurum-accent">{totalTambah} pcs</span>
+            {totalKeluar > 0 && (
+              <span className="block">
+                Dikurangi dari Gudang: <span className="text-aurum-accent">{totalKeluar} pcs</span>
+              </span>
+            )}
           </p>
         )}
       </div>

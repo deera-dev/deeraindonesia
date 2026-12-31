@@ -4,6 +4,10 @@
 
 begin;
 
+-- These are the rules for batches from before saving one filled Gudang by itself. The new ones are in
+-- production-fills-stock.sql.
+alter table public.produksi_batch alter column stock_on_save set default false;
+
 create function pg_temp.same(p_name text, p_got text, p_want text) returns void language plpgsql as $$
 begin
   if p_got is distinct from p_want then

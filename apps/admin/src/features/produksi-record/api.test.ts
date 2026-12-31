@@ -333,6 +333,56 @@ describe("updateBatch", () => {
     );
   });
 
+  it("adds a new size and color to the product, and leaves its prices alone", async () => {
+    invoke.mockResolvedValue(null);
+    table.read.mockResolvedValue({
+      data: {
+        bahan: "Katun",
+        hpp: 90000,
+        variants: [{ size: "Midi", harga: 150000 }],
+        warna: ["HITAM"],
+      },
+      error: null,
+    });
+    const sizes = [
+      { size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] },
+      {
+        size: "Gamis",
+        warna: [
+          { warna: "PUTIH", qty: 2 },
+          { warna: "BIRU", qty: 0 },
+        ],
+      },
+    ];
+    await updateBatch({ ...basePayload, sizes } as never, [], {} as never);
+    expect(table.update).toHaveBeenCalledTimes(1);
+    expect(table.update).toHaveBeenCalledWith(
+      "products",
+      {
+        variants: [
+          { size: "Midi", harga: 150000 },
+          { size: "Gamis", harga: 0, ld: 110, pb: 140 },
+        ],
+        warna: ["HITAM", "PUTIH"],
+      },
+      "D-01-OSK",
+    );
+  });
+
+  it("a product that has it all is not written, and a failed read never blocks the batch", async () => {
+    invoke.mockResolvedValue(null);
+    const sizes = [{ size: "Midi", warna: [{ warna: "HITAM", qty: 5 }] }];
+    table.read.mockResolvedValueOnce({
+      data: { bahan: null, hpp: 0, variants: [{ size: "Midi", harga: 1 }], warna: ["HITAM"] },
+      error: null,
+    });
+    await updateBatch({ ...basePayload, sizes } as never, [], {} as never);
+    expect(table.update).not.toHaveBeenCalled();
+    table.read.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
+    await updateBatch({ ...basePayload, sizes } as never, [], {} as never);
+    expect(createJahitCardsForBatch).toHaveBeenCalledTimes(2);
+  });
+
   it("meneruskan upah jahit dan tukang potong apa adanya", async () => {
     invoke.mockResolvedValue(null);
     await updateBatch(

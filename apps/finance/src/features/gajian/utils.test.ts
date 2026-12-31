@@ -1090,7 +1090,15 @@ describe("buildPendingUnits", () => {
     ];
     const units = buildPendingUnits(jahitRows, [], 10);
     expect(units).toEqual([
-      { id: "c1", qty: 10, size: "Midi", warna: "HITAM", cardId: "c1", cmtKirimId: null },
+      {
+        id: "c1",
+        qty: 10,
+        size: "Midi",
+        warna: "HITAM",
+        cardId: "c1",
+        cmtKirimId: null,
+        batchId: "b1",
+      },
     ]);
   });
 
@@ -1129,7 +1137,15 @@ describe("buildPendingUnits", () => {
     ];
     const units = buildPendingUnits(jahitRows, cmtRows, 10);
     expect(units).toEqual([
-      { id: "c1", qty: 3, size: "Midi", warna: "HITAM", cardId: "c1", cmtKirimId: null },
+      {
+        id: "c1",
+        qty: 3,
+        size: "Midi",
+        warna: "HITAM",
+        cardId: "c1",
+        cmtKirimId: null,
+        batchId: "b1",
+      },
     ]);
   });
 
@@ -1357,5 +1373,95 @@ describe("checkIntake", () => {
 
   it("refuses a color the product no longer has", () => {
     expect(check([row("BIRU", 20)]).alasan).toContain("sudah tidak ada di produk");
+  });
+
+  const batchRow = (warna, qtyKartu, qtyDitambahkan = 0) => ({
+    ...row(warna, qtyKartu, qtyDitambahkan),
+    fromBatch: { inStock: 20, unchecked: 20, counted: false },
+  });
+
+  it("only matches pieces that are in stock since their batch was saved", () => {
+    expect(check([batchRow("PINK", 20)], { limit: 20 })).toMatchObject({
+      status: "none",
+      tambah: 0,
+      keluar: 0,
+    });
+  });
+
+  it("refuses a new batch's card with more pieces than were finished, even if nothing is added", () => {
+    const result = check([batchRow("PINK", 20)], { jumlahFinance: 18 });
+    expect(result.status).toBe("blocked");
+    expect(result.alasan).toContain("Kalau 2 pcs itu rusak atau hilang");
+    expect(check([batchRow("PINK", 18, -2)], { jumlahFinance: 18 })).toMatchObject({
+      status: "ok",
+      tambah: 0,
+      keluar: 2,
+    });
+  });
+
+  it("asks before it takes off more than finishing explains", () => {
+    expect(check([batchRow("PINK", 10, -10)], { jumlahFinance: 18 })).toMatchObject({
+      status: "short",
+      kurang: 8,
+    });
+  });
+});
+
+describe("buildReconciliationRow for a batch that went into stock when it was saved", () => {
+  const batchStock = [
+    {
+      kode: "D-01",
+      batch_id: "b1",
+      size: "Midi",
+      warna: "PINK",
+      qty: 40,
+      in_stock: 40,
+      unchecked: 20,
+      counted: false,
+      kirim_ids: ["k1"],
+    },
+  ];
+  const build = (extra) =>
+    buildReconciliationRow({
+      kode: "D-01",
+      size: "Midi",
+      warna: "PINK",
+      qtyKartu: 40,
+      cardId: "c1",
+      batchId: "b1",
+      soldRows: [],
+      stokRows: [{ size: "Midi", warna: "PINK", gudang: 20, cideng: 20, tegalgubug: 0 } as never],
+      batchStock,
+      ...extra,
+    });
+
+  it("adds nothing again, also after pieces were sold", () => {
+    expect(build({}).qtyDitambahkan).toBe(0);
+    expect(build({ stokRows: [] }).qtyDitambahkan).toBe(0);
+  });
+
+  it("38 of 40 finished takes 2 off", () => {
+    expect(build({ qtyKartu: 38 }).qtyDitambahkan).toBe(-2);
+    expect(build({ qtyKartu: 10, cardId: null, cmtKirimId: "k1" }).qtyDitambahkan).toBe(-20);
+  });
+
+  it("never touches what a stock count settled, or an empty row", () => {
+    const counted = [{ ...batchStock[0], counted: true, unchecked: 0 }];
+    expect(build({ qtyKartu: 38, batchStock: counted }).qtyDitambahkan).toBe(0);
+    expect(build({ qtyKartu: 0 }).qtyDitambahkan).toBe(0);
+  });
+
+  it("an older card of the same code still adds its own pieces", () => {
+    const old = build({
+      cardId: "c0",
+      batchId: "b0",
+      qtyKartu: 12,
+      stokRows: [{ size: "Midi", warna: "PINK", gudang: 40, cideng: 0, tegalgubug: 0 } as never],
+    });
+    expect(old).toMatchObject({ qtyDitambahkan: 12, fromBatch: null });
+  });
+
+  it("knows nothing of it before the server part is installed", () => {
+    expect(build({ batchStock: [], stokRows: [] }).qtyDitambahkan).toBe(40);
   });
 });

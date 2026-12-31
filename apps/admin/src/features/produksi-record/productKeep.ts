@@ -1,6 +1,6 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { supabase } from "@deera/shared/lib/supabase";
-import type { BatchEntry, ExistingProduct, ProductSize } from "./schema";
+import type { BatchEntry, BatchSize, ExistingProduct, ProductSize } from "./schema";
 import { BatchStoppedError, fmtRp } from "./utils";
 
 const presetOrder = (size: string) => {
@@ -57,6 +57,33 @@ export async function readProduct(kode: string): Promise<ExistingProduct | null>
     );
   }
   return data as ExistingProduct | null;
+}
+
+/** Sizes and colors an edited batch brought in: the product needs them too, or their stock has no home. */
+export async function addCutToProduct(kode: string, sizes: BatchSize[]): Promise<void> {
+  const existing = await readProduct(kode);
+  if (!existing) return;
+  const cut = sizes.filter((s) => s.warna.some((w) => w.qty > 0));
+  const { variants, warna } = keepProduct(existing, {
+    activeVariants: cut.map(
+      ({ size }) => SIZE_PRESETS.find((p) => p.size === size) ?? { size, ld: 0, pb: 0 },
+    ),
+    warnaList: cut.flatMap((s) =>
+      s.warna.filter((w) => w.qty > 0 && w.warna !== "_").map((w) => w.warna),
+    ),
+    template: null,
+  });
+  if (
+    variants.length === (existing.variants ?? []).length &&
+    warna.length === (existing.warna ?? []).length
+  )
+    return;
+  const { error } = await supabase
+    .from("products")
+    .update({ variants, warna })
+    .eq("kode", kode)
+    .select("kode");
+  if (error) throw error;
 }
 
 const PUT_BACK_WAITS = [0, 500, 1500];

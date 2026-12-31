@@ -19,7 +19,7 @@ import { useStokOpnameSession } from "../hooks";
 import type { LocKey } from "../schema";
 import { useCountList } from "../useCountList";
 import { useOpnameSubmit } from "../useOpnameSubmit";
-import { type CountFilter, locLabelOf } from "../utils";
+import { type CountFilter, locLabelOf, settledByCount } from "../utils";
 import AllLocCountSheet from "./AllLocCountSheet";
 import CountRow from "./CountRow";
 import CountToolbar from "./CountToolbar";
@@ -91,11 +91,20 @@ export default function StokOpnamePage() {
           rows={rowsOf(p.kode)}
           loc={loc as string}
           buku={list.buku}
+          unchecked={Object.values(list.uncheckedOf(p.kode)).reduce((s, n) => s + n, 0)}
           due={filter === "tempo" ? list.due.get(p.kode) : undefined}
           done={filter !== "tempo" && !!list.locCounted[p.kode]}
           busy={submit.matching.includes(p.kode)}
           onOpen={() => setOpenKode(p.kode)}
-          onMatch={loc === "semua" ? undefined : () => submit.confirmMatch(p.kode)}
+          onMatch={
+            loc === "semua"
+              ? undefined
+              : () =>
+                  submit.confirmMatch(
+                    p.kode,
+                    settledByCount(rowsOf(p.kode), list.uncheckedOf(p.kode), [], null),
+                  )
+          }
         />
       ))}
     </RowList>
@@ -190,10 +199,11 @@ export default function StokOpnamePage() {
           key={`${openProduct.kode}-semua`}
           product={openProduct}
           rows={rowsOf(openProduct.kode)}
+          unchecked={list.uncheckedOf(openProduct.kode)}
           onClose={() => setOpenKode(null)}
           onCheck={(rows) => submit.checkSemua({ kode: openProduct.kode, rows })}
-          onSubmit={async ({ changed }) => {
-            if (await submit.submitAllLocations(changed)) setOpenKode(null);
+          onSubmit={async ({ changed, checked }) => {
+            if (await submit.submitAllLocations(changed, checked)) setOpenKode(null);
           }}
         />
       )}
@@ -205,10 +215,12 @@ export default function StokOpnamePage() {
           loc={loc as LocKey}
           dikerjakanMap={list.dikerjakanMap}
           buku={list.buku}
+          unchecked={list.uncheckedOf(openProduct.kode)}
           hasNext={!!nextKode}
           onClose={() => setOpenKode(null)}
-          onSubmit={async ({ changed, selisih, next }) => {
-            if (await submit.submitCount(changed, selisih)) setOpenKode(next ? nextKode : null);
+          onSubmit={async ({ changed, selisih, checked, next }) => {
+            if (await submit.submitCount(changed, selisih, checked))
+              setOpenKode(next ? nextKode : null);
           }}
           onPreviewOverflow={submit.previewOverflow}
         />

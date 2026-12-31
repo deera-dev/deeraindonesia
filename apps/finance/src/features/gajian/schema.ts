@@ -1,3 +1,5 @@
+import type { BatchStock } from "@deera/shared/lib/batchStock";
+
 export type NumLike = number | string | null | undefined;
 
 export interface KaryawanRef {
@@ -273,6 +275,14 @@ export interface PendingUnit {
   warna?: string | null;
   cardId: string | null;
   cmtKirimId: string | null;
+  batchId?: string | null;
+}
+
+/** Pieces that went into Gudang when their batch was saved (DECISIONS.md §1a). */
+export interface FromBatch {
+  inStock: number;
+  unchecked: number;
+  counted: boolean;
 }
 
 export interface ReconciliationRow {
@@ -282,9 +292,12 @@ export interface ReconciliationRow {
   qtyKartu: number | string;
   cardId: string | null;
   cmtKirimId?: string | null;
+  batchId?: string | null;
+  fromBatch?: FromBatch | null;
   qtyKartuPlaceholder: number;
   stokSaatIni: number;
   terjualSaatIni: number;
+  /** Negative when pieces of a new batch leave Gudang again. */
   qtyDitambahkan: number;
 }
 
@@ -296,6 +309,7 @@ export interface KodeReconciliation {
   rows: ReconciliationRow[];
   soldRows: SoldRow[];
   stokRows: StokRow[];
+  batchStock?: BatchStock[];
   loggedHere?: number;
   limit?: number | null;
 }
@@ -305,6 +319,8 @@ export type IntakeStatus = "ok" | "none" | "empty" | "short" | "blocked";
 export interface IntakeCheckResult {
   status: IntakeStatus;
   tambah: number;
+  /** Pieces that leave Gudang because fewer were finished than cut. */
+  keluar: number;
   kurang: number;
   alasan: string;
 }
@@ -319,6 +335,8 @@ export interface StockIntakeRow {
   qtyDitambahkan: number;
   cardId?: string | null;
   cmtKirimId?: string | null;
+  batchId?: string | null;
+  fromBatch?: FromBatch | null;
 }
 
 export interface ProdukOption {

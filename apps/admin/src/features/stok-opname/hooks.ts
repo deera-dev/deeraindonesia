@@ -7,7 +7,9 @@ import {
   useCycleCountKategoriQuery,
   useJahitDikerjakanQuery,
   useMarkStokOpnameCountedMutation,
+  useNewPiecesQuery,
   usePlanOpnameOverflowMutation,
+  useRefreshNewPieces,
   useResetStokOpnameCountedMutation,
   useSaveStokOpnameMutation,
   useStokOpnameCountedQuery,
@@ -21,6 +23,11 @@ import { computeDueList, countedRowsToMap } from "./utils";
 export function useStokWarnaAll() {
   const { data, isLoading } = useStokWarnaAllQuery();
   return { stokRows: data ?? [], loading: isLoading };
+}
+
+export function useNewPieces() {
+  const { data } = useNewPiecesQuery();
+  return { newPieces: data ?? [], refresh: useRefreshNewPieces() };
 }
 
 export function useJahitDikerjakan() {

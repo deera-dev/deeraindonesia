@@ -33,7 +33,9 @@ it("all locations: a long size is cut in two, no color gets lost", async () => {
   for (const c of COLORS) expect(screen.getByLabelText(`${c}, Midi, Gudang`)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("ARMY, Midi, Gudang"), { target: { value: "9" } });
   fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ changed: { r7: { gudang: 9 } } }));
+  await waitFor(() =>
+    expect(onSubmit).toHaveBeenCalledWith({ changed: { r7: { gudang: 9 } }, checked: [] }),
+  );
 });
 
 it("one location: Enter goes through the colors in reading order", () => {

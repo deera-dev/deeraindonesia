@@ -3,16 +3,26 @@ import type { Product } from "@deera/shared/features/products/schema";
 import { useBackButtonClose } from "@deera/shared/hooks/useBackButtonClose";
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import { useEffect, useRef, useState } from "react";
-import type { BukuPotonganData, ChangedMap, LocKey, OverflowPlan, StokWarnaRow } from "../schema";
+import type {
+  BukuPotonganData,
+  ChangedMap,
+  CheckedVariant,
+  LocKey,
+  OverflowPlan,
+  StokWarnaRow,
+} from "../schema";
 import {
   buildChanged,
   bukuCompare,
   computeSizeCount,
   dikerjakanKey,
   LOCS,
+  type MissingAnswer,
   SIZE_ORDER,
+  settledByCount,
   signed,
 } from "../utils";
+import MissingPieces from "./MissingPieces";
 import OverflowInfo from "./OverflowInfo";
 import PhotoLink from "./PhotoLink";
 import SizeCountSection from "./SizeCountSection";
@@ -26,6 +36,7 @@ export default function ProductCountSheet({
   loc,
   dikerjakanMap = {},
   buku,
+  unchecked = {},
   onClose,
   onSubmit,
   onPreviewOverflow,
@@ -36,14 +47,21 @@ export default function ProductCountSheet({
   loc: LocKey;
   dikerjakanMap?: Record<string, number>;
   buku?: BukuPotonganData;
+  unchecked?: Record<string, number>;
   onClose: () => void;
-  onSubmit: (payload: { changed: ChangedMap; selisih: number; next: boolean }) => Promise<void>;
+  onSubmit: (payload: {
+    changed: ChangedMap;
+    selisih: number;
+    checked: CheckedVariant[];
+    next: boolean;
+  }) => Promise<void>;
   onPreviewOverflow?: (changed: ChangedMap) => Promise<OverflowPlan | null | undefined>;
   hasNext?: boolean;
 }) {
   useBackButtonClose(true, () => tryClose());
   const [entries, setEntries] = useState<Record<string, string>>({});
   const [totals, setTotals] = useState<Record<string, string>>({});
+  const [missing, setMissing] = useState<MissingAnswer>(null);
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -64,6 +82,8 @@ export default function ProductCountSheet({
       loc,
       entries,
       totalRaw: totals[size] ?? "",
+      unchecked,
+      missing,
     }),
   );
   const changes = results.flatMap((r) => r.changes);
@@ -71,6 +91,8 @@ export default function ProductCountSheet({
   const dirty =
     Object.values(entries).some((v) => v !== "") || Object.values(totals).some((v) => v !== "");
   const anyOver = results.some((r) => r.over);
+  const missingPcs = results.reduce((s, r) => s + r.missing, 0);
+  const cannotSave = anyOver || (missingPcs > 0 && !missing);
   const cmp = bukuCompare(buku, product.kode, rows, selisih);
 
   const changesKey = JSON.stringify(changes.map((c) => [c.row.id, c.next]));
@@ -108,7 +130,8 @@ export default function ProductCountSheet({
   async function submit(next: boolean) {
     setSaving(true);
     try {
-      await onSubmit({ changed: buildChanged(changes, loc), selisih, next });
+      const checked = settledByCount(rows, unchecked, results, missingPcs > 0 ? missing : null);
+      await onSubmit({ changed: buildChanged(changes, loc), selisih, checked, next });
     } finally {
       setSaving(false);
     }
@@ -135,6 +158,7 @@ export default function ProductCountSheet({
           Stok {locLabel} berubah: <b className="font-extrabold">{signed(selisih)} pcs</b>
         </p>
       )}
+      {missingPcs > 0 && <MissingPieces pcs={missingPcs} answer={missing} onAnswer={setMissing} />}
       {overflowPlan && <OverflowInfo plan={overflowPlan} />}
       {changes.length > 0 && cmp && (
         <p
@@ -156,7 +180,7 @@ export default function ProductCountSheet({
           className="flex-1"
           onClick={() => submit(false)}
           loading={saving}
-          disabled={anyOver}
+          disabled={cannotSave}
         >
           Simpan
         </Button>
@@ -165,7 +189,7 @@ export default function ProductCountSheet({
             variant="highlight"
             className="flex-[1.4]"
             onClick={() => submit(true)}
-            disabled={saving || anyOver}
+            disabled={saving || cannotSave}
           >
             Simpan & Lanjut
           </Button>
@@ -204,6 +228,8 @@ export default function ProductCountSheet({
                 totalRaw={totals[size] ?? ""}
                 dikerjakan={dikerjakanMap[dikerjakanKey(product.kode, size)] ?? 0}
                 buku={buku}
+                unchecked={unchecked}
+                missing={missing}
                 onEntry={(id, v) => setEntries((p) => ({ ...p, [String(id)]: v }))}
                 onTotal={(sz, v) => setTotals((p) => ({ ...p, [sz]: v }))}
                 twoColumns={twoColumns && sizes.length === 1}

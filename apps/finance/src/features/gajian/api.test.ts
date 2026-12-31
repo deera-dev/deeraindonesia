@@ -585,6 +585,10 @@ function reconData({ cards = [], cmt = [], stok = [], soldMap = {} } = {}) {
 }
 
 describe("loadFinishingReconciliation", () => {
+  beforeEach(() => {
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: [], error: null } as never);
+  });
+
   it("mengambil kartu yang belum masuk stok + qty terjual + stok per kode, lalu hitung breakdown", async () => {
     mockServer({
       "reconciliation-data": reconData({
@@ -858,6 +862,83 @@ describe("syncKancingHppFromFinishing", () => {
   });
 });
 
+describe("a batch that went into stock when it was saved", () => {
+  const ledger = {
+    kode: "D-01-OSK",
+    batch_id: "b1",
+    size: "Midi",
+    warna: "HITAM",
+    qty: 10,
+    in_stock: 10,
+    unchecked: 10,
+    counted: false,
+    kirim_ids: [],
+  };
+  const stok = [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 } as never];
+  const answerRpc = () =>
+    vi.mocked(supabase.rpc).mockImplementation((async (name) => ({
+      data: name === "get_batch_stock" ? [ledger] : 1,
+      error: null,
+    })) as never);
+
+  it("is offered as already in stock", async () => {
+    answerRpc();
+    mockServer({
+      "reconciliation-data": {
+        soldMap: {},
+        byKode: {
+          "D-01-OSK": {
+            cards: [{ id: "c1", batch_id: "b1", size: "Midi", warna: "HITAM", qty: 10 }],
+            cmt: [],
+            stok,
+            finished: 10,
+            cut: 40,
+          },
+        },
+      },
+    });
+    const { rows, limit } = (await loadFinishingReconciliation([ITEM]))["D-01-OSK"];
+    expect(rows[0]).toMatchObject({
+      qtyDitambahkan: 0,
+      batchId: "b1",
+      fromBatch: { inStock: 10, unchecked: 10 },
+    });
+    expect(limit).toBe(20);
+  });
+
+  it("without a card, asks per size and color what is still unchecked", async () => {
+    answerRpc();
+    mockServer({ "reconciliation-data": reconData({ stok }) });
+    const { rows } = (await loadFinishingReconciliation([ITEM]))["D-01-OSK"];
+    expect(rows[0]).toMatchObject({ warna: "HITAM", qtyKartu: "", qtyKartuPlaceholder: 10 });
+  });
+
+  it("sends the row even if nothing changes, and says what left Gudang", async () => {
+    answerRpc();
+    mockServer({
+      "intake-data": { soldMap: {}, stok },
+      "intake-logged": (input) => input.rows.map(() => false),
+    });
+    const send = (qtyKartu) =>
+      applyFinishingStockIntake({
+        rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu } as never],
+        gajianFinishingId: "gf-1",
+      });
+    expect(await send(10)).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
+    expect(supabase.rpc).toHaveBeenLastCalledWith(
+      "apply_finishing_stock_intake",
+      expect.objectContaining({ p_rows: [expect.objectContaining({ qtyKartu: 10 })] }),
+    );
+    expect(await send(8)).toEqual({ ditambahkan: 0, dikurangi: 2, dilewati: 0 });
+  });
+
+  it("does not guess when the batch stock can't be read", async () => {
+    vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: { code: "500" } } as never);
+    mockServer({ "reconciliation-data": reconData({ stok }) });
+    await expect(loadFinishingReconciliation([ITEM])).rejects.toMatchObject({ code: "500" });
+  });
+});
+
 describe("applyFinishingStockIntake", () => {
   function setup({ stok = [], sold = {}, logged = false, rpcError = null } = {}) {
     mockServer({
@@ -924,7 +1005,7 @@ describe("applyFinishingStockIntake", () => {
         }),
       ],
     });
-    expect(hasil).toEqual({ ditambahkan: 5, dilewati: 0 });
+    expect(hasil).toEqual({ ditambahkan: 5, dikurangi: 0, dilewati: 0 });
   });
 
   it("kartu yang sudah punya stok_masuk_log dilewati (tekan Konfirmasi dua kali tidak dobel)", async () => {
@@ -942,7 +1023,7 @@ describe("applyFinishingStockIntake", () => {
       rows: [{ cardId: "c1", cmtKirimId: null, kode: "D-01-OSK", size: "Midi", warna: "HITAM" }],
     });
     expect(intakeRows()).toEqual([]);
-    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 1 });
+    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 1 });
   });
 
   it("baris manual dicek per gajian finishing + kode + ukuran + warna", async () => {
@@ -1012,7 +1093,7 @@ describe("applyFinishingStockIntake", () => {
     });
 
     expect(intakeRows()).toEqual([expect.objectContaining({ cardId: "c1", qtyDitambahkan: 0 })]);
-    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
+    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
   });
 
   it("a typed row with nothing to add, and a card set to 0, are not sent", async () => {
@@ -1042,7 +1123,7 @@ describe("applyFinishingStockIntake", () => {
     const hasil = await applyFinishingStockIntake({ rows: [] });
     expect(supabase.rpc).not.toHaveBeenCalled();
     expect(invokeAction).not.toHaveBeenCalled();
-    expect(hasil).toEqual({ ditambahkan: 0, dilewati: 0 });
+    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
   });
 });
 

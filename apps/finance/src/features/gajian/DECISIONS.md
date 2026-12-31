@@ -68,6 +68,25 @@ bawah.
   Kasus 5 Des 2026: Konfirmasi gagal di tengah, modal tetap terbuka, ditekan
   lagi 17 menit kemudian → semua baris masuk dua kali (+183 pcs).
 
+### 1a. Batch baru sudah masuk Gudang sejak disimpan
+
+**File:** `20270101_production_fills_stock.sql` · `packages/shared/lib/batchStock.ts` ·
+`fromBatchFor` dan `buildReconciliationRow` di `utils.ts` · `components/gudangText.ts`
+
+- **Permintaan Denny (2026-12-31):** produksi baru "langsung aja masukin ke stok gudang, nanti baru
+  dicek konfirmasinya ketika gajian dan stok opname". Untuk batch ini tombol "Masukkan ke Stok
+  Gudang" cuma mencocokkan. Batch yang dibuat sebelum SQL-nya dipasang tetap memakai §1.
+- **Difinishing 38 dari potongan 40:** barisnya dikurangi jadi 38, Gudang berkurang 2. Tidak pernah
+  jadi 38 + 20 kalau yang 20 sudah ditransfer.
+- **Yang sudah keluar dari Gudang** (transfer yang disetujui, terjual, dipindah) sudah dicek, jadi
+  tidak pernah ditarik lagi. Stok lama di ukuran dan warna yang sama dianggap keluar duluan.
+- **Kartu lebih banyak dari finishing** ditahan dan admin yang memilih: kurangi kalau rusak atau
+  hilang, hapus barisnya kalau belum selesai. Tidak diisi otomatis, karena kartu yang selesainya
+  terbagi dua minggu akan hilang sisanya dari stok.
+- **Sudah dihitung waktu stok opname** = selesai. Gajian mencatat kartunya, stoknya tidak diubah.
+- Angka akhirnya dihitung server. Angka di layar cuma perkiraan dari `get_batch_stock`. Sebelum
+  SQL-nya dipasang fungsi itu belum ada, dan semuanya jalan seperti §1.
+
 ## 2. Sinkronisasi Otomatis Kartu Jahit Kanban dari Finalisasi Gajian
 
 **File:** RPC `sync_jahit_cards_from_gajian` (dipanggil di dalam
