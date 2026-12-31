@@ -28,7 +28,7 @@ import type {
 import type { CodeFacts, LossItem } from "./stockSchema";
 
 export function fmtRp(n: number | string | null | undefined): string {
-  return `Rp ${(Number(n) || 0).toLocaleString("id-ID")}`;
+  return `Rp ${Math.round(Number(n) || 0).toLocaleString("id-ID")}`;
 }
 
 export function fmtRpShort(n: number | string | null | undefined): string {
@@ -78,6 +78,12 @@ export function fmtPeriode(periode: string | null | undefined, granularity: stri
   if (granularity === "month")
     return d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" });
   return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+}
+
+export function addDaysTo(date: string, days: number): string {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return localDateStr(d);
 }
 
 export function localDateStr(d: Date = new Date()): string {
@@ -381,6 +387,8 @@ export interface BepHarianPasar {
   hariRugi: number;
   labaBersih: number;
   pakaiBawaan: boolean;
+  /** Profit of every market day after that day's costs, oldest first. */
+  harian: { tanggal: string; omset: number; laba: number; bersih: number }[];
 }
 
 export function buildBepHarian(
@@ -406,6 +414,14 @@ export function buildBepHarian(
       hariRugi: hari.filter((d) => Number(d.profit) < biayaPerHari).length,
       labaBersih: laba - biayaPerHari * hari.length,
       pakaiBawaan: !diatur && !!bawaan,
+      harian: hari
+        .map((d) => ({
+          tanggal: d.tanggal,
+          omset: Number(d.revenue) || 0,
+          laba: Number(d.profit) || 0,
+          bersih: (Number(d.profit) || 0) - biayaPerHari,
+        }))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal)),
     };
   }
   return out;

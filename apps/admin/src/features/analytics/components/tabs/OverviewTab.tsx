@@ -1,14 +1,22 @@
 import { LOCATION_LABELS } from "@deera/shared/lib/marketDay";
-import { useAnalyticsOverview } from "../../hooks";
+import { money } from "../../../../shared/components/charts/format";
+import Tile from "../../../../shared/components/charts/Tile";
+import { useAnalyticsFilter, useAnalyticsOverview, usePiecesWithoutCost } from "../../hooks";
+import { rangeText } from "../../periods";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
-import { sectionTitleCls, statLabelCls, statValueCls } from "../shared/classNames";
+import { sectionTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import InsightCard from "../shared/InsightCard";
 import KpiCard from "../shared/KpiCard";
 import LoadingState from "../shared/LoadingState";
+import MarketTiles from "../shared/MarketTiles";
 
 export default function OverviewTab() {
   const { kpi, quickInsight, marketSummary, loading, error, refetch } = useAnalyticsOverview();
+  const { filter } = useAnalyticsFilter();
+  const countWithoutCost = usePiecesWithoutCost();
+  const unknown = countWithoutCost(filter);
+  const isProfitKnown = unknown < Math.max(1, kpi.totalQty);
 
   if (error) {
     return <ErrorState message="Gagal memuat Ringkasan Penjualan." onRetry={refetch} />;
@@ -37,19 +45,25 @@ export default function OverviewTab() {
     <div className="space-y-7 sm:space-y-8">
       <section>
         <h2 className={sectionTitleCls}>Angka Penting</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3">
-          <KpiCard
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mb-2.5 sm:mb-3">
+          <Tile
+            look="lime"
             label="Total Penjualan"
-            value={fmtRpShort(kpi.totalRevenue)}
-            hint="Total nilai seluruh penjualan."
-            accent
+            value={money(kpi.totalRevenue)}
+            note={rangeText(filter)}
           />
-          <KpiCard
-            label="Keuntungan"
-            value={fmtRpShort(kpi.totalProfit)}
-            hint="Total keuntungan setelah dikurangi modal."
-            warn={kpi.totalProfit > 0}
+          <Tile
+            look="lilac"
+            label={kpi.totalProfit < 0 ? "Rugi" : "Keuntungan"}
+            value={isProfitKnown ? money(Math.abs(kpi.totalProfit)) : "Belum ketahuan"}
+            note={
+              unknown > 0
+                ? `${fmtNumber(unknown)} pcs belum ada HPP-nya, jadi untungnya belum pas`
+                : "Setelah dikurangi modal barangnya"
+            }
           />
+        </div>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
           <KpiCard label="Produk Terjual" value={fmtNumber(kpi.totalQty)} sub="pcs" />
           <KpiCard label="Jumlah Transaksi" value={fmtNumber(kpi.totalTransaksi)} sub="transaksi" />
           <KpiCard label="Jumlah Pelanggan" value={fmtNumber(kpi.totalCustomer)} sub="pelanggan" />
@@ -118,34 +132,10 @@ export default function OverviewTab() {
             Belum ada transaksi pada periode ini.
           </p>
         ) : (
-          <div className="space-y-2.5 lg:space-y-0 lg:grid lg:grid-cols-3 lg:gap-3">
-            {marketSummary.map((m) => (
-              <div
-                key={m.location}
-                className="bg-aurum-surface border border-transparent p-3 sm:p-4 lg:rounded-[22px]"
-              >
-                <p className="font-semibold text-aurum-text text-sm sm:text-base mb-2 break-words">
-                  {(LOCATION_LABELS as Record<string, string>)[m.location] ?? m.location}
-                </p>
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="min-w-0">
-                    <p className={statLabelCls}>Penjualan</p>
-                    <p className={statValueCls}>{fmtRpShort(m.revenue)}</p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className={statLabelCls}>Keuntungan</p>
-                    <p className="text-sm sm:text-base font-bold text-aurum-accent mt-1 break-words">
-                      {fmtRpShort(m.profit)}
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className={statLabelCls}>Jumlah Terjual</p>
-                    <p className={statValueCls}>{fmtNumber(m.qty)}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <MarketTiles
+            markets={marketSummary}
+            unknownAt={(location) => countWithoutCost(filter, location)}
+          />
         )}
       </section>
     </div>

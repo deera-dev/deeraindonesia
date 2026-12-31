@@ -85,13 +85,13 @@ describe("InventoryTab", () => {
   it("Kesehatan Stok: tiap kode ada di satu kelompok, dengan jumlahnya", () => {
     renderTab();
     const count = (label: string) =>
-      screen.getAllByText(label, { selector: "p" })[0]!.nextElementSibling?.textContent;
-    expect(count("Lancar")).toBe("30");
-    expect(count("Barang Baru")).toBe("4");
-    expect(count("Hampir Habis")).toBe("5");
-    expect(count("Lakunya Pelan")).toBe("2");
-    expect(count("Lama Nggak Laku")).toBe("3");
-    expect(count("Belum ke Pasar")).toBe("1");
+      screen.getByText(label, { selector: "p" }).parentElement?.nextElementSibling?.textContent;
+    expect(count("Lancar")).toBe("30 kode");
+    expect(count("Barang Baru")).toBe("4 kode");
+    expect(count("Hampir Habis")).toBe("5 kode");
+    expect(count("Lakunya Pelan")).toBe("2 kode");
+    expect(count("Lama Nggak Laku")).toBe("3 kode");
+    expect(count("Belum ke Pasar")).toBe("1 kode");
   });
 
   it("yang ditawarin: bawa ke pasar dan bikin lagi modelnya, bukan nambah stok", () => {

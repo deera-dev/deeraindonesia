@@ -1,4 +1,4 @@
-import type { DateRange, VisitStats } from "./schema";
+import type { DateRange } from "./schema";
 
 export const PERIODS = [
   { key: "today", label: "Hari ini" },
@@ -62,13 +62,6 @@ export function channelColor(key: string): string {
 export function pct(part: number, total: number): number {
   if (!total) return 0;
   return Math.round((part / total) * 100);
-}
-
-export function dailyBars(
-  daily: VisitStats["daily"] | null | undefined,
-): Array<VisitStats["daily"][number] & { h: number }> {
-  const max = Math.max(1, ...(daily ?? []).map((d) => d.sessions));
-  return (daily ?? []).map((d) => ({ ...d, h: Math.max(4, Math.round((d.sessions / max) * 100)) }));
 }
 
 export function sourceLabel(row?: { channel?: string; source?: string } | null): string {

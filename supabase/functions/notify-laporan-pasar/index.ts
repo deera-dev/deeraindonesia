@@ -7,6 +7,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // @deno-types="npm:@types/web-push"
 import webpush from "npm:web-push";
 import { denyUnlessRole } from "../_shared/caller.ts";
+import { type MarketSale, marketReport } from "./report.ts";
 
 function getMarketInfo(wibDay: number): { loc: string; label: string } | null {
   if (wibDay === 1 || wibDay === 4) return { loc: "cideng", label: "Cideng" };
@@ -62,44 +63,15 @@ export default {
     // Ambil penjualan hari ini
     const { data: sales, error: salesErr } = await supabase
       .from("sales")
-      .select("type, total, items")
+      .select("type, total, discount, items")
       .eq("location", market.loc)
       .eq("date", todayWib);
 
     if (salesErr) throw salesErr;
 
-    const rows = (sales ?? []) as {
-      type: string;
-      total: number;
-      items: { kode: string; harga: number; hpp: number; qty: number }[];
-    }[];
-    const penjualan = rows.filter((s) => s.type !== "retur");
-    const retur = rows.filter((s) => s.type === "retur");
-
-    const omset = penjualan.reduce((s, t) => s + (t.total ?? 0), 0);
-    const keuntungan = penjualan.reduce(
-      (s, t) =>
-        s +
-        (t.items ?? []).reduce(
-          (ss, item) => ss + ((item.harga ?? 0) - (item.hpp ?? 0)) * Math.max(0, item.qty ?? 1),
-          0,
-        ),
-      0,
+    const { omset, keuntungan, marginPct, totalRetur, transaksi, topProds } = marketReport(
+      (sales ?? []) as MarketSale[],
     );
-    const totalRetur = retur.reduce((s, t) => s + (t.total ?? 0), 0);
-    const marginPct = omset > 0 ? Math.round((keuntungan / omset) * 100) : 0;
-
-    // Top 3 produk
-    const prodMap: Record<string, { kode: string; qty: number }> = {};
-    for (const sale of penjualan) {
-      for (const item of sale.items ?? []) {
-        if (!prodMap[item.kode]) prodMap[item.kode] = { kode: item.kode, qty: 0 };
-        prodMap[item.kode].qty += Math.max(0, item.qty ?? 1);
-      }
-    }
-    const topProds = Object.values(prodMap)
-      .sort((a, b) => b.qty - a.qty)
-      .slice(0, 3);
 
     // Isi notifikasi
     const tanggalStr = wibDate.toLocaleDateString("id-ID", {
@@ -110,7 +82,7 @@ export default {
     const bodyParts = [
       `Omset Rp ${fmtRp(omset)}`,
       `Untung Rp ${fmtRp(keuntungan)} (${marginPct}%)`,
-      `${penjualan.length} transaksi`,
+      `${transaksi} transaksi`,
     ];
     if (totalRetur > 0) bodyParts.push(`Retur Rp ${fmtRp(totalRetur)}`);
     if (topProds.length > 0)

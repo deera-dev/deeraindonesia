@@ -25,3 +25,31 @@
   retur tidak dihitung, HPP terbaru dipakai lebih dulu.
 - **Prediksi:** hanya minggu penuh Senin sampai Minggu, minimal 4 minggu.
   Minggu yang masih berjalan selalu kelihatan turun.
+
+## Grafik laporan: Warna-warni (2026-12-30, pilihan Denny)
+
+- Satu gambar cuma punya **satu ukuran**. Nggak ada dua sumbu: rupiah dan pcs
+  di grafik terpisah. Untung digambar di dalam penjualan, sisanya modal.
+- Kotak berwarna cuma buat angka utama. Cideng selalu biru, Tegalgubug selalu
+  peach, siapa pun yang lagi paling laku.
+- Tiap batang itu tombol. Rinciannya baru keluar kalau dipencet, supaya layar
+  pertama tetap ringan, dan bisa dipindah pakai panah.
+- Yang belum satu minggu/bulan penuh garisnya putus-putus dan **nggak
+  dibandingin**. Pembanding "naik/turun" itu hari sebanyak itu tepat
+  sebelumnya, paling panjang 92 hari.
+- Barang yang laku waktu HPP-nya kosong dihitung server sebagai untung penuh.
+  Layar bilang berapa pcs, dan kalau semuanya kosong ditulis "Belum ketahuan".
+- Grafiknya HTML biasa (`shared/components/charts`), tanpa library: tombolnya
+  jalan buat jempol, keyboard, dan pembaca layar, dan halamannya lebih enteng.
+
+## Untung ikut diskon nota (2026-12-30, Denny: "Samain sama Dasbor", "Samain sekalian")
+
+- BEP, Laporan Keuangan, dan notifikasi laporan pasar pakai satu hitungan:
+  `saleTotals` di `supabase/functions/_shared/sale-totals.ts`. Isinya ngikutin
+  `sales_flat()` di database: diskon cuma di nota jual, paling banyak sebesar
+  notanya. Retur udah nyimpan harga setelah diskon. Kalau salah satunya diubah,
+  ubah dua-duanya.
+- Vercel nggak lihat folder `supabase/`. Kalau cuma file itu yang berubah,
+  sentuh juga `packages/shared/lib/saleTotals.ts` supaya semua app kebangun.
+- Selama fungsi `admin-laporan` belum ngirim diskon buat BEP, angka BEP tetap
+  kayak dulu.

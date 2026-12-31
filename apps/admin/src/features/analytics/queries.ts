@@ -14,6 +14,7 @@ import {
   fetchStockSources,
   fetchTagihanJatuhTempo,
 } from "./api";
+import { soldWithoutCost } from "./unknownCost";
 
 export const analyticsKeys = {
   all: ["analytics"],
@@ -394,5 +395,15 @@ export function useStockSourcesQuery() {
     queryKey: analyticsKeys.stockSources,
     queryFn: fetchStockSources,
     refetchOnMount: "always",
+  });
+}
+
+/** Reads the sales the stock report already holds. Old enough answers will do for a note. */
+export function useSoldWithoutCostQuery() {
+  return useQuery({
+    queryKey: analyticsKeys.stockSources,
+    queryFn: fetchStockSources,
+    staleTime: 10 * 60_000,
+    select: soldWithoutCost,
   });
 }

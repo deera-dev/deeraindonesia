@@ -1,15 +1,18 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
-import type { ReactNode } from "react";
+import { getMarketLabel } from "@deera/shared/lib/marketDay";
+import { type ReactNode, useState } from "react";
+import SplitBar from "../../../../shared/components/charts/SplitBar";
 import { FOCUS } from "../../constants";
-import { useAnalyticsAdvanced } from "../../hooks";
+import { useAnalyticsAdvanced, useAnalyticsFilter, usePiecesWithoutCost } from "../../hooks";
 import type { PeriodComparisonEntry } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtPercent, fmtRp, fmtRpShort } from "../../utils";
-import BarList from "../shared/BarList";
+import CodeDetail from "../shared/CodeDetail";
 import { boards2, sectionPair, sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard, { type MetricValue } from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
+import TimeColumns from "./TimeColumns";
 
 function fmtSignedPct(v: MetricValue) {
   const n = Number(v) || 0;
@@ -58,6 +61,8 @@ function PeriodComparisonCard({
   );
 }
 
+const MARKET_COLOR: Record<string, "sky" | "peach"> = { cideng: "sky", tegalgubug: "peach" };
+
 export default function AdvancedTab({ focus }: { focus?: string } = {}) {
   const {
     kpi,
@@ -80,6 +85,9 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
     refetch,
   } = useAnalyticsAdvanced();
   const isWide = useWideScreen(TABLE_WIDTH);
+  const { filter } = useAnalyticsFilter();
+  const unknown = usePiecesWithoutCost()(filter);
+  const [kode, setKode] = useState<string | null>(null);
 
   if (error) {
     return <ErrorState message="Gagal memuat Analisis Lanjutan." onRetry={refetch} />;
@@ -107,14 +115,12 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
   const topGrowthItems = growth.topGrowth.map((g) => ({ ...g, value: g.growthPct }));
   const topDecliningItems = growth.topDeclining.map((g) => ({ ...g, value: g.growthPct }));
   const paretoItems = pareto.items.map((p) => ({ ...p, value: p.cumulativePct }));
-  const weekdayBars = weekdayPerformance.map((w) => ({ label: w.label, value: w.revenue }));
-  const hourlyBars = hourlyPerformance.map((h) => ({
-    label: `${String(h.hour).padStart(2, "0")}:00`,
-    value: h.revenue,
-  }));
-  const marketConcentrationItems = marketConcentration.map((m) => ({
-    location: m.location,
-    value: m.pct,
+  const marketParts = marketConcentration.map((m) => ({
+    color: MARKET_COLOR[m.location] ?? ("quiet" as const),
+    label: getMarketLabel(m.location),
+    size: m.pct,
+    value: fmtPct1(m.pct),
+    sub: fmtRpShort(m.value),
   }));
   const negativeMarginItems = marginRisk.negativeMarginProducts.map((m) => ({
     kode: m.kode,
@@ -154,6 +160,12 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
             sub="kode produk berbeda"
           />
         </div>
+        {unknown > 0 && (
+          <p className="text-sm text-aurum-text-muted mt-3">
+            {fmtNumber(unknown)} pcs yang laku belum ada HPP-nya, jadi untung di halaman ini
+            kehitung kegedean.
+          </p>
+        )}
       </section>
 
       <div className={sectionPair}>
@@ -185,6 +197,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               <InnerLabel>Produk Meningkat</InnerLabel>
               <Leaderboard
                 items={topGrowthItems}
+                onPick={setKode}
                 valueFormatter={fmtSignedPct}
                 valueClassName={() => "text-emerald-600 dark:text-emerald-400"}
                 emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
@@ -194,6 +207,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               <InnerLabel>Produk Menurun</InnerLabel>
               <Leaderboard
                 items={topDecliningItems}
+                onPick={setKode}
                 valueFormatter={fmtSignedPct}
                 valueClassName={() => "text-red-600 dark:text-red-400"}
                 emptyMessage="Belum ada produk dengan data periode sebelumnya untuk dibandingkan."
@@ -213,6 +227,8 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
                   <InnerLabel>Top 10 Penyumbang Penjualan</InnerLabel>
                   <Leaderboard
                     items={contribution.revenueByProduct}
+                    bars
+                    onPick={setKode}
                     valueFormatter={fmtRpShort}
                     emptyMessage="Belum ada penjualan pada periode ini."
                   />
@@ -221,6 +237,8 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
                   <InnerLabel>Top 10 Penyumbang Keuntungan</InnerLabel>
                   <Leaderboard
                     items={contribution.profitByProduct}
+                    bars
+                    onPick={setKode}
                     valueFormatter={fmtRpShort}
                     emptyMessage="Belum ada keuntungan pada periode ini."
                   />
@@ -232,6 +250,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               <h3 className={subTitleCls}>Penjualan per Jenis Bahan</h3>
               <Leaderboard
                 items={productMix}
+                bars
                 labelKey="bahan"
                 mono={false}
                 valueFormatter={(v) => fmtRpShort(v)}
@@ -248,6 +267,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               </p>
               <Leaderboard
                 items={paretoItems}
+                onPick={setKode}
                 valueFormatter={(v) => `${v}%`}
                 emptyMessage="Belum ada penjualan pada periode ini."
               />
@@ -255,24 +275,32 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
 
             <div className="lg:col-span-full">
               <h3 className={subTitleCls}>Kelompok Produk Penting</h3>
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                <KpiCard
-                  label="Kelompok A"
-                  value={fmtNumber(abcClassification.a.count)}
-                  sub={`${fmtPct1(abcClassification.a.revenuePct)} penjualan`}
-                  accent
-                />
-                <KpiCard
-                  label="Kelompok B"
-                  value={fmtNumber(abcClassification.b.count)}
-                  sub={`${fmtPct1(abcClassification.b.revenuePct)} penjualan`}
-                />
-                <KpiCard
-                  label="Kelompok C"
-                  value={fmtNumber(abcClassification.c.count)}
-                  sub={`${fmtPct1(abcClassification.c.revenuePct)} penjualan`}
-                />
-              </div>
+              <SplitBar
+                columns="grid-cols-3"
+                parts={[
+                  {
+                    color: "lime",
+                    label: "Kelompok A",
+                    size: abcClassification.a.revenuePct,
+                    value: `${fmtNumber(abcClassification.a.count)} kode`,
+                    sub: `${fmtPct1(abcClassification.a.revenuePct)} penjualan`,
+                  },
+                  {
+                    color: "sky",
+                    label: "Kelompok B",
+                    size: abcClassification.b.revenuePct,
+                    value: `${fmtNumber(abcClassification.b.count)} kode`,
+                    sub: `${fmtPct1(abcClassification.b.revenuePct)} penjualan`,
+                  },
+                  {
+                    color: "peach",
+                    label: "Kelompok C",
+                    size: abcClassification.c.revenuePct,
+                    value: `${fmtNumber(abcClassification.c.count)} kode`,
+                    sub: `${fmtPct1(abcClassification.c.revenuePct)} penjualan`,
+                  },
+                ]}
+              />
             </div>
           </div>
         </details>
@@ -306,32 +334,38 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
 
             <div>
               <h3 className={subTitleCls}>Cabang Penyumbang Penjualan Terbesar</h3>
-              <Leaderboard
-                items={marketConcentrationItems}
-                labelKey="location"
-                mono={false}
-                valueFormatter={fmtPct1}
-                emptyMessage="Belum ada penjualan pada periode ini."
-              />
+              {marketParts.length === 0 ? (
+                <p className="text-sm text-aurum-text-muted text-center py-5">
+                  Belum ada penjualan pada periode ini.
+                </p>
+              ) : (
+                <SplitBar parts={marketParts} />
+              )}
             </div>
           </div>
         </details>
 
         <details className="group xl:order-2" open={isWide}>
           <AccordionHeader>Pelanggan Baru vs Lama</AccordionHeader>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-            <KpiCard
-              label="Omset Pelanggan Baru"
-              value={fmtRpShort(newVsReturning.newRevenue)}
-              sub={`${fmtNumber(newVsReturning.newCustomerCount)} pelanggan baru`}
-              accent
-            />
-            <KpiCard
-              label="Omset Pelanggan Lama"
-              value={fmtRpShort(newVsReturning.returningRevenue)}
-              sub={`${fmtNumber(newVsReturning.returningCustomerCount)} pelanggan lama`}
-            />
-          </div>
+          <SplitBar
+            columns="grid-cols-2"
+            parts={[
+              {
+                color: "lilac",
+                label: "Omset Pelanggan Baru",
+                size: newVsReturning.newRevenue,
+                value: fmtRpShort(newVsReturning.newRevenue),
+                sub: `${fmtNumber(newVsReturning.newCustomerCount)} pelanggan baru`,
+              },
+              {
+                color: "lime",
+                label: "Omset Pelanggan Lama",
+                size: newVsReturning.returningRevenue,
+                value: fmtRpShort(newVsReturning.returningRevenue),
+                sub: `${fmtNumber(newVsReturning.returningCustomerCount)} pelanggan lama`,
+              },
+            ]}
+          />
           {newVsReturning.anonymousRevenue > 0 && (
             <p className="text-sm text-aurum-text-muted mt-3">
               {fmtRp(newVsReturning.anonymousRevenue)} dari transaksi tanpa nama pembeli tidak
@@ -345,26 +379,33 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
           <div className={boards2}>
             <div>
               <InnerLabel>Performa per Hari</InnerLabel>
-              <BarList items={weekdayBars} valueFormatter={fmtRpShort} />
+              <TimeColumns kind="weekday" rows={weekdayPerformance} />
             </div>
             <div>
               <InnerLabel>Performa per Jam (WIB)</InnerLabel>
-              <BarList items={hourlyBars} valueFormatter={fmtRpShort} />
+              <TimeColumns kind="hour" rows={hourlyPerformance} />
             </div>
             <div className="lg:col-span-2">
               <InnerLabel>Hari Kerja vs Akhir Pekan</InnerLabel>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <KpiCard
-                  label="Hari Kerja (Sen-Jum)"
-                  value={fmtRpShort(salesDistribution.weekday.revenue)}
-                  sub={`${fmtNumber(salesDistribution.weekday.qty)} pcs · ${fmtNumber(salesDistribution.weekday.transaksi)} transaksi`}
-                />
-                <KpiCard
-                  label="Akhir Pekan (Sab-Min)"
-                  value={fmtRpShort(salesDistribution.weekend.revenue)}
-                  sub={`${fmtNumber(salesDistribution.weekend.qty)} pcs · ${fmtNumber(salesDistribution.weekend.transaksi)} transaksi`}
-                />
-              </div>
+              <SplitBar
+                columns="grid-cols-2"
+                parts={[
+                  {
+                    color: "sky",
+                    label: "Hari Kerja (Sen-Jum)",
+                    size: salesDistribution.weekday.revenue,
+                    value: fmtRpShort(salesDistribution.weekday.revenue),
+                    sub: `${fmtNumber(salesDistribution.weekday.qty)} pcs · ${fmtNumber(salesDistribution.weekday.transaksi)} transaksi`,
+                  },
+                  {
+                    color: "peach",
+                    label: "Akhir Pekan (Sab-Min)",
+                    size: salesDistribution.weekend.revenue,
+                    value: fmtRpShort(salesDistribution.weekend.revenue),
+                    sub: `${fmtNumber(salesDistribution.weekend.qty)} pcs · ${fmtNumber(salesDistribution.weekend.transaksi)} transaksi`,
+                  },
+                ]}
+              />
             </div>
           </div>
         </details>
@@ -380,6 +421,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               <InnerLabel>Rugi (Persentase Keuntungan Negatif)</InnerLabel>
               <Leaderboard
                 items={negativeMarginItems}
+                onPick={setKode}
                 valueFormatter={fmtPct1}
                 valueClassName={() => "text-red-600 dark:text-red-400"}
                 emptyMessage="Tidak ada produk yang terjual rugi."
@@ -389,6 +431,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
               <InnerLabel>Persentase Keuntungan Rendah</InnerLabel>
               <Leaderboard
                 items={lowMarginItems}
+                onPick={setKode}
                 valueFormatter={fmtPct1}
                 valueClassName={() => "text-amber-500"}
                 emptyMessage="Tidak ada produk dengan persentase keuntungan rendah."
@@ -397,6 +440,7 @@ export default function AdvancedTab({ focus }: { focus?: string } = {}) {
           </div>
         </details>
       </div>
+      <CodeDetail kode={kode} onClose={() => setKode(null)} />
     </div>
   );
 }

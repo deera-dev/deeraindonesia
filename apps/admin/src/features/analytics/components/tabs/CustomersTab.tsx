@@ -1,4 +1,5 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
+import { useState } from "react";
 import { useAnalyticsCustomers } from "../../hooks";
 import { fmtNumber, fmtRp, fmtRpShort } from "../../utils";
 import {
@@ -12,11 +13,13 @@ import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
 import LoadingState from "../shared/LoadingState";
+import CustomerDetail from "./CustomerDetail";
 import CustomerRankingTable from "./CustomerRankingTable";
 
 export default function CustomersTab() {
   const { leaderboard, insight, ranking, loading, error, refetch } = useAnalyticsCustomers();
   const isWide = useWideScreen(TABLE_WIDTH);
+  const [name, setName] = useState<string | null>(null);
 
   if (error) {
     return <ErrorState message="Gagal memuat Pelanggan." onRetry={refetch} />;
@@ -92,6 +95,8 @@ export default function CustomersTab() {
             <h3 className={subTitleCls}>Penjualan Tertinggi</h3>
             <Leaderboard
               items={leaderboard.revenueTertinggi}
+              bars
+              onPick={setName}
               labelKey="nama"
               mono={false}
               valueFormatter={fmtRpShort}
@@ -102,6 +107,8 @@ export default function CustomersTab() {
             <h3 className={subTitleCls}>Keuntungan Tertinggi</h3>
             <Leaderboard
               items={leaderboard.profitTertinggi}
+              bars
+              onPick={setName}
               labelKey="nama"
               mono={false}
               valueFormatter={fmtRpShort}
@@ -112,6 +119,8 @@ export default function CustomersTab() {
             <h3 className={subTitleCls}>Pembelian Terbanyak</h3>
             <Leaderboard
               items={leaderboard.qtyTerbanyak}
+              bars
+              onPick={setName}
               labelKey="nama"
               mono={false}
               valueFormatter={(v) => `${fmtNumber(v)} pcs`}
@@ -174,6 +183,11 @@ export default function CustomersTab() {
           </div>
         )}
       </details>
+      <CustomerDetail
+        name={name}
+        customer={ranking.find((c) => c.nama === name)}
+        onClose={() => setName(null)}
+      />
     </div>
   );
 }

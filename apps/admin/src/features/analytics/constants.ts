@@ -85,7 +85,8 @@ export const ANALYTICS_SECTION_GROUPS: AnalyticsSectionGroup[] = [
       {
         key: "forecast",
         label: "Prediksi Penjualan",
-        description: "Perkiraan penjualan ke depan berdasarkan histori transaksi.",
+        description:
+          "Perkiraan penjualan seminggu ke depan dari penjualan minggu-minggu sebelumnya.",
       },
       {
         key: "advanced",

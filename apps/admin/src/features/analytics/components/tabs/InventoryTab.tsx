@@ -1,17 +1,11 @@
 import { TABLE_WIDTH, useWideScreen } from "@deera/shared/hooks/useWideScreen";
 import type { ReactNode } from "react";
+import SplitBar, { type SplitPart } from "../../../../shared/components/charts/SplitBar";
 import { FOCUS } from "../../constants";
 import { useAnalyticsFilter, useAnalyticsInventory, useStockReport } from "../../hooks";
 import type { QuickActionTarget } from "../../schema";
 import { fmtDecimal, fmtNumber, fmtRpShort } from "../../utils";
-import {
-  boards2,
-  sectionPair,
-  sectionTitleCls,
-  statLabelCls,
-  statValueCls,
-  subTitleCls,
-} from "../shared/classNames";
+import { boards2, sectionPair, sectionTitleCls, subTitleCls } from "../shared/classNames";
 import ErrorState from "../shared/ErrorState";
 import KpiCard from "../shared/KpiCard";
 import Leaderboard from "../shared/Leaderboard";
@@ -76,14 +70,14 @@ export default function InventoryTab({
   }
 
   const { lists, states } = stock;
-  const health = [
-    { label: "Lancar", value: states.moving },
-    { label: "Barang Baru", value: states.new },
-    { label: "Hampir Habis", value: states.nearlyGone },
-    { label: "Lakunya Pelan", value: states.slow },
-    { label: "Lama Nggak Laku", value: states.idle },
-    { label: "Belum ke Pasar", value: states.untried },
-  ];
+  const health: SplitPart[] = [
+    { color: "lime", label: "Lancar", size: states.moving },
+    { color: "sky", label: "Barang Baru", size: states.new },
+    { color: "lilac", label: "Hampir Habis", size: states.nearlyGone },
+    { color: "peach", label: "Lakunya Pelan", size: states.slow },
+    { color: "bad", label: "Lama Nggak Laku", size: states.idle },
+    { color: "quiet", label: "Belum ke Pasar", size: states.untried },
+  ].map((p) => ({ ...p, value: `${fmtNumber(p.size)} kode` }) as SplitPart);
 
   return (
     <div className="space-y-7 sm:space-y-8">
@@ -105,8 +99,8 @@ export default function InventoryTab({
           <KpiCard
             label="Perputaran Stok"
             value={`${fmtDecimal(summary.inventoryTurnover)}x`}
-            sub="periode filter"
-            hint="Berapa kali nilai stok yang ada sekarang udah kejual pada periode ini."
+            sub="di rentang tanggal yang dipilih"
+            hint="Berapa kali nilai stok yang ada sekarang udah kejual di rentang itu."
           />
         </div>
       </section>
@@ -116,14 +110,7 @@ export default function InventoryTab({
         <p className="text-sm text-aurum-text-muted -mt-1.5 mb-3">
           Jumlah kode, dari stok sekarang dan penjualan 90 hari terakhir.
         </p>
-        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3 text-center lg:rounded-[22px] lg:bg-aurum-surface lg:p-4">
-          {health.map(({ label, value }) => (
-            <div key={label} className="min-w-0">
-              <p className={statLabelCls}>{label}</p>
-              <p className={statValueCls}>{fmtNumber(value)}</p>
-            </div>
-          ))}
-        </div>
+        <SplitBar parts={health} columns="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />
       </section>
 
       <div className={sectionPair}>
@@ -133,6 +120,7 @@ export default function InventoryTab({
             <div>
               <h3 className={subTitleCls}>Bawa ke Pasar</h3>
               <Leaderboard
+                onPick={openProduct}
                 items={lists.toMarket.slice(0, LIST_LIMIT)}
                 emptyMessage="Nggak ada yang numpuk di Gudang."
               />
@@ -140,6 +128,7 @@ export default function InventoryTab({
             <div>
               <h3 className={subTitleCls}>Model Bisa Dibikin Lagi</h3>
               <Leaderboard
+                onPick={openProduct}
                 items={lists.toRemake.slice(0, LIST_LIMIT)}
                 emptyMessage="Belum ada model laris yang mau habis."
               />
@@ -188,6 +177,7 @@ export default function InventoryTab({
               <h3 className={subTitleCls}>Hampir Habis</h3>
               <Leaderboard
                 items={lists.nearlyGone.slice(0, LIST_LIMIT)}
+                onPick={openProduct}
                 emptyMessage="Nggak ada yang hampir habis."
               />
             </div>

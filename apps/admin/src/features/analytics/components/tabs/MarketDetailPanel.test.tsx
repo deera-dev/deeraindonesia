@@ -2,21 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("recharts", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>("recharts");
-  return {
-    ...actual,
-    ResponsiveContainer: ({ children, width = 600, height = 300 }) => (
-      <div style={{ width, height }}>{React.cloneElement(children, { width, height })}</div>
-    ),
-  };
-});
-
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsMarketDetail: vi.fn(),
 }));
 
-import { useAnalyticsMarketDetail } from "../../hooks";
+import { useAnalyticsMarketDetail, useCodeReport } from "../../hooks";
 import MarketDetailPanel from "./MarketDetailPanel";
 
 const BASE = {
@@ -62,37 +53,43 @@ describe("MarketDetailPanel", () => {
       refetch,
     });
     render(<MarketDetailPanel market="cideng" />);
-    expect(screen.getByText("Gagal memuat detail cabang.")).toBeInTheDocument();
+    expect(screen.getByText("Gagal memuat rincian pasar ini.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Coba Lagi"));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("renders statistik kecil (Penjualan/Keuntungan/Jumlah Terjual/Jumlah Pelanggan)", () => {
     render(<MarketDetailPanel market="cideng" />);
-    expect(screen.getByText("Rp 3,0 jt")).toBeInTheDocument();
-    expect(screen.getByText("Rp 700.000")).toBeInTheDocument();
-    expect(screen.getByText("15")).toBeInTheDocument();
+    expect(screen.getByText("3 jt")).toBeInTheDocument();
+    expect(screen.getByText("700 rb")).toBeInTheDocument();
+    expect(screen.getByText("15 pcs")).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
   });
 
   it("renders Produk Terlaris via Leaderboard (reused component)", () => {
     render(<MarketDetailPanel market="cideng" />);
-    expect(screen.getByText("Produk Terlaris")).toBeInTheDocument();
+    expect(screen.getByText("Kode paling laku")).toBeInTheDocument();
     expect(screen.getByText("D-01-OSK")).toBeInTheDocument();
     expect(screen.getByText("10 pcs")).toBeInTheDocument();
   });
 
-  it("renders Tren Penjualan heading + chart (via TrendChart Recharts)", () => {
-    const { container } = render(<MarketDetailPanel market="cideng" />);
-    expect(screen.getByText("Tren Penjualan")).toBeInTheDocument();
-    expect(container.querySelector("svg")).toBeInTheDocument();
-    expect(container.querySelectorAll(".recharts-line")).toHaveLength(1);
+  it("grafik per hari, rinciannya muncul pas dipencet", () => {
+    render(<MarketDetailPanel market="cideng" />);
+    fireEvent.click(screen.getByRole("button", { name: "Selasa, 2 Jan, laku 200 rb" }));
+    expect(screen.getByText("Rp 200.000")).toBeInTheDocument();
+    expect(screen.getByText("4 pcs")).toBeInTheDocument();
+  });
+
+  it("kode dipencet: rinciannya buat pasar ini", () => {
+    render(<MarketDetailPanel market="cideng" />);
+    fireEvent.click(screen.getByRole("button", { name: /D-01-OSK/ }));
+    expect(useCodeReport).toHaveBeenLastCalledWith("D-01-OSK", "cideng");
   });
 
   it("shows empty message when produkTerlaris kosong", () => {
     vi.mocked(useAnalyticsMarketDetail).mockReturnValue({ ...BASE, produkTerlaris: [] } as never);
     render(<MarketDetailPanel market="cideng" />);
-    expect(screen.getByText(/Belum ada penjualan di cabang ini/)).toBeInTheDocument();
+    expect(screen.getByText(/Belum ada yang laku di sini/)).toBeInTheDocument();
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {

@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsOverview: vi.fn(),
 }));
 
@@ -68,8 +69,8 @@ describe("OverviewTab (Ringkasan Penjualan, redesign 2026-07)", () => {
 
   it("KPI utama punya hint penjelasan istilah (owner tidak perlu bertanya 'ini angka apa')", () => {
     render(<OverviewTab />);
-    expect(screen.getByText("Total nilai seluruh penjualan.")).toBeInTheDocument();
-    expect(screen.getByText("Total keuntungan setelah dikurangi modal.")).toBeInTheDocument();
+    expect(screen.getByText("1 Jan–31 Mar")).toBeInTheDocument();
+    expect(screen.getByText("Setelah dikurangi modal barangnya")).toBeInTheDocument();
     expect(
       screen.getByText("Rata-rata besar belanja pelanggan per transaksi."),
     ).toBeInTheDocument();
@@ -112,14 +113,13 @@ describe("OverviewTab (Ringkasan Penjualan, redesign 2026-07)", () => {
     expect(screen.getAllByText("Belum ada data").length).toBe(4);
   });
 
-  it("renders Ringkasan per Cabang (dulu Market Summary) sebagai kartu dengan label Penjualan/Keuntungan/Jumlah Terjual", () => {
+  it("renders Ringkasan per Cabang (dulu Market Summary) sebagai kotak per pasar", () => {
     render(<OverviewTab />);
     expect(screen.getByText("Ringkasan per Cabang")).toBeInTheDocument();
     expect(screen.getAllByText("Cideng").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Gudang")).toBeInTheDocument();
-    expect(screen.getAllByText("Penjualan").length).toBe(2);
-    expect(screen.getAllByText("Keuntungan").length).toBe(3);
-    expect(screen.getAllByText("Jumlah Terjual").length).toBe(2);
+    expect(screen.getByText("untung 700 rb, 15 pcs")).toBeInTheDocument();
+    expect(screen.getByText("untung 500 rb, 10 pcs")).toBeInTheDocument();
   });
 
   it("shows empty message when marketSummary is empty", () => {

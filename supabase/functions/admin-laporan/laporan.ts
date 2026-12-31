@@ -83,7 +83,7 @@ export async function bepSources(db: SupabaseClient) {
     readAllPages((from, to) =>
       db
         .from("sales")
-        .select("date, location, type, items")
+        .select("date, location, type, discount, items")
         .order("date", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),

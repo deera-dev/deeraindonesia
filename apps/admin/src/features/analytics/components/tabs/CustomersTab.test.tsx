@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../hooks", () => ({
+vi.mock("../../hooks", async () => ({
+  ...(await import("../../../../../../../test/helpers/analyticsHooks")).reportHooks,
   useAnalyticsCustomers: vi.fn(),
 }));
 
@@ -128,6 +129,14 @@ describe("CustomersTab", () => {
     vi.mocked(useAnalyticsCustomers).mockReturnValue({ ...BASE, ranking: [] } as never);
     render(<CustomersTab />);
     expect(screen.getByText(/Belum ada transaksi bernama pada periode ini/)).toBeInTheDocument();
+  });
+
+  it("pelanggan dipencet: belanjanya di periode ini", () => {
+    render(<CustomersTab />);
+    fireEvent.click(screen.getAllByRole("button", { name: /BUDI/ })[0]!);
+    const sheet = screen.getByRole("dialog");
+    expect(sheet).toHaveTextContent("Belanja3 jt");
+    expect(sheet).toHaveTextContent("4 kalirata-rata 750 rb");
   });
 
   it("no ellipsis/truncate/overflow-hidden anywhere in rendered output", () => {

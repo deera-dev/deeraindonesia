@@ -1,25 +1,7 @@
 import { localDateStr } from "@deera/shared/lib/bepUtils";
 import { formatHarga } from "@deera/shared/lib/constants";
-import type { KeuanganItem, KeuanganRow, KeuanganSale, KeuanganSummary, WeekRow } from "./schema";
-
-export function effectiveQty(item: KeuanganItem): number {
-  if (Array.isArray(item.warna) && item.warna.length > 0) {
-    return item.warna.reduce((s, w) => s + (w.qty ?? 0), 0);
-  }
-  return item.qty ?? 0;
-}
-
-export function itemProfit(item: KeuanganItem): number {
-  return ((item.harga ?? 0) - (item.hpp ?? 0)) * effectiveQty(item);
-}
-
-function itemHpp(item: KeuanganItem): number {
-  return (item.hpp ?? 0) * effectiveQty(item);
-}
-
-function saleProfit(sale: KeuanganSale): number {
-  return (sale.items ?? []).reduce((s, item) => s + itemProfit(item), 0);
-}
+import { saleTotals } from "@deera/shared/lib/saleTotals";
+import type { KeuanganRow, KeuanganSale, KeuanganSummary, WeekRow } from "./schema";
 
 function saleDate(sale: KeuanganSale): string {
   return sale.date ?? sale.created_at?.split("T")[0] ?? "";
@@ -29,10 +11,10 @@ export function summarize(sales: KeuanganSale[]): KeuanganSummary {
   const real = sales.filter((s) => s.type !== "retur");
   const retur = sales.filter((s) => s.type === "retur");
   const omset = real.reduce((s, t) => s + (t.total ?? 0), 0);
-  const keuntungan = real.reduce((s, t) => s + saleProfit(t), 0);
+  const keuntungan = Math.round(real.reduce((s, t) => s + saleTotals(t).margin, 0));
   return {
     omset,
-    modal: real.reduce((s, t) => s + (t.items ?? []).reduce((ss, i) => ss + itemHpp(i), 0), 0),
+    modal: Math.round(real.reduce((s, t) => s + saleTotals(t).modal, 0)),
     keuntungan,
     totalDiskon: real.reduce((s, t) => s + (t.discount ?? 0), 0),
     totalRetur: retur.reduce((s, t) => s + (t.total ?? 0), 0),
@@ -45,7 +27,7 @@ export function summarize(sales: KeuanganSale[]): KeuanganSummary {
 function addSale(row: KeuanganRow, sale: KeuanganSale) {
   const sign = sale.type === "retur" ? -1 : 1;
   row.omset += sign * (sale.total ?? 0);
-  row.keuntungan += sign * saleProfit(sale);
+  row.keuntungan += saleTotals(sale).margin;
   row.count += 1;
 }
 

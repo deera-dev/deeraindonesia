@@ -1,17 +1,13 @@
 import { getMarketLocation, LOCATIONS } from "./marketDay";
-
-export interface BepSaleItem {
-  harga?: number | null;
-  hpp?: number | null;
-  qty?: number | null;
-  warna?: { qty?: number | null }[] | string | null;
-}
+import { itemQty, type SoldItem, saleTotals } from "./saleTotals";
 
 export interface BepSaleRow {
   date?: string | null;
   type?: string | null;
   location?: string | null;
-  items?: BepSaleItem[] | null;
+  /** Rupiah off the whole nota. Missing while the server still runs the older function. */
+  discount?: number | null;
+  items?: SoldItem[] | null;
 }
 
 export interface BiayaPasarRow {
@@ -37,17 +33,6 @@ export const DEFAULT_BIAYA_PASAR = {
   cideng: { transport_per_trip: 180000, sewa_lapak_per_tahun: 50000000 },
   tegalgubug: { transport_per_trip: 1250000, sewa_lapak_per_tahun: 27000000 },
 };
-
-function effQty(item: BepSaleItem): number {
-  if (Array.isArray(item.warna) && item.warna.length > 0) {
-    return item.warna.reduce((s, w) => s + (w.qty ?? 0), 0);
-  }
-  return item.qty ?? 0;
-}
-
-function itemProfit(item: BepSaleItem): number {
-  return ((item.harga ?? 0) - (item.hpp ?? 0)) * effQty(item);
-}
 
 export function localDateStr(d: Date = new Date()): string {
   return (
@@ -106,13 +91,10 @@ export function computeMarginPerPcs(
     totalPcs = 0,
     totalOmzet = 0;
   for (const s of rows) {
-    const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) {
-      const q = effQty(item);
-      totalMargin += sign * itemProfit(item);
-      totalPcs += sign * q;
-      totalOmzet += sign * (item.harga ?? 0) * q;
-    }
+    const { pcs, omzet, margin } = saleTotals(s);
+    totalMargin += margin;
+    totalPcs += pcs;
+    totalOmzet += omzet;
   }
   if (totalPcs <= 0) {
     if (windowDays) return computeMarginPerPcs(salesRows, { windowDays: 0, today });
@@ -188,11 +170,9 @@ export function computeSaldoHarian({
   for (const s of salesRows) {
     if (!s.date) continue;
     const day = (byDate[s.date] ??= { marginTerkumpul: 0, pcsLakuAktual: 0 });
-    const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) {
-      day.marginTerkumpul += sign * itemProfit(item);
-      day.pcsLakuAktual += sign * effQty(item);
-    }
+    const { pcs, margin } = saleTotals(s);
+    day.marginTerkumpul += margin;
+    day.pcsLakuAktual += pcs;
   }
 
   const ledger: {
@@ -305,7 +285,7 @@ export function computeKebutuhanBahanMingguan(
   let totalPcs = 0;
   for (const s of rows) {
     const sign = s.type === "retur" ? -1 : 1;
-    for (const item of s.items ?? []) totalPcs += sign * effQty(item);
+    for (const item of s.items ?? []) totalPcs += sign * itemQty(item);
   }
   if (totalPcs <= 0 && windowDays) {
     return computeKebutuhanBahanMingguan(salesRows, hppRataRata, { windowDays: 0, today });

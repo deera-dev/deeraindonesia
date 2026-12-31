@@ -9,7 +9,6 @@ export {
   channelColor,
   channelLabel,
   clampRange,
-  dailyBars,
   fmtDay,
   INTERNAL_MARK_URL,
   localDateStr,

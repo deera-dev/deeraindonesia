@@ -35,11 +35,33 @@ beforeEach(() => {
 });
 
 it("memanggil laporan lewat edge function admin-laporan", async () => {
-  rpc.mockResolvedValueOnce({ data: null, error: null });
+  rpc.mockResolvedValueOnce({ data: { markets: [] }, error: null });
   await fetchAnalyticsMarkets({ fromDate: "2026-07-01", toDate: "2026-07-31" });
   expect(invokeEdgeFunction).toHaveBeenCalledWith("admin-laporan", "analytics", {
     view: "markets",
     args: { p_from: "2026-07-01", p_to: "2026-07-31", p_kode: null },
+  });
+});
+
+describe("a report that could not be read", () => {
+  const range = { fromDate: "2026-07-01", toDate: "2026-07-31" };
+  it.each([
+    ["overview", () => fetchAnalyticsOverview(range)],
+    ["trend", () => fetchAnalyticsTrend(range)],
+    ["products", () => fetchAnalyticsProducts(range)],
+    ["markets", () => fetchAnalyticsMarkets(range)],
+    ["market_detail", () => fetchAnalyticsMarketDetail({ ...range, market: "cideng" })],
+    ["customers", () => fetchAnalyticsCustomers(range)],
+    ["advanced", () => fetchAnalyticsAdvanced(range)],
+    ["inventory", () => fetchAnalyticsInventory(range)],
+    ["forecast", () => fetchAnalyticsForecast(range)],
+    ["production", () => fetchAnalyticsProduction(range)],
+    ["bep_harian", () => fetchAnalyticsBepHarian(range)],
+  ])("%s is an error, never zeros", async (_view, load) => {
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(load()).rejects.toThrow("belum kebaca");
+    rpc.mockResolvedValueOnce({ data: null, error: new Error("server down") });
+    await expect(load()).rejects.toThrow("server down");
   });
 });
 
@@ -240,25 +262,6 @@ describe("fetchAnalyticsOverview", () => {
 
     expect(result).toEqual(rpcResult);
   });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsOverview({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_OVERVIEW);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsOverview({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_OVERVIEW);
-  });
 });
 
 describe("fetchAnalyticsTrend", () => {
@@ -315,23 +318,6 @@ describe("fetchAnalyticsTrend", () => {
     });
 
     expect(result).toEqual(rpcResult);
-  });
-
-  it("data null -> fallback ke struktur kosong dengan granularity yang diminta", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsTrend({
-      fromDate: "2024-01-01",
-      toDate: "2024-01-31",
-      granularity: "month",
-    });
-
-    expect(result).toEqual({
-      granularity: "month",
-      buckets: [],
-      topProductTrend: [],
-      marketTrend: [],
-    });
   });
 });
 
@@ -402,25 +388,6 @@ describe("fetchAnalyticsProducts", () => {
 
     expect(result).toEqual(rpcResult);
   });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsProducts({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_PRODUCTS);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsProducts({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_PRODUCTS);
-  });
 });
 
 describe("fetchAnalyticsMarkets", () => {
@@ -474,29 +441,6 @@ describe("fetchAnalyticsMarkets", () => {
     });
 
     expect(result).toEqual(rpcResult);
-  });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsMarkets({
-      fromDate: "2024-01-01",
-      toDate: "2024-01-31",
-      kode: null,
-    });
-
-    expect(result).toEqual(EMPTY_MARKETS);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsMarkets({ fromDate: "2024-01-01", toDate: "2024-01-31", kode: null }),
-    ).resolves.toEqual(EMPTY_MARKETS);
   });
 });
 
@@ -566,33 +510,6 @@ describe("fetchAnalyticsMarketDetail", () => {
 
     expect(result).toEqual(rpcResult);
   });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsMarketDetail({
-      market: "cideng",
-      fromDate: "2024-01-01",
-      toDate: "2024-01-31",
-    });
-
-    expect(result).toEqual(EMPTY_MARKET_DETAIL);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsMarketDetail({
-        market: "cideng",
-        fromDate: "2024-01-01",
-        toDate: "2024-01-31",
-      }),
-    ).resolves.toEqual(EMPTY_MARKET_DETAIL);
-  });
 });
 
 describe("fetchAnalyticsCustomers", () => {
@@ -658,25 +575,6 @@ describe("fetchAnalyticsCustomers", () => {
     const result = await fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
     expect(result).toEqual(rpcResult);
-  });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_CUSTOMERS);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsCustomers({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_CUSTOMERS);
   });
 });
 
@@ -800,27 +698,6 @@ describe("fetchAnalyticsAdvanced (Phase 6 + Phase 6 Extension)", () => {
     expect(result.abcClassification.a.count).toBe(3);
     expect(result.marginRisk.negativeMarginProducts).toHaveLength(1);
   });
-
-  it("data null -> fallback ke struktur kosong (bukan error), termasuk field Phase 6 Extension", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsAdvanced({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_ADVANCED);
-    expect(result.periodComparison.wow).toBeNull();
-    expect(result.marginRisk.negativeMarginProducts).toEqual([]);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsAdvanced({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_ADVANCED);
-  });
 });
 
 describe("fetchAnalyticsInventory (Phase 7)", () => {
@@ -897,25 +774,6 @@ describe("fetchAnalyticsInventory (Phase 7)", () => {
     const result = await fetchAnalyticsInventory({ fromDate: "2024-01-01", toDate: "2024-01-31" });
 
     expect(result).toEqual(rpcResult);
-  });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsInventory({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_INVENTORY);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsInventory({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_INVENTORY);
   });
 });
 
@@ -1035,28 +893,6 @@ describe("fetchAnalyticsForecast (Phase 8)", () => {
 
     expect(result).toEqual(rpcResult);
   });
-
-  it("data null -> fallback ke struktur kosong dengan ma/wma/es null (bukan 0)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsForecast({ fromDate: "2024-01-01", toDate: "2024-01-31" });
-
-    expect(result).toEqual(EMPTY_FORECAST);
-    expect(result.revenueForecast.ma).toBeNull();
-    expect(result.revenueForecast.wma).toBeNull();
-    expect(result.revenueForecast.es).toBeNull();
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsForecast({ fromDate: "2024-01-01", toDate: "2024-01-31" }),
-    ).resolves.toEqual(EMPTY_FORECAST);
-  });
 });
 
 const EMPTY_PRODUCTION = {
@@ -1088,16 +924,6 @@ describe("fetchAnalyticsBepHarian", () => {
       p_to: "2026-12-27",
     });
     expect(out.days).toHaveLength(1);
-  });
-
-  it("mengembalikan daftar kosong kalau server gagal", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: { message: "x" } } as never);
-    expect(await fetchAnalyticsBepHarian({ fromDate: "2026-12-01", toDate: "2026-12-27" })).toEqual(
-      {
-        days: [],
-        biaya: [],
-      },
-    );
   });
 });
 
@@ -1152,25 +978,6 @@ describe("fetchAnalyticsProduction", () => {
     const result = await fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" });
 
     expect(result).toEqual(rpcResult);
-  });
-
-  it("data null -> fallback ke struktur kosong (bukan error)", async () => {
-    rpc.mockResolvedValueOnce({ data: null, error: null } as never);
-
-    const result = await fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" });
-
-    expect(result).toEqual(EMPTY_PRODUCTION);
-  });
-
-  it("RPC error -> tetap fallback ke struktur kosong TANPA melempar", async () => {
-    rpc.mockResolvedValueOnce({
-      data: null,
-      error: new Error("rpc gagal"),
-    } as never);
-
-    await expect(
-      fetchAnalyticsProduction({ fromDate: "2026-05-01", toDate: "2026-07-31" }),
-    ).resolves.toEqual(EMPTY_PRODUCTION);
   });
 });
 

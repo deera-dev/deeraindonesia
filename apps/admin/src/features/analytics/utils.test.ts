@@ -56,6 +56,9 @@ describe("fmtRp", () => {
     expect(fmtRp(undefined)).toBe("Rp 0");
     expect(fmtRp(0)).toBe("Rp 0");
   });
+  it("has no decimals", () => {
+    expect(fmtRp(95718666.667)).toBe("Rp 95.718.667");
+  });
 });
 
 describe("fmtRpShort", () => {
@@ -681,6 +684,10 @@ describe("buildBepHarian", () => {
       hariRugi: 1,
       labaBersih: 3.1e6 - 400e3,
       pakaiBawaan: false,
+      harian: [
+        { tanggal: "2026-12-03", omset: 9e6, laba: 3e6, bersih: 2.8e6 },
+        { tanggal: "2026-12-07", omset: 1e6, laba: 100e3, bersih: -100e3 },
+      ],
     });
   });
 

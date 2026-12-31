@@ -3,7 +3,6 @@ import {
   channelColor,
   channelLabel,
   clampRange,
-  dailyBars,
   fmtDay,
   localDateStr,
   locationLabel,
@@ -21,14 +20,6 @@ describe("trafik utils", () => {
   it("pct aman terhadap total 0", () => {
     expect(pct(1, 0)).toBe(0);
     expect(pct(1, 4)).toBe(25);
-  });
-  it("dailyBars menormalkan tinggi", () => {
-    const b = dailyBars([
-      { date: "a", sessions: 10 } as never,
-      { date: "b", sessions: 5 } as never,
-      { date: "c", sessions: 0 } as never,
-    ]);
-    expect(b.map((x) => x.h)).toEqual([100, 50, 4]);
   });
   it("sourceLabel mengganti 'qr' dengan label saluran", () => {
     expect(sourceLabel({ source: "qr", channel: "qr_produk" })).toBe("Scan QR produk");

@@ -13,18 +13,21 @@ export type DefaultBiaya = Record<
 
 export type LedgerPoint = ReturnType<typeof computeSaldoHarian>["ledger"][number];
 export type BiayaRow = BiayaPasarRow & { lokasi?: string };
-export interface ChartPoint extends LedgerPoint {
-  dailyNet: number;
-  tanggalLabel: string;
-}
+const DAYS_BACK = 45;
 
-export const CHART_COLORS = {
-  accent: "rgb(var(--accent))",
-  success: "rgb(var(--success))",
-  warning: "rgb(var(--warning))",
-  danger: "rgb(var(--danger))",
-  muted: "rgb(var(--text-muted))",
-};
+/** The last days that moved the balance, and since when it has been above zero. */
+export function balanceDays(ledger: LedgerPoint[]) {
+  const days = ledger
+    .slice(-DAYS_BACK)
+    .filter((d) => d.isMarketDay || d.saldoBaru !== d.saldoSebelumnya);
+  const isAhead = (ledger.at(-1)?.saldoBaru ?? -1) >= 0;
+  const lastBehind = ledger.map((d) => d.saldoBaru < 0).lastIndexOf(true);
+  return {
+    days,
+    brokeEvenOn: isAhead && lastBehind >= 0 ? (ledger[lastBehind + 1]?.tanggal ?? null) : null,
+    covered: days.filter((d) => d.saldoBaru >= d.saldoSebelumnya).length,
+  };
+}
 
 export function fmtRp(n: number | null | undefined) {
   const v = Math.round(n ?? 0);
@@ -33,20 +36,6 @@ export function fmtRp(n: number | null | undefined) {
 
 export function fmtPcs(n: number | null | undefined) {
   return (Math.round((n ?? 0) * 10) / 10).toLocaleString("id-ID");
-}
-
-export function fmtRpCompact(n: number | null | undefined) {
-  const v = Math.round(n ?? 0);
-  const abs = Math.abs(v);
-  const sign = v < 0 ? "-" : "";
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}jt`;
-  if (abs >= 1_000) return `${sign}${(abs / 1_000).toFixed(0)}rb`;
-  return `${sign}${abs}`;
-}
-
-export function fmtTanggalShort(tanggal: string) {
-  const d = new Date(tanggal + "T00:00:00");
-  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" });
 }
 
 export function fmtTanggalLong(tanggal: string) {
