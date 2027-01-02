@@ -1,4 +1,4 @@
-import { Button, ChoiceChips, Modal } from "@deera/shared/components/aurum";
+import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import InfoTip from "../../../shared/components/InfoTip";
@@ -8,28 +8,25 @@ import type { Karyawan } from "../../karyawan/schema";
 import { useFinanceConfig } from "../../pengaturan/hooks";
 import {
   deriveItem,
+  draftFor,
+  draftKode,
   draftsFromFinishing,
   type FinishingDraft,
-  isBlankProduk,
+  isUntouched,
 } from "../finishingDraft";
-import {
-  useJahit,
-  useKancingHppMap,
-  useProdukList,
-  useProduksiTotalMap,
-  useSaveFinishing,
-} from "../hooks";
-import { pcsPerKode } from "../jahitDraft";
+import { finishedPerKode } from "../finishingLeft";
+import { useKancingHppMap, useProdukList, useSaveFinishing, useUnpaidFinishing } from "../hooks";
 import type { FinishingItem, GajiFinishing } from "../schema";
 import {
   calcFinishingPerPcs,
   calcSavedManual,
   calcUpahFinishing,
-  newProduk,
   onlyMember,
   resolveManual,
   summarizeFinishingItems,
 } from "../utils";
+import AddFinishingSheet from "./AddFinishingSheet";
+import FinishingCodes from "./FinishingCodes";
 import FinishingHitungan from "./FinishingHitungan";
 import KaryawanSelect from "./KaryawanSelect";
 import ManualSection from "./ManualSection";
@@ -54,13 +51,14 @@ export default function FinishingForm({
   const { config: cfg } = useFinanceConfig();
   const { produkList } = useProdukList();
   const saveFinishing = useSaveFinishing();
-  const { produksiTotalByKode } = useProduksiTotalMap();
   const { kancingHppByKode } = useKancingHppMap();
-  const sewn = pcsPerKode(useJahit(gajianId).rows);
+  const savedPcs = finishedPerKode(initial ? [initial] : []);
+  const unpaid = useUnpaidFinishing(gajianId, Object.keys(savedPcs));
 
   const [picked, setPicked] = useState(initial?.karyawan_id ?? "");
   const karyawanId = picked || (initial ? "" : onlyMember(karyawanList, "finishing"));
   const [items, setItems] = useState<FinishingDraft[]>(() => draftsFromFinishing(initial));
+  const [adding, setAdding] = useState(false);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [manualJumlah, setManualJumlah] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
@@ -75,33 +73,32 @@ export default function FinishingForm({
   const manualOpen = showManual ?? manualTersimpan !== 0;
   const total = calcUpahFinishing(derivedItems, cfg) + manual;
 
-  const onlyBlank = items.length === 1 && isBlankProduk(items[0] as FinishingDraft);
-  const hideBlank = onlyBlank && sewn.length > 0 && openIndex === null;
-  const usedKode = derivedItems.map((d) => d.kode_produk);
+  const listed = items.map(draftKode);
+  const enteredPcs = finishedPerKode([{ items: derivedItems }]);
 
-  function toggleSewn(kode: string) {
-    const saved = items.findIndex((it) => it._o && (it.kode_produk || it._o.kode_produk) === kode);
-    if (saved >= 0) {
-      setOpenIndex(saved);
-      return;
-    }
-    const pcs = sewn.find((s) => s.kode === kode)?.pcs ?? 0;
+  function add(kode: string, pcs: number) {
+    setItems((p) => [...p, draftFor(kode, pcs)]);
     setOpenIndex(null);
-    setItems((p) => {
-      const rest = p.filter((it) => (it.kode_produk || it._o?.kode_produk) !== kode);
-      if (rest.length < p.length) return rest.length > 0 ? rest : [newProduk()];
-      const added = { ...newProduk(), kode_produk: kode, jumlah: String(pcs) };
-      return onlyBlank ? [added] : [...p, added];
-    });
+    setAdding(false);
   }
 
-  function addOther() {
-    if (onlyBlank) {
-      setOpenIndex(0);
-      return;
-    }
-    setItems((p) => [...p, newProduk()]);
-    setOpenIndex(items.length);
+  function openListed(kode: string) {
+    setOpenIndex(listed.indexOf(kode));
+    setAdding(false);
+  }
+
+  function remove(i: number) {
+    setItems((p) => p.filter((_, idx) => idx !== i));
+    setOpenIndex(null);
+  }
+
+  /** A second tap takes the code out again, unless something was changed in it. */
+  function toggleOffer(kode: string) {
+    const pcs = unpaid.offers.find((o) => o.kode === kode)?.pcs ?? 0;
+    const at = listed.indexOf(kode);
+    if (at < 0) add(kode, pcs);
+    else if (isUntouched(items[at] as FinishingDraft, pcs)) remove(at);
+    else openListed(kode);
   }
 
   function toggleManual() {
@@ -136,43 +133,51 @@ export default function FinishingForm({
   }
 
   return (
-    <Modal
-      open
-      title={initial ? "Edit Finishing" : "Input Finishing"}
-      onClose={onClose}
-      size="wide"
-      compact
-      closeOnBack
-      footer={
-        <ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} total={total} />
-      }
-    >
-      <form
-        onSubmit={handleSubmit}
-        id="finishing-form"
-        className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:items-start lg:grid-rows-[repeat(4,auto)_1fr]"
+    <>
+      <Modal
+        open
+        title={initial ? "Edit Finishing" : "Input Finishing"}
+        onClose={onClose}
+        size="wide"
+        compact
+        closeOnBack
+        footer={
+          <ModalFooter formId="finishing-form" onCancel={onClose} saving={saving} total={total} />
+        }
       >
-        <KaryawanSelect
-          value={karyawanId}
-          onChange={setPicked}
-          list={karyawanList}
-          timFilter="finishing"
-        />
-
-        {sewn.length > 0 && (
-          <ChoiceChips
-            label="Dari Jahit minggu ini"
-            options={sewn.map((s) => ({ value: s.kode, label: `${s.kode}, ${s.pcs} pcs` }))}
-            value={sewn.filter((s) => usedKode.includes(s.kode)).map((s) => s.kode)}
-            onToggle={toggleSewn}
+        <form
+          onSubmit={handleSubmit}
+          id="finishing-form"
+          className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:items-start lg:grid-rows-[repeat(5,auto)_1fr]"
+        >
+          <KaryawanSelect
+            value={karyawanId}
+            onChange={setPicked}
+            list={karyawanList}
+            timFilter="finishing"
           />
-        )}
 
-        <section className="lg:col-start-2 lg:row-start-1 lg:row-span-5">
-          {!hideBlank && <h3 className={labelCls}>Jumlah per kode</h3>}
-          <div className="divide-y divide-aurum-border">
-            {!hideBlank &&
-              items.map((it, i) => {
+          <FinishingCodes
+            offers={unpaid.offers}
+            loading={unpaid.loading}
+            failed={unpaid.failed}
+            onRetry={unpaid.retry}
+            picked={listed}
+            onToggle={toggleOffer}
+          />
+          <Button variant="outline" className="w-full" onClick={() => setAdding(true)}>
+            + Tambah kode lain
+          </Button>
+
+          <section className="lg:col-start-2 lg:row-start-1 lg:row-span-6">
+            <h3 className={labelCls}>Jumlah per kode</h3>
+            {items.length === 0 && (
+              <p className="py-3 font-body text-base font-semibold text-aurum-text-muted">
+                Belum ada kode.
+              </p>
+            )}
+            <div className="divide-y divide-aurum-border">
+              {items.map((it, i) => {
                 const d = derivedItems[i] as (typeof derivedItems)[number];
                 return (
                   <ProdukFinishing
@@ -182,48 +187,48 @@ export default function FinishingForm({
                     kode={d.kode_produk}
                     kancingPerPcs={d.kancing_per_pcs}
                     subtotal={calcUpahFinishing([d], cfg)}
-                    open={openIndex === i || isBlankProduk(it)}
+                    open={openIndex === i}
                     onOpen={() => setOpenIndex((p) => (p === i ? null : i))}
-                    onChange={(patch) => {
-                      if (isBlankProduk(it)) setOpenIndex(i);
-                      setItem(i, patch);
-                    }}
-                    onRemove={
-                      items.length > 1
-                        ? () => {
-                            setItems((p) => p.filter((_, idx) => idx !== i));
-                            setOpenIndex(null);
-                          }
-                        : undefined
-                    }
-                    produkList={produkList}
-                    produksiPcs={produksiTotalByKode[d.kode_produk] ?? 0}
+                    onChange={(patch) => setItem(i, patch)}
+                    onRemove={() => remove(i)}
+                    status={unpaid.statuses.find((s) => s.kode === d.kode_produk)}
+                    entered={enteredPcs[d.kode_produk] ?? 0}
+                    savedHere={savedPcs[d.kode_produk] ?? 0}
                     kancingHpp={kancingHppByKode[d.kode_produk]}
                   />
                 );
               })}
-          </div>
-          <Button variant="outline" size="sm" className="mt-2" onClick={addOther}>
-            + Kode lain
-          </Button>
-        </section>
+            </div>
+          </section>
 
-        <InfoTip title={`Upah ${fmtRp(calcFinishingPerPcs(cfg))} per pcs`}>
-          Gosok {fmtRp(cfg.tarif_gosok)}, lipat {fmtRp(cfg.tarif_lipat)}, buang benang{" "}
-          {fmtRp(cfg.tarif_buang_benang)}, pasang pin {fmtRp(cfg.tarif_pasang_pin)}, hangtag{" "}
-          {fmtRp(cfg.tarif_hangtag)}, kode dan seri {fmtRp(cfg.tarif_seri)}. Kancing{" "}
-          {fmtRp(cfg.tarif_kancing)} dan lubang {fmtRp(cfg.tarif_lubang)} per buah.
-        </InfoTip>
-        <FinishingHitungan breakdown={summarizeFinishingItems(derivedItems, cfg)} />
-        <ManualSection
-          open={manualOpen}
-          onToggle={toggleManual}
-          value={manualJumlah}
-          onChange={setManualJumlah}
-          saved={manualTersimpan}
-          cancelable
+          <InfoTip title={`Upah ${fmtRp(calcFinishingPerPcs(cfg))} per pcs`}>
+            Gosok {fmtRp(cfg.tarif_gosok)}, lipat {fmtRp(cfg.tarif_lipat)}, buang benang{" "}
+            {fmtRp(cfg.tarif_buang_benang)}, pasang pin {fmtRp(cfg.tarif_pasang_pin)}, hangtag{" "}
+            {fmtRp(cfg.tarif_hangtag)}, kode dan seri {fmtRp(cfg.tarif_seri)}. Kancing{" "}
+            {fmtRp(cfg.tarif_kancing)} dan lubang {fmtRp(cfg.tarif_lubang)} per buah.
+          </InfoTip>
+          <FinishingHitungan breakdown={summarizeFinishingItems(derivedItems, cfg)} />
+          <ManualSection
+            open={manualOpen}
+            onToggle={toggleManual}
+            value={manualJumlah}
+            onChange={setManualJumlah}
+            saved={manualTersimpan}
+            cancelable
+          />
+        </form>
+      </Modal>
+      {adding && (
+        <AddFinishingSheet
+          produkList={produkList}
+          unpaid={unpaid.offers.map((o) => o.kode)}
+          savedPcs={savedPcs}
+          listed={listed}
+          onAdd={add}
+          onOpenListed={openListed}
+          onClose={() => setAdding(false)}
         />
-      </form>
-    </Modal>
+      )}
+    </>
   );
 }
