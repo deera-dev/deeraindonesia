@@ -11,7 +11,8 @@ export function useBukuList() {
     const actual: Record<string, number> = {};
     for (const row of stokRows) {
       const k = rowKey(row.kode, row.size, row.warna ?? "_");
-      actual[k] = (actual[k] ?? 0) + (row.gudang ?? 0) + (row.cideng ?? 0) + (row.tegalgubug ?? 0);
+      const pcs = [row.gudang, row.cideng, row.tegalgubug, row.ngorder];
+      actual[k] = pcs.reduce((sum, n) => sum + (n ?? 0), actual[k] ?? 0);
     }
     const expected: Record<string, number> = {};
     for (const row of expectedRows) {
