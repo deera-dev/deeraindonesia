@@ -267,4 +267,12 @@ describe("StokDiff for new production", () => {
     expect(screen.getByText("Midi PINK · +40 pcs")).toBeInTheDocument();
     expect(screen.getByText("Gamis · −3 pcs")).toBeInTheDocument();
   });
+
+  it("names no batch when the stock followed finishing", () => {
+    render(
+      <StokDiff before={null} after={{ moved: [{ size: "Midi", warna: "KREM", qty: -2 }] }} />,
+    );
+    expect(screen.getByText("Stok Gudang")).toBeInTheDocument();
+    expect(screen.getByText("Midi KREM · −2 pcs")).toBeInTheDocument();
+  });
 });

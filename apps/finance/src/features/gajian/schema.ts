@@ -1,5 +1,3 @@
-import type { BatchStock } from "@deera/shared/lib/batchStock";
-
 export type NumLike = number | string | null | undefined;
 
 export interface KaryawanRef {
@@ -245,100 +243,6 @@ export interface PendingCmtGroup {
   jumlahKirim: number;
   jumlahTerima: number;
   totalUpah: number;
-}
-
-export interface StokRow {
-  kode?: string;
-  size: string;
-  warna: string;
-  gudang?: NumLike;
-  cideng?: NumLike;
-  tegalgubug?: NumLike;
-  ngorder?: NumLike;
-}
-
-export interface SoldRow {
-  size: string;
-  warna: string;
-  qty: number;
-}
-
-export interface StokMasukLog {
-  size: string;
-  warna: string;
-  qty_kartu: number | null;
-  created_at?: string;
-}
-
-export interface PendingUnit {
-  id: string;
-  qty: number;
-  size?: string | null;
-  warna?: string | null;
-  cardId: string | null;
-  cmtKirimId: string | null;
-  batchId?: string | null;
-}
-
-/** Pieces that went into Gudang when their batch was saved (DECISIONS.md §1a). */
-export interface FromBatch {
-  inStock: number;
-  unchecked: number;
-  counted: boolean;
-}
-
-export interface ReconciliationRow {
-  kode: string | undefined;
-  size: string;
-  warna: string;
-  qtyKartu: number | string;
-  cardId: string | null;
-  cmtKirimId?: string | null;
-  batchId?: string | null;
-  fromBatch?: FromBatch | null;
-  qtyKartuPlaceholder: number;
-  stokSaatIni: number;
-  terjualSaatIni: number;
-  /** Negative when pieces of a new batch leave Gudang again. */
-  qtyDitambahkan: number;
-}
-
-export interface KodeReconciliation {
-  kode: string | undefined;
-  jumlahFinance: number;
-  cardsSum: number;
-  mismatch: boolean;
-  rows: ReconciliationRow[];
-  soldRows: SoldRow[];
-  stokRows: StokRow[];
-  batchStock?: BatchStock[];
-  loggedHere?: number;
-  limit?: number | null;
-}
-
-export type IntakeStatus = "ok" | "none" | "empty" | "short" | "blocked";
-
-export interface IntakeCheckResult {
-  status: IntakeStatus;
-  tambah: number;
-  /** Pieces that leave Gudang because fewer were finished than cut. */
-  keluar: number;
-  kurang: number;
-  alasan: string;
-}
-
-export interface StockIntakeRow {
-  kode: string;
-  size: string;
-  warna: string;
-  qtyKartu: NumLike;
-  stokSaatIni: number;
-  terjualSaatIni: number;
-  qtyDitambahkan: number;
-  cardId?: string | null;
-  cmtKirimId?: string | null;
-  batchId?: string | null;
-  fromBatch?: FromBatch | null;
 }
 
 export interface ProdukOption {

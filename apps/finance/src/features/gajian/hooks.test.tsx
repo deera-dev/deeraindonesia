@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFinalizeMutateAsync = vi.fn();
 const mockSaveFinishingMutateAsync = vi.fn().mockResolvedValue("f1");
+const mockStockRefetch = vi.hoisted(() => vi.fn());
 const mockSyncKancingHppMutateAsync = vi.fn().mockResolvedValue({ updated: [] });
 vi.mock("./queries", () => ({
   useGajianListQuery: vi.fn(() => ({ data: [{ id: "g1" }], isLoading: false })),
@@ -52,11 +53,14 @@ vi.mock("./queries", () => ({
   useQCForRincianQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useKreatifForRincianQuery: vi.fn(() => ({ data: [], isLoading: false })),
   useFinishingForRincianQuery: vi.fn(() => ({ data: [], isLoading: false })),
-  useLoadFinishingReconciliationMutation: vi.fn(() => ({
-    mutateAsync: vi.fn().mockResolvedValue({}),
+  useFinishingStockQuery: vi.fn(() => ({
+    data: { "D-1": {} },
+    isLoading: false,
+    error: null,
+    refetch: mockStockRefetch,
   })),
-  useApplyFinishingStockIntakeMutation: vi.fn(() => ({
-    mutateAsync: vi.fn().mockResolvedValue(undefined),
+  useSettleFinishingStockMutation: vi.fn(() => ({
+    mutateAsync: vi.fn().mockResolvedValue({ ditambahkan: 0, dikurangi: 0 }),
     isPending: false,
   })),
   useSyncKancingHppFromFinishingMutation: vi.fn(() => ({
@@ -77,7 +81,6 @@ vi.mock("../pettycash/hooks", () => ({
 
 import { act } from "@testing-library/react";
 import {
-  useApplyFinishingStockIntake,
   useCmtVendorList,
   useCreateGajianPeriode,
   useDeleteCmt,
@@ -89,13 +92,13 @@ import {
   useDeleteQC,
   useFinalizeGajian,
   useFinishing,
+  useFinishingStock,
   useGajianDetail,
   useGajianList,
   useGajianTotals,
   useKancingHppMap,
   useKaryawanIdsInGajian,
   useKasbonForGajian,
-  useLoadFinishingReconciliation,
   usePendingCmtSetoran,
   usePerKaryawanRincian,
   usePettycashTerpakai,
@@ -111,6 +114,7 @@ import {
   useSaveKreatif,
   useSavePotong,
   useSaveQC,
+  useSettleFinishingStock,
   useSyncPendingCmtIntoGajian,
   useUpahJahitHistoryMap,
   useUpahJahitMap,
@@ -262,24 +266,19 @@ describe("query hooks", () => {
   });
 });
 
-describe("useLoadFinishingReconciliation / useApplyFinishingStockIntake (permintaan Denny 2026-09)", () => {
-  it("useLoadFinishingReconciliation memanggil mutateAsync dengan items yang diberikan", async () => {
-    const { result } = renderHook(() => useLoadFinishingReconciliation(), { wrapper: w() });
-    const items = [{ kode_produk: "D-01-OSK", jumlah: 10 }];
-    const resolved = await result.current(items);
-    expect(resolved).toEqual({});
-  });
-
-  it("useApplyFinishingStockIntake mengekspos apply() dan applying (dari isPending)", () => {
-    const { result } = renderHook(() => useApplyFinishingStockIntake(), { wrapper: w() });
-    expect(typeof result.current.apply).toBe("function");
-    expect(result.current.applying).toBe(false);
-  });
-
-  it("useApplyFinishingStockIntake.apply meneruskan params ke mutateAsync", async () => {
-    const { result } = renderHook(() => useApplyFinishingStockIntake(), { wrapper: w() });
-    const params = { rows: [], gajianFinishingId: "gf-1", userEmail: "a@b.com", userName: "A" };
-    await expect(result.current.apply(params)).resolves.toBeUndefined();
+describe("stock that follows finishing", () => {
+  it("gives the numbers, and a way to save and to load again", async () => {
+    const { result } = renderHook(
+      () => ({ stock: useFinishingStock(["D-1"], "gf-1"), save: useSettleFinishingStock() }),
+      { wrapper: w() },
+    );
+    expect(result.current.stock).toMatchObject({ stocks: { "D-1": {} }, loading: false });
+    result.current.stock.retry();
+    expect(mockStockRefetch).toHaveBeenCalled();
+    expect(result.current.save.saving).toBe(false);
+    await expect(
+      result.current.save.settle({ codes: [], gajianFinishingId: "gf-1" }),
+    ).resolves.toEqual({ ditambahkan: 0, dikurangi: 0 });
   });
 });
 

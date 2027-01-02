@@ -6,7 +6,6 @@ import { usePettycashAll } from "../pettycash/hooks";
 import { offersFrom } from "./finishingLeft";
 import { type JahitCatalog, pcsPerKode } from "./jahitDraft";
 import {
-  useApplyFinishingStockIntakeMutation,
   useCmtQuery,
   useCmtVendorQuery,
   useCreateGajianPeriodeMutation,
@@ -21,6 +20,7 @@ import {
   useFinishingForRincianQuery,
   useFinishingQuery,
   useFinishingStatusQuery,
+  useFinishingStockQuery,
   useFreshJahit,
   useGajianDetailQuery,
   useGajianListQuery,
@@ -32,7 +32,6 @@ import {
   useKaryawanIdsInGajianQuery,
   useKreatifForRincianQuery,
   useKreatifQuery,
-  useLoadFinishingReconciliationMutation,
   useLookupJahitCardMutation,
   usePendingCmtSetoranQuery,
   usePotongForRincianQuery,
@@ -50,6 +49,7 @@ import {
   useSaveKreatifMutation,
   useSavePotongMutation,
   useSaveQCMutation,
+  useSettleFinishingStockMutation,
   useSyncKancingHppFromFinishingMutation,
   useSyncPendingCmtIntoGajianMutation,
   useUnlockGajianMutation,
@@ -59,7 +59,6 @@ import {
   useUpahJahitMapQuery,
 } from "./queries";
 import type {
-  FinishingItem,
   FinishingPayload,
   GajianMinggu,
   GajianRequestPayload,
@@ -68,7 +67,6 @@ import type {
   KasbonDeduction,
   PendingCmtGroup,
   SaveGajiArgs,
-  StockIntakeRow,
   TambahanItem,
 } from "./schema";
 import { useRingkasanDraftStore } from "./store";
@@ -299,22 +297,13 @@ export function useDeleteFinishing() {
   return (id: string) => mutateAsync(id);
 }
 
-export function useLoadFinishingReconciliation() {
-  const { mutateAsync } = useLoadFinishingReconciliationMutation();
-  return (items: FinishingItem[] | null | undefined, gajianFinishingId?: string | null) =>
-    mutateAsync({ items, gajianFinishingId });
+export function useFinishingStock(kodes: string[], gajianFinishingId: string | null) {
+  const { data, isLoading, error, refetch } = useFinishingStockQuery(kodes, gajianFinishingId);
+  return { stocks: data, loading: isLoading, error, retry: () => void refetch() };
 }
-export function useApplyFinishingStockIntake() {
-  const { mutateAsync, isPending } = useApplyFinishingStockIntakeMutation();
-  return {
-    apply: (params: {
-      rows: StockIntakeRow[] | null | undefined;
-      gajianFinishingId?: string | null;
-      userEmail?: string | null;
-      userName?: string | null;
-    }): ReturnType<typeof mutateAsync> => mutateAsync(params),
-    applying: isPending,
-  };
+export function useSettleFinishingStock() {
+  const { mutateAsync, isPending } = useSettleFinishingStockMutation();
+  return { settle: mutateAsync, saving: isPending };
 }
 
 export function useQC(gajianId: GajianId) {

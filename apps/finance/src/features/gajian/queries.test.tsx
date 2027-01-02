@@ -43,14 +43,13 @@ vi.mock("./api", () => ({
   fetchQCForRincian: vi.fn().mockResolvedValue([]),
   fetchKreatifForRincian: vi.fn().mockResolvedValue([]),
   fetchFinishingForRincian: vi.fn().mockResolvedValue([]),
-  loadFinishingReconciliation: vi.fn().mockResolvedValue({}),
-  applyFinishingStockIntake: vi.fn().mockResolvedValue(undefined),
+  fetchFinishingStock: vi.fn().mockResolvedValue({ "D-1": {} }),
+  settleFinishingStock: vi.fn().mockResolvedValue({ ditambahkan: 0, dikurangi: 0 }),
   syncKancingHppFromFinishing: vi.fn().mockResolvedValue({ updated: [] }),
 }));
 
 import {
   gajianKeys,
-  useApplyFinishingStockIntakeMutation,
   useCmtQuery,
   useCmtVendorQuery,
   useCreateGajianPeriodeMutation,
@@ -64,6 +63,7 @@ import {
   useFinalizeGajianMutation,
   useFinishingForRincianQuery,
   useFinishingQuery,
+  useFinishingStockQuery,
   useGajianDetailQuery,
   useGajianListQuery,
   useGajianTotalsQuery,
@@ -73,7 +73,6 @@ import {
   useKaryawanIdsInGajianQuery,
   useKreatifForRincianQuery,
   useKreatifQuery,
-  useLoadFinishingReconciliationMutation,
   usePendingCmtSetoranQuery,
   usePotongForRincianQuery,
   usePotongQuery,
@@ -87,6 +86,7 @@ import {
   useSaveKreatifMutation,
   useSavePotongMutation,
   useSaveQCMutation,
+  useSettleFinishingStockMutation,
   useSyncKancingHppFromFinishingMutation,
   useSyncPendingCmtIntoGajianMutation,
   useUpahJahitHistoryMapQuery,
@@ -293,45 +293,20 @@ describe("Tim Finishing queries", () => {
 });
 
 describe("Rekonsiliasi stok Finishing (permintaan Denny 2026-09)", () => {
-  it("useLoadFinishingReconciliationMutation exposes mutate/mutateAsync", () => {
-    const { result } = renderHook(() => useLoadFinishingReconciliationMutation(), {
+  it("reads the stock of the codes of an entry", async () => {
+    const { result } = renderHook(() => useFinishingStockQuery(["D-1"], "gf-1"), {
       wrapper: wrapper(),
     });
-    expect(typeof result.current.mutate).toBe("function");
-    expect(typeof result.current.mutateAsync).toBe("function");
+    await waitFor(() => expect(result.current.data).toEqual({ "D-1": {} }));
   });
-  it("useLoadFinishingReconciliationMutation resolves dengan hasil dari api.loadFinishingReconciliation", async () => {
-    const { result } = renderHook(() => useLoadFinishingReconciliationMutation(), {
-      wrapper: wrapper(),
-    });
-    let resolved;
-    await waitFor(async () => {
-      resolved = await result.current.mutateAsync([{ kode_produk: "D-01-OSK", jumlah: 10 }]);
-    });
-    expect(resolved).toEqual({});
-  });
-  it("useApplyFinishingStockIntakeMutation exposes mutate/mutateAsync", () => {
-    const { result } = renderHook(() => useApplyFinishingStockIntakeMutation(), {
-      wrapper: wrapper(),
-    });
-    expect(typeof result.current.mutate).toBe("function");
-    expect(typeof result.current.mutateAsync).toBe("function");
-  });
-  it("useApplyFinishingStockIntakeMutation tidak invalidate query key gajian manapun", async () => {
+  it("loads what is still to pay again after the stock was saved", async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const invalidateSpy = vi.spyOn(qc, "invalidateQueries");
-    const { result } = renderHook(() => useApplyFinishingStockIntakeMutation(), {
+    const { result } = renderHook(() => useSettleFinishingStockMutation(), {
       wrapper: ({ children }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>,
     });
-    await waitFor(async () => {
-      await result.current.mutateAsync({
-        rows: [],
-        gajianFinishingId: "gf-1",
-        userEmail: "a@b.com",
-        userName: "A",
-      });
-    });
-    expect(invalidateSpy).not.toHaveBeenCalled();
+    await result.current.mutateAsync({ codes: [], gajianFinishingId: "gf-1" });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: gajianKeys.all });
   });
 });
 

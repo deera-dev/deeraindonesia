@@ -1,4 +1,3 @@
-import { fetchBatchStock } from "@deera/shared/lib/batchStock";
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import { localDateStr } from "../../shared/lib/format";
@@ -9,6 +8,7 @@ import {
   statusOf,
   weeksBefore,
 } from "./finishingLeft";
+import type { FinishingStock, SettleCode } from "./finishingStock";
 import type {
   CmtJahitKirim,
   CmtSetoranFull,
@@ -27,23 +27,12 @@ import type {
   JahitCard,
   JahitPayload,
   KartuItem,
-  KodeReconciliation,
   PendingCmtGroup,
   ProdukOption,
   RincianRow,
   SaveGajiArgs,
-  StockIntakeRow,
-  StokMasukLog,
-  StokRow,
   UnlockPreview,
 } from "./schema";
-import {
-  buildKodeReconciliation,
-  buildPendingUnits,
-  buildReconciliationRow,
-  type SoldSummaryMap,
-  soldRowsForKode,
-} from "./utils";
 
 export async function fetchGajianList(): Promise<GajianMinggu[]> {
   return invokeAction<GajianMinggu[]>(
@@ -272,89 +261,82 @@ export async function deleteFinishing(id: string): Promise<void> {
   await removeTeam("finishing", id, "Data gaji finishing belum terhapus.");
 }
 
-// The last three are missing until the matching finance-gajian version is installed.
 interface KodeStockData {
   cards: JahitCard[];
   cmt: CmtJahitKirim[];
-  stok: StokRow[];
+  /** Missing on an older finance-gajian. */
   finished?: number;
   cut?: number;
-  loggedHere?: number;
 }
 
-export async function loadFinishingReconciliation(
-  items: FinishingItem[] | null | undefined,
-  gajianFinishingId: string | null = null,
-): Promise<Record<string, KodeReconciliation>> {
-  const results: Record<string, KodeReconciliation> = {};
-  const jumlahByKode = new Map<string, number>();
-  for (const it of items ?? []) {
-    if (!it.kode_produk) continue;
-    const jumlah = (jumlahByKode.get(it.kode_produk) ?? 0) + (Number(it.jumlah) || 0);
-    jumlahByKode.set(it.kode_produk, jumlah);
-  }
-  const kodes = [...jumlahByKode.keys()];
-  if (kodes.length === 0) return results;
-  const { soldMap, byKode } = await invokeAction<{
-    soldMap: SoldSummaryMap;
-    byKode: Record<string, KodeStockData>;
-  }>(
-    FN,
-    "reconciliation-data",
-    { kodes, gajianFinishingId },
-    "Data rekonsiliasi finishing belum bisa dimuat.",
-  );
-  const batchStock = await fetchBatchStock(kodes);
-  for (const [kode, jumlah] of jumlahByKode) {
-    const src: KodeStockData = byKode[kode] ?? { cards: [], cmt: [], stok: [] };
-    const dariBatch = batchStock.filter((b) => b.kode === kode);
-    const belumDicek = dariBatch.filter((b) => b.unchecked > 0);
-    const loggedHere = src.loggedHere ?? 0;
-    const sisa = jumlah - loggedHere;
-    const cards = sisa > 0 ? buildPendingUnits(src.cards, src.cmt, sisa) : [];
-    let logRows: StokMasukLog[] = [];
-    if (sisa > 0 && cards.length === 0) {
-      logRows =
-        belumDicek.length > 0
-          ? belumDicek.map((b) => ({ size: b.size, warna: b.warna, qty_kartu: b.unchecked }))
-          : await fetchStokMasukLogByKode(kode);
-    }
-    // Pieces of a new batch that nobody checked yet are in stock without being finished.
-    const finished =
-      src.finished == null
-        ? undefined
-        : src.finished + belumDicek.reduce((s, b) => s + b.unchecked, 0);
-    const limits = [finished, src.cut || undefined].filter((n): n is number => n != null);
+const MISSING_ON_SERVER = ["PGRST202", "PGRST205", "42883", "42P01"];
 
-    results[kode] = buildKodeReconciliation({
-      item: { kode_produk: kode, jumlah },
-      cards,
-      soldRows: soldRowsForKode(soldMap, kode),
-      stokRows: src.stok,
-      batchStock: dariBatch,
-      logRows,
-      loggedHere,
-      limit: limits.length > 0 ? Math.min(...limits) : null,
-    });
+/** What every code should have left, and has, per size and color. */
+export async function fetchFinishingStock(
+  kodes: string[],
+  gajianFinishingId: string | null,
+): Promise<Record<string, FinishingStock>> {
+  const { data, error } = await supabase.rpc("get_finishing_stock", {
+    p_kodes: kodes,
+    p_gajian_finishing_id: gajianFinishingId,
+  });
+  if (error && MISSING_ON_SERVER.includes(error.code)) {
+    throw new Error("Jalankan finishing-stok.sql di Supabase dulu, lalu buka layar ini lagi.");
   }
-  return results;
+  if (error) throw error;
+  return data as Record<string, FinishingStock>;
+}
+
+export async function settleFinishingStock({
+  codes,
+  gajianFinishingId,
+}: {
+  codes: SettleCode[];
+  gajianFinishingId: string | null;
+}): Promise<{ ditambahkan: number; dikurangi: number }> {
+  return callRpc("settle_finishing_stock", {
+    p_gajian_finishing_id: gajianFinishingId,
+    p_codes: codes,
+  });
+}
+
+/** Rejected pcs per code: they are never finished, so they are not waiting for pay either. */
+async function fetchRejected(kodes: string[]): Promise<Record<string, number>> {
+  const { data, error } = await supabase
+    .from("finishing_reject")
+    .select("kode, qty")
+    .in("kode", kodes);
+  if (error && !MISSING_ON_SERVER.includes(error.code)) throw error;
+  const out: Record<string, number> = {};
+  for (const r of (data ?? []) as { kode: string; qty: number }[]) {
+    out[r.kode] = (out[r.kode] ?? 0) + r.qty;
+  }
+  return out;
 }
 
 /** Reads what was produced and finished per code, in the order of `kodes`. */
 export async function fetchFinishingStatus(kodes: string[]): Promise<FinishingStatus[]> {
   if (kodes.length === 0) return [];
-  const { byKode } = await invokeAction<{ byKode: Record<string, KodeStockData> }>(
-    FN,
-    "reconciliation-data",
-    { kodes, gajianFinishingId: null },
-    "Sisa finishing per kode belum bisa dihitung.",
-  );
+  const [{ byKode }, rejected] = await Promise.all([
+    invokeAction<{ byKode: Record<string, KodeStockData> }>(
+      FN,
+      "reconciliation-data",
+      { kodes, gajianFinishingId: null },
+      "Sisa finishing per kode belum bisa dihitung.",
+    ),
+    fetchRejected(kodes),
+  ]);
   return kodes.map((kode) => {
     const src = byKode[kode];
     if (src?.finished == null || src.cut == null) {
       throw new Error("Sisa finishing per kode belum bisa dihitung.");
     }
-    return statusOf(kode, { ...src, cut: src.cut, finished: src.finished });
+    return statusOf(kode, {
+      ...src,
+      cut: src.cut,
+      finished: src.finished,
+      rejected: rejected[kode],
+    });
   });
 }
 
@@ -387,91 +369,6 @@ export async function fetchUnpaidFinishing(
     (k): k is string => !!k && (cutByKode[k] ?? 0) > (finished[k] ?? 0),
   );
   return fetchFinishingStatus([...new Set([...alsoKodes, ...open])]);
-}
-
-export async function fetchStokMasukLogByKode(kode: string | undefined): Promise<StokMasukLog[]> {
-  return invokeAction<StokMasukLog[]>(
-    FN,
-    "stok-masuk-log",
-    { kode: kode ?? null },
-    "Riwayat stok masuk belum bisa dimuat.",
-  );
-}
-
-export async function applyFinishingStockIntake({
-  rows,
-  gajianFinishingId,
-}: {
-  rows: StockIntakeRow[] | null | undefined;
-  gajianFinishingId?: string | null;
-  userEmail?: string | null;
-  userName?: string | null;
-}): Promise<{ ditambahkan: number; dikurangi: number; dilewati: number }> {
-  const hasil = { ditambahkan: 0, dikurangi: 0, dilewati: 0 };
-  const list = (rows ?? []).filter((r) => r?.kode && r.size && r.warna);
-  if (!list.length) return hasil;
-
-  const kodes = [...new Set(list.map((r) => r.kode))];
-  const { soldMap, stok } = await invokeAction<{ soldMap: SoldSummaryMap; stok: StokRow[] }>(
-    FN,
-    "intake-data",
-    { kodes },
-    "Stok terbaru belum bisa dimuat.",
-  );
-  const batchStock = await fetchBatchStock(kodes);
-  const stokByKode: Record<string, StokRow[]> = {};
-  for (const r of stok ?? []) {
-    const k = r.kode as string;
-    if (!stokByKode[k]) stokByKode[k] = [];
-    stokByKode[k].push(r);
-  }
-
-  const candidates: StockIntakeRow[] = [];
-  for (const raw of list) {
-    const row = buildReconciliationRow({
-      ...raw,
-      soldRows: soldRowsForKode(soldMap, raw.kode),
-      stokRows: stokByKode[raw.kode] ?? [],
-      batchStock: batchStock.filter((b) => b.kode === raw.kode),
-    }) as StockIntakeRow;
-    const known =
-      Boolean(row.cardId || row.cmtKirimId || row.fromBatch) && Number(row.qtyKartu) > 0;
-    if (row.qtyDitambahkan > 0 || known) candidates.push(row);
-  }
-  if (candidates.length === 0) return hasil;
-
-  const logged = await invokeAction<boolean[]>(
-    FN,
-    "intake-logged",
-    {
-      gajianFinishingId: gajianFinishingId ?? null,
-      rows: candidates.map((r) => ({
-        cardId: r.cardId ?? null,
-        cmtKirimId: r.cmtKirimId ?? null,
-        kode: r.kode,
-        size: r.size,
-        warna: r.warna,
-      })),
-    },
-    "Riwayat stok masuk belum bisa dicek.",
-  );
-
-  const pRows: StockIntakeRow[] = [];
-  candidates.forEach((row, i) => {
-    if (logged[i]) {
-      if (row.qtyDitambahkan !== 0) hasil.dilewati += 1;
-      return;
-    }
-    pRows.push({ ...row, qtyKartu: Number(row.qtyKartu) || 0 });
-    hasil.ditambahkan += Math.max(0, row.qtyDitambahkan);
-    hasil.dikurangi += Math.max(0, -row.qtyDitambahkan);
-  });
-  if (pRows.length === 0) return hasil;
-  await callRpc("apply_finishing_stock_intake", {
-    p_gajian_finishing_id: gajianFinishingId ?? null,
-    p_rows: pRows,
-  });
-  return hasil;
 }
 
 export async function fetchQC(gajianId: string): Promise<GajiQC[]> {
