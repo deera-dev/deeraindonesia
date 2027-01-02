@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSupabaseMock, resetSupabaseMock } from "../../../../../test/helpers/supabaseMock";
+import {
+  createSupabaseMock,
+  makeBuilder,
+  resetSupabaseMock,
+} from "../../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
@@ -363,6 +367,37 @@ describe("baca & tulis lewat stok-opname-crud", () => {
     reply(data);
     await expect(run()).resolves.toEqual(data);
     expect(lastBody()).toEqual({ name: "stok-opname-crud", action, input });
+  });
+
+  it("the book leaves out rejects, in Gudang only for rows that don't start from a count", async () => {
+    const entry = { expected: 10, seharusnya: 10, byLocation: { gudang: { seharusnya: 10 } } };
+    reply({
+      rows: { A__Midi__HITAM: entry, A__Midi__PUTIH: entry },
+      sizes: {},
+      kodes: { A: { expected: 20, seharusnya: 20 } },
+    });
+    supabaseMock.from.mockImplementation((table) =>
+      makeBuilder({
+        data:
+          table === "finishing_reject"
+            ? [
+                { kode: "A", size: "Midi", warna: "HITAM", qty: 2 },
+                { kode: "A", size: "Midi", warna: "PUTIH", qty: 1 },
+              ]
+            : [{ kode: "A", size: "Midi", warna: "PUTIH" }],
+        error: null,
+      }),
+    );
+    const buku = await fetchBukuPotongan();
+    expect(buku.kodes.A).toMatchObject({ seharusnya: 17, reject: 3 });
+    expect(buku.rows.A__Midi__HITAM).toMatchObject({
+      seharusnya: 8,
+      byLocation: { gudang: { seharusnya: 8 } },
+    });
+    expect(buku.rows.A__Midi__PUTIH).toMatchObject({
+      seharusnya: 9,
+      byLocation: { gudang: { seharusnya: 10 } },
+    });
   });
 
   it("planOpnameOverflow & checkStokSemua: tanpa perubahan tidak memanggil server", async () => {

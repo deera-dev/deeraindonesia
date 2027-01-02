@@ -1,5 +1,6 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
 import { supabase } from "@deera/shared/lib/supabase";
+import { fetchRejects } from "../produk/api";
 import type {
   BukuPotonganData,
   CheckStokSemuaParams,
@@ -14,7 +15,7 @@ import type {
   StokOpnameCountedRow,
   StokWarnaRow,
 } from "./schema";
-import { isSyntheticStokId, parseSyntheticStokId } from "./utils";
+import { bukuKey, isSyntheticStokId, parseSyntheticStokId, takeRejectsOff } from "./utils";
 
 function opname<T>(action: string, input?: unknown): Promise<T> {
   return invokeEdgeFunction<T>("stok-opname-crud", action, input);
@@ -121,7 +122,25 @@ export async function checkStokSemua({
   return opname<CheckStokSemuaResult>("check-semua", { kode, rows });
 }
 
-export const fetchBukuPotongan = () => opname<BukuPotonganData>("buku-potongan");
+export async function fetchBukuPotongan(): Promise<BukuPotonganData> {
+  const [buku, rejects] = await Promise.all([
+    opname<BukuPotonganData>("buku-potongan"),
+    fetchRejects(),
+  ]);
+  const kodes = Object.keys(rejects);
+  if (kodes.length === 0) return buku;
+  const { data, error } = await supabase
+    .from("expected_stok")
+    .select("kode, size, warna")
+    .in("kode", kodes)
+    .not("baseline_at", "is", null);
+  if (error) throw error;
+  return takeRejectsOff(
+    buku,
+    rejects,
+    new Set((data ?? []).map((r) => bukuKey(r.kode, r.size, r.warna ?? "_"))),
+  );
+}
 
 export const fetchStokOpnameCounted = () => opname<StokOpnameCountedRow[]>("counted-list");
 

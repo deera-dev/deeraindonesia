@@ -5,6 +5,8 @@ export interface StokWarnaRow {
   gudang: number;
   cideng: number;
   tegalgubug: number;
+  /** Taken out of town to sell, still ours. */
+  ngorder: number;
 }
 
 export interface ExpectedStokRow {
@@ -21,5 +23,6 @@ export interface BukuPotonganData {
   expectedRows: ExpectedStokRow[];
   soldMap: NestedVariantMap;
   dikirimMap: NestedVariantMap;
+  rejectMap: NestedVariantMap;
   tableError: boolean;
 }

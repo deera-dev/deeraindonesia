@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSupabaseMock, resetSupabaseMock } from "../../../../../test/helpers/supabaseMock";
+import {
+  createSupabaseMock,
+  makeBuilder,
+  resetSupabaseMock,
+} from "../../../../../test/helpers/supabaseMock";
 
 const supabaseMock = createSupabaseMock();
 vi.mock("@deera/shared/lib/supabase", () => ({ supabase: supabaseMock }));
@@ -14,6 +18,10 @@ const { saveProduct, deleteProductCascade } = api;
 
 function reply(data) {
   supabaseMock.functions.invoke.mockResolvedValueOnce({ data: { data }, error: null });
+}
+
+function rejects(result) {
+  supabaseMock.from.mockReturnValueOnce(makeBuilder(result));
 }
 
 function lastCall() {
@@ -47,12 +55,37 @@ describe("baca data produk lewat produk-crud", () => {
     ["fetchSalesDetailByKode", ["A"], "sales-detail", { kode: "A" }, [{ id: "s1" }]],
     ["fetchProducedByKode", ["A"], "produced-by-kode", { kode: "A" }, { Midi: 4 }],
     ["fetchStokWarnaRows", ["A", "Midi"], "stok-warna-rows", { kode: "A", size: "Midi" }, []],
-    ["fetchPolaBukuPotongan", ["A"], "pola-buku-potongan", { kode: "A" }, { expectedRows: [] }],
-    ["fetchPolaBukuPotongan", [], "pola-buku-potongan", { kode: null }, { expectedRows: [] }],
   ])("%s(%j) -> aksi %s", async (fn, args, action, input, data) => {
     reply(data);
     await expect(api[fn](...args)).resolves.toEqual(data);
     expect(lastCall()).toEqual({ name: "produk-crud", action, input });
+  });
+
+  it("the cutting pattern comes with the rejects of finishing", async () => {
+    reply({ expectedRows: [] });
+    rejects({
+      data: [
+        { kode: "A", size: "Midi", warna: "HITAM", qty: 2 },
+        { kode: "A", size: "Midi", warna: "PUTIH", qty: 1 },
+      ],
+      error: null,
+    });
+    await expect(api.fetchPolaBukuPotongan("A")).resolves.toEqual({
+      expectedRows: [],
+      rejectMap: { A: { Midi: { HITAM: 2, PUTIH: 1 } } },
+    });
+    expect(lastCall()).toEqual({
+      name: "produk-crud",
+      action: "pola-buku-potongan",
+      input: { kode: "A" },
+    });
+  });
+
+  it("there are no rejects before the table is on the server, other errors stop", async () => {
+    rejects({ data: null, error: { code: "PGRST205" } });
+    await expect(api.fetchRejects()).resolves.toEqual({});
+    rejects({ data: null, error: { code: "500" } });
+    await expect(api.fetchRejects("A")).rejects.toMatchObject({ code: "500" });
   });
 
   it("meneruskan pesan error dari server", async () => {

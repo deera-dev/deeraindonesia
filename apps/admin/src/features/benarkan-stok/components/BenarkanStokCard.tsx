@@ -1,6 +1,12 @@
 import { PhotoRow, RowMeta } from "@deera/shared/components/aurum";
 import { ChevronDown } from "lucide-react";
-import { type BenarkanBase, type BenarkanItem, itemTitle, shortageText } from "../utils";
+import {
+  type BenarkanBase,
+  type BenarkanItem,
+  itemTitle,
+  producedText,
+  shortageText,
+} from "../utils";
 import AmbilInfo from "./AmbilInfo";
 import RincianStok from "./RincianStok";
 
@@ -67,7 +73,7 @@ export default function BenarkanStokCard({
           </>
         ) : (
           <RowMeta tone="danger">
-            Yang laku {item.sudahLaku}, lebih {-item.target} dari produksi {item.produksi}
+            Yang laku {item.sudahLaku}, lebih {-item.target} dari {producedText(item)}
           </RowMeta>
         )}
         {item.adaBelumDibagi && (

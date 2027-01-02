@@ -8,6 +8,7 @@ const stat = (patch = {}) => ({
   retur: 0,
   dikirim: 0,
   produksi: 0,
+  reject: 0,
   ...patch,
 });
 
@@ -16,6 +17,14 @@ describe("checkSize: stok seharusnya = produksi dikurangi yang laku", () => {
     expect(checkSize(stat({ produksi: 14, stok: 10, terjual: 4 }))).toBeNull();
     expect(checkSize(stat({ produksi: 14, stok: 1 }))).toBeNull();
     expect(checkSize(stat({ stok: 10, terjual: 4 }))).toBeNull();
+  });
+
+  it("rejects of finishing were cut but are not in stock", () => {
+    expect(checkSize(stat({ produksi: 40, reject: 2, stok: 38 }))).toBeNull();
+    expect(checkSize(stat({ produksi: 40, reject: 2, stok: 40 }))).toEqual({
+      laku: 0,
+      seharusnya: 38,
+    });
   });
 
   it("retur mengurangi yang laku, hasil boleh minus", () => {
@@ -44,9 +53,10 @@ describe("buildSizeStats", () => {
       { Gamis: { gudang: 0, cideng: 0, tegalgubug: 0, total: 5 } },
       { Midi: 10 },
       { Gamis: 1 },
+      { Midi: 2 },
     );
     expect(stats).toEqual([
-      stat({ stok: 3, terjual: 2, produksi: 10 }),
+      stat({ stok: 3, terjual: 2, produksi: 10, reject: 2 }),
       stat({ size: "Gamis", dikirim: 5, retur: 1 }),
     ]);
   });

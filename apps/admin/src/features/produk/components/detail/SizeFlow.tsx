@@ -3,6 +3,7 @@ import { checkSize, type FlowState, type SizeStat } from "../../detail";
 
 const LABEL: Record<keyof FlowState, string> = {
   produksi: "produksi",
+  reject: "reject",
   terjual: "penjualan",
   retur: "retur",
   dikirim: "barang dikirim",
@@ -28,12 +29,14 @@ export default function SizeFlow({
     const now = state[k];
     return <strong className="text-aurum-text">{now === "ready" ? s[k] : SIGN[now]}</strong>;
   };
+  const reject = s.reject > 0 ? ` dikurangi reject ${s.reject}` : "";
   const retur = s.retur > 0 ? `, retur ${s.retur}` : "";
   return (
     <div data-testid={`sizestat-${s.size}`} className="font-body text-sm tabular-nums">
       <p className="font-semibold text-aurum-text-muted">
         {showSize && <strong className="font-extrabold text-aurum-text">{s.size}: </strong>}
-        Produksi {num("produksi")} · Terjual {num("terjual")}
+        Produksi {num("produksi")}
+        {s.reject > 0 && <> · Reject {num("reject")}</>} · Terjual {num("terjual")}
         {s.retur > 0 && <> · Retur {num("retur")}</>} · Dikirim {num("dikirim")} · Sisa{" "}
         <strong className="text-aurum-text">{s.stok}</strong>
       </p>
@@ -52,12 +55,12 @@ export default function SizeFlow({
               </>
             ) : (
               <>
-                Yang laku sudah {check.laku}, lebih dari produksi {s.produksi}. Cek data penjualan
-                atau produksinya.
+                Yang laku sudah {check.laku}, lebih dari produksi {s.produksi}
+                {reject}. Cek data penjualan atau produksinya.
               </>
             )}{" "}
             <InfoTip
-              text={`Sudah laku ${check.laku} pcs (terjual ${s.terjual}${retur}, dikirim ${s.dikirim}) dari produksi ${s.produksi}. ${
+              text={`Sudah laku ${check.laku} pcs (terjual ${s.terjual}${retur}, dikirim ${s.dikirim}) dari produksi ${s.produksi}${reject}. ${
                 check.seharusnya >= 0
                   ? "Mungkin ada yang salah waktu hitung stok, cek per warna."
                   : "Mungkin ada yang salah di data penjualan atau produksi, cek per warna."

@@ -6,6 +6,7 @@ const COLUMNS = [
   { key: "target", label: "Target" },
   { key: "terjual", label: "Jual" },
   { key: "dikirim", label: "Kirim" },
+  { key: "reject", label: "Reject" },
   { key: "stok", label: "Stok" },
   { key: "selisih", label: "Selisih" },
 ];
@@ -52,13 +53,14 @@ export default function ProductBukuCard({
                   <DenseTable
                     caption={`Target dan stok ${product.kode} ${size} per warna`}
                     firstLabel="Warna"
-                    columns={COLUMNS}
+                    columns={COLUMNS.filter((c) => c.key !== "reject" || sum.reject > 0)}
                     rows={rows.map((l) => ({
                       key: l.key,
                       label: colorLabel(l.warna),
                       cells: {
                         terjual: l.terjual,
                         dikirim: l.dikirim,
+                        reject: l.reject,
                         stok: l.stok,
                         target: (
                           <NumberField
@@ -93,8 +95,8 @@ export default function ProductBukuCard({
       }
     >
       <RowMeta>
-        Target {total.target} · Terjual {total.terjual} · Dikirim {total.dikirim} · Stok{" "}
-        {total.stok}
+        Target {total.target} · Terjual {total.terjual} · Dikirim {total.dikirim}
+        {total.reject > 0 && ` · Reject ${total.reject}`} · Stok {total.stok}
       </RowMeta>
       <RowMeta tone="strong">
         <span className="underline underline-offset-4">

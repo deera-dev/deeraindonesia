@@ -273,6 +273,21 @@ describe("BukuPotonganPage", () => {
     expect(screen.queryByTestId("card-D-02-OSK")).toBeNull();
   });
 
+  it("goods out on Ngorder are still stock, not a shortage", () => {
+    useBukuPotonganDataMock.mockReturnValue({
+      stokRows: [{ ...STOK_ROWS[0], ngorder: 5 }],
+      expectedRows: EXPECTED_ROWS,
+      soldMap: {},
+      dikirimMap: {},
+      tableError: false,
+      loading: false,
+      reload: reloadFn,
+    });
+    renderPage();
+    showDifferences();
+    expect(screen.queryByTestId("card-D-01-OSK")).toBeNull();
+  });
+
   it("yang sedang diubah tidak hilang dari daftar walau jadi cocok, dan tidak disimpan kalau kembali ke semula", () => {
     renderPage();
     showDifferences();

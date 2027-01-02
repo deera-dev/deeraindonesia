@@ -3,19 +3,19 @@ import type { Product } from "@deera/shared/features/products/schema";
 import { Fragment, type ReactNode } from "react";
 import { type BukuLine, colorLabel, lineLabel, selisihCls, sumLines } from "../utils";
 
-const HEADS = ["Target", "Terjual", "Dikirim", "Stok", "Warna beda", "Selisih"];
+const HEADS = ["Target", "Terjual", "Dikirim", "Reject", "Stok", "Warna beda", "Selisih"];
 const cellCls = "px-3 py-1.5 last:pr-4 text-right font-semibold leading-snug";
 
 const countBeda = (lines: BukuLine[]) => lines.filter((l) => l.selisih !== 0).length;
 
-/** The six number cells, the same for a product, a size and a color. */
+/** The seven number cells, the same for a product, a size and a color. */
 function Numbers({
   line,
   target,
   beda,
   selisih,
 }: {
-  line: Pick<BukuLine, "target" | "terjual" | "dikirim" | "stok" | "selisih">;
+  line: Pick<BukuLine, "target" | "terjual" | "dikirim" | "reject" | "stok" | "selisih">;
   target?: ReactNode;
   beda?: number;
   selisih?: ReactNode;
@@ -25,6 +25,7 @@ function Numbers({
       <td className={cellCls}>{target ?? line.target}</td>
       <td className={cellCls}>{line.terjual}</td>
       <td className={cellCls}>{line.dikirim}</td>
+      <td className={cellCls}>{line.reject || ""}</td>
       <td className={cellCls}>{line.stok}</td>
       <td className={cellCls}>{beda || ""}</td>
       <td className={`${cellCls} font-extrabold`}>
@@ -105,7 +106,10 @@ export default function BukuTable({
               </tr>
               {isOpen && lines.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 pb-3 text-sm text-aurum-text-muted">
+                  <td
+                    colSpan={HEADS.length + 1}
+                    className="px-4 pb-3 text-sm text-aurum-text-muted"
+                  >
                     Tidak ada data stok untuk produk ini.
                   </td>
                 </tr>

@@ -970,6 +970,16 @@ describe("buildTargetWarna", () => {
     expect(buildTargetWarna(pola, "D-01", "Midi")).toEqual({ HITAM: 8, PUTIH: 10 });
   });
 
+  it("rejected pieces of a color are not expected either", () => {
+    const pola = {
+      expectedRows: [{ kode: "D-01", size: "Midi", warna: "HITAM", expected_qty: 20 }],
+      soldMap: {},
+      dikirimMap: {},
+      rejectMap: { "D-01": { Midi: { HITAM: 2 } }, "D-02": { Midi: { HITAM: 9 } } },
+    };
+    expect(buildTargetWarna(pola, "D-01", "Midi")).toEqual({ HITAM: 18 });
+  });
+
   it("tanpa data -> objek kosong", () => {
     expect(buildTargetWarna(undefined, "D-01", "Midi")).toEqual({});
   });

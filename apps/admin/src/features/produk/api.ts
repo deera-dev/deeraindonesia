@@ -1,6 +1,8 @@
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
+import { fetchAllRows } from "@deera/shared/lib/fetchAllRows";
 import { uploadMedia } from "@deera/shared/lib/mediaUpload";
+import { supabase } from "@deera/shared/lib/supabase";
 import {
   type KodeBelumKePasarMap,
   type ProducedByKodeMap,
@@ -198,10 +200,34 @@ export interface PolaBukuPotongan {
   expectedRows: ExpectedStokRow[];
   soldMap: VariantQtyMap;
   dikirimMap: VariantQtyMap;
+  rejectMap?: VariantQtyMap;
 }
 
-export const fetchPolaBukuPotongan = (kode?: string | null) =>
-  produk<PolaBukuPotongan>("pola-buku-potongan", { kode: kode ?? null });
+const NOT_INSTALLED = ["PGRST205", "42P01"];
+
+/** Pieces that finishing found to be rejected. Cut, but never in stock. */
+export async function fetchRejects(kode?: string | null): Promise<VariantQtyMap> {
+  const { data, error } = await fetchAllRows((from, to) => {
+    const rows = supabase.from("finishing_reject").select("kode, size, warna, qty");
+    return (kode ? rows.eq("kode", kode) : rows)
+      .order("kode")
+      .order("size")
+      .order("warna")
+      .range(from, to);
+  });
+  if (error && !NOT_INSTALLED.includes(error.code ?? "")) throw error;
+  const map: VariantQtyMap = {};
+  for (const r of data ?? []) ((map[r.kode] ??= {})[r.size] ??= {})[r.warna] = r.qty;
+  return map;
+}
+
+export async function fetchPolaBukuPotongan(kode?: string | null): Promise<PolaBukuPotongan> {
+  const [pola, rejectMap] = await Promise.all([
+    produk<PolaBukuPotongan>("pola-buku-potongan", { kode: kode ?? null }),
+    fetchRejects(kode),
+  ]);
+  return { ...pola, rejectMap };
+}
 
 export async function applyKoreksiStok({
   kode,

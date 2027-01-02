@@ -4,14 +4,15 @@ import { type BukuMaps, type BukuRow, flattenVariantMap, rowKey, sortRows } from
 
 /** Rows per product code, with target, stock, sold, and sent amounts by row key. */
 export function useBukuList() {
-  const { stokRows, expectedRows, soldMap, dikirimMap, tableError, loading, reload } =
+  const { stokRows, expectedRows, soldMap, dikirimMap, rejectMap, tableError, loading, reload } =
     useBukuPotonganData();
 
   const maps = useMemo<BukuMaps>(() => {
     const actual: Record<string, number> = {};
     for (const row of stokRows) {
       const k = rowKey(row.kode, row.size, row.warna ?? "_");
-      actual[k] = (actual[k] ?? 0) + (row.gudang ?? 0) + (row.cideng ?? 0) + (row.tegalgubug ?? 0);
+      const pcs = [row.gudang, row.cideng, row.tegalgubug, row.ngorder];
+      actual[k] = pcs.reduce((sum, n) => sum + (n ?? 0), actual[k] ?? 0);
     }
     const expected: Record<string, number> = {};
     for (const row of expectedRows) {
@@ -22,8 +23,9 @@ export function useBukuList() {
       expected,
       sold: flattenVariantMap(soldMap),
       dikirim: flattenVariantMap(dikirimMap),
+      reject: flattenVariantMap(rejectMap),
     };
-  }, [stokRows, expectedRows, soldMap, dikirimMap]);
+  }, [stokRows, expectedRows, soldMap, dikirimMap, rejectMap]);
 
   const rowsByKode = useMemo(() => {
     const byKode: Record<string, Map<string, BukuRow>> = {};

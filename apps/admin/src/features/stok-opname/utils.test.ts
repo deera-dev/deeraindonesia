@@ -35,6 +35,7 @@ import {
   stockFirst,
   stokAllTotal,
   syntheticStokId,
+  takeRejectsOff,
 } from "./utils";
 
 describe("LOCS", () => {
@@ -425,6 +426,18 @@ describe("buku potongan (data dari backend get_buku_potongan)", () => {
     expect(bukuSummary(buku, "K")!.seharusnya).toBe(3);
     expect(bukuSummary(buku, "X")).toBeNull();
     expect(bukuSummary({} as never, "K")).toBeNull();
+  });
+
+  it("takeRejectsOff: rejected pieces are not missing", () => {
+    const less = takeRejectsOff(buku, { K: { Midi: { HITAM: 2, BARU: 5 } }, Z: {} }, new Set());
+    expect(bukuCompare(less, "K", [{ ...stokRows[0], gudang: 0 }] as never)).toEqual({
+      seharusnya: 1,
+      stok: 1,
+      selisih: 0,
+    });
+    expect(less.rows.K__Midi__HITAM).toMatchObject({ expected: 10, reject: 2, seharusnya: 4 });
+    expect(less.sizes.K__Midi!.seharusnya).toBe(0);
+    expect(buku.kodes.K.seharusnya).toBe(3);
   });
 
   it("bukuCompare: selisih = stok semua lokasi (+ perubahan belum disimpan) − seharusnya", () => {
