@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { KartuDraft } from "./jahitDraft";
+import { cardKey, type KartuDraft } from "./jahitDraft";
 
 /** What was picked in the sewing list of one week and is not saved yet. */
 export interface JahitTeamDraft {
-  /** Cards scanned by hand, per sewer. */
+  /** Cards scanned or typed by hand, per sewer. */
   scanned: Record<string, KartuDraft[]>;
   /** Changed pcs and wages, per card. */
   edits: Record<string, Partial<KartuDraft>>;
@@ -56,7 +56,7 @@ export function dropCards(d: JahitTeamDraft, cardIds: Iterable<string>): JahitTe
   const known =
     d.removed.some((id) => ids.has(id)) ||
     Object.keys(d.edits).some((id) => ids.has(id)) ||
-    Object.values(d.scanned).some((list) => list.some((it) => ids.has(it.jahitCardId as string)));
+    Object.values(d.scanned).some((list) => list.some((it) => ids.has(cardKey(it))));
   if (!known) return d;
   return {
     ...d,
@@ -64,7 +64,7 @@ export function dropCards(d: JahitTeamDraft, cardIds: Iterable<string>): JahitTe
     edits: without(d.edits, ids),
     scanned: Object.fromEntries(
       Object.entries(d.scanned)
-        .map(([id, list]) => [id, list.filter((it) => !ids.has(it.jahitCardId as string))] as const)
+        .map(([id, list]) => [id, list.filter((it) => !ids.has(cardKey(it)))] as const)
         .filter(([, list]) => list.length > 0),
     ),
   };
@@ -79,5 +79,11 @@ export function setTick(d: JahitTeamDraft, id: string, on: boolean, standard: bo
 /** Forgets the scans and the tick of one person. */
 export function dropPerson(d: JahitTeamDraft, id: string): JahitTeamDraft {
   const ids = new Set([id]);
-  return { ...d, scanned: without(d.scanned, ids), ticks: without(d.ticks, ids) };
+  const typed = new Set((d.scanned[id] ?? []).flatMap((it) => it.draftId ?? []));
+  return {
+    ...d,
+    removed: d.removed.filter((r) => !typed.has(r)),
+    scanned: without(d.scanned, ids),
+    ticks: without(d.ticks, ids),
+  };
 }

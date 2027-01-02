@@ -1,5 +1,5 @@
-import type { GajiJahit, JahitCard, KartuItem, NumLike, PermakItem } from "./schema";
-import { calcSavedManual, calcUpahJahit, kartuDariCard, newKartu, resolveManual } from "./utils";
+import type { GajiJahit, JahitCard, KartuItem, NumLike, PermakItem, ProdukOption } from "./schema";
+import { calcSavedManual, calcUpahJahit, kartuDariCard, resolveManual } from "./utils";
 
 /** One card in the form. "" means: keep what is saved in _o. */
 export interface KartuDraft {
@@ -11,6 +11,8 @@ export interface KartuDraft {
   upah: NumLike;
   historicalUpah?: number | null;
   jahitCardId?: string;
+  /** Names a typed card until it is saved; it has no card in production to point at. */
+  draftId?: string;
   cardStatus?: string | null;
   /** The batch has no wage, so the default is used until someone picks one. */
   rateMissing?: boolean;
@@ -39,7 +41,7 @@ export function draftFromEntry(initial: GajiJahit | null | undefined): JahitDraf
           jumlah: "",
           upah: it.upah ?? 20000,
         }))
-      : [newKartu() as KartuDraft],
+      : [],
     permaks: (initial?.permak_items ?? []).map((it) => ({
       _o: it,
       keterangan: "",
@@ -54,6 +56,84 @@ export function draftFromCard(card: JahitCard): KartuDraft {
     ...kartuDariCard(card),
     rateMissing: !(Number(card.produksi_batch?.upah_jahit) > 0),
   };
+}
+
+/** What the lists of cards that are not saved yet go by. */
+export const cardKey = (it: KartuDraft) => it.jahitCardId ?? it.draftId ?? "";
+
+/** True for a card that was scanned or deposited: its code, size and color come from production. */
+export const isRealCard = (it: KartuDraft) => Boolean(it.jahitCardId ?? it._o?.jahit_card_id);
+
+/** Codes, sizes and wages the cards are filled in from. */
+export interface JahitCatalog {
+  produkList: ProdukOption[];
+  /** Last wage paid per code. */
+  history: Record<string, NumLike>;
+  /** Wage planned in the newest batch per code. */
+  batch: Record<string, NumLike>;
+}
+
+export function wageFor(kode: string, { history, batch }: Pick<JahitCatalog, "history" | "batch">) {
+  const last = Number(history[kode]) || null;
+  return { last, wage: last ?? (Number(batch[kode]) || null) };
+}
+
+const sizesOf = (produk: ProdukOption | undefined) =>
+  (produk?.variants ?? []).map((v) => v.size).filter((s): s is string => Boolean(s));
+
+export function choicesFor(kode: string, produkList: ProdukOption[]) {
+  const produk = produkList.find((p) => p.kode === kode);
+  return { known: !!produk, sizes: sizesOf(produk), colors: (produk?.warna ?? []).filter(Boolean) };
+}
+
+/** Another code: size and color start over, and the wage follows the code when it is known. */
+export function withKode(it: KartuDraft, kode: string, catalog: JahitCatalog): KartuDraft {
+  const { sizes } = choicesFor(kode, catalog.produkList);
+  const { last, wage } = wageFor(kode, catalog);
+  return {
+    ...it,
+    kode,
+    ukuran: sizes.length === 1 ? (sizes[0] as string) : "",
+    warna: "",
+    upah: wage ?? it.upah,
+    historicalUpah: last,
+  };
+}
+
+let typedSeq = 0;
+const typedId = () => globalThis.crypto?.randomUUID?.() ?? `t${Date.now()}-${typedSeq++}`;
+
+export interface TypedCards {
+  kode: string;
+  ukuran: string;
+  upah: number;
+  last: number | null;
+  /** Pcs per color; the color is "" when only a total was given. */
+  pcs: { warna: string; jumlah: string }[];
+}
+
+/** One card per color that has pcs. */
+export function typedCards({ kode, ukuran, upah, last, pcs }: TypedCards): KartuDraft[] {
+  return pcs
+    .filter((p) => Number(p.jumlah) > 0)
+    .map(({ warna, jumlah }) => ({
+      kode,
+      ukuran,
+      warna,
+      jumlah,
+      upah,
+      historicalUpah: last,
+      draftId: typedId(),
+    }));
+}
+
+/** Pcs of this code, size and color that are in the person's pay already. */
+export function pcsAlreadyIn(have: KartuDraft[], kode: string, ukuran: string, warna: string) {
+  const same = (it: KartuDraft) =>
+    kartuText(it, "kode") === kode &&
+    kartuText(it, "ukuran") === ukuran &&
+    kartuText(it, "warna") === warna;
+  return sumPcs(have.filter(same));
 }
 
 export const kartuText = (it: KartuDraft, k: "kode" | "warna" | "ukuran") =>
@@ -83,6 +163,8 @@ export function totalJahit(
   );
 }
 
+const typedIdOf = (it: KartuDraft) => it.draftId ?? it._o?.typed_id;
+
 export function buildJahitPayload({
   gajianId,
   karyawanId,
@@ -106,6 +188,7 @@ export function buildJahitPayload({
         jumlah: kartuJumlah(it),
         upah: it.upah,
         jahit_card_id: it.jahitCardId ?? it._o?.jahit_card_id ?? null,
+        ...(typedIdOf(it) && { typed_id: typedIdOf(it) }),
       })),
     permak_items: draft.permaks
       .filter((it) => it.jumlah !== "" || it._o?.jumlah)
@@ -125,7 +208,7 @@ export function draftWithCards(
 ): JahitDraft {
   if (!existing) return { kartus: cards, permaks: [] };
   const base = draftFromEntry(existing);
-  return { ...base, kartus: [...(existing.kartu_items?.length ? base.kartus : []), ...cards] };
+  return { ...base, kartus: [...base.kartus, ...cards] };
 }
 
 export interface PcsPerKode {

@@ -18,9 +18,7 @@ vi.mock("../hooks", () => ({
   useSaveKreatif: () => save,
   useSaveCmt: () => save,
   useProdukList: () => ({ produkList: [] }),
-  useUpahJahitMap: () => ({ upahJahitByKode: {} }),
-  useUpahJahitHistoryMap: () => ({ upahHistoryByKode: {} }),
-  useJahitSetoran: () => ({ ambilSetoran: vi.fn(), mengambil: false }),
+  useJahitCatalog: () => ({ produkList: [], history: {}, batch: {} }),
   useCmtVendorList: () => ({ vendors: [], vendorList: [] }),
   useLookupJahitCard: () => ({ lookup: vi.fn() }),
   useProduksiTotalMap: () => ({ produksiTotalByKode: {} }),
@@ -112,7 +110,13 @@ const forms = [
 
 function openForm(Form, fields, total) {
   const initial = { id: "row-1", karyawan_id: "k1", total_upah: total, ...fields };
-  const props = { gajianId: "g1", karyawanList, onSave: vi.fn(), onClose: vi.fn() };
+  const props = {
+    gajianId: "g1",
+    karyawanId: "k1",
+    karyawanList,
+    onSave: vi.fn(),
+    onClose: vi.fn(),
+  };
   const view = render(<Form {...props} initial={initial} />);
   return { reopen: () => view.rerender(<Form {...props} initial={initial} />) };
 }

@@ -6,12 +6,13 @@ import { SewerCards } from "./SewerRow";
 interface SewerDetailProps {
   g: SewerGroup;
   onCard: (index: number) => void;
+  onAdd: () => void;
   onMore: () => void;
   onClose: () => void;
 }
 
 /** Cards of one sewer, beside the list on a laptop. */
-export default function SewerDetail({ g, onCard, onMore, onClose }: SewerDetailProps) {
+export default function SewerDetail({ g, onCard, onAdd, onMore, onClose }: SewerDetailProps) {
   return (
     <Modal
       open
@@ -21,9 +22,7 @@ export default function SewerDetail({ g, onCard, onMore, onClose }: SewerDetailP
       subtitle={`${g.cards.length} kartu, ${g.pcs} pcs, ${fmtRp(g.total)}`}
       onClose={onClose}
     >
-      <div className="divide-y divide-aurum-border">
-        <SewerCards g={g} onCard={onCard} onMore={onMore} />
-      </div>
+      <SewerCards g={g} onCard={onCard} onAdd={onAdd} onMore={onMore} />
     </Modal>
   );
 }

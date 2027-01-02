@@ -1,4 +1,4 @@
-import type { KartuDraft } from "./jahitDraft";
+import { cardKey, type KartuDraft } from "./jahitDraft";
 import type { SewerGroup } from "./jahitTeam";
 import type { GajiJahit, JahitCard } from "./schema";
 
@@ -14,8 +14,9 @@ export interface SkippedCards {
   cards: number;
 }
 
+/** Ids of every card in these entries, scanned and typed. */
 export const paidCardIds = (rows: GajiJahit[]) =>
-  rows.flatMap((r) => (r.kartu_items ?? []).flatMap((it) => it.jahit_card_id || []));
+  rows.flatMap((r) => (r.kartu_items ?? []).flatMap((it) => it.jahit_card_id || it.typed_id || []));
 
 /** The card is gone, or was paid after it got into this list. */
 export const isTaken = (now: JahitCard | null, listed: KartuDraft) =>
@@ -39,12 +40,13 @@ export async function freshGroups(
       const waiting = new Set(deposits.map((c) => c.id));
       const taken = await Promise.all(
         g.cards.map(async (it) => {
-          const id = it.jahitCardId as string;
+          const id = cardKey(it);
           if (paid.has(id)) return true;
+          if (!it.jahitCardId) return false;
           return !waiting.has(id) && isTaken(await fresh.card(id), it);
         }),
       );
-      takenIds.push(...g.cards.flatMap((it, i) => (taken[i] ? (it.jahitCardId as string) : [])));
+      takenIds.push(...g.cards.flatMap((it, i) => (taken[i] ? cardKey(it) : [])));
       return {
         ...g,
         cards: g.cards.filter((_, i) => !taken[i]),

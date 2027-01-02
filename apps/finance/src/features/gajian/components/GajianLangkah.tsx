@@ -2,7 +2,13 @@ import { Button } from "@deera/shared/components/aurum";
 import { Circle, CircleCheck, Plus } from "lucide-react";
 import BarPage from "../../../shared/components/BarPage";
 import { fmtRp, labelCls } from "../../../shared/lib/format";
-import { useGajianTimProgress, usePendingCmtSetoran, useRingkasanValues } from "../hooks";
+import type { Karyawan } from "../../karyawan/schema";
+import {
+  useGajianTimProgress,
+  useJahitTeam,
+  usePendingCmtSetoran,
+  useRingkasanValues,
+} from "../hooks";
 import type { GajianMinggu } from "../schema";
 import type { GajianSection, TimKey } from "../utils";
 
@@ -62,23 +68,31 @@ function TimTile({
 export default function GajianLangkah({
   gajianId,
   gajian,
+  karyawanList,
   onOpen,
   onAdd,
 }: {
   gajianId: string;
   gajian: GajianMinggu;
+  karyawanList: Karyawan[];
   onOpen: (section: GajianSection) => void;
   onAdd?: (tim: TimKey) => void;
 }) {
   const { tim, loading } = useGajianTimProgress(gajianId);
   const { groups: waitingCmt } = usePendingCmtSetoran();
   const { totalRequest, isFinal } = useRingkasanValues(gajianId, gajian);
+  const waitingJahit = useJahitTeam(gajianId, karyawanList, !isFinal).groups.length;
   const filledCount = tim.filter((t) => t.filled).length;
 
   function detail(t: (typeof tim)[number]) {
     if (loading) return "Memuat...";
     if (t.key === "CMT" && waitingCmt.length > 0 && !isFinal) {
       return `${waitingCmt.length} setoran menunggu`;
+    }
+    if (t.key === "Jahit" && waitingJahit > 0) {
+      return t.filled
+        ? `${t.detail}, ${waitingJahit} belum masuk`
+        : `${waitingJahit} orang belum masuk`;
     }
     return t.filled ? t.detail : "Belum diisi";
   }

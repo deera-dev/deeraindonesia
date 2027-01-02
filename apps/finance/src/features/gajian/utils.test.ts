@@ -37,7 +37,6 @@ import {
   isReconciliationRowValid,
   JAHIT_MARKS,
   kartuDariCard,
-  newKartu,
   newManualReconciliationRow,
   newPermak,
   newProduk,
@@ -96,9 +95,6 @@ describe("TIM_LIST and constants", () => {
 });
 
 describe("factory functions", () => {
-  it("newKartu returns object with upah 20000", () => {
-    expect(newKartu().upah).toBe(20000);
-  });
   it("newPermak returns object with upah empty", () => {
     expect(newPermak().upah).toBe("");
   });

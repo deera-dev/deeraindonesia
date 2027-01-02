@@ -2,15 +2,9 @@ import { Button, Modal } from "@deera/shared/components/aurum";
 import { toast } from "@deera/shared/features/toast/hooks";
 import { type FormEvent, useState } from "react";
 import { errorText } from "../../../shared/lib/errors";
+import { labelCls, linkCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
-import {
-  useJahitSetoran,
-  useLookupJahitCard,
-  useProdukList,
-  useSaveJahit,
-  useUpahJahitHistoryMap,
-  useUpahJahitMap,
-} from "../hooks";
+import { useJahitCatalog, useLookupJahitCard, useSaveJahit } from "../hooks";
 import {
   buildJahitPayload,
   draftFromCard,
@@ -22,82 +16,64 @@ import {
   totalJahit,
 } from "../jahitDraft";
 import type { GajiJahit } from "../schema";
-import { newKartu, parseJahitQr, tambahKartu } from "../utils";
-import KartuList from "./KartuList";
+import { parseJahitQr, tambahKartu } from "../utils";
+import AddCardsSheet from "./AddCardsSheet";
+import KartuLine from "./KartuLine";
 import KartuScanner from "./KartuScanner";
+import KartuSheet from "./KartuSheet";
 import KaryawanSelect from "./KaryawanSelect";
 import ManualSection from "./ManualSection";
-import { ModalFooter, wantsNext } from "./ModalFooter";
+import { ModalFooter } from "./ModalFooter";
 import PermakList from "./PermakList";
 
 interface JahitFormProps {
   gajianId: string;
-  initial?: GajiJahit | null;
-  /** Person and cards picked before the form opened. */
-  start?: { karyawanId: string; draft: JahitDraft };
+  /** The entry this person has this week, if any. */
+  initial: GajiJahit | null;
+  karyawanId: string;
+  /** Cards already picked for them; without it the form shows the entry as it is. */
+  start?: JahitDraft;
   karyawanList: Karyawan[];
-  /** People who already have an entry this week. */
+  /** People who have an entry this week. */
   paidIds?: string[];
   onSave: () => void | Promise<void>;
-  onSaveNext?: () => void;
   onClose: () => void;
 }
 
+/** Everything one sewer is paid for this week: cards, alterations and extras. */
 export default function JahitForm({
   gajianId,
   initial,
+  karyawanId: openedFor,
   start,
   karyawanList,
   paidIds = [],
   onSave,
-  onSaveNext,
   onClose,
 }: JahitFormProps) {
-  const isEdit = !!initial?.id;
-  const { produkList } = useProdukList();
-  const { upahJahitByKode } = useUpahJahitMap();
-  const { upahHistoryByKode } = useUpahJahitHistoryMap();
+  const catalog = useJahitCatalog();
   const saveJahit = useSaveJahit();
   const { lookup } = useLookupJahitCard();
-  const { ambilSetoran, mengambil } = useJahitSetoran();
 
-  const [karyawanId, setKaryawanId] = useState(start?.karyawanId ?? initial?.karyawan_id ?? "");
-  const [draft, setDraft] = useState<JahitDraft>(() => start?.draft ?? draftFromEntry(initial));
-  const [openCard, setOpenCard] = useState(isEdit || start ? -1 : 0);
+  const [karyawanId, setKaryawanId] = useState(openedFor);
+  const [changingPerson, setChangingPerson] = useState(false);
+  const [draft, setDraft] = useState<JahitDraft>(() => start ?? draftFromEntry(initial));
+  const [openCard, setOpenCard] = useState(-1);
+  const [adding, setAdding] = useState(false);
   const [scanned, setScanned] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [manualJumlah, setManualJumlah] = useState("");
   const [showManual, setShowManual] = useState<boolean | null>(null);
 
   const { kartus, permaks } = draft;
+  const nama =
+    karyawanList.find((k) => k.id === karyawanId)?.nama ?? initial?.karyawan?.nama ?? "Tim Jahit";
+  const card = kartus[openCard];
+  const isSameKode = (it: KartuDraft) =>
+    !!card && kartuText(it, "kode") === kartuText(card, "kode");
+
   const setKartus = (change: (p: KartuDraft[]) => KartuDraft[]) =>
     setDraft((d) => ({ ...d, kartus: change(d.kartus) }));
-
-  const setKartu = (i: number, k: keyof KartuDraft, v: string | number, rateMissing = false) =>
-    setKartus((p) =>
-      p.map((it, idx) => {
-        if (idx !== i) return it;
-        const next = { ...it, [k]: v } as KartuDraft;
-        if (k === "upah") next.rateMissing = rateMissing;
-        if (k === "kode") {
-          const kode = v as string;
-          const produk = produkList.find((prod) => prod.kode === kode);
-          const sizes = (produk?.variants ?? []).map((vr) => vr.size).filter(Boolean);
-          next.ukuran = sizes.length === 1 ? (sizes[0] as string) : "";
-          next.warna = "";
-          const historical = Number(upahHistoryByKode[kode]) || 0;
-          const looked = historical > 0 ? historical : upahJahitByKode[kode];
-          if ((looked ?? 0) > 0) next.upah = looked;
-          next.historicalUpah = historical > 0 ? historical : null;
-        }
-        return next;
-      }),
-    );
-
-  function addCards(cards: KartuDraft[]) {
-    setKartus((prev) => tambahKartu(prev, cards));
-    setOpenCard(-1);
-  }
 
   async function handleScanResult(text: string): Promise<boolean> {
     const cardId = parseJahitQr(text);
@@ -106,13 +82,13 @@ export default function JahitForm({
       return true;
     }
     try {
-      const card = await lookup(cardId);
-      if (!card) {
+      const found = await lookup(cardId);
+      if (!found) {
         toast.error("Kartu tidak ditemukan.");
         return true;
       }
-      addCards([draftFromCard(card)]);
-      const line = [card.kode_produk, card.size, card.warna, `${card.qty} pcs`]
+      setKartus((prev) => tambahKartu(prev, [draftFromCard(found)]));
+      const line = [found.kode_produk, found.size, found.warna, `${found.qty} pcs`]
         .filter(Boolean)
         .join(", ");
       setScanned((p) => [line, ...(p ?? [])]);
@@ -121,40 +97,6 @@ export default function JahitForm({
       toast.error(errorText("Data kartu jahit belum bisa diambil.", err));
       return false;
     }
-  }
-
-  async function isiSetoran(id: string, diam = false) {
-    if (!id) return;
-    try {
-      const cards = await ambilSetoran(id);
-      const ada = new Set(kartus.map((it) => it.jahitCardId ?? it._o?.jahit_card_id));
-      const baru = cards.filter((c) => !ada.has(c.id)).map(draftFromCard);
-      if (baru.length === 0) {
-        if (!diam) toast.warn("Belum ada setoran baru dari penjahit ini.");
-        return;
-      }
-      addCards(baru);
-      toast.success(`${baru.length} setoran masuk ke daftar kartu.`);
-    } catch (err) {
-      toast.error(errorText("Setoran jahit belum bisa diambil.", err));
-    }
-  }
-
-  function pilihKaryawan(id: string) {
-    setKaryawanId(id);
-    if (!isEdit) void isiSetoran(id, true);
-  }
-
-  function addManualCard(from?: KartuDraft) {
-    const copy = from
-      ? { ...newKartu(), kode: kartuText(from, "kode"), ukuran: kartuText(from, "ukuran") }
-      : newKartu();
-    if (from) {
-      copy.upah = Number(from.upah) || 0;
-      (copy as KartuDraft).historicalUpah = from.historicalUpah;
-    }
-    setKartus((p) => [...p, copy as KartuDraft]);
-    setOpenCard(kartus.length);
   }
 
   const manualTersimpan = savedManualJahit(initial);
@@ -168,18 +110,16 @@ export default function JahitForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const next = wantsNext(e);
-    if (!karyawanId) {
-      toast.error("Pilih karyawan.");
+    if (!initial && kartus.length + permaks.length === 0 && total === 0) {
+      toast.error("Belum ada yang diisi. Tambah kartu, permak, atau tambahan dulu.");
       return;
     }
     setSaving(true);
     try {
       const payload = buildJahitPayload({ gajianId, karyawanId, draft, total });
       await saveJahit({ payload, editingId: initial?.id });
-      toast.success("Entri Jahit disimpan.");
-      if (next && onSaveNext) onSaveNext();
-      else await onSave();
+      toast.success(`Gaji ${nama} disimpan.`);
+      await onSave();
     } catch (err) {
       toast.error(errorText("Data gaji belum tersimpan.", err));
     } finally {
@@ -191,66 +131,33 @@ export default function JahitForm({
     <>
       <Modal
         open
-        title={isEdit ? "Edit Tim Jahit" : "Tambah Tim Jahit"}
+        title={nama}
+        subtitle="Kartu, permak, dan tambahan minggu ini"
         onClose={onClose}
         size="wide"
         compact
         closeOnBack
         footer={
-          <ModalFooter
-            formId="jahit-form"
-            onCancel={onClose}
-            saving={saving}
-            withNext={!isEdit && !!onSaveNext}
-            total={total}
-          />
+          <ModalFooter formId="jahit-form" onCancel={onClose} saving={saving} total={total} />
         }
       >
-        <form
-          onSubmit={handleSubmit}
-          id="jahit-form"
-          className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:items-start lg:grid-rows-[auto_auto_1fr]"
-        >
-          <div className="space-y-2">
-            <KaryawanSelect
-              value={karyawanId}
-              onChange={pilihKaryawan}
-              list={karyawanList}
-              timFilter="jahit"
-            />
-            {!isEdit && paidIds.includes(karyawanId) && (
-              <p className="font-body text-sm font-semibold text-aurum-warning">
-                Orang ini sudah punya entri minggu ini. Kalau disimpan, jadi entri kedua.
+        <form onSubmit={handleSubmit} id="jahit-form" className="space-y-5">
+          <section>
+            <h3 className={labelCls}>Kartu jahit</h3>
+            {kartus.length === 0 && (
+              <p className="py-3 font-body text-base font-semibold text-aurum-text-muted">
+                Belum ada kartu.
               </p>
             )}
-          </div>
-
-          <div className="lg:col-start-2 lg:row-start-1 lg:row-span-3">
-            <KartuList
-              kartus={kartus}
-              openCard={openCard}
-              onOpen={setOpenCard}
-              produkList={produkList}
-              onChange={setKartu}
-              onAdd={addManualCard}
-              onRemove={(i) => {
-                setKartus((p) => p.filter((_, idx) => idx !== i));
-                setOpenCard(-1);
-              }}
-            >
-              <Button variant="outline" size="sm" onClick={() => setScanned([])}>
-                Scan kartu
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void isiSetoran(karyawanId)}
-                disabled={!karyawanId || mengambil}
-              >
-                {mengambil ? "Mengambil..." : "Ambil setoran"}
-              </Button>
-            </KartuList>
-          </div>
+            <div className="divide-y divide-aurum-border">
+              {kartus.map((it, i) => (
+                <KartuLine key={i} it={it} onOpen={() => setOpenCard(i)} />
+              ))}
+            </div>
+            <Button variant="outline" className="mt-1 w-full" onClick={() => setAdding(true)}>
+              + Tambah kartu
+            </Button>
+          </section>
 
           <PermakList
             permaks={permaks}
@@ -264,8 +171,71 @@ export default function JahitForm({
             saved={manualTersimpan}
             cancelable
           />
+
+          {initial &&
+            (changingPerson ? (
+              <div className="space-y-2">
+                <KaryawanSelect
+                  value={karyawanId}
+                  onChange={setKaryawanId}
+                  list={karyawanList}
+                  timFilter="jahit"
+                />
+                {karyawanId !== initial.karyawan_id && paidIds.includes(karyawanId) && (
+                  <p className="font-body text-sm font-semibold text-aurum-warning">
+                    {nama} sudah masuk gajian minggu ini. Kalau disimpan, jadi dua baris.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setChangingPerson(true)}
+                className={`${linkCls} min-h-11`}
+              >
+                Salah orang? Ganti penjahitnya
+              </button>
+            ))}
         </form>
       </Modal>
+      {adding && (
+        <AddCardsSheet
+          person={{ id: karyawanId, nama }}
+          people={[]}
+          cardsOf={() => kartus}
+          catalog={catalog}
+          onAdd={(cards) => {
+            setKartus((p) => [...p, ...cards]);
+            setAdding(false);
+          }}
+          onScan={() => {
+            setAdding(false);
+            setScanned([]);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {card && (
+        <KartuSheet
+          key={openCard}
+          it={card}
+          nama={nama}
+          sameKode={kartus.filter(isSameKode).length}
+          catalog={catalog}
+          onSave={(patch) => {
+            setKartus((p) => p.map((it, i) => (i === openCard ? { ...it, ...patch } : it)));
+            setOpenCard(-1);
+          }}
+          onSaveRateForKode={(patch) =>
+            setKartus((p) => p.map((it) => (isSameKode(it) ? { ...it, ...patch } : it)))
+          }
+          onRemove={() => {
+            setKartus((p) => p.filter((_, i) => i !== openCard));
+            setOpenCard(-1);
+          }}
+          onClose={() => setOpenCard(-1)}
+        />
+      )}
       {scanned && (
         <KartuScanner onScan={handleScanResult} onClose={() => setScanned(null)} lines={scanned} />
       )}

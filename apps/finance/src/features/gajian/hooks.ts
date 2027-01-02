@@ -3,6 +3,7 @@ import { useKasbonBelumLunasByKaryawanIds } from "../kasbon/hooks";
 import type { KasbonBelumLunas } from "../kasbon/schema";
 import { useFinanceConfig } from "../pengaturan/hooks";
 import { usePettycashAll } from "../pettycash/hooks";
+import type { JahitCatalog } from "./jahitDraft";
 import {
   useApplyFinishingStockIntakeMutation,
   useCmtQuery,
@@ -24,7 +25,6 @@ import {
   useGajianTotalsQuery,
   useJahitForRincianQuery,
   useJahitQuery,
-  useJahitSetoranMutation,
   useJahitSetoranQueries,
   useKancingHppMapQuery,
   useKaryawanIdsInGajianQuery,
@@ -236,10 +236,6 @@ export function useLookupJahitCard() {
   const { mutateAsync, isPending } = useLookupJahitCardMutation();
   return { lookup: mutateAsync, looking: isPending };
 }
-export function useJahitSetoran() {
-  const { mutateAsync, isPending } = useJahitSetoranMutation();
-  return { ambilSetoran: mutateAsync, mengambil: isPending };
-}
 
 export function useJahitSetoranTim(karyawanIds: string[]) {
   const results = useJahitSetoranQueries(karyawanIds);
@@ -367,6 +363,14 @@ export function useUpahJahitMap() {
 export function useUpahJahitHistoryMap() {
   const { data, isLoading } = useUpahJahitHistoryMapQuery();
   return { upahHistoryByKode: data ?? {}, loading: isLoading };
+}
+
+/** What typed cards are filled in from. */
+export function useJahitCatalog(): JahitCatalog {
+  const { produkList } = useProdukList();
+  const { upahJahitByKode } = useUpahJahitMap();
+  const { upahHistoryByKode } = useUpahJahitHistoryMap();
+  return { produkList, history: upahHistoryByKode, batch: upahJahitByKode };
 }
 
 export function useProduksiTotalMap() {

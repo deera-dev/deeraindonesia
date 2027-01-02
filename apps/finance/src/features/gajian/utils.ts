@@ -112,13 +112,6 @@ export function buildTimProgress(input: {
 
 export const JAHIT_MARKS: number[] = [20000, 23000, 25000, 30000, 35000];
 
-export const newKartu = (): KartuItem & { upah: number } => ({
-  kode: "",
-  warna: "",
-  ukuran: "",
-  jumlah: "",
-  upah: 20000,
-});
 export const newPermak = () => ({ keterangan: "", jumlah: "", upah: "" });
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;

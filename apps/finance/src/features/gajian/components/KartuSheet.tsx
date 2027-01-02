@@ -1,7 +1,14 @@
 import { Button, Modal } from "@deera/shared/components/aurum";
 import { type FormEvent, useRef, useState } from "react";
 import { fmtRp } from "../../../shared/lib/format";
-import { type KartuDraft, kartuSub } from "../jahitDraft";
+import {
+  isRealCard,
+  type JahitCatalog,
+  type KartuDraft,
+  kartuSub,
+  kartuText,
+  withKode,
+} from "../jahitDraft";
 import KartuEditor from "./KartuEditor";
 
 interface KartuSheetProps {
@@ -9,7 +16,7 @@ interface KartuSheetProps {
   nama: string;
   /** Cards of the same code in this person's list, this one included. */
   sameKode: number;
-  lastRate: number | null;
+  catalog: JahitCatalog;
   onSave: (patch: Partial<KartuDraft>) => void;
   onSaveRateForKode: (patch: Partial<KartuDraft>) => void;
   onRemove: () => void;
@@ -20,21 +27,33 @@ export default function KartuSheet({
   it,
   nama,
   sameKode,
-  lastRate,
+  catalog,
   onSave,
   onSaveRateForKode,
   onRemove,
   onClose,
 }: KartuSheetProps) {
   const [draft, setDraft] = useState(it);
+  const kode = kartuText(draft, "kode");
+  const real = isRealCard(it);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const own = {
+    jumlah: draft.jumlah,
+    ...(!real && {
+      kode: draft.kode,
+      ukuran: draft.ukuran,
+      warna: draft.warna,
+      historicalUpah: draft.historicalUpah,
+    }),
+  };
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     e.stopPropagation();
     const samePay = draft.upah === it.upah && draft.rateMissing === it.rateMissing;
     onSave({
-      jumlah: draft.jumlah,
+      ...own,
       ...(!samePay && { upah: draft.upah, rateMissing: draft.rateMissing }),
     });
   }
@@ -42,23 +61,30 @@ export default function KartuSheet({
   function saveForAll() {
     if (!formRef.current?.reportValidity()) return;
     const rate = { upah: draft.upah, rateMissing: false };
-    onSave({ jumlah: draft.jumlah, ...rate });
+    onSave({ ...own, ...rate });
     onSaveRateForKode(rate);
   }
 
   return (
     <Modal
       open
-      title={it.kode}
-      subtitle={[nama, it.ukuran, it.warna, fmtRp(kartuSub(draft))].filter(Boolean).join(", ")}
+      title={kode || "Kartu"}
+      subtitle={[
+        nama,
+        kartuText(draft, "ukuran"),
+        kartuText(draft, "warna"),
+        fmtRp(kartuSub(draft)),
+      ]
+        .filter(Boolean)
+        .join(", ")}
       onClose={onClose}
       compact
       closeOnBack
       footer={
         <div className="w-full space-y-2">
-          {sameKode > 1 && (
+          {sameKode > 1 && kode === kartuText(it, "kode") && (
             <Button variant="outline" className="w-full" onClick={saveForAll}>
-              Pakai upah ini ke {sameKode} kartu {it.kode}
+              Pakai upah ini ke {sameKode} kartu {kode}
             </Button>
           )}
           <Button type="submit" form="kartu-form" variant="highlight" className="w-full">
@@ -69,13 +95,17 @@ export default function KartuSheet({
     >
       <form ref={formRef} id="kartu-form" onSubmit={handleSubmit} className="space-y-4">
         <KartuEditor
-          fixed
+          fixed={real}
           it={draft}
           index={0}
-          produkList={[]}
-          lastRate={lastRate}
+          produkList={catalog.produkList}
+          lastRate={Number(catalog.history[kode]) || null}
           onChange={(k, v, rateMissing = false) =>
-            setDraft((d) => ({ ...d, [k]: v, ...(k === "upah" && { rateMissing }) }))
+            setDraft((d) =>
+              k === "kode"
+                ? withKode(d, String(v), catalog)
+                : { ...d, [k]: v, ...(k === "upah" && { rateMissing }) },
+            )
           }
         />
         {draft.rateMissing && (
