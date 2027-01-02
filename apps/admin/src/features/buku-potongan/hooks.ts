@@ -8,6 +8,7 @@ export function useBukuPotonganData() {
     expectedRows: data?.expectedRows ?? [],
     soldMap: data?.soldMap ?? {},
     dikirimMap: data?.dikirimMap ?? {},
+    rejectMap: data?.rejectMap ?? {},
     tableError: data?.tableError ?? false,
     loading: isLoading,
     error,

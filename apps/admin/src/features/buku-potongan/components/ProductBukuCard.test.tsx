@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { bukuLines } from "../utils";
 import ProductBukuCard from "./ProductBukuCard";
@@ -21,6 +21,7 @@ function renderCard({
   changed = {},
   soldMap = {},
   dikirimMap = {},
+  rejectMap = {},
   actualMap: actual = actualMap,
   rows: cardRows = rows,
   ...overrides
@@ -30,7 +31,7 @@ function renderCard({
       product={product as never}
       lines={bukuLines(
         cardRows,
-        { expected: expectedMap, actual, sold: soldMap, dikirim: dikirimMap },
+        { expected: expectedMap, actual, sold: soldMap, dikirim: dikirimMap, reject: rejectMap },
         changed,
       )}
       isOpen={false}
@@ -75,6 +76,15 @@ describe("ProductBukuCard", () => {
     renderCard({ dikirimMap });
     expect(screen.getByText(/Target 15 · Terjual 0 · Dikirim 1 · Stok 14/)).toBeInTheDocument();
     expect(screen.queryByText("-1")).toBeNull();
+  });
+
+  it("rejects of finishing are not a shortage, and get a column only when there are any", () => {
+    renderCard({ isOpen: true });
+    expect(screen.queryByText("Reject")).not.toBeInTheDocument();
+    cleanup();
+    renderCard({ isOpen: true, rejectMap: { "D-01-OSK__Midi__HITAM": 1 } });
+    expect(screen.getByText("Reject")).toBeInTheDocument();
+    expect(screen.getByText(/Reject 1/)).toBeInTheDocument();
   });
 
   it("tanda cocok saat (sisa + dikirim + terjual) === expected", () => {

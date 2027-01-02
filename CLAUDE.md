@@ -932,6 +932,9 @@ warna" saat terjual.
   warna `_`, jadi edit/hapus transaksi otomatis benar. Mode gabungan 3 lokasi &
   EditSaleModal belum memakai stok efektif.
 
+**Reject finishing** (`finishing_reject`) dihitung juga di Buku Potongan (kolom Reject) dan angka "buku" di
+Hitung Stok (`takeRejectsOff`), supaya tidak kelihatan kurang.
+
 **Benarkan Stok Massal** (`apps/admin/src/features/benarkan-stok/`, route `/stok-opname/benarkan-stok`,
 link di header Stok Opname): versi semua produk dari tombol "Benarkan Stok ke N" di detail produk.
 Rumus sama (stok seharusnya = Produksi − Reject finishing (`finishing_reject`, kosong kalau tabelnya

@@ -1,5 +1,6 @@
 import type { BatchStock } from "@deera/shared/lib/batchStock";
 import { SIZE_PRESETS } from "@deera/shared/lib/constants";
+import type { VariantQtyMap } from "../produk/api";
 import type {
   BukuEntry,
   BukuPotonganData,
@@ -335,6 +336,47 @@ export function bukuRow(
   warna: string,
 ): BukuEntry | undefined {
   return buku?.rows?.[bukuKey(kode, size, warna)];
+}
+
+const lower = (n: number | undefined, pcs: number) => Math.max(0, (n ?? 0) - pcs);
+
+/**
+ * Pieces that finishing rejected were cut, but there is nothing to count. They come off Gudang, where
+ * cut pieces land, unless that row starts from a count (`counted`): a count never saw them.
+ */
+export function takeRejectsOff(
+  buku: BukuPotonganData,
+  rejects: VariantQtyMap,
+  counted: Set<string>,
+): BukuPotonganData {
+  const next = { rows: { ...buku.rows }, sizes: { ...buku.sizes }, kodes: { ...buku.kodes } };
+  const take = (map: Record<string, BukuEntry>, key: string, pcs: number, atGudang: boolean) => {
+    const e = map[key];
+    if (!e) return;
+    const gudang = e.byLocation?.gudang;
+    map[key] = {
+      ...e,
+      reject: (e.reject ?? 0) + pcs,
+      seharusnya: lower(e.seharusnya, pcs),
+      ...(gudang &&
+        atGudang && {
+          byLocation: { ...e.byLocation, gudang: { seharusnya: lower(gudang.seharusnya, pcs) } },
+        }),
+    };
+  };
+  for (const [kode, sizes] of Object.entries(rejects)) {
+    for (const [size, colors] of Object.entries(sizes)) {
+      for (const [warna, pcs] of Object.entries(colors)) {
+        const key = bukuKey(kode, size, warna);
+        if (!next.rows[key]) continue;
+        const atGudang = !counted.has(key);
+        take(next.rows, key, pcs, atGudang);
+        take(next.sizes, `${kode}__${size}`, pcs, atGudang);
+        take(next.kodes, kode, pcs, atGudang);
+      }
+    }
+  }
+  return next;
 }
 
 export function bukuSummary(
