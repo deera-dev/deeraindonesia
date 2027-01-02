@@ -439,7 +439,7 @@ describe("FinishingForm — breakdown Total Finishing/Kancing/Lubang", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pakai lubang" }));
     fireEvent.change(screen.getByTestId("lubang-per-pcs-0"), { target: { value: "1" } });
 
-    expect(screen.getByText("Finishing")).toBeInTheDocument();
+    expect(screen.getByText("Finishing, 10 pcs")).toBeInTheDocument();
     expect(screen.getByText("Rp15000")).toBeInTheDocument();
     expect(screen.getByText("Kancing, 20 buah")).toBeInTheDocument();
     expect(screen.getByText("Rp1000")).toBeInTheDocument();

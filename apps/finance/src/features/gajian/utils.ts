@@ -251,6 +251,7 @@ export function summarizeFinishingItems(items: FinishingItem[] = [], cfg: Financ
   const totalKancingBiaya = totalKancingQty * (cfg.tarif_kancing || 0);
   const totalLubangBiaya = totalLubangQty * (cfg.tarif_lubang || 0);
   return {
+    totalPcs: sumFinishingItemsJumlah(items),
     totalFinishingBiaya,
     totalKancingQty,
     totalKancingBiaya,
