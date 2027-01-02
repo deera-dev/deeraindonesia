@@ -203,6 +203,7 @@ describe("summarizeFinishingItems", () => {
     ];
     const tarifPcs = calcFinishingPerPcs(cfg);
     const result = summarizeFinishingItems(items, cfg);
+    expect(result.totalPcs).toBe(15);
     expect(result.totalFinishingBiaya).toBe(15 * tarifPcs);
     expect(result.totalKancingQty).toBe(20);
     expect(result.totalKancingBiaya).toBe(20 * cfg.tarif_kancing);
@@ -213,6 +214,7 @@ describe("summarizeFinishingItems", () => {
   it("handles array kosong", () => {
     const result = summarizeFinishingItems([], cfg);
     expect(result).toEqual({
+      totalPcs: 0,
       totalFinishingBiaya: 0,
       totalKancingQty: 0,
       totalKancingBiaya: 0,

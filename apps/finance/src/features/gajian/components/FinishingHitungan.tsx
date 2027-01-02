@@ -7,7 +7,7 @@ export default function FinishingHitungan({
   breakdown: ReturnType<typeof summarizeFinishingItems>;
 }) {
   const lines: [string, number][] = [
-    ["Finishing", b.totalFinishingBiaya],
+    [`Finishing, ${b.totalPcs} pcs`, b.totalFinishingBiaya],
     [`Kancing, ${b.totalKancingQty} buah`, b.totalKancingBiaya],
     [`Lubang, ${b.totalLubangQty} buah`, b.totalLubangBiaya],
   ];
