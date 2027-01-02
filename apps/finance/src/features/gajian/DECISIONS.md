@@ -310,6 +310,12 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Satu halaman: tambahan (chip), siapa dibayar berapa, potongan kasbon, lalu
   Kunci dan Bagikan. Alamat lama `?bagian=Tambahan` dan `?bagian=Ringkasan`
   tetap membuka halaman ini.
+- **Halaman depan (2027-01-02, Denny: "ini ringkasan liat dimana? sama masukin gas atk dll
+  dimana?")** sekarang punya keduanya: "Gas, ATK, dan tambahan" (`WeekExtras.tsx`, isinya
+  `TambahanPanel` yang sama) dan "Ringkasan minggu ini" (`RingkasanTotals`). Tombolnya "Lanjut cek",
+  karena "Cek & kunci" kebaca seperti langsung mengunci. Total di bawah menyebut kalau sudah
+  termasuk kas atau tambahan; hitungannya tidak berubah.
+- Di halaman depan, sisa ketikan di HP baru dikirim setelah bagian tambahannya dibuka.
 - Satu sumber nilai: `useRingkasanValues(gajianId, gajian)`. Isian disimpan di
   Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) dan dikirim ke
   server sendiri 1,2 detik setelah perubahan terakhir.

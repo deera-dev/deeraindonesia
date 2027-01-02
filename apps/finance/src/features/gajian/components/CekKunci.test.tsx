@@ -363,7 +363,7 @@ describe("CekKunci: kunci dan bagikan", () => {
     expect(screen.queryByText("Tim Jahit")).toBeNull();
     fireEvent.click(screen.getByText("Hitungan"));
     expect(screen.getByText("Total Gaji")).toBeInTheDocument();
-    expect(screen.getByText("+ Kas")).toBeInTheDocument();
+    expect(screen.getByText("+ Kas yang terpakai")).toBeInTheDocument();
   });
 });
 

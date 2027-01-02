@@ -1,7 +1,7 @@
-import { Button } from "@deera/shared/components/aurum";
+import { Button, GroupLabel } from "@deera/shared/components/aurum";
 import { Circle, CircleCheck, Plus } from "lucide-react";
 import BarPage from "../../../shared/components/BarPage";
-import { fmtRp, labelCls } from "../../../shared/lib/format";
+import { fmtRp, labelCls, linkCls } from "../../../shared/lib/format";
 import type { Karyawan } from "../../karyawan/schema";
 import {
   useGajianTimProgress,
@@ -11,6 +11,8 @@ import {
 } from "../hooks";
 import type { GajianMinggu } from "../schema";
 import type { GajianSection, TimKey } from "../utils";
+import RingkasanTotals from "./RingkasanTotals";
+import WeekExtras from "./WeekExtras";
 
 function TimTile({
   label,
@@ -80,9 +82,13 @@ export default function GajianLangkah({
 }) {
   const { tim, loading } = useGajianTimProgress(gajianId);
   const { groups: waitingCmt } = usePendingCmtSetoran();
-  const { totalRequest, isFinal } = useRingkasanValues(gajianId, gajian);
+  const v = useRingkasanValues(gajianId, gajian);
+  const { totalRequest, isFinal } = v;
   const waitingJahit = useJahitTeam(gajianId, karyawanList, !isFinal).groups.length;
   const filledCount = tim.filter((t) => t.filled).length;
+
+  const kas = Number(isFinal ? gajian.pettycash : v.pettycash) || 0;
+  const included = [kas > 0 && "kas", v.sTambahan > 0 && "tambahan"].filter(Boolean).join(" dan ");
 
   function detail(t: (typeof tim)[number]) {
     if (loading) return "Memuat...";
@@ -99,11 +105,11 @@ export default function GajianLangkah({
 
   return (
     <BarPage
-      summary="Total mingguan"
+      summary={included ? `Total, termasuk ${included}` : "Total mingguan"}
       total={fmtRp(totalRequest)}
       bar={
         <Button variant="highlight" onClick={() => onOpen("Cek")}>
-          {isFinal ? "Lihat & bagikan" : "Cek & kunci"}
+          {isFinal ? "Lihat & bagikan" : "Lanjut cek"}
         </Button>
       }
     >
@@ -122,6 +128,23 @@ export default function GajianLangkah({
             onAdd={onAdd ? () => onAdd(t.key) : undefined}
           />
         ))}
+      </div>
+      <div className="mt-4 space-y-2">
+        {!isFinal && <WeekExtras gajianId={gajianId} v={v} />}
+        {/* From a tablet up the same sums stand beside the teams. */}
+        <section className="md:hidden">
+          <GroupLabel>Ringkasan minggu ini</GroupLabel>
+          <div className="rounded-[22px] bg-aurum-surface px-4 pt-3 pb-1">
+            <RingkasanTotals gajian={gajian} v={v} />
+            <button
+              type="button"
+              onClick={() => onOpen("Cek")}
+              className={`${linkCls} min-h-11 text-left`}
+            >
+              Lihat dibayar ke siapa saja
+            </button>
+          </div>
+        </section>
       </div>
     </BarPage>
   );
