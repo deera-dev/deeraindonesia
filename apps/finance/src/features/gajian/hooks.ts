@@ -3,7 +3,8 @@ import { useKasbonBelumLunasByKaryawanIds } from "../kasbon/hooks";
 import type { KasbonBelumLunas } from "../kasbon/schema";
 import { useFinanceConfig } from "../pengaturan/hooks";
 import { usePettycashAll } from "../pettycash/hooks";
-import type { JahitCatalog } from "./jahitDraft";
+import { offersFrom } from "./finishingLeft";
+import { type JahitCatalog, pcsPerKode } from "./jahitDraft";
 import {
   useApplyFinishingStockIntakeMutation,
   useCmtQuery,
@@ -19,6 +20,7 @@ import {
   useFinalizeGajianMutation,
   useFinishingForRincianQuery,
   useFinishingQuery,
+  useFinishingStatusQuery,
   useFreshJahit,
   useGajianDetailQuery,
   useGajianListQuery,
@@ -36,7 +38,6 @@ import {
   usePotongForRincianQuery,
   usePotongQuery,
   useProdukListQuery,
-  useProduksiTotalMapQuery,
   useQCForRincianQuery,
   useQCQuery,
   useRefreshGajian,
@@ -53,6 +54,7 @@ import {
   useSyncPendingCmtIntoGajianMutation,
   useUnlockGajianMutation,
   useUnlockPreviewQuery,
+  useUnpaidFinishingQuery,
   useUpahJahitHistoryMapQuery,
   useUpahJahitMapQuery,
 } from "./queries";
@@ -254,6 +256,31 @@ export function useFinishing(gajianId: GajianId) {
   return { record: data ?? null, loading: isLoading };
 }
 
+/** Codes whose finishing is not fully paid yet, plus the sewn and saved ones of this week. */
+export function useUnpaidFinishing(gajianId: string, savedKodes: string[]) {
+  const { rows, loading: loadingJahit } = useJahit(gajianId);
+  const sewn = pcsPerKode(rows);
+  const also = [...new Set([...sewn.map((s) => s.kode), ...savedKodes])];
+  const { data, isLoading, isError, refetch } = useUnpaidFinishingQuery(
+    gajianId,
+    also,
+    !loadingJahit,
+  );
+  return {
+    /** When the records can't be read, this week's sewing still helps. */
+    offers: data ? offersFrom(data, sewn, savedKodes) : isError ? sewn : [],
+    statuses: data ?? [],
+    loading: loadingJahit || isLoading,
+    failed: isError,
+    retry: () => void refetch(),
+  };
+}
+
+export function useFinishingStatus(kode: string) {
+  const { data, isLoading, isError } = useFinishingStatusQuery(kode);
+  return { status: data ?? null, loading: isLoading, failed: isError };
+}
+
 export function useSaveFinishing() {
   const { mutateAsync } = useSaveFinishingMutation();
   const { mutateAsync: syncKancingHpp } = useSyncKancingHppFromFinishingMutation();
@@ -371,11 +398,6 @@ export function useJahitCatalog(): JahitCatalog {
   const { upahJahitByKode } = useUpahJahitMap();
   const { upahHistoryByKode } = useUpahJahitHistoryMap();
   return { produkList, history: upahHistoryByKode, batch: upahJahitByKode };
-}
-
-export function useProduksiTotalMap() {
-  const { data } = useProduksiTotalMapQuery();
-  return { produksiTotalByKode: data ?? {} };
 }
 
 export function useKancingHppMap() {

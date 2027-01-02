@@ -39,6 +39,7 @@ import {
   fetchCmtVendorNames,
   fetchFinishing,
   fetchFinishingForRincian,
+  fetchFinishingStatus,
   fetchGajianDetail,
   fetchGajianList,
   fetchGajianTotals,
@@ -55,6 +56,7 @@ import {
   fetchQC,
   fetchStokMasukLogByKode,
   fetchUnlockPreview,
+  fetchUnpaidFinishing,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
@@ -1262,5 +1264,64 @@ describe("gajian writes go through atomic RPCs", () => {
       p_gajian_id: "g1",
       p_group: group,
     });
+  });
+});
+
+describe("finishing that is still to pay", () => {
+  const day = (n: number) => `2027-01-0${n}`;
+  const weeks = [
+    { id: "w3", tanggal_sabtu: day(2) },
+    { id: "w2", tanggal_sabtu: "2026-12-26" },
+    { id: "old", tanggal_sabtu: "2026-08-01" },
+  ];
+  const batch = (kode: string, tanggal: string, qty: number) => ({
+    kode_produk: kode,
+    tanggal_produksi: tanggal,
+    sizes: [{ warna: [{ qty }] }],
+  });
+  const batches = [
+    batch("D-5", "2026-12-20", 40),
+    batch("D-4", "2026-12-10", 30),
+    batch("D-3", "2026-11-20", 20),
+    batch("D-2", "2026-07-01", 50),
+    batch("D-1", "2026-06-01", 50),
+  ];
+  const finishing = {
+    w3: [{ items: [{ kode_produk: "D-4", jumlah: 30 }] }],
+    w2: [{ items: [{ kode_produk: "D-5", jumlah: 10 }] }],
+  };
+  let asked: string[] = [];
+
+  beforeEach(() => {
+    vi.mocked(invokeAction).mockImplementation(async (_fn, action, input: any) => {
+      if (action === "list-periode") return weeks;
+      if (action === "rincian-rows") return finishing[input.gajianId] ?? [];
+      if (action === "lookup") return batches;
+      if (action === "pending-cmt") return { jahitRows: [{ kode_produk: "D-1" }], fullRows: [] };
+      if (action !== "reconciliation-data") throw new Error(action);
+      asked = input.kodes;
+      const src = (kode: string) => ({ cards: [], cmt: [], stok: [], finished: 7, cut: 40, kode });
+      return { byKode: Object.fromEntries(input.kodes.map((k: string) => [k, src(k)])) };
+    });
+  });
+
+  it("asks only for recent codes with something left, vendor goods and the ones given", async () => {
+    const list = await fetchUnpaidFinishing("w3", ["D-9"]);
+    expect(asked).toEqual(["D-9", "D-5", "D-3", "D-1"]);
+    expect(list.map((s) => s.kode)).toEqual(asked);
+    expect(list[0]).toMatchObject({ cut: 40, finished: 7 });
+    expect(vi.mocked(invokeAction)).not.toHaveBeenCalledWith(
+      expect.anything(),
+      "rincian-rows",
+      { team: "finishing", gajianId: "old" },
+      expect.anything(),
+    );
+  });
+
+  it("gives no number when the server does not say what was finished", async () => {
+    vi.mocked(invokeAction).mockResolvedValue({
+      byKode: { "D-1": { cards: [], cmt: [], stok: [] } },
+    });
+    await expect(fetchFinishingStatus(["D-1"])).rejects.toThrow("belum bisa dihitung");
   });
 });

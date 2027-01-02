@@ -24,7 +24,8 @@ vi.mock("./queries", () => ({
   useCmtVendorQuery: vi.fn(() => ({ data: ["CMT BUDI"], isLoading: false })),
   useUpahJahitMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 27000 }, isLoading: false })),
   useUpahJahitHistoryMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 25000 }, isLoading: false })),
-  useProduksiTotalMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 42 } })),
+  useUnpaidFinishingQuery: vi.fn(() => ({ data: undefined, isLoading: false, isError: false })),
+  useFinishingStatusQuery: vi.fn(() => ({ data: undefined, isLoading: false, isError: false })),
   useKancingHppMapQuery: vi.fn(() => ({ data: { "D-01-OSK": 8 } })),
   useSavePotongMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
   useDeletePotongMutation: vi.fn(() => ({ mutateAsync: vi.fn() })),
@@ -100,7 +101,6 @@ import {
   usePettycashTerpakai,
   usePotong,
   useProdukList,
-  useProduksiTotalMap,
   useRingkasanDraftField,
   useRingkasanDraftMeta,
   useRingkasanValues,
@@ -255,10 +255,6 @@ describe("query hooks", () => {
   it("useUpahJahitHistoryMap returns upahHistoryByKode map", () => {
     const { result } = renderHook(() => useUpahJahitHistoryMap(), { wrapper: w() });
     expect(result.current.upahHistoryByKode).toEqual({ "D-01-OSK": 25000 });
-  });
-  it("useProduksiTotalMap returns produksiTotalByKode map", () => {
-    const { result } = renderHook(() => useProduksiTotalMap(), { wrapper: w() });
-    expect(result.current.produksiTotalByKode).toEqual({ "D-01-OSK": 42 });
   });
   it("useKancingHppMap returns kancingHppByKode map", () => {
     const { result } = renderHook(() => useKancingHppMap(), { wrapper: w() });

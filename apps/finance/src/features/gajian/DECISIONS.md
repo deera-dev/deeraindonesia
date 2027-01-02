@@ -214,20 +214,24 @@ atau 1 warna langsung terisi otomatis.
   pembayaran nyata, bukan sekadar estimasi produksi yang mungkin belum
   pernah dibayarkan.
 
-## 8. Acuan Pilih Produk di Finishing
+## 8. Kode dan Jumlah di Finishing
 
-**File:** `api.js` (`fetchProduksiTotalByKode`, `fetchKancingHppByKode`) ·
-`hooks.js` (`useProduksiTotalMap`, `useKancingHppMap`) · `FinishingForm.jsx`
+**File:** `finishingLeft.ts` · `api.ts` (`fetchUnpaidFinishing`, `fetchFinishingStatus`) ·
+`hooks.ts` (`useUnpaidFinishing`) · `FinishingForm.tsx` · `FinishingCodes.tsx` ·
+`AddFinishingSheet.tsx`
 
-"Jumlah bisa sesuai dengan produksi, sedangkan kancing bisa sesuai dengan
-HPP." Dua map ini HANYA info pembanding ("Acuan: Produksi X pcs · HPP
-Kancing Y/pcs" saat pilih kode) — TIDAK otomatis mengisi field, karena
-jumlah pcs Finishing aktual bisa lebih sedikit dari total produksi (belum
-semua selesai difinishing).
-
-Sejak 2026-12-29 form Finishing menawarkan kode dari kartu Jahit minggu yang
-sama (`pcsPerKode`). Kodenya baru masuk setelah ditap, dengan pcs yang bisa
-diubah. Tetap tidak ada yang terisi sendiri.
+- **Sumbernya catatan produksi, bukan Jahit minggu ini** (2027-01-02, Denny: "jahit bakal di scan
+  sama di hari sabtu, jadi gimana cara taunya jahit minggu ini?"). Jahit minggu ini cuma menaikkan
+  urutan, tidak pernah jadi syarat.
+- **Pcs = total potongan − finishing yang sudah dicatat di semua minggu**, siapa pun orangnya.
+  Isi entri minggu ini sendiri tidak dihitung sebagai sudah digaji.
+- **Yang ditawarkan:** produksi 12 minggu terakhir (`OFFER_WEEKS`) dan barang vendor yang belum
+  digaji. Kode yang semua barangnya sudah masuk stok tidak ditawarkan (`settled`), karena selisihnya
+  rusak atau hilang, atau finishing lamanya tidak pernah dicatat. Kode lain tetap bisa dicari lewat
+  "+ Tambah kode lain", dan sisanya ikut terisi.
+- **Tidak ada yang masuk sendiri.** Kode masuk setelah ditekan. Angka yang sudah diubah atau
+  disimpan tidak pernah ditimpa, dan lebih dari sisanya cuma diberi peringatan.
+- CMT Full tidak punya batch produksi, jadi tidak muncul di sini.
 
 ## 9. "Beli Gas" & "Persiapan ATK" (Ringkasan Gaji)
 

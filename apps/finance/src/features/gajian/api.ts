@@ -2,6 +2,13 @@ import { fetchBatchStock } from "@deera/shared/lib/batchStock";
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import { localDateStr } from "../../shared/lib/format";
+import {
+  type FinishingStatus,
+  finishedPerKode,
+  OFFER_WEEKS,
+  statusOf,
+  weeksBefore,
+} from "./finishingLeft";
 import type {
   CmtJahitKirim,
   CmtSetoranFull,
@@ -331,6 +338,55 @@ export async function loadFinishingReconciliation(
     });
   }
   return results;
+}
+
+/** Reads what was produced and finished per code, in the order of `kodes`. */
+export async function fetchFinishingStatus(kodes: string[]): Promise<FinishingStatus[]> {
+  if (kodes.length === 0) return [];
+  const { byKode } = await invokeAction<{ byKode: Record<string, KodeStockData> }>(
+    FN,
+    "reconciliation-data",
+    { kodes, gajianFinishingId: null },
+    "Sisa finishing per kode belum bisa dihitung.",
+  );
+  return kodes.map((kode) => {
+    const src = byKode[kode];
+    if (src?.finished == null || src.cut == null) {
+      throw new Error("Sisa finishing per kode belum bisa dihitung.");
+    }
+    return statusOf(kode, { ...src, cut: src.cut, finished: src.finished });
+  });
+}
+
+/**
+ * Codes whose finishing is not fully paid, newest production first. The weeks around it only
+ * narrow the search down; the pcs come from all weeks.
+ */
+export async function fetchUnpaidFinishing(
+  gajianId: string,
+  alsoKodes: string[],
+): Promise<FinishingStatus[]> {
+  const weeks = await fetchGajianList();
+  const saturday = weeks.find((w) => w.id === gajianId)?.tanggal_sabtu ?? localDateStr();
+  const since = weeksBefore(saturday, OFFER_WEEKS);
+  const recent = weeks.filter((w) => (w.tanggal_sabtu ?? "") >= since);
+  const [finishing, batches, cutByKode, { jahitRows }] = await Promise.all([
+    Promise.all(recent.map((w) => fetchFinishingForRincian(w.id))),
+    lookup<{ kode_produk: string | null; tanggal_produksi?: string | null; created_at?: string }>(
+      "upah-jahit-batch",
+      "Daftar produksi belum bisa dimuat.",
+    ),
+    fetchProduksiTotalByKode(),
+    fetchPendingCmtSetoran(),
+  ]);
+  const finished = finishedPerKode(finishing.flat());
+  const produced = batches
+    .filter((b) => (b.tanggal_produksi ?? b.created_at ?? "") >= since)
+    .map((b) => b.kode_produk);
+  const open = [...produced, ...jahitRows.map((r) => r.kode_produk)].filter(
+    (k): k is string => !!k && (cutByKode[k] ?? 0) > (finished[k] ?? 0),
+  );
+  return fetchFinishingStatus([...new Set([...alsoKodes, ...open])]);
 }
 
 export async function fetchStokMasukLogByKode(kode: string | undefined): Promise<StokMasukLog[]> {

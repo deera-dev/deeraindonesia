@@ -2,9 +2,9 @@ import { Button, ChoiceChips, NumberField, NumberStepper } from "@deera/shared/c
 import { useId } from "react";
 import { fmtRp, inputCls, labelCls, linkCls } from "../../../shared/lib/format";
 import type { FinishingDraft } from "../finishingDraft";
-import type { NumLike, ProdukOption } from "../schema";
+import { type FinishingStatus, leftOf } from "../finishingLeft";
+import type { NumLike } from "../schema";
 import { deriveKancingPerPcs } from "../utils";
-import KodeField from "./KodeField";
 
 interface ProdukFinishingProps {
   it: FinishingDraft;
@@ -15,11 +15,21 @@ interface ProdukFinishingProps {
   open: boolean;
   onOpen: () => void;
   onChange: (patch: Partial<FinishingDraft>) => void;
-  onRemove?: () => void;
-  produkList: ProdukOption[];
-  /** pcs sewn in all production, only to compare with. */
-  produksiPcs: number;
+  onRemove: () => void;
+  /** Production and finishing of this code in all weeks, once known. */
+  status?: FinishingStatus;
+  /** Pcs of this code in the form, over all its rows. */
+  entered: number;
+  /** Pcs of this code in the entry as it was opened. */
+  savedHere: number;
   kancingHpp: NumLike;
+}
+
+export function leftText(s: FinishingStatus, savedHere = 0) {
+  const paid = s.finished - savedHere;
+  if (paid <= 0) return `Produksi ${s.cut} pcs, belum ada yang digaji finishing`;
+  const left = leftOf(s, savedHere);
+  return `Produksi ${s.cut} pcs, ${paid} sudah digaji finishing${left > 0 ? `, sisa ${left}` : ""}`;
 }
 
 /** One code: pcs right on the row, buttons and holes behind "Ubah". */
@@ -33,11 +43,13 @@ export default function ProdukFinishing({
   onOpen,
   onChange,
   onRemove,
-  produkList,
-  produksiPcs,
+  status,
+  entered,
+  savedHere,
   kancingHpp,
 }: ProdukFinishingProps) {
   const id = useId();
+  const over = status && status.cut > 0 ? entered - leftOf(status, savedHere) : 0;
   const extras = [
     kancingPerPcs > 0 && `${kancingPerPcs} kancing`,
     it.pakai_lubang && "pakai lubang",
@@ -71,19 +83,17 @@ export default function ProdukFinishing({
         />
       </div>
 
+      {over > 0 && (
+        <p className="pt-1 font-body text-sm font-semibold text-aurum-warning">
+          Lebih {over} pcs dari yang belum digaji.
+        </p>
+      )}
+
       {open && (
         <div className="pt-3 space-y-4">
-          <KodeField
-            testId={`produk-input-${index}`}
-            value={it.kode_produk}
-            saved={it._o?.kode_produk}
-            produkList={produkList}
-            onChange={(v) => onChange({ kode_produk: v })}
-          />
-          {kode && (
+          {status && status.cut > 0 && (
             <p className="font-body text-sm font-semibold text-aurum-text-muted">
-              Total produksi {produksiPcs} pcs
-              {kancingHpp != null && `, kancing di HPP ${kancingHpp} per pcs`}
+              {leftText(status, savedHere)}
             </p>
           )}
           <div className="space-y-1.5">
@@ -127,11 +137,9 @@ export default function ProdukFinishing({
               />
             </div>
           )}
-          {onRemove && (
-            <Button variant="ghost" size="sm" className="text-aurum-danger" onClick={onRemove}>
-              Hapus produk
-            </Button>
-          )}
+          <Button variant="ghost" size="sm" className="text-aurum-danger" onClick={onRemove}>
+            Hapus kode ini
+          </Button>
         </div>
       )}
     </div>

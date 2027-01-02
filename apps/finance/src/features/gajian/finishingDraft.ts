@@ -21,14 +21,24 @@ export function draftsFromFinishing(initial: GajiFinishing | null | undefined): 
         pakai_lubang: it.pakai_lubang ?? false,
         lubang_per_pcs: "",
       }))
-    : [newProduk()];
+    : [];
 }
 
-export const isBlankProduk = (it: FinishingDraft) => !it._o && !it.kode_produk && !it.jumlah;
+export const draftKode = (it: FinishingDraft) => it.kode_produk || it._o?.kode_produk || "";
+
+export const draftFor = (kode: string, pcs: number): FinishingDraft => ({
+  ...newProduk(),
+  kode_produk: kode,
+  jumlah: String(pcs),
+});
+
+/** Exactly as a tap on the code put it in, so another tap may take it out. */
+export const isUntouched = (it: FinishingDraft, pcs: number) =>
+  !it._o && it.jumlah === String(pcs) && !it.kancing_per_pcs && !it.pakai_lubang;
 
 export function deriveItem(it: FinishingDraft, kancingHppByKode: Record<string, NumLike> = {}) {
   const jumlah = it.jumlah !== "" ? Number(it.jumlah) || 0 : Number(it._o?.jumlah) || 0;
-  const kode = it.kode_produk || it._o?.kode_produk || "";
+  const kode = draftKode(it);
   const kancingPerPcs =
     it.kancing_per_pcs !== ""
       ? Number(it.kancing_per_pcs) || 0

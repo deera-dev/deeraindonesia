@@ -37,7 +37,6 @@ vi.mock("./api", () => ({
   fetchCmtVendorNames: vi.fn().mockResolvedValue(["CMT BUDI"]),
   fetchUpahJahitByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 27000 }),
   fetchUpahJahitHistoryByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 25000 }),
-  fetchProduksiTotalByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 42 }),
   fetchKancingHppByKode: vi.fn().mockResolvedValue({ "D-01-OSK": 8 }),
   fetchPotongForRincian: vi.fn().mockResolvedValue([]),
   fetchJahitForRincian: vi.fn().mockResolvedValue([]),
@@ -79,7 +78,6 @@ import {
   usePotongForRincianQuery,
   usePotongQuery,
   useProdukListQuery,
-  useProduksiTotalMapQuery,
   useQCForRincianQuery,
   useQCQuery,
   useSaveCmtMutation,
@@ -242,17 +240,6 @@ describe("useUpahJahitHistoryMapQuery", () => {
   });
   it("has a dedicated query key", () => {
     expect(gajianKeys.upahJahitHistoryByKode()).toEqual(["gajian", "upah-jahit-history-by-kode"]);
-  });
-});
-
-describe("useProduksiTotalMapQuery", () => {
-  it("fetches total produksi map keyed by kode", async () => {
-    const { result } = renderHook(() => useProduksiTotalMapQuery(), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ "D-01-OSK": 42 });
-  });
-  it("has a dedicated query key", () => {
-    expect(gajianKeys.produksiTotalByKode()).toEqual(["gajian", "produksi-total-by-kode"]);
   });
 });
 

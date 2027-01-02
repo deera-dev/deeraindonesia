@@ -19,6 +19,7 @@ import {
   fetchCmtVendorNames,
   fetchFinishing,
   fetchFinishingForRincian,
+  fetchFinishingStatus,
   fetchGajianDetail,
   fetchGajianList,
   fetchGajianTotals,
@@ -34,10 +35,10 @@ import {
   fetchPotong,
   fetchPotongForRincian,
   fetchProdukList,
-  fetchProduksiTotalByKode,
   fetchQC,
   fetchQCForRincian,
   fetchUnlockPreview,
+  fetchUnpaidFinishing,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
@@ -76,6 +77,9 @@ export const gajianKeys = {
   jahit: (id: GajianId) => ["gajian", "jahit", id] as const,
   jahitSetoran: (karyawanId: string) => ["gajian", "jahit-setoran", karyawanId] as const,
   finishing: (id: GajianId) => ["gajian", "finishing", id] as const,
+  unpaidFinishing: (id: string, kodes: string[]) =>
+    ["gajian", "unpaid-finishing", id, kodes] as const,
+  finishingStatus: (kode: string) => ["gajian", "finishing-status", kode] as const,
   qc: (id: GajianId) => ["gajian", "qc", id] as const,
   kreatif: (id: GajianId) => ["gajian", "kreatif", id] as const,
   cmt: (id: GajianId) => ["gajian", "cmt", id] as const,
@@ -84,7 +88,6 @@ export const gajianKeys = {
   cmtVendor: () => ["gajian", "cmt-vendor"] as const,
   upahJahitByKode: () => ["gajian", "upah-jahit-by-kode"] as const,
   upahJahitHistoryByKode: () => ["gajian", "upah-jahit-history-by-kode"] as const,
-  produksiTotalByKode: () => ["gajian", "produksi-total-by-kode"] as const,
   kancingHppByKode: () => ["gajian", "kancing-hpp-by-kode"] as const,
   rincianPotong: (id: GajianId) => ["gajian", "rincian-potong", id] as const,
   rincianJahit: (id: GajianId) => ["gajian", "rincian-jahit", id] as const,
@@ -348,6 +351,22 @@ export function useFinishingQuery(gajianId: GajianId) {
     enabled: !!gajianId,
   });
 }
+export function useUnpaidFinishingQuery(gajianId: string, alsoKodes: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: gajianKeys.unpaidFinishing(gajianId, alsoKodes),
+    queryFn: () => fetchUnpaidFinishing(gajianId, alsoKodes),
+    enabled,
+    staleTime: 0,
+  });
+}
+export function useFinishingStatusQuery(kode: string) {
+  return useQuery({
+    queryKey: gajianKeys.finishingStatus(kode),
+    queryFn: async () => (await fetchFinishingStatus([kode]))[0] ?? null,
+    enabled: !!kode,
+    staleTime: 0,
+  });
+}
 export function useSaveFinishingMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -488,13 +507,6 @@ export function useUpahJahitHistoryMapQuery() {
   return useQuery({
     queryKey: gajianKeys.upahJahitHistoryByKode(),
     queryFn: fetchUpahJahitHistoryByKode,
-  });
-}
-
-export function useProduksiTotalMapQuery() {
-  return useQuery({
-    queryKey: gajianKeys.produksiTotalByKode(),
-    queryFn: fetchProduksiTotalByKode,
   });
 }
 
