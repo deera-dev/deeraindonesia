@@ -934,10 +934,11 @@ warna" saat terjual.
 
 **Benarkan Stok Massal** (`apps/admin/src/features/benarkan-stok/`, route `/stok-opname/benarkan-stok`,
 link di header Stok Opname): versi semua produk dari tombol "Benarkan Stok ke N" di detail produk.
-Rumus sama (stok seharusnya = Produksi − (Terjual − Retur + Dikirim), per ukuran; retur dari baris `sales`
+Rumus sama (stok seharusnya = Produksi − Reject finishing (`finishing_reject`, kosong kalau tabelnya
+belum ada) − (Terjual − Retur + Dikirim), per ukuran; retur dari baris `sales`
 type `retur`, `fetchReturRows` + `sumReturBySize` di `features/produk`) dan rencana potong sama
 (`planKoreksiStok`): dipotong RATA antar warna, satu pcs demi satu pcs dari warna yang paling kelebihan
-dibanding pola Buku Potongan (`buildTargetWarna`: expected_stok − terjual − dikirim per warna). Kalau ada
+dibanding pola Buku Potongan (`buildTargetWarna`: expected_stok − reject − terjual − dikirim per warna). Kalau ada
 warna berstok tanpa baris buku potong, pola diabaikan dan warna yang stoknya paling banyak dipotong duluan.
 Gudang dulu, lokasi lain hanya kalau Gudang kurang. Stok `_` dipertahankan sebanyak kekurangan warna lain. Ukuran yang Terjual + Dikirim
 sudah melebihi Produksi hanya ditampilkan sbg "perlu dicek manual". Saat simpan, stok tiap ukuran

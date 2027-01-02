@@ -13,7 +13,9 @@ export default function RincianStok({
   return (
     <>
       <p className="font-body text-sm text-aurum-text-muted">
-        Produksi {item.produksi}, sudah laku {item.sudahLaku} (terjual {item.terjual}
+        Produksi {item.produksi}
+        {item.reject > 0 && `, reject ${item.reject}`}, sudah laku {item.sudahLaku} (terjual{" "}
+        {item.terjual}
         {retur}, dikirim {item.dikirim}). Stok harusnya {Math.max(item.target, 0)}, tercatat{" "}
         {item.stok}.
       </p>

@@ -6,7 +6,13 @@ import {
   type TableColumn,
   TableItem,
 } from "@deera/shared/components/aurum";
-import { type BenarkanBase, type BenarkanItem, itemTitle, shortageText } from "../utils";
+import {
+  type BenarkanBase,
+  type BenarkanItem,
+  itemTitle,
+  producedText,
+  shortageText,
+} from "../utils";
 import AmbilInfo from "./AmbilInfo";
 
 type Item = BenarkanBase & Partial<BenarkanItem>;
@@ -75,7 +81,7 @@ export default function BenarkanStokTable({
         <>
           {mode === "cek" ? (
             <RowMeta tone="danger">
-              Yang laku {it.sudahLaku}, lebih {-it.target} dari produksi {it.produksi}
+              Yang laku {it.sudahLaku}, lebih {-it.target} dari {producedText(it)}
             </RowMeta>
           ) : (
             <AmbilInfo ambil={it.ambil} />

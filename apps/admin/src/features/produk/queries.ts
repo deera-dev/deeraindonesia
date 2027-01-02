@@ -13,6 +13,7 @@ import {
   fetchProductBadgeReason,
   fetchProductBadges,
   fetchProductPriceHistory,
+  fetchRejects,
   fetchReturRows,
   fetchSalesByKode,
   fetchSalesDetailByKode,
@@ -34,6 +35,7 @@ export const produkKeys = {
   salesByKode: (kode: string) => ["produk", "sales", kode],
   dikirimByKode: (kode: string) => ["produk", "dikirim", kode],
   returByKode: (kode: string) => ["produk", "retur", kode],
+  rejects: (kode: string) => ["produk", "rejects", kode],
   salesDetailByKode: (kode: string) => ["produk", "sales-detail", kode],
   soldQtyMap: ["produk", "sold-qty-map"],
   producedByKode: (kode: string) => ["produk", "produced", kode],
@@ -71,6 +73,14 @@ export function useReturByKodeQuery(kode: string) {
   return useQuery({
     queryKey: produkKeys.returByKode(kode),
     queryFn: () => fetchReturRows(kode),
+    enabled: !!kode,
+  });
+}
+
+export function useRejectsQuery(kode: string) {
+  return useQuery({
+    queryKey: produkKeys.rejects(kode),
+    queryFn: () => fetchRejects(kode),
     enabled: !!kode,
   });
 }

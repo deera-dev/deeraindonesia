@@ -16,6 +16,7 @@ import {
   useProductAchievements,
   useProductBadgeHistory,
   useProductBadgeReason,
+  useRejectBySize,
   useReturBySize,
   useSalesByKode,
   useStokWarnaByKode,
@@ -74,9 +75,11 @@ export default function ProductDetailModal({
   const dikirimQuery = useDikirimByKode(p.kode);
   const producedQuery = useProducedByKode(p.kode);
   const returQuery = useReturBySize(p.kode);
+  const rejectQuery = useRejectBySize(p.kode);
   const salesLoading = salesQuery.isLoading;
   const flow: FlowState = {
     produksi: loadState(producedQuery),
+    reject: loadState(rejectQuery),
     terjual: loadState(salesQuery),
     retur: loadState(returQuery),
     dikirim: loadState(dikirimQuery),
@@ -89,6 +92,7 @@ export default function ProductDetailModal({
     dikirimQuery.data ?? NO_SALES,
     producedQuery.producedBySize,
     returQuery.returBySize,
+    rejectQuery.rejectBySize,
   );
   const salesByLocation = sumSalesByLocation(sales);
 

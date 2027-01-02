@@ -1,6 +1,11 @@
 import type { KoreksiStokChange, PolaBukuPotongan, StokWarnaLokasiRow } from "../produk/api";
 import type { SalesByKodeMap } from "../produk/schema";
-import { buildTargetWarna, KOREKSI_LOC_LABEL, planKoreksiStok } from "../produk/utils";
+import {
+  buildTargetWarna,
+  KOREKSI_LOC_LABEL,
+  planKoreksiStok,
+  sumRejectOfSize,
+} from "../produk/utils";
 
 export type LocKey = KoreksiStokChange["location"];
 
@@ -62,6 +67,8 @@ export interface BenarkanBase {
   retur: number;
   dikirim: number;
   produksi: number;
+  /** Cut, but rejected in finishing. */
+  reject: number;
   sudahLaku: number;
   target: number;
   warna: WarnaDetailRow[];
@@ -179,9 +186,10 @@ export function buildBenarkanStokList(
       const dikirim = dikirimByKode?.[p.kode]?.[size]?.total ?? 0;
       const retur = returByKode?.[p.kode]?.[size] ?? 0;
       const sudahLaku = terjual - retur + dikirim;
-      if (stok + sudahLaku <= produksi) continue;
+      const reject = sumRejectOfSize(pola?.rejectMap, p.kode, size);
+      const target = produksi - reject - sudahLaku;
+      if (stok <= target) continue;
 
-      const target = produksi - sudahLaku;
       const base: Omit<BenarkanBase, "warna"> = {
         id: `${p.kode}|${size}`,
         kode: p.kode,
@@ -193,6 +201,7 @@ export function buildBenarkanStokList(
         retur,
         dikirim,
         produksi,
+        reject,
         sudahLaku,
         target,
       };
@@ -267,6 +276,10 @@ export function ringkasPilihan(
 
 export const itemTitle = (item: Pick<BenarkanBase, "kode" | "size" | "multiSize">) =>
   `${item.kode}${item.multiSize ? `, ${item.size}` : ""}`;
+
+/** What could have been sold, in words. */
+export const producedText = (item: Pick<BenarkanBase, "produksi" | "reject">) =>
+  `produksi ${item.produksi}${item.reject > 0 ? ` dikurangi reject ${item.reject}` : ""}`;
 
 /** Why part of the surplus can't be taken off. */
 export function shortageText({ hanyaGudang, changes, sisaKurang = 0 }: Partial<BenarkanItem>) {

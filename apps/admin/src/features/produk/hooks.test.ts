@@ -10,6 +10,7 @@ const useProducedByKodeQuery = vi.fn();
 const useDikirimByKodeQuery = vi.fn();
 const useSalesByKodeQuery = vi.fn();
 const useReturByKodeQuery = vi.fn();
+const useRejectsQuery = vi.fn();
 const useSalesDetailByKodeQuery = vi.fn();
 const useSaveProductMutation = vi.fn();
 const useDeleteProductCascadeMutation = vi.fn();
@@ -25,6 +26,7 @@ vi.mock("./queries", () => ({
   useDikirimByKodeQuery: (...args) => useDikirimByKodeQuery(...args),
   useSalesByKodeQuery: (...args) => useSalesByKodeQuery(...args),
   useReturByKodeQuery: (...args) => useReturByKodeQuery(...args),
+  useRejectsQuery: (...args) => useRejectsQuery(...args),
   useSalesDetailByKodeQuery: (...args) => useSalesDetailByKodeQuery(...args),
   useSaveProductMutation: (...args) => useSaveProductMutation(...args),
   useDeleteProductCascadeMutation: (...args) => useDeleteProductCascadeMutation(...args),
@@ -42,6 +44,7 @@ const {
   useDikirimByKode,
   useSalesByKode,
   useReturBySize,
+  useRejectBySize,
   useSalesDetailByKode,
   useSaveProduct,
   useDeleteProductCascade,
@@ -304,10 +307,20 @@ describe("data untuk stok seharusnya: gagal dimuat tidak sama dengan 0", () => {
     ["useSalesByKode", useSalesByKode, useSalesByKodeQuery],
     ["useDikirimByKode", useDikirimByKode, useDikirimByKodeQuery],
     ["useReturBySize", useReturBySize, useReturByKodeQuery],
+    ["useRejectBySize", useRejectBySize, useRejectsQuery],
     ["useProducedByKode", useProducedByKode, useProducedByKodeQuery],
   ] as const)("%s meneruskan isError", (_, hook, query) => {
     query.mockReturnValue({ data: undefined, isLoading: false, isError: true });
     const { result } = renderHook(() => hook("D-01-OSK"));
     expect(result.current.isError).toBe(true);
+  });
+
+  it("adds the rejects of all colors up per size", () => {
+    useRejectsQuery.mockReturnValue({
+      data: { "D-01-OSK": { Midi: { A: 2, B: 1 }, Gamis: { A: 4 } } },
+      isLoading: false,
+    });
+    const { result } = renderHook(() => useRejectBySize("D-01-OSK"));
+    expect(result.current.rejectBySize).toEqual({ Midi: 3, Gamis: 4 });
   });
 });
