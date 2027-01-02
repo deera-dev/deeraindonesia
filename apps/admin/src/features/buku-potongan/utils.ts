@@ -66,6 +66,7 @@ export interface BukuMaps {
   actual: Record<string, number>;
   sold: Record<string, number>;
   dikirim: Record<string, number>;
+  reject: Record<string, number>;
 }
 
 export interface BukuLine extends BukuRow {
@@ -73,12 +74,14 @@ export interface BukuLine extends BukuRow {
   target: number;
   terjual: number;
   dikirim: number;
+  /** Cut, but rejected in finishing. */
+  reject: number;
   stok: number;
   selisih: number;
   changed: boolean;
 }
 
-/** Stock on hand plus sent plus sold, against the target. Typed targets win over saved ones. */
+/** Stock on hand plus sent, sold and rejected, against the target. Typed targets win over saved ones. */
 export function bukuLines(
   rows: BukuRow[],
   maps: BukuMaps,
@@ -89,6 +92,7 @@ export function bukuLines(
     const target = changed[key] ?? maps.expected[key] ?? 0;
     const terjual = maps.sold[key] ?? 0;
     const dikirim = maps.dikirim[key] ?? 0;
+    const reject = maps.reject[key] ?? 0;
     const stok = maps.actual[key] ?? 0;
     return {
       ...r,
@@ -96,19 +100,21 @@ export function bukuLines(
       target,
       terjual,
       dikirim,
+      reject,
       stok,
-      selisih: stok + dikirim + terjual - target,
+      selisih: stok + dikirim + terjual + reject - target,
       changed: changed[key] !== undefined,
     };
   });
 }
 
 export function sumLines(lines: BukuLine[]) {
-  const t = { target: 0, terjual: 0, dikirim: 0, stok: 0, selisih: 0 };
+  const t = { target: 0, terjual: 0, dikirim: 0, reject: 0, stok: 0, selisih: 0 };
   for (const l of lines) {
     t.target += l.target;
     t.terjual += l.terjual;
     t.dikirim += l.dikirim;
+    t.reject += l.reject;
     t.stok += l.stok;
     t.selisih += l.selisih;
   }

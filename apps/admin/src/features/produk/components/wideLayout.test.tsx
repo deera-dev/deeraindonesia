@@ -13,6 +13,7 @@ vi.mock("../hooks", () => ({
   useSalesByKode: () => none,
   useDikirimByKode: () => none,
   useReturBySize: () => ({ ...none, returBySize: {} }),
+  useRejectBySize: () => ({ ...none, rejectBySize: {} }),
   useProducedByKode: () => ({ ...none, producedBySize: {} }),
   useSalesDetailByKode: () => ({ ...none, data: [] }),
 }));

@@ -122,7 +122,7 @@ export default function BenarkanStokPage() {
                 {hanyaGudang
                   ? "Stok pasar dan Ngorder tidak diubah."
                   : "Gudang dulu, kalau kurang baru Cideng, Tegalgubug, atau Ngorder."}{" "}
-                <InfoTip text="Stok seharusnya = Produksi − (Terjual − Retur + Dikirim). Yang kelebihan dikurangi rata antar warna, caranya sama seperti tombol Benarkan di detail produk." />
+                <InfoTip text="Stok seharusnya = Produksi − Reject − (Terjual − Retur + Dikirim). Yang kelebihan dikurangi rata antar warna, caranya sama seperti tombol Benarkan di detail produk." />
               </p>
             </div>
 

@@ -581,15 +581,23 @@ function totalStokBaris(r: Partial<StokLokasi>): number {
   return (r.gudang ?? 0) + (r.cideng ?? 0) + (r.tegalgubug ?? 0) + (r.ngorder ?? 0);
 }
 
+export const sumRejectOfSize = (
+  rejects: VariantQtyMap | null | undefined,
+  kode: string,
+  size: string,
+) => Object.values(rejects?.[kode]?.[size] ?? {}).reduce((s, n) => s + n, 0);
+
 export function buildTargetWarna(
   {
     expectedRows,
     soldMap,
     dikirimMap,
+    rejectMap,
   }: {
     expectedRows?: ExpectedStokRow[] | null;
     soldMap?: VariantQtyMap | null;
     dikirimMap?: VariantQtyMap | null;
+    rejectMap?: VariantQtyMap | null;
   } = {},
   kode: string,
   size: string,
@@ -599,7 +607,8 @@ export function buildTargetWarna(
     if (e.kode !== kode || e.size !== size) continue;
     const terjual = Number(soldMap?.[kode]?.[size]?.[e.warna]) || 0;
     const dikirim = Number(dikirimMap?.[kode]?.[size]?.[e.warna]) || 0;
-    target[e.warna] = (Number(e.expected_qty) || 0) - terjual - dikirim;
+    const reject = Number(rejectMap?.[kode]?.[size]?.[e.warna]) || 0;
+    target[e.warna] = (Number(e.expected_qty) || 0) - reject - terjual - dikirim;
   }
   return target;
 }

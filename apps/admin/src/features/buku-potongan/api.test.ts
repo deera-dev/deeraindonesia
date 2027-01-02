@@ -5,10 +5,14 @@ vi.mock("@deera/shared/lib/edgeFunction", () => ({
   invokeEdgeFunction: (...a: any[]) => (invoke as any)(...a),
 }));
 
+const rejects = vi.fn();
+vi.mock("../produk/api", () => ({ fetchRejects: () => rejects() }));
+
 const { fetchBukuPotonganData, upsertExpectedStok } = await import("./api");
 
 beforeEach(() => {
   invoke.mockReset();
+  rejects.mockResolvedValue({});
 });
 
 describe("fetchBukuPotonganData", () => {
@@ -21,8 +25,10 @@ describe("fetchBukuPotonganData", () => {
       tableError: false,
     };
     invoke.mockResolvedValueOnce(data);
+    const rejectMap = { "D-01": { Midi: { HITAM: 2 } } };
+    rejects.mockResolvedValue(rejectMap);
 
-    await expect(fetchBukuPotonganData()).resolves.toBe(data);
+    await expect(fetchBukuPotonganData()).resolves.toEqual({ ...data, rejectMap });
     expect(invoke).toHaveBeenCalledWith("admin-stok", "buku-potongan");
   });
 

@@ -123,7 +123,7 @@ export default function BukuPotonganPage() {
             {loading ? "" : `${shown.length} produk`}
             <InfoTip
               label="Arti selisih"
-              text="Selisih = (Sisa Stok + Dikirim + Terjual) − Target Produksi. Plus berarti lebih dari target, minus berarti kurang. Terjual sudah dikurangi retur. Dikirim itu keep yang sudah dikirim tapi belum dibayar."
+              text="Selisih = (Sisa Stok + Dikirim + Terjual + Reject) − Target Produksi. Plus berarti lebih dari target, minus berarti kurang. Terjual sudah dikurangi retur. Dikirim itu keep yang sudah dikirim tapi belum dibayar. Reject dari finishing di Gajian."
             />
           </span>
           {shown.length > 0 && !loading && (

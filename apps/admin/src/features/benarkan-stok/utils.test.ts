@@ -5,6 +5,7 @@ import {
   fmtTanggalPendek,
   kodeDenganProduksi,
   mapLimit,
+  producedText,
   ringkasAmbil,
   ringkasPilihan,
   sumStokRow,
@@ -167,6 +168,25 @@ describe("buildBenarkanStokList", () => {
       { warna: "HITAM", location: "gudang", from: 40, to: 31 },
       { warna: "PUTIH", location: "gudang", from: 15, to: 10 },
     ]);
+  });
+
+  it("rejects of finishing were never in stock, so they come off as well", () => {
+    const rejects = (HITAM: number) => ({
+      expectedRows: [],
+      soldMap: {},
+      dikirimMap: {},
+      rejectMap: { "D-116-MIL": { Midi: { HITAM } }, "D-03-SFN": { Midi: { HITAM: 1 } } },
+    });
+    const { perluDibenarkan: list } = buildBenarkanStokList({ ...DATA, pola: rejects(2) } as never);
+    expect(list.find((it) => it.kode === "D-116-MIL")).toMatchObject({
+      reject: 2,
+      target: 56,
+      deficit: 16,
+    });
+    // Matched production exactly, but one of those pieces was rejected.
+    expect(list.find((it) => it.kode === "D-03-SFN")).toMatchObject({ target: 2, deficit: 1 });
+    expect(producedText({ produksi: 86, reject: 2 })).toBe("produksi 86 dikurangi reject 2");
+    expect(producedText({ produksi: 86, reject: 0 })).toBe("produksi 86");
   });
 
   it("retur mengurangi Terjual sebelum menghitung stok seharusnya", () => {

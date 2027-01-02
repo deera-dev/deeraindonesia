@@ -21,5 +21,6 @@ export interface BukuPotonganData {
   expectedRows: ExpectedStokRow[];
   soldMap: NestedVariantMap;
   dikirimMap: NestedVariantMap;
+  rejectMap: NestedVariantMap;
   tableError: boolean;
 }

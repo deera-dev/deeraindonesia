@@ -18,6 +18,8 @@ export interface SizeStat {
   retur: number;
   dikirim: number;
   produksi: number;
+  /** Cut, but rejected in finishing. */
+  reject: number;
 }
 
 /** Sizes of one code have their own stock and production, so they are never added up. */
@@ -28,6 +30,7 @@ export function buildSizeStats(
   dikirim: SalesByKodeMap,
   producedBySize: ProducedByKodeMap,
   returBySize: Record<string, number> = {},
+  rejectBySize: Record<string, number> = {},
 ): SizeStat[] {
   const sizeList = [...new Set((p.variants ?? []).map((v) => v.size).filter(Boolean))];
   return sizeList.map((size) => ({
@@ -37,11 +40,12 @@ export function buildSizeStats(
     retur: returBySize[size] ?? 0,
     dikirim: dikirim[size]?.total ?? 0,
     produksi: producedBySize[size] ?? 0,
+    reject: rejectBySize[size] ?? 0,
   }));
 }
 
 export type LoadState = "loading" | "error" | "ready";
-export type FlowState = Record<"produksi" | "terjual" | "retur" | "dikirim", LoadState>;
+export type FlowState = Record<"produksi" | "reject" | "terjual" | "retur" | "dikirim", LoadState>;
 
 export const loadState = (q: { isLoading: boolean; isError?: boolean }): LoadState =>
   q.isLoading ? "loading" : q.isError ? "error" : "ready";
@@ -49,8 +53,9 @@ export const loadState = (q: { isLoading: boolean; isError?: boolean }): LoadSta
 /** What the stock should be, or null when the numbers of this size add up. */
 export function checkSize(s: SizeStat): { laku: number; seharusnya: number } | null {
   const laku = s.terjual - s.retur + s.dikirim;
-  if (s.produksi <= 0 || s.stok + laku <= s.produksi) return null;
-  return { laku, seharusnya: s.produksi - laku };
+  const jadi = s.produksi - s.reject;
+  if (s.produksi <= 0 || s.stok + laku <= jadi) return null;
+  return { laku, seharusnya: jadi - laku };
 }
 
 export interface LocationSales {

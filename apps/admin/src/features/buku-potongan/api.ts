@@ -1,8 +1,13 @@
 import { invokeEdgeFunction } from "@deera/shared/lib/edgeFunction";
+import { fetchRejects } from "../produk/api";
 import type { BukuPotonganData, ExpectedStokRow } from "./schema";
 
-export function fetchBukuPotonganData(): Promise<BukuPotonganData> {
-  return invokeEdgeFunction<BukuPotonganData>("admin-stok", "buku-potongan");
+export async function fetchBukuPotonganData(): Promise<BukuPotonganData> {
+  const [data, rejectMap] = await Promise.all([
+    invokeEdgeFunction<Omit<BukuPotonganData, "rejectMap">>("admin-stok", "buku-potongan"),
+    fetchRejects(),
+  ]);
+  return { ...data, rejectMap };
 }
 
 export function upsertExpectedStok(rows: ExpectedStokRow[]) {

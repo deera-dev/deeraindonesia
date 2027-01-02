@@ -11,6 +11,7 @@ import {
   useProductBadgeReasonQuery,
   useProductBadgesQuery,
   useProductPriceHistoryQuery,
+  useRejectsQuery,
   useReturByKodeQuery,
   useSalesByKodeQuery,
   useSalesDetailByKodeQuery,
@@ -23,7 +24,7 @@ import {
 } from "./queries";
 import type { KodeBelumKePasarMap } from "./schema";
 import { DEFAULT_PRODUCT_FILTER, useProductFilterStore } from "./store";
-import { sumReturBySize } from "./utils";
+import { sumRejectOfSize, sumReturBySize } from "./utils";
 
 export { usePushNotification } from "./usePushNotification";
 
@@ -52,6 +53,16 @@ export function useSalesByKode(kode: string) {
 export function useReturBySize(kode: string) {
   const { data, isLoading, isError } = useReturByKodeQuery(kode);
   return { returBySize: sumReturBySize(data)[kode] ?? {}, isLoading, isError };
+}
+
+export function useRejectBySize(kode: string) {
+  const { data, isLoading, isError } = useRejectsQuery(kode);
+  const sizes = Object.keys(data?.[kode] ?? {});
+  return {
+    rejectBySize: Object.fromEntries(sizes.map((s) => [s, sumRejectOfSize(data, kode, s)])),
+    isLoading,
+    isError,
+  };
 }
 
 export function useDikirimByKode(kode: string) {

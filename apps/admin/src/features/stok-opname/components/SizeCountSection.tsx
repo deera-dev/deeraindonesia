@@ -48,7 +48,7 @@ export default function SizeCountSection({
   const showTotal = c.hasColors && (opensTotal || parseCount(totalRaw) !== null);
   const tip = [
     book &&
-      `Buku potongan: dipotong ${book.expected}, terjual ${book.sold}, dikirim ${book.dikirim ?? 0}, jadi seharusnya di ${loc === ALL_LOC.key ? "semua lokasi" : locLabelOf(loc)} masih ada ${bukuSeharusnyaForLoc(book, loc)} pcs.`,
+      `Buku potongan: dipotong ${book.expected}${book.reject ? `, reject ${book.reject}` : ""}, terjual ${book.sold}, dikirim ${book.dikirim ?? 0}, jadi seharusnya di ${loc === ALL_LOC.key ? "semua lokasi" : locLabelOf(loc)} masih ada ${bukuSeharusnyaForLoc(book, loc)} pcs.`,
     dikerjakan > 0 && `Tim jahit sudah mengerjakan ${dikerjakan} pcs.`,
   ]
     .filter(Boolean)

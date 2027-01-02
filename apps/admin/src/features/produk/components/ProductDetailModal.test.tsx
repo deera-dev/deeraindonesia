@@ -40,6 +40,7 @@ vi.mock("../hooks", () => ({
     isLoading: false,
   })),
   useReturBySize: vi.fn(() => ({ returBySize: {}, isLoading: false })),
+  useRejectBySize: vi.fn(() => ({ rejectBySize: {}, isLoading: false })),
   useProducedByKode: vi.fn(() => ({
     producedBySize: { Midi: 14, Gamis: 7 },
     isLoading: false,
@@ -73,6 +74,7 @@ beforeEach(async () => {
     useSalesByKode,
     useDikirimByKode,
     useReturBySize,
+    useRejectBySize,
     useProducedByKode,
     useSalesDetailByKode,
   } = await import("../hooks");
@@ -86,6 +88,7 @@ beforeEach(async () => {
     loading: false,
   });
   vi.mocked(useReturBySize).mockReturnValue({ returBySize: {}, isLoading: false });
+  vi.mocked(useRejectBySize).mockReturnValue({ rejectBySize: {}, isLoading: false } as never);
   vi.mocked(useSalesByKode).mockReturnValue({
     data: { Midi: { gudang: 10, cideng: 5, tegalgubug: 3, total: 18 } },
     isLoading: false,
@@ -428,6 +431,27 @@ describe("ProductDetailModal", () => {
         expect(screen.getByText("Benarkan ke 9")).toBeInTheDocument();
       });
 
+      it("rejects of finishing are taken off production", async () => {
+        const { useProducedByKode, useRejectBySize, useSalesByKode } = await import("../hooks");
+        vi.mocked(useProducedByKode).mockReturnValue({
+          producedBySize: { Midi: 20 },
+          isLoading: false,
+        } as never);
+        vi.mocked(useSalesByKode).mockReturnValue({
+          data: { Midi: { gudang: 9, cideng: 0, tegalgubug: 0, total: 9 } },
+          isLoading: false,
+        } as never);
+        vi.mocked(useRejectBySize).mockReturnValue({
+          rejectBySize: { Midi: 2 },
+          isLoading: false,
+        } as never);
+        renderSingleSize();
+        expect(screen.getByTestId("sizestat-Midi")).toHaveTextContent(
+          "Produksi 20 · Reject 2 · Terjual 9 · Dikirim 0 · Sisa 10",
+        );
+        expect(screen.getByRole("button", { name: "Benarkan stok Midi ke 9" })).toBeInTheDocument();
+      });
+
       it("retur membuat stok pas -> info tidak tampil", async () => {
         const { useSalesByKode, useReturBySize } = await import("../hooks");
         vi.mocked(useSalesByKode).mockReturnValue({
@@ -459,6 +483,7 @@ describe("ProductDetailModal", () => {
           useSalesByKode: { data: {} },
           useDikirimByKode: { data: {} },
           useReturBySize: { returBySize: {} },
+          useRejectBySize: { rejectBySize: {} },
           useProducedByKode: { producedBySize: {} },
         } as const;
         const names = Object.keys(HOOKS) as (keyof typeof HOOKS)[];

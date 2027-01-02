@@ -22,6 +22,8 @@ export interface BukuEntry {
   expected?: number;
   sold?: number;
   dikirim?: number;
+  /** Rejected in finishing, already taken off `seharusnya`. */
+  reject?: number;
   seharusnya: number;
   byLocation?: Record<string, { seharusnya: number }>;
 }
