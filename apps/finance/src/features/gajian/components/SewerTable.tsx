@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { fmtRp, linkCls } from "../../../shared/lib/format";
 import type { SewerGroup } from "../jahitTeam";
 import { SewerNotes, SewerTick } from "./SewerRow";
-import { TeamList } from "./TeamList";
+import { TeamList, WAITING } from "./TeamList";
 
 interface SewerTableProps {
   groups: SewerGroup[];
@@ -22,13 +22,13 @@ export default function SewerTable({ groups, openId, onOpen, onToggle }: SewerTa
   }
 
   return (
-    <TeamList title="Sudah setor, belum digaji" count={groups.length} table>
+    <TeamList title={WAITING} count={groups.length} table>
       <div
         onClick={openRow}
         className="[&_tr[data-sewer]]:cursor-pointer [&_tr[data-sewer]:not([aria-selected]):hover]:bg-aurum-surface-raised/70"
       >
         <DataTable
-          caption="Sudah setor, belum digaji"
+          caption={WAITING}
           rows={groups}
           rowKey={(g) => g.id}
           selectedKey={openId}

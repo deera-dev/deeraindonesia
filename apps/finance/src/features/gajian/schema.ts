@@ -90,6 +90,8 @@ export interface KartuItem {
   jumlah?: NumLike;
   upah?: NumLike;
   jahit_card_id?: string | null;
+  /** Of a typed card, so a save that is tried again can't pay it twice. */
+  typed_id?: string;
   _o?: { kode?: string; jumlah?: NumLike } | null;
 }
 

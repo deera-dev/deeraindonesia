@@ -4,6 +4,10 @@ import type { ReactNode } from "react";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 
+/** Titles of the two lists; a person moves from the first to the second. */
+export const WAITING = "Belum masuk gajian";
+export const PAID = "Sudah masuk gajian";
+
 /** Asks first, then deletes one pay entry. */
 export function useDeleteEntry(remove: (id: string) => Promise<unknown>) {
   const askConfirm = useConfirm();

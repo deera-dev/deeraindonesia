@@ -135,6 +135,7 @@ export default function GajianDetailPage() {
             <GajianLangkah
               gajianId={id}
               gajian={gajian}
+              karyawanList={karyawanList}
               onOpen={openSection}
               onAdd={
                 isFinal

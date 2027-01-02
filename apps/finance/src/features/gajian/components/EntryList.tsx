@@ -10,7 +10,7 @@ import { ubahColumn } from "../../../shared/components/ubahColumn";
 import { fmtRp } from "../../../shared/lib/format";
 import { useGajianLocked } from "../lock";
 import EntryCard from "./EntryCard";
-import { TeamList } from "./TeamList";
+import { PAID, TeamList } from "./TeamList";
 
 /** The team page keeps its totals at the right, so its lists only fit a table from here. */
 export const TEAM_TABLE_WIDTH = 1340;
@@ -28,6 +28,8 @@ interface EntryListProps<T> {
   note?: (r: T) => string | null;
   onEdit: (r: T) => void;
   onDelete: (id: string) => void;
+  /** Adds to this entry without opening it. */
+  add?: { label: string; onClick: (r: T) => void };
 }
 
 /** Who is in this week's payroll for one team. */
@@ -40,13 +42,14 @@ export default function EntryList<T extends { id: string; total_upah: number | n
   note,
   onEdit,
   onDelete,
+  add,
 }: EntryListProps<T>) {
   const wide = useWideScreen(TEAM_TABLE_WIDTH);
   const locked = useGajianLocked();
 
   if (!wide) {
     return (
-      <TeamList title="Sudah masuk gajian" count={rows.length}>
+      <TeamList title={PAID} count={rows.length}>
         {rows.map((r) => (
           <EntryCard
             key={r.id}
@@ -56,15 +59,16 @@ export default function EntryList<T extends { id: string; total_upah: number | n
             amount={r.total_upah}
             onEdit={() => onEdit(r)}
             onDelete={() => onDelete(r.id)}
+            add={add && { label: add.label, onClick: () => add.onClick(r) }}
           />
         ))}
       </TeamList>
     );
   }
   return (
-    <TeamList title="Sudah masuk gajian" count={rows.length} table>
+    <TeamList title={PAID} count={rows.length} table>
       <DataTable
-        caption="Sudah masuk gajian"
+        caption={PAID}
         rows={rows}
         rowKey={(r) => r.id}
         onOpen={locked ? undefined : onEdit}
@@ -107,6 +111,9 @@ export default function EntryList<T extends { id: string; total_upah: number | n
                 <OverflowMenu
                   label={`Menu ${nama(r)}`}
                   items={[
+                    ...(add
+                      ? [{ key: "tambah", label: add.label, onClick: () => add.onClick(r) }]
+                      : []),
                     {
                       key: "hapus",
                       label: "Hapus",

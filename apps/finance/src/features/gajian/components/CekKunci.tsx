@@ -6,14 +6,17 @@ import BarPage from "../../../shared/components/BarPage";
 import { useConfirm } from "../../../shared/confirm/hooks";
 import { errorText } from "../../../shared/lib/errors";
 import { fmtRp, fmtWaktu } from "../../../shared/lib/format";
+import type { Karyawan } from "../../karyawan/schema";
 import {
   useAutosaveTambahan,
   useFinalizeGajian,
+  useJahitTeam,
   useRetryFailedLoads,
   useRingkasanValues,
 } from "../hooks";
 import type { GajianMinggu, GajianTotals } from "../schema";
 import type { TimKey } from "../utils";
+import BelumMasuk from "./BelumMasuk";
 import BukaKunciModal from "./BukaKunciModal";
 import DibayarKe from "./DibayarKe";
 import LoadError from "./LoadError";
@@ -27,11 +30,19 @@ const isLaptop = () => window.matchMedia?.("(min-width: 1024px)").matches ?? fal
 interface CekKunciProps {
   gajianId: string;
   gajian: GajianMinggu;
+  karyawanList?: Karyawan[];
   onOpen?: (tim: TimKey) => void;
 }
 
+const NOBODY: Karyawan[] = [];
+
 /** Last look at a week: extras, who gets what, then lock and share. */
-export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
+export default function CekKunci({
+  gajianId,
+  gajian,
+  karyawanList = NOBODY,
+  onOpen,
+}: CekKunciProps) {
   const v = useRingkasanValues(gajianId, gajian);
   const finalizeGajian = useFinalizeGajian();
   const retryLoads = useRetryFailedLoads();
@@ -41,6 +52,7 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
   const [showUnlock, setShowUnlock] = useState(false);
   const autosave = useAutosaveTambahan(gajianId, v, finalizing);
   const { isFinal, totals, hasDraft, clearDraft } = v;
+  const waiting = useJahitTeam(gajianId, karyawanList, !isFinal).groups.map((g) => g.nama);
   const canUnlock = isFinal && !!gajian.unlock_log;
   const lastUnlock = gajian.unlock_log?.at(-1);
 
@@ -52,7 +64,11 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
   async function handleFinalize() {
     const ok = await askConfirm({
       title: "Kunci gajian periode ini?",
-      message: "Setelah final, data gaji periode ini tidak bisa diubah lagi.",
+      message: `${
+        waiting.length > 0
+          ? `Kartu ${waiting.join(", ")} belum masuk gajian, jadi belum ikut dibayar. `
+          : ""
+      }Setelah final, data gaji periode ini tidak bisa diubah lagi.`,
       confirmLabel: "Ya, Kunci",
     });
     if (!ok) return;
@@ -129,6 +145,7 @@ export default function CekKunci({ gajianId, gajian, onOpen }: CekKunciProps) {
           </Fold>
           {!isFinal && (
             <>
+              <BelumMasuk names={waiting} onOpen={onOpen && (() => onOpen("Jahit"))} />
               <TimKosong gajianId={gajianId} onOpen={onOpen} />
               <TambahanPanel v={v} autosave={autosave} />
             </>

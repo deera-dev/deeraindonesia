@@ -310,6 +310,12 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Satu halaman: tambahan (chip), siapa dibayar berapa, potongan kasbon, lalu
   Kunci dan Bagikan. Alamat lama `?bagian=Tambahan` dan `?bagian=Ringkasan`
   tetap membuka halaman ini.
+- **Halaman depan (2027-01-02, Denny: "ini ringkasan liat dimana? sama masukin gas atk dll
+  dimana?")** sekarang punya keduanya: "Gas, ATK, dan tambahan" (`WeekExtras.tsx`, isinya
+  `TambahanPanel` yang sama) dan "Ringkasan minggu ini" (`RingkasanTotals`). Tombolnya "Lanjut cek",
+  karena "Cek & kunci" kebaca seperti langsung mengunci. Total di bawah menyebut kalau sudah
+  termasuk kas atau tambahan; hitungannya tidak berubah.
+- Di halaman depan, sisa ketikan di HP baru dikirim setelah bagian tambahannya dibuka.
 - Satu sumber nilai: `useRingkasanValues(gajianId, gajian)`. Isian disimpan di
   Zustand persist (`gajian_ringkasan_draft_v1`, per gajianId) dan dikirim ke
   server sendiri 1,2 detik setelah perubahan terakhir.
@@ -349,7 +355,7 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 ## 14. Jahit: satu daftar untuk semua penjahit (2026-12-29)
 
 **File:** `jahitTeam.ts` · `jahitDraft.ts` · `TabJahit.tsx` · `SewerRow.tsx` ·
-`KartuSheet.tsx` · `TeamScanner.tsx` · `KartuScanner.tsx`
+`AddCardsSheet.tsx` · `KartuSheet.tsx` · `TeamScanner.tsx` · `KartuScanner.tsx`
 
 - Halaman mengambil setoran tiap penjahit sekaligus (satu panggilan per orang).
   Yang disimpan tetap satu entri per orang, dengan isi yang sama seperti dari
@@ -368,6 +374,18 @@ Gajian" hilang begitu `gajian.status === "final"` (lihat `TabRingkasan.jsx`).
 - Upah pilihan, hasil scan, kartu yang dikeluarkan, dan centang disimpan per
   gajian (`jahitTeamStore.ts`, `gajian_jahit_draft_v1`). Kartu yang sudah
   digaji dibuang dari situ.
+- **Nambah kartu (2027-01-02, Denny: "nambahin kartunya bingung")** cuma lewat satu tombol,
+  "+ Tambah kartu", di atas, di tiap penjahit, dan di dalam rinciannya. Semuanya membuka
+  `AddCardsSheet.tsx`: siapa, kode (ketik angkanya), pcs per warna sekaligus, upah. Satu warna
+  tetap satu kartu. "Ketik", "+ Ketik kartu", "+ Warna lain", dan "Ambil setoran" dihapus.
+- Kartu ketikan menunggu di daftar yang sama dengan hasil scan sampai "Masukkan", jadi orang yang
+  sudah masuk gajian tidak pernah dapat entri kedua. Namanya `draftId`, dan ikut disimpan sebagai
+  `typed_id` di `kartu_items`: kalau jawaban simpan hilang di jalan, kartu itu dikenali sudah masuk
+  dan tidak dibayar dua kali. Server tidak membaca `typed_id`.
+- Upah kartu ketikan: upah terakhir kode itu, lalu upah di batch. Kalau dua-duanya kosong harus
+  dipilih. Dulu diam-diam Rp 20.000.
+- "Cek dan kunci" dan kotak Jahit menyebut penjahit yang kartunya belum masuk gajian, karena kartu
+  yang masih menunggu tidak ikut dibayar.
 - `ScanKartuModal` berhenti setelah satu kartu, jadi `KartuScanner` memasangnya
   ulang sampai tombol Selesai ditekan.
 

@@ -41,6 +41,7 @@ const api = vi.hoisted(() => ({
   fetchKreatif: vi.fn(async () => []),
   fetchCmt: vi.fn(async () => []),
   fetchPotongForRincian: vi.fn(async () => []),
+  fetchJahitSetoran: vi.fn(async () => []),
   fetchJahitForRincian: vi.fn(),
   fetchQCForRincian: vi.fn(),
   fetchKreatifForRincian: vi.fn(async () => []),
@@ -362,7 +363,50 @@ describe("CekKunci: kunci dan bagikan", () => {
     expect(screen.queryByText("Tim Jahit")).toBeNull();
     fireEvent.click(screen.getByText("Hitungan"));
     expect(screen.getByText("Total Gaji")).toBeInTheDocument();
-    expect(screen.getByText("+ Kas")).toBeInTheDocument();
+    expect(screen.getByText("+ Kas yang terpakai")).toBeInTheDocument();
+  });
+});
+
+describe("CekKunci: sewers that are not in yet", () => {
+  const people = [
+    { id: "k1", nama: "ANI", tim: "jahit" },
+    { id: "k5", nama: "BUDI", tim: "jahit" },
+  ] as never;
+
+  it("names them before the lock and in its question, and leads to their list", async () => {
+    api.fetchJahitSetoran.mockImplementation((async (id: string) =>
+      id === "k5" ? [{ id: "c1", kode_produk: "D-01", qty: 4 }] : []) as never);
+    mockAskConfirm.mockResolvedValue(false);
+    const onOpen = vi.fn();
+    render(
+      <CekKunci gajianId="g1" gajian={draft as never} karyawanList={people} onOpen={onOpen} />,
+      { wrapper: createWrapper() },
+    );
+    expect(
+      await screen.findByText("1 penjahit punya kartu yang belum masuk gajian: BUDI"),
+    ).toBeInTheDocument();
+    fireEvent.click(button("Buka Tim Jahit"));
+    expect(onOpen).toHaveBeenCalledWith("Jahit");
+    await ready();
+    fireEvent.click(button("Kunci Gajian"));
+    await waitFor(() => expect(mockAskConfirm).toHaveBeenCalled());
+    expect(mockAskConfirm.mock.calls[0][0].message).toContain("Kartu BUDI belum masuk gajian");
+    api.fetchJahitSetoran.mockResolvedValue([]);
+  });
+
+  it("says nothing for a locked week", async () => {
+    api.fetchJahitSetoran.mockClear();
+    render(
+      <CekKunci
+        gajianId="g1"
+        gajian={{ ...draft, status: "final" } as never}
+        karyawanList={people}
+      />,
+      { wrapper: createWrapper() },
+    );
+    await ready();
+    expect(api.fetchJahitSetoran).not.toHaveBeenCalled();
+    expect(screen.queryByText(/belum masuk gajian/)).not.toBeInTheDocument();
   });
 });
 

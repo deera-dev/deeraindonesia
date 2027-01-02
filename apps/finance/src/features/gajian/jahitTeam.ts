@@ -10,6 +10,7 @@ import {
 } from "./hooks";
 import {
   buildJahitPayload,
+  cardKey,
   draftFromCard,
   draftWithCards,
   type KartuDraft,
@@ -87,7 +88,8 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
     if (!offerDeposits) return;
     const store = useJahitTeamStore.getState();
     for (const it of Object.values(store.drafts[gajianId]?.scanned ?? {}).flat()) {
-      const id = it.jahitCardId as string;
+      const id = it.jahitCardId;
+      if (!id) continue;
       freshCard.current(id).then(
         (now) => {
           if (isTaken(now, it)) store.update(gajianId, (d) => dropCards(d, [id]));
@@ -108,7 +110,7 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
       ...(setoran.byKaryawan[id] ?? []).map(draftFromCard),
       ...(scanned[id] ?? []),
     ].flatMap((it) => {
-      const cardId = it.jahitCardId as string;
+      const cardId = cardKey(it);
       if (seen.has(cardId) || isPaid(cardId)) return [];
       seen.add(cardId);
       if (removed.includes(cardId)) {
@@ -152,7 +154,16 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
     return { kind: "added", nama, card };
   }
 
-  async function scan(text: string): Promise<ScanResult> {
+  /** Cards typed by hand wait in the list like scanned ones. */
+  function addTyped(cards: KartuDraft[], karyawanId: string) {
+    update((d) => ({
+      ...d,
+      scanned: { ...d.scanned, [karyawanId]: [...(d.scanned[karyawanId] ?? []), ...cards] },
+    }));
+  }
+
+  /** `forId` gets a card that has no sewer yet; a card of someone else stays with them. */
+  async function scan(text: string, forId?: string | null): Promise<ScanResult> {
     const cardId = parseJahitQr(text);
     if (!cardId) return { kind: "unknown" };
     const card = await lookup(cardId);
@@ -161,8 +172,8 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
       const row = rows.find((r) => r.kartu_items?.some((it) => it.jahit_card_id === card.id));
       return { kind: "paid", nama: row?.karyawan?.nama ?? "", card };
     }
-    if (!card.karyawan_id || !nameOf(card.karyawan_id)) return { kind: "ask", card };
-    return addCard(card, card.karyawan_id);
+    const sewer = card.karyawan_id && nameOf(card.karyawan_id) ? card.karyawan_id : forId;
+    return sewer ? addCard(card, sewer) : { kind: "ask", card };
   }
 
   function editCards(cardIds: string[], patch: Partial<KartuDraft>) {
@@ -196,7 +207,7 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
           editingId: g.existing?.id,
         });
         saved.push(g.nama);
-        const cardIds = g.cards.map((it) => it.jahitCardId as string);
+        const cardIds = g.cards.map(cardKey);
         setJustSaved((p) => [...p, ...cardIds]);
         update((d) => dropPerson(dropCards(d, cardIds), g.id));
       } catch (error) {
@@ -229,6 +240,7 @@ export function useJahitTeam(gajianId: string, karyawanList: Karyawan[], offerDe
     restoreRemoved: () => update((d) => ({ ...d, removed: [] })),
     scan,
     addCard,
+    addTyped,
     /** After the full form saved this person: load the entry before the list can be used again. */
     afterFormSave: async (id: string) => {
       await refreshRows();

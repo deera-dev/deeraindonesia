@@ -331,9 +331,6 @@ export function useLookupJahitCardMutation() {
   return useMutation({ mutationFn: fetchJahitCardById });
 }
 
-export function useJahitSetoranMutation() {
-  return useMutation({ mutationFn: fetchJahitSetoran });
-}
 export function useJahitSetoranQueries(karyawanIds: string[]) {
   return useQueries({
     queries: karyawanIds.map((id) => ({

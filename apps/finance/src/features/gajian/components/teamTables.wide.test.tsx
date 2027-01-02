@@ -56,7 +56,7 @@ const open = () =>
 describe("team page on a laptop", () => {
   it("shows waiting sewers and the payroll as tables", async () => {
     open();
-    const waiting = await table("Sudah setor, belum digaji");
+    const waiting = await table("Belum masuk gajian");
     expect(await within(waiting).findByRole("row", { name: /ANI/ })).toHaveTextContent(
       "ANI222Rp 440.000",
     );
@@ -68,7 +68,7 @@ describe("team page on a laptop", () => {
 
   it("a row opens that person's cards beside the list, the tick does not", async () => {
     open();
-    const waiting = await table("Sudah setor, belum digaji");
+    const waiting = await table("Belum masuk gajian");
     await userEvent.click(await within(waiting).findByRole("checkbox", { name: "Masukkan ANI" }));
     expect(screen.getByRole("checkbox", { name: "Masukkan ANI" })).not.toBeChecked();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -85,6 +85,6 @@ describe("team page on a laptop", () => {
     open();
     const paid = await table("Sudah masuk gajian");
     await userEvent.click(within(paid).getByText("Rp 105.000"));
-    expect(screen.getByRole("dialog", { name: "Edit Tim Jahit" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "CICI" })).toBeInTheDocument();
   });
 });

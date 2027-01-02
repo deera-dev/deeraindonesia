@@ -8,6 +8,8 @@ import KartuScanner from "./KartuScanner";
 
 interface TeamScannerProps {
   team: Pick<ReturnType<typeof useJahitTeam>, "scan" | "addCard" | "members">;
+  /** Opened from one person: cards without a sewer go to them. */
+  forId?: string | null;
   onClose: () => void;
 }
 
@@ -15,7 +17,7 @@ const cardText = (nama: string, card: JahitCard) =>
   [nama, card.kode_produk, `${card.qty} pcs`].filter(Boolean).join(", ");
 
 /** Every scanned card goes to its own sewer. Asks for the name only when the card has none. */
-export default function TeamScanner({ team, onClose }: TeamScannerProps) {
+export default function TeamScanner({ team, forId, onClose }: TeamScannerProps) {
   const [lines, setLines] = useState<string[]>([]);
   const [ask, setAsk] = useState<JahitCard | null>(null);
   const answered = useRef<(() => void) | null>(null);
@@ -28,7 +30,7 @@ export default function TeamScanner({ team, onClose }: TeamScannerProps) {
 
   async function handleScan(text: string): Promise<boolean> {
     try {
-      const r = await teamRef.current.scan(text);
+      const r = await teamRef.current.scan(text, forId);
       if (r.kind === "unknown") toast.error("QR tidak dikenali, bukan barcode kartu jahit.");
       else if (r.kind === "missing") toast.error("Kartu tidak ditemukan.");
       else if (r.kind === "listed") toast.warn(`${cardText(r.nama, r.card)} sudah ada di daftar.`);

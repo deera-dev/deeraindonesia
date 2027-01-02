@@ -10,6 +10,8 @@ const EMPTY_ROW: TambahanItem = { label: "", jumlah: "" };
 interface TambahanPanelProps {
   v: RingkasanValues;
   autosave: Pick<ReturnType<typeof useAutosaveTambahan>, "status" | "saveNow">;
+  /** Inside a card that already has a title. */
+  inCard?: boolean;
 }
 
 function Chip({
@@ -29,7 +31,10 @@ function Chip({
 }
 
 /** Extras on top of the wages: each one is a chip, amounts open only when needed. */
-export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
+export default function TambahanPanel({ v, autosave, inCard }: TambahanPanelProps) {
+  const fieldCls = inCard
+    ? inputCls
+    : inputCls.replace("bg-aurum-surface-raised", "bg-aurum-surface");
   const [atkOpen, setAtkOpen] = useState(false);
   /** A new row stays out of the draft until something is typed in it. */
   const [newRow, setNewRow] = useState(false);
@@ -54,7 +59,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
 
   return (
     <section className="space-y-3">
-      <h2 className={labelCls}>Tambahan</h2>
+      {!inCard && <h2 className={labelCls}>Tambahan</h2>}
       <div role="group" aria-label="Tambahan" className="flex flex-wrap gap-2">
         <Chip on={v.pettycashEnabled} onClick={() => v.setPettycashEnabled((p) => !p)}>
           Kas {v.loadingPettycashTerpakai ? "..." : fmtRp(v.pettycashTerpakai)}
@@ -83,7 +88,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
             value={atkInput}
             onChange={v.setAtkInput}
             placeholder={String(atkPrevJumlah || "0")}
-            className={inputCls.replace("bg-aurum-surface-raised", "bg-aurum-surface")}
+            className={fieldCls}
           />
         </div>
       )}
@@ -96,7 +101,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
             value={it.label}
             onChange={(e) => setItem(i, "label", e.target.value)}
             placeholder="Buat apa?"
-            className={`${inputCls.replace("bg-aurum-surface-raised", "bg-aurum-surface")} min-w-0 flex-1`}
+            className={`${fieldCls} min-w-0 flex-1`}
           />
           <NumberField
             kind="money"
@@ -105,9 +110,7 @@ export default function TambahanPanel({ v, autosave }: TambahanPanelProps) {
             value={it.jumlah ?? ""}
             onChange={(val) => setItem(i, "jumlah", val)}
             placeholder="Rp"
-            className={inputCls
-              .replace("bg-aurum-surface-raised", "bg-aurum-surface")
-              .replace("w-full", "w-28 shrink-0")}
+            className={fieldCls.replace("w-full", "w-28 shrink-0")}
           />
           <button
             type="button"
