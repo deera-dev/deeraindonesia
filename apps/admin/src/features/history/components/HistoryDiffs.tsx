@@ -266,7 +266,7 @@ export function StokDiff({
   const moved = after?.moved ?? [];
   if (moved.length > 0) {
     return (
-      <Section title={`Stok Gudang, batch ${after?.batch_no ?? "-"}`}>
+      <Section title={after?.batch_no ? `Stok Gudang, batch ${after.batch_no}` : "Stok Gudang"}>
         <div className="flex flex-wrap gap-2">
           {moved.map((m) => (
             <Pill key={`${m.size}__${m.warna}`}>

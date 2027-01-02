@@ -44,6 +44,7 @@ const status = (kode: string, cut: number, finished = 0) => ({
   cut,
   finished,
   back: true,
+  rejected: 0,
   settled: false,
 });
 const retry = vi.fn();

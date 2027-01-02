@@ -6,7 +6,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  applyFinishingStockIntake,
   createGajianPeriode,
   deleteCmt,
   deleteFinishing,
@@ -20,6 +19,7 @@ import {
   fetchFinishing,
   fetchFinishingForRincian,
   fetchFinishingStatus,
+  fetchFinishingStock,
   fetchGajianDetail,
   fetchGajianList,
   fetchGajianTotals,
@@ -43,7 +43,6 @@ import {
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
   isLockedError,
-  loadFinishingReconciliation,
   saveCmt,
   saveFinishing,
   saveGajianRequest,
@@ -51,13 +50,13 @@ import {
   saveKreatif,
   savePotong,
   saveQC,
+  settleFinishingStock,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
   unlockGajian,
 } from "./api";
 import type {
   FinalizeGajianPayload,
-  FinishingItem,
   FinishingPayload,
   GajianRequestPayload,
   JahitPayload,
@@ -80,6 +79,8 @@ export const gajianKeys = {
   unpaidFinishing: (id: string, kodes: string[]) =>
     ["gajian", "unpaid-finishing", id, kodes] as const,
   finishingStatus: (kode: string) => ["gajian", "finishing-status", kode] as const,
+  finishingStock: (kodes: string[], id: string | null) =>
+    ["gajian", "finishing-stock", id, ...kodes] as const,
   qc: (id: GajianId) => ["gajian", "qc", id] as const,
   kreatif: (id: GajianId) => ["gajian", "kreatif", id] as const,
   cmt: (id: GajianId) => ["gajian", "cmt", id] as const,
@@ -384,19 +385,23 @@ export function useDeleteFinishingMutation() {
   });
 }
 
-export function useLoadFinishingReconciliationMutation() {
-  return useMutation({
-    mutationFn: ({
-      items,
-      gajianFinishingId,
-    }: {
-      items: FinishingItem[] | null | undefined;
-      gajianFinishingId?: string | null;
-    }) => loadFinishingReconciliation(items, gajianFinishingId),
+/** Always fresh: what is saved is checked against the numbers that were shown. */
+export function useFinishingStockQuery(kodes: string[], gajianFinishingId: string | null) {
+  return useQuery({
+    queryKey: gajianKeys.finishingStock(kodes, gajianFinishingId),
+    queryFn: () => fetchFinishingStock(kodes, gajianFinishingId),
+    enabled: kodes.length > 0,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   });
 }
-export function useApplyFinishingStockIntakeMutation() {
-  return useMutation({ mutationFn: applyFinishingStockIntake });
+export function useSettleFinishingStockMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: settleFinishingStock,
+    onSuccess: () => invalidateGajian(queryClient),
+  });
 }
 
 export function useSyncKancingHppFromFinishingMutation() {

@@ -14,6 +14,7 @@ const s = (kode: string, cut: number, finished = 0, more: Partial<FinishingStatu
   kode,
   cut,
   finished,
+  rejected: 0,
   back: false,
   settled: false,
   ...more,
@@ -24,6 +25,13 @@ describe("what is left to pay", () => {
     expect(leftOf(s("A", 39))).toBe(39);
     expect(leftOf(s("A", 46, 20))).toBe(26);
     expect(leftOf(s("A", 40, 42))).toBe(0);
+  });
+
+  it("rejected pcs will never be finished, so they are not left", () => {
+    expect(leftOf(s("A", 40, 38, { rejected: 2 }))).toBe(0);
+    expect(offersFrom([s("A", 40, 38, { rejected: 2 }), s("B", 40, 30)], [], [])).toEqual([
+      { kode: "B", pcs: 10 },
+    ]);
   });
 
   it("the pcs of the entry that is open do not count as paid", () => {

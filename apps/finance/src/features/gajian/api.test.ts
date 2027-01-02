@@ -26,7 +26,6 @@ vi.mock("../../shared/lib/edgeFunction", () => ({ invokeAction: vi.fn() }));
 import { supabase } from "@deera/shared/lib/supabase";
 import { invokeAction } from "../../shared/lib/edgeFunction";
 import {
-  applyFinishingStockIntake,
   createGajianPeriode,
   deleteCmt,
   deleteFinishing,
@@ -40,6 +39,7 @@ import {
   fetchFinishing,
   fetchFinishingForRincian,
   fetchFinishingStatus,
+  fetchFinishingStock,
   fetchGajianDetail,
   fetchGajianList,
   fetchGajianTotals,
@@ -54,13 +54,11 @@ import {
   fetchProdukList,
   fetchProduksiTotalByKode,
   fetchQC,
-  fetchStokMasukLogByKode,
   fetchUnlockPreview,
   fetchUnpaidFinishing,
   fetchUpahJahitByKode,
   fetchUpahJahitHistoryByKode,
   finalizeGajian,
-  loadFinishingReconciliation,
   saveCmt,
   saveFinishing,
   saveGajianRequest,
@@ -68,6 +66,7 @@ import {
   saveKreatif,
   savePotong,
   saveQC,
+  settleFinishingStock,
   syncKancingHppFromFinishing,
   syncPendingCmtIntoGajian,
   unlockGajian,
@@ -572,264 +571,6 @@ describe("fetchKancingHppByKode", () => {
   });
 });
 
-function mockServer(handlers) {
-  vi.mocked(invokeAction).mockImplementation(async (_fn, action, input) => {
-    const h = handlers[action];
-    if (h === undefined) throw new Error(`unexpected action ${action}`);
-    return typeof h === "function" ? h(input) : h;
-  });
-}
-
-const ITEM = { kode_produk: "D-01-OSK", jumlah: 10 };
-
-function reconData({ cards = [], cmt = [], stok = [], soldMap = {} } = {}) {
-  return { soldMap, byKode: { "D-01-OSK": { cards, cmt, stok } } };
-}
-
-describe("loadFinishingReconciliation", () => {
-  beforeEach(() => {
-    vi.mocked(supabase.rpc).mockResolvedValue({ data: [], error: null } as never);
-  });
-
-  it("mengambil kartu yang belum masuk stok + qty terjual + stok per kode, lalu hitung breakdown", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 10 } as never],
-        stok: [{ size: "Midi", warna: "HITAM", gudang: 1, cideng: 0, tegalgubug: 0 } as never],
-        soldMap: { "D-01-OSK": { Midi: { HITAM: 2 } }, "D-99-XXX": { Midi: { HITAM: 50 } } },
-      }),
-    });
-
-    const result = await loadFinishingReconciliation([ITEM]);
-
-    expect(invokeAction).toHaveBeenCalledWith(
-      "finance-gajian",
-      "reconciliation-data",
-      { kodes: ["D-01-OSK"], gajianFinishingId: null },
-      expect.any(String),
-    );
-    expect(result["D-01-OSK"]).toMatchObject({ kode: "D-01-OSK", mismatch: false, cardsSum: 10 });
-    expect(result["D-01-OSK"].rows[0]).toMatchObject({
-      stokSaatIni: 1,
-      terjualSaatIni: 2,
-      qtyDitambahkan: 7,
-    });
-  });
-
-  it("asks once for all kodes, and adds up an item that repeats", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 5 } as never],
-      }),
-    });
-    const result = await loadFinishingReconciliation([ITEM, { ...ITEM, jumlah: 5 }], "gf-1");
-    expect(invokeAction).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(invokeAction).mock.calls[0][2]).toEqual({
-      kodes: ["D-01-OSK"],
-      gajianFinishingId: "gf-1",
-    });
-    expect(result["D-01-OSK"].jumlahFinance).toBe(15);
-  });
-
-  it("offers nothing more once this week's finishing went into stock", async () => {
-    const card = { id: "c1", size: "Midi", warna: "HITAM", qty: 6 };
-    mockServer({
-      "reconciliation-data": {
-        soldMap: {},
-        byKode: {
-          "D-01-OSK": { cards: [card], cmt: [], stok: [], finished: 10, cut: 16, loggedHere: 10 },
-        },
-      },
-    });
-    const result = await loadFinishingReconciliation([ITEM], "gf-1");
-    expect(result["D-01-OSK"]).toMatchObject({ rows: [], mismatch: true, limit: 10 });
-    expect(invokeAction).toHaveBeenCalledTimes(1);
-  });
-
-  it("caps a code at what was finished or cut, and knows no cap with the older server version", async () => {
-    const data = { cards: [], cmt: [], stok: [] };
-    const limitFor = async (extra) => {
-      mockServer({
-        "reconciliation-data": { soldMap: {}, byKode: { "D-01-OSK": { ...data, ...extra } } },
-        "stok-masuk-log": [],
-      });
-      return (await loadFinishingReconciliation([ITEM]))["D-01-OSK"].limit;
-    };
-    expect(await limitFor({ finished: 95, cut: 48 })).toBe(48);
-    expect(await limitFor({ finished: 40, cut: 0 })).toBe(40);
-    expect(await limitFor({})).toBeNull();
-  });
-
-  it("throws kalau server gagal", async () => {
-    serverFails(new Error("db down"));
-    await expect(loadFinishingReconciliation([ITEM])).rejects.toThrow("db down");
-  });
-
-  it("array items kosong -> object kosong, tidak query apa pun", async () => {
-    expect(await loadFinishingReconciliation([])).toEqual({});
-    expect(invokeAction).not.toHaveBeenCalled();
-  });
-
-  it("cards kosong -> fetch stok_masuk_log & seed baris manual placeholder dari riwayat", async () => {
-    mockServer({
-      "reconciliation-data": reconData(),
-      "stok-masuk-log": [{ size: "Midi", warna: "HITAM", qty_kartu: 12, created_at: "2026-09-01" }],
-    });
-
-    const result = await loadFinishingReconciliation([{ ...ITEM, jumlah: 12 }]);
-
-    expect(invokeAction).toHaveBeenCalledWith(
-      "finance-gajian",
-      "stok-masuk-log",
-      { kode: "D-01-OSK" },
-      expect.any(String),
-    );
-    expect(result["D-01-OSK"].rows).toHaveLength(1);
-    expect(result["D-01-OSK"].rows[0]).toMatchObject({
-      size: "Midi",
-      warna: "HITAM",
-      qtyKartu: "",
-      qtyKartuPlaceholder: 12,
-    });
-  });
-
-  it("kartu belum_assign/done tetap dipakai, kartu yang sudah punya stok_masuk_log dilewati", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cards: [
-          {
-            id: "c0",
-            batch_id: "b1",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 10,
-            status: "done",
-            stok_masuk_log: [{ id: "l1" }],
-          } as never,
-          {
-            id: "c1",
-            batch_id: "b2",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 6,
-            status: "belum_assign",
-            stok_masuk_log: [],
-          } as never,
-          {
-            id: "c2",
-            batch_id: "b2",
-            size: "Midi",
-            warna: "MERAH",
-            qty: 4,
-            status: "done",
-            stok_masuk_log: [],
-          } as never,
-        ],
-      }),
-    });
-
-    const result = await loadFinishingReconciliation([ITEM]);
-
-    expect(result["D-01-OSK"].mismatch).toBe(false);
-    expect(result["D-01-OSK"].rows.map((r) => r.cardId)).toEqual(["c1", "c2"]);
-  });
-
-  it("cards TIDAK kosong -> tidak query stok_masuk_log sama sekali", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cards: [{ id: "c1", size: "Midi", warna: "HITAM", qty: 5 } as never],
-      }),
-    });
-    await loadFinishingReconciliation([{ ...ITEM, jumlah: 5 }]);
-    expect(vi.mocked(invokeAction).mock.calls.map((c) => c[1])).not.toContain("stok-masuk-log");
-  });
-
-  it("jahit_cards kosong TAPI ada setoran CMT Jahit (status=setor) -> dipakai sbg acuan, cmtKirimId terisi & cardId null", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cmt: [
-          {
-            id: "cmt1",
-            kirim_no: "CMT-20261118-123",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 10,
-            qty_setor: 10,
-            created_at: "2026-11-10",
-          } as never,
-        ],
-      }),
-    });
-
-    const result = await loadFinishingReconciliation([ITEM]);
-
-    expect(result["D-01-OSK"].mismatch).toBe(false);
-    expect(result["D-01-OSK"].rows).toHaveLength(1);
-    expect(result["D-01-OSK"].rows[0]).toMatchObject({
-      cardId: null,
-      cmtKirimId: "cmt1",
-      qtyKartu: 10,
-    });
-  });
-
-  it("jahit_cards ADA pending -> setoran CMT Jahit utk kode yg sama diabaikan (kartu internal menang)", async () => {
-    mockServer({
-      "reconciliation-data": reconData({
-        cards: [
-          {
-            id: "c1",
-            batch_id: "b1",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 10,
-            stok_masuk_log: [],
-          } as never,
-        ],
-        cmt: [
-          {
-            id: "cmt1",
-            kirim_no: "CMT-1",
-            size: "Midi",
-            warna: "HITAM",
-            qty: 10,
-            qty_setor: 10,
-            created_at: "2026-11-10",
-          } as never,
-        ],
-      }),
-    });
-
-    const result = await loadFinishingReconciliation([ITEM]);
-
-    expect(result["D-01-OSK"].rows[0]).toMatchObject({ cardId: "c1", cmtKirimId: null });
-  });
-});
-
-describe("fetchStokMasukLogByKode", () => {
-  it("asks finance-gajian for the kode's stok masuk log", async () => {
-    serverReturns({ data: [{ size: "Midi", warna: "HITAM", qty_kartu: 10 }], error: null });
-    const result = await fetchStokMasukLogByKode("D-01-OSK");
-    expect(invokeAction).toHaveBeenCalledWith(
-      "finance-gajian",
-      "stok-masuk-log",
-      { kode: "D-01-OSK" },
-      "Riwayat stok masuk belum bisa dimuat.",
-    );
-    expect(result).toEqual([{ size: "Midi", warna: "HITAM", qty_kartu: 10 }]);
-  });
-
-  it("sends null when the kode is missing", async () => {
-    serverReturns({ data: [], error: null });
-    await fetchStokMasukLogByKode(undefined);
-    expect(vi.mocked(invokeAction).mock.calls[0][2]).toEqual({ kode: null });
-  });
-
-  it("throws kalau error", async () => {
-    serverFails(new Error("boom"));
-    await expect(fetchStokMasukLogByKode("D-01")).rejects.toThrow("boom");
-  });
-});
-
 describe("syncKancingHppFromFinishing", () => {
   it("sends only items with kode and kancing to finance-gajian", async () => {
     vi.mocked(invokeAction).mockResolvedValue({ updated: ["D-01"] });
@@ -861,271 +602,6 @@ describe("syncKancingHppFromFinishing", () => {
     await expect(
       syncKancingHppFromFinishing([{ kode_produk: "D-01", kancing_per_pcs: 8 }]),
     ).rejects.toThrow("db down");
-  });
-});
-
-describe("a batch that went into stock when it was saved", () => {
-  const ledger = {
-    kode: "D-01-OSK",
-    batch_id: "b1",
-    size: "Midi",
-    warna: "HITAM",
-    qty: 10,
-    in_stock: 10,
-    unchecked: 10,
-    counted: false,
-    kirim_ids: [],
-  };
-  const stok = [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 10 } as never];
-  const answerRpc = () =>
-    vi.mocked(supabase.rpc).mockImplementation((async (name) => ({
-      data: name === "get_batch_stock" ? [ledger] : 1,
-      error: null,
-    })) as never);
-
-  it("is offered as already in stock", async () => {
-    answerRpc();
-    mockServer({
-      "reconciliation-data": {
-        soldMap: {},
-        byKode: {
-          "D-01-OSK": {
-            cards: [{ id: "c1", batch_id: "b1", size: "Midi", warna: "HITAM", qty: 10 }],
-            cmt: [],
-            stok,
-            finished: 10,
-            cut: 40,
-          },
-        },
-      },
-    });
-    const { rows, limit } = (await loadFinishingReconciliation([ITEM]))["D-01-OSK"];
-    expect(rows[0]).toMatchObject({
-      qtyDitambahkan: 0,
-      batchId: "b1",
-      fromBatch: { inStock: 10, unchecked: 10 },
-    });
-    expect(limit).toBe(20);
-  });
-
-  it("without a card, asks per size and color what is still unchecked", async () => {
-    answerRpc();
-    mockServer({ "reconciliation-data": reconData({ stok }) });
-    const { rows } = (await loadFinishingReconciliation([ITEM]))["D-01-OSK"];
-    expect(rows[0]).toMatchObject({ warna: "HITAM", qtyKartu: "", qtyKartuPlaceholder: 10 });
-  });
-
-  it("sends the row even if nothing changes, and says what left Gudang", async () => {
-    answerRpc();
-    mockServer({
-      "intake-data": { soldMap: {}, stok },
-      "intake-logged": (input) => input.rows.map(() => false),
-    });
-    const send = (qtyKartu) =>
-      applyFinishingStockIntake({
-        rows: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu } as never],
-        gajianFinishingId: "gf-1",
-      });
-    expect(await send(10)).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
-    expect(supabase.rpc).toHaveBeenLastCalledWith(
-      "apply_finishing_stock_intake",
-      expect.objectContaining({ p_rows: [expect.objectContaining({ qtyKartu: 10 })] }),
-    );
-    expect(await send(8)).toEqual({ ditambahkan: 0, dikurangi: 2, dilewati: 0 });
-  });
-
-  it("does not guess when the batch stock can't be read", async () => {
-    vi.mocked(supabase.rpc).mockResolvedValue({ data: null, error: { code: "500" } } as never);
-    mockServer({ "reconciliation-data": reconData({ stok }) });
-    await expect(loadFinishingReconciliation([ITEM])).rejects.toMatchObject({ code: "500" });
-  });
-});
-
-describe("applyFinishingStockIntake", () => {
-  function setup({ stok = [], sold = {}, logged = false, rpcError = null } = {}) {
-    mockServer({
-      "intake-data": { soldMap: sold, stok },
-      "intake-logged": (input) => input.rows.map(() => logged),
-    });
-    vi.mocked(supabase.rpc).mockResolvedValue({ data: 1, error: rpcError } as never);
-  }
-
-  const intakeRows = () =>
-    vi
-      .mocked(supabase.rpc)
-      .mock.calls.filter(([name]) => name === "apply_finishing_stock_intake")
-      .flatMap(([, a]) => a.p_rows);
-
-  const loggedInput = () =>
-    vi.mocked(invokeAction).mock.calls.find((c) => c[1] === "intake-logged")?.[2];
-
-  it("hitung ulang pakai stok & penjualan per warna terbaru sebelum dikirim ke RPC", async () => {
-    setup({
-      stok: [
-        {
-          kode: "D-01-OSK",
-          size: "Midi",
-          warna: "HITAM",
-          gudang: 1,
-          cideng: 0,
-          tegalgubug: 0,
-          ngorder: 1,
-        } as never,
-      ],
-      sold: { "D-01-OSK": { Midi: { HITAM: 3, PUTIH: 1 } } },
-    });
-
-    const hasil = await applyFinishingStockIntake({
-      rows: [
-        {
-          kode: "D-01-OSK",
-          size: "Midi",
-          warna: "HITAM",
-          qtyKartu: 10,
-          cardId: "c1",
-          qtyDitambahkan: 10,
-        } as never,
-      ],
-      gajianFinishingId: "gf-1",
-    });
-
-    expect(invokeAction).toHaveBeenCalledWith(
-      "finance-gajian",
-      "intake-data",
-      { kodes: ["D-01-OSK"] },
-      expect.any(String),
-    );
-    expect(supabase.rpc).toHaveBeenCalledWith("apply_finishing_stock_intake", {
-      p_gajian_finishing_id: "gf-1",
-      p_rows: [
-        expect.objectContaining({
-          kode: "D-01-OSK",
-          cardId: "c1",
-          stokSaatIni: 2,
-          terjualSaatIni: 3,
-          qtyDitambahkan: 5,
-        }),
-      ],
-    });
-    expect(hasil).toEqual({ ditambahkan: 5, dikurangi: 0, dilewati: 0 });
-  });
-
-  it("kartu yang sudah punya stok_masuk_log dilewati (tekan Konfirmasi dua kali tidak dobel)", async () => {
-    setup({ logged: true });
-
-    const hasil = await applyFinishingStockIntake({
-      rows: [
-        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 10, cardId: "c1" } as never,
-      ],
-      gajianFinishingId: "gf-1",
-    });
-
-    expect(loggedInput()).toEqual({
-      gajianFinishingId: "gf-1",
-      rows: [{ cardId: "c1", cmtKirimId: null, kode: "D-01-OSK", size: "Midi", warna: "HITAM" }],
-    });
-    expect(intakeRows()).toEqual([]);
-    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 1 });
-  });
-
-  it("baris manual dicek per gajian finishing + kode + ukuran + warna", async () => {
-    setup();
-
-    await applyFinishingStockIntake({
-      rows: [
-        { kode: "D-01-OSK", size: "Gamis", warna: "MERAH", qtyKartu: 3, cardId: null } as never,
-      ],
-      gajianFinishingId: "gf-1",
-    });
-
-    expect(loggedInput()).toEqual({
-      gajianFinishingId: "gf-1",
-      rows: [{ cardId: null, cmtKirimId: null, kode: "D-01-OSK", size: "Gamis", warna: "MERAH" }],
-    });
-    expect(intakeRows()).toEqual([expect.objectContaining({ size: "Gamis", qtyDitambahkan: 3 })]);
-  });
-
-  it("baris setoran CMT dicek lewat cmt_jahit_kirim_id", async () => {
-    setup();
-
-    await applyFinishingStockIntake({
-      rows: [
-        {
-          kode: "D-01-OSK",
-          size: "Midi",
-          warna: "HITAM",
-          qtyKartu: 10,
-          cardId: null,
-          cmtKirimId: "cmt1",
-        } as never,
-      ],
-      gajianFinishingId: "gf-1",
-    });
-
-    expect((loggedInput() as any).rows[0].cmtKirimId).toBe("cmt1");
-    expect(intakeRows()).toEqual([expect.objectContaining({ cmtKirimId: "cmt1" })]);
-  });
-
-  it("a card that is all in stock or sold is sent with 0 added, so the server remembers it", async () => {
-    setup({
-      stok: [
-        {
-          kode: "D-01-OSK",
-          size: "Midi",
-          warna: "HITAM",
-          gudang: 4,
-          cideng: 0,
-          tegalgubug: 0,
-        } as never,
-      ],
-      sold: { "D-01-OSK": { Midi: { HITAM: 6 } } },
-    });
-
-    const hasil = await applyFinishingStockIntake({
-      rows: [
-        {
-          kode: "D-01-OSK",
-          size: "Midi",
-          warna: "HITAM",
-          qtyKartu: 10,
-          cardId: "c1",
-          qtyDitambahkan: 10,
-        } as never,
-      ],
-    });
-
-    expect(intakeRows()).toEqual([expect.objectContaining({ cardId: "c1", qtyDitambahkan: 0 })]);
-    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
-  });
-
-  it("a typed row with nothing to add, and a card set to 0, are not sent", async () => {
-    setup({
-      stok: [{ kode: "D-01-OSK", size: "Midi", warna: "HITAM", gudang: 4 } as never],
-    });
-    await applyFinishingStockIntake({
-      rows: [
-        { kode: "D-01-OSK", size: "Midi", warna: "HITAM", qtyKartu: 4, cardId: null } as never,
-        { kode: "D-01-OSK", size: "Midi", warna: "MERAH", qtyKartu: 0, cardId: "c2" } as never,
-      ],
-    });
-    expect(intakeRows()).toEqual([]);
-    expect(loggedInput()).toBeUndefined();
-  });
-
-  it("throws kalau RPC apply_finishing_stock_intake gagal", async () => {
-    setup({ rpcError: new Error("rpc fail") } as never);
-    await expect(
-      applyFinishingStockIntake({
-        rows: [{ kode: "D-01", size: "Midi", warna: "HITAM", qtyKartu: 1, cardId: null } as never],
-      }),
-    ).rejects.toThrow("rpc fail");
-  });
-
-  it("array rows kosong -> tidak melakukan apa pun", async () => {
-    const hasil = await applyFinishingStockIntake({ rows: [] });
-    expect(supabase.rpc).not.toHaveBeenCalled();
-    expect(invokeAction).not.toHaveBeenCalled();
-    expect(hasil).toEqual({ ditambahkan: 0, dikurangi: 0, dilewati: 0 });
   });
 });
 
@@ -1267,6 +743,44 @@ describe("gajian writes go through atomic RPCs", () => {
   });
 });
 
+describe("stock that follows finishing", () => {
+  const rpcReturns = (data: unknown, error: unknown = null) =>
+    vi.mocked(supabase.rpc).mockResolvedValue({ data, error } as never);
+
+  it("reads the numbers of the entry that is open", async () => {
+    rpcReturns({ "D-1": { finished: 20 } });
+    expect(await fetchFinishingStock(["D-1"], "gf-1")).toEqual({ "D-1": { finished: 20 } });
+    expect(supabase.rpc).toHaveBeenCalledWith("get_finishing_stock", {
+      p_kodes: ["D-1"],
+      p_gajian_finishing_id: "gf-1",
+    });
+  });
+
+  it("names the file to run when the server does not know it yet", async () => {
+    rpcReturns(null, { code: "PGRST202", message: "Could not find the function" });
+    await expect(fetchFinishingStock(["D-1"], null)).rejects.toThrow("finishing-stok.sql");
+    rpcReturns(null, { code: "500", message: "db down" });
+    await expect(fetchFinishingStock(["D-1"], null)).rejects.toMatchObject({ code: "500" });
+  });
+
+  it("saves, and passes the server's reason on", async () => {
+    rpcReturns({ ditambahkan: 1, dikurangi: 2 });
+    const codes = [{ kode: "D-1", stamp: "s", reject: [], later: [], gudang: [] }];
+    expect(await settleFinishingStock({ codes, gajianFinishingId: "gf-1" })).toEqual({
+      ditambahkan: 1,
+      dikurangi: 2,
+    });
+    expect(supabase.rpc).toHaveBeenCalledWith("settle_finishing_stock", {
+      p_gajian_finishing_id: "gf-1",
+      p_codes: codes,
+    });
+    rpcReturns(null, { code: "P0001", message: "D-1: angkanya baru saja berubah." });
+    await expect(settleFinishingStock({ codes, gajianFinishingId: null })).rejects.toThrow(
+      "D-1: angkanya baru saja berubah.",
+    );
+  });
+});
+
 describe("finishing that is still to pay", () => {
   const day = (n: number) => `2027-01-0${n}`;
   const weeks = [
@@ -1291,6 +805,10 @@ describe("finishing that is still to pay", () => {
     w2: [{ items: [{ kode_produk: "D-5", jumlah: 10 }] }],
   };
   let asked: string[] = [];
+  const rejects = (answer: unknown) =>
+    vi
+      .mocked(supabase.from)
+      .mockReturnValueOnce({ select: () => ({ in: async () => answer }) } as never);
 
   beforeEach(() => {
     vi.mocked(invokeAction).mockImplementation(async (_fn, action, input: any) => {
@@ -1316,6 +834,25 @@ describe("finishing that is still to pay", () => {
       { team: "finishing", gajianId: "old" },
       expect.anything(),
     );
+  });
+
+  it("rejected pcs are not waiting for pay", async () => {
+    rejects({
+      data: [
+        { kode: "D-5", qty: 2 },
+        { kode: "D-5", qty: 1 },
+      ],
+      error: null,
+    });
+    const [s] = await fetchFinishingStatus(["D-5"]);
+    expect(s).toMatchObject({ cut: 40, finished: 7, rejected: 3 });
+  });
+
+  it("works before the rejects exist on the server", async () => {
+    rejects({ data: null, error: { code: "PGRST205" } });
+    expect((await fetchFinishingStatus(["D-5"]))[0]).toMatchObject({ rejected: 0 });
+    rejects({ data: null, error: { code: "500" } });
+    await expect(fetchFinishingStatus(["D-5"])).rejects.toMatchObject({ code: "500" });
   });
 
   it("gives no number when the server does not say what was finished", async () => {

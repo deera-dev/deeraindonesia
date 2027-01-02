@@ -1,4 +1,7 @@
--- Shared by production-fills-stock.sql and sync-old-batches.sql, which include it.
+-- Shared by the stock checks in this folder, which include it. Bodies are checked when used, because
+-- finishing-decides-stock.sql also runs on a database without batch_stock.
+
+set check_function_bodies = off;
 
 create function pg_temp.same(p_name text, p_got text, p_want text) returns void language plpgsql as $$
 begin

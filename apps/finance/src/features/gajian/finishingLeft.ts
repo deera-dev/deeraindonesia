@@ -7,6 +7,8 @@ export interface FinishingStatus {
   cut: number;
   /** Pcs of which the finishing has been entered in any week. */
   finished: number;
+  /** Pcs recorded as rejected, which are never finished. */
+  rejected: number;
   /** Something came back from a sewer or a vendor. */
   back: boolean;
   /** Everything that came back is in stock already, so what is missing will not come anymore. */
@@ -39,7 +41,13 @@ export function finishedPerKode(
 
 export function statusOf(
   kode: string,
-  src: { cards: JahitCard[]; cmt: CmtJahitKirim[]; cut: NumLike; finished: NumLike },
+  src: {
+    cards: JahitCard[];
+    cmt: CmtJahitKirim[];
+    cut: NumLike;
+    finished: NumLike;
+    rejected?: number;
+  },
 ): FinishingStatus {
   const finished = Number(src.finished) || 0;
   const isBack = (c: JahitCard) => c.status === "ready_finishing" || c.status === "done";
@@ -49,6 +57,7 @@ export function statusOf(
     kode,
     cut: Number(src.cut) || 0,
     finished,
+    rejected: src.rejected ?? 0,
     back: src.cmt.length > 0 || src.cards.some(isBack),
     settled: !waiting && (src.cards.length > 0 || finished > 0),
   };
@@ -56,7 +65,7 @@ export function statusOf(
 
 /** Pcs still to pay. What this week's entry holds itself does not count as paid elsewhere. */
 export const leftOf = (s: FinishingStatus, savedHere = 0) =>
-  Math.max(0, s.cut - s.finished + savedHere);
+  Math.max(0, s.cut - s.finished - s.rejected + savedHere);
 
 /** Codes to tap: this week's sewing first, then what came back, then the rest as it was given. */
 export function offersFrom(

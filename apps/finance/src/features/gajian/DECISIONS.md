@@ -14,78 +14,44 @@ langsung; baca-tulis tabel Supabase yang sama-sama dipakai lintas app itu
 sah (lihat CLAUDE.md §4 & §7). Catatan ini tidak diulang lagi per fungsi di
 bawah.
 
-## 1. Rekonsiliasi Stok Masuk dari Finishing
+## 1. Stok Gudang ikut angka finishing
 
-**File:** `api.js` (`loadFinishingReconciliation`, `applyFinishingStockIntake`,
-`fetchStokMasukLogByKode`) · `utils.js` (`buildReconciliationRow`,
-`buildKodeReconciliation`, `buildManualRowsFromLog`,
-`newManualReconciliationRow`) · `FinishingStockModal.jsx`
+**File:** `20270102_finishing_decides_stock.sql` (`get_finishing_stock`, `settle_finishing_stock`) ·
+`finishingStock.ts` (semua hitungannya) · `components/FinishingStockModal.tsx`, `StockCode.tsx`,
+`ShortPicker.tsx`
 
-- Form Finishing cuma catat kode + total pcs, tanpa breakdown size/warna —
-  padahal `stok_warna` butuh size+warna. Breakdown diambil dari kartu Kanban
-  Jahit (`jahit_cards`) berstatus `ready_finishing` untuk kode yang sama.
-- **Harus pas dengan finishing** (2026-12-30, Denny: "Benerin"): kode yang
-  jumlahnya lebih dari finishing tidak ikut masuk, dan modal bilang kenapa
-  (`checkIntake`). Kalau kurang, admin harus mencentang bahwa sisanya rusak
-  atau hilang. Kode lain yang pas tetap bisa masuk. Server
-  (`20261231_finishing_stock_guard.sql`) menolak hal yang sama, juga kalau
-  total stok + terjual + dikirim jadi lebih dari yang difinishing di semua
-  minggu atau lebih dari potongannya.
-- **Kartu sisa:** kartu yang ukuran/warnanya sudah tidak ada di batch tidak
-  dihitung (`currentCards` di `finance-gajian`). Kartu selesai yang mewakili
-  potongan itu dihitung dengan ukuran/warna batch yang sekarang.
-- **Kartu yang semua bajunya sudah di stok atau terjual** dicatat di
-  `stok_masuk_log` dengan 0 pcs, tanpa mengubah status kartu, supaya tidak
-  ditawarkan lagi setelah stok opname.
-- **Qty ditambahkan** = `max(0, qtyKartu − stokSaatIni − terjualSaatIni)`.
-  Terjual termasuk yang sudah dikirim tapi belum lunas (`keep_orders`
-  berstatus `terkirim`) —
-  kalau hasilnya minus berarti barang sudah kebawa ke pasar/terjual duluan
-  sebelum Finishing resmi selesai, jadi tidak usah nambah stok lagi.
-- **Baris manual WAJIB mulai kosong** (`""`, bukan `0`) — placeholder saja,
-  bukan pre-fill ("saya gamau default 0, maunya placeholder aja").
-- **Rekonsiliasi ULANG** (semua kartu kode itu sudah "done"): baris manual
-  di-seed dari riwayat `stok_masuk_log` terakhir per size+warna, qty lama
-  jadi PLACEHOLDER (bukan value) — supaya admin tidak mulai dari nol tapi
-  juga tidak ke-submit ulang otomatis.
-- `applyFinishingStockIntake` memanggil RPC `apply_finishing_stock_intake`
-  (2026-12-20): per baris increment stok → tandai kartu `done` / CMT
-  `selesai` → catat `stok_masuk_log`, semua dalam **satu transaksi**. Kalau
-  satu baris gagal, semuanya batal (tidak ada lagi stok setengah masuk).
-  Nama pencatat diambil dari akun yang login (`profiles`), bukan dari browser.
-- **Terjual per warna** diambil dari RPC `get_sold_summary_by_variant` (sama
-  dgn Buku Potongan; baca `warna[].nama` dari item POS, sudah dikurangi
-  retur). Dulu pakai `get_sold_qty_by_kode` yang membaca `warna[].warna`,
-  padahal POS menyimpan nama warna di `nama` — semua penjualan jatuh ke warna
-  `_`, terjual per warna selalu 0, jadi barang yang sudah laku sebelum
-  rekonsiliasi ikut ditambahkan lagi ke Gudang (Des 2026: ±500 pcs lebih di
-  ±40 kode baru). Stok saat ini juga ikut menghitung kolom `ngorder`.
-- **Anti dobel:** saat Konfirmasi, stok & terjual diambil ULANG dari server
-  (bukan angka saat modal dibuka), dan tiap baris dicek dulu di
-  `stok_masuk_log` (per kartu / setoran CMT / baris manual per gajian
-  finishing + kode + ukuran + warna). Baris yang sudah pernah masuk dilewati,
-  baru sisanya dikirim ke RPC di atas.
-  Kasus 5 Des 2026: Konfirmasi gagal di tengah, modal tetap terbuka, ditekan
-  lagi 17 menit kemudian → semua baris masuk dua kali (+183 pcs).
+- **Aturannya** (Denny, 2027-01-02): "produksi angkanya sudah ada, finishing apa aja yang sudah
+  dikerjakan, jadi ambil patokan dari kedua angka ini, finishing adalah angka pasti barang fisik,
+  kalau kurang berarti ada reject".
+- **Sisa = finishing − terjual − dikirim**, per kode, di semua lokasi. Finishing dijumlah dari semua
+  minggu dan semua orang, ditambah setoran CMT yang sudah jadi. Cuma Gudang yang diubah. Kalau catatan
+  di pasar kelebihan, layar bilang hitung di sana.
+- **Ukuran dan warna** dari catatan produksi. Form finishing tetap cuma kode + pcs. Kartu jahit tidak
+  dipakai untuk menentukan apa pun, karena catatannya telat (di-scan hari Sabtu).
+- **Finishing kurang dari produksi** = reject, admin cuma pilih warnanya. Tombol "Sisanya belum
+  selesai" untuk yang belum: kalau batch-nya sudah di Gudang sejak dipotong (§1a) stoknya dibiarkan,
+  kalau belum, warna yang belum selesai tidak ikut masuk.
+- **Reject diingat** di `finishing_reject` dan tidak ditawarkan lagi untuk digaji (`leftOf`). Kalau
+  ternyata difinishing juga, jumlahnya hilang sendiri waktu disimpan lagi.
+- **Hitung stok lebih baru dari finishing** dan angkanya beda: admin yang pilih, tidak pernah ditimpa
+  diam-diam.
+- **Angka akhir, bukan tambahan.** Menekan dua kali, atau sesudah layar yang lama, tidak menambah apa
+  pun. Server menghitung ulang dan menolak kalau angkanya berubah sejak layar dibuka (`stamp`) atau
+  jumlahnya tidak pas.
+- `stok_masuk_log` tetap ditulis per kartu, supaya `settled` di `finishingLeft.ts` jalan. Status kartu
+  **tidak diubah**: kartu yang belum digaji tetap bisa digaji. Setoran CMT jadi `selesai`.
+- Jalan juga di gajian yang sudah dikunci, karena cuma stok yang berubah.
+- RPC lama `apply_finishing_stock_intake` masih ada di server untuk HP yang belum reload.
 
 ### 1a. Batch baru sudah masuk Gudang sejak disimpan
 
-**File:** `20270101_production_fills_stock.sql` · `packages/shared/lib/batchStock.ts` ·
-`fromBatchFor` dan `buildReconciliationRow` di `utils.ts` · `components/gudangText.ts`
+**File:** `20270101_production_fills_stock.sql` · `packages/shared/lib/batchStock.ts`
 
 - **Permintaan Denny (2026-12-31):** produksi baru "langsung aja masukin ke stok gudang, nanti baru
-  dicek konfirmasinya ketika gajian dan stok opname". Untuk batch ini tombol "Masukkan ke Stok
-  Gudang" cuma mencocokkan. Batch yang dibuat sebelum SQL-nya dipasang tetap memakai §1.
-- **Difinishing 38 dari potongan 40:** barisnya dikurangi jadi 38, Gudang berkurang 2. Tidak pernah
-  jadi 38 + 20 kalau yang 20 sudah ditransfer.
+  dicek konfirmasinya ketika gajian dan stok opname". Tombol di Gajian cuma mencocokkan.
 - **Yang sudah keluar dari Gudang** (transfer yang disetujui, terjual, dipindah) sudah dicek, jadi
   tidak pernah ditarik lagi. Stok lama di ukuran dan warna yang sama dianggap keluar duluan.
-- **Kartu lebih banyak dari finishing** ditahan dan admin yang memilih: kurangi kalau rusak atau
-  hilang, hapus barisnya kalau belum selesai. Tidak diisi otomatis, karena kartu yang selesainya
-  terbagi dua minggu akan hilang sisanya dari stok.
-- **Sudah dihitung waktu stok opname** = selesai. Gajian mencatat kartunya, stoknya tidak diubah.
-- Angka akhirnya dihitung server. Angka di layar cuma perkiraan dari `get_batch_stock`. Sebelum
-  SQL-nya dipasang fungsi itu belum ada, dan semuanya jalan seperti §1.
+- **Sudah dihitung waktu stok opname** = selesai.
 
 ## 2. Sinkronisasi Otomatis Kartu Jahit Kanban dari Finalisasi Gajian
 
@@ -193,7 +159,7 @@ total, auto-isi Jumlah QC saat tambah entri baru (bukan saat edit).
 
 ## 6. Auto-select Dropdown 1 Opsi
 
-**File:** `utils.js` (`autoSelectIfSingle`) · `FinishingStockModal.jsx`
+**File:** `utils.js` (`autoSelectIfSingle`)
 
 "Untuk setiap dropdown, kalau pilihannya hanya ada 1 opsi, maka otomatis
 terpilih, tetapi jika lebih dari 1 jangan ada yang dipilih dulu." Dipakai

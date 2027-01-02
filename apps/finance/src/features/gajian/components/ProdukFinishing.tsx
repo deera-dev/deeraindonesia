@@ -27,9 +27,10 @@ interface ProdukFinishingProps {
 
 export function leftText(s: FinishingStatus, savedHere = 0) {
   const paid = s.finished - savedHere;
-  if (paid <= 0) return `Produksi ${s.cut} pcs, belum ada yang digaji finishing`;
+  const reject = s.rejected > 0 ? `, ${s.rejected} reject` : "";
+  if (paid <= 0) return `Produksi ${s.cut} pcs${reject}, belum ada yang digaji finishing`;
   const left = leftOf(s, savedHere);
-  return `Produksi ${s.cut} pcs, ${paid} sudah digaji finishing${left > 0 ? `, sisa ${left}` : ""}`;
+  return `Produksi ${s.cut} pcs, ${paid} sudah digaji finishing${reject}${left > 0 ? `, sisa ${left}` : ""}`;
 }
 
 /** One code: pcs right on the row, buttons and holes behind "Ubah". */
